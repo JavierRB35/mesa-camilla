@@ -139,7 +139,10 @@ export class App {
       // Clic fuera del diálogo: no hace nada (evita cerrarlo sin querer con el ratón).
       this.stage.append(back);
       this.dialogs.push({ el: back, close: close as (v: unknown) => void });
-      setTimeout(focusFirst, 20);
+      // Si ya se cerró con Atrás, respetar el foco devuelto al botón de origen.
+      setTimeout(() => {
+        if (this.dialogs.at(-1)?.el === back) focusFirst();
+      }, 20);
     });
   }
 
