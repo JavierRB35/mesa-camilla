@@ -6,7 +6,7 @@ import type { App, Screen } from '../app';
 import { play } from '../core/audio';
 import { IDENTITIES, initial, LEVELS, MACHINE, NAMES, seatName, type Seat } from '../core/players';
 import { newSeed } from '../core/rng';
-import type { SavedTable } from '../core/save';
+import { MAX_TABLES, relativeDate, type SavedTable } from '../core/save';
 import { defaultVariants, meta } from '../games/meta';
 import { REGISTRY } from '../games/registry';
 import type { GameId, TableConfig } from '../games/types';
@@ -230,6 +230,28 @@ export function pickName(app: App, current: string): Promise<string | null> {
   });
 }
 
+/** Se confirma al pulsar «¡A jugar!». Salir de la preparación nunca borra una partida. */
+export async function saveNewTable(app: Pick<App, 'save' | 'confirm'>, table: SavedTable): Promise<boolean> {
+  const { tables } = app.save.data;
+  if (tables.length >= MAX_TABLES) {
+    const oldest = [...tables].sort((a, b) => a.updated - b.updated)[0];
+    const ok = await app.confirm(
+      'Las seis mesas están ocupadas',
+      `¿Sustituimos la partida más antigua (${REGISTRY[oldest.game].name}, ${relativeDate(oldest.updated)})? Se borrará al empezar la nueva.`,
+      'Sustituir y jugar',
+      'Volver',
+    );
+    if (!ok) return false;
+    // Un único guardado, sin pasar por una copia intermedia con cinco mesas.
+    const index = app.save.data.tables.indexOf(oldest);
+    if (index < 0) return false;
+    app.save.update((d) => (d.tables[index] = table));
+  } else {
+    app.save.update((d) => d.tables.unshift(table));
+  }
+  return true;
+}
+
 function rulesScreen(app: App, d: Draft): Screen {
   const m = meta(d.game);
   const n = filled(d).length;
@@ -261,7 +283,7 @@ function rulesScreen(app: App, d: Draft): Screen {
     list.replaceChildren(...rows);
   };
   draw();
-  const start = () => {
+  const start = async () => {
     const seats = filled(d);
     const warn = m.check?.(seats.length, d.variants);
     if (warn) {
@@ -272,8 +294,7 @@ function rulesScreen(app: App, d: Draft): Screen {
     const cfg: TableConfig = { game: d.game, seats: seats.map((s) => ({ ...s })), teams: m.teams?.(seats.length, d.variants) ?? null, variants: { ...d.variants }, quick: d.quick };
     const def = REGISTRY[d.game];
     const t: SavedTable = { id: `t${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`, game: d.game, cfg, state: def.create(cfg, newSeed()), created: Date.now(), updated: Date.now() };
-    app.saveTable(t);
-    openTable(app, t);
+    if (await saveNewTable(app, t)) openTable(app, t);
   };
   const el = h(
     'div',

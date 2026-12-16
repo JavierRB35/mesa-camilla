@@ -211,6 +211,7 @@ export abstract class GameView<S> implements Screen {
   // ---------- Guardado ----------
 
   commit(state: S): void {
+    if (!this.alive) return;
     this.state = state;
     this.table.state = state;
     this.app.saveTable(this.table);

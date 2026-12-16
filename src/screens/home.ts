@@ -2,7 +2,7 @@
 import type { App, Screen } from '../app';
 import { play, stopAmbient } from '../core/audio';
 import { seatName } from '../core/players';
-import { MAX_TABLES, relativeDate, type SavedTable } from '../core/save';
+import { relativeDate, type SavedTable } from '../core/save';
 import { availableUpdate, checkForUpdate, INSTALLED_VERSION } from '../core/updates';
 import { GAMES } from '../games/meta';
 import { REGISTRY } from '../games/registry';
@@ -36,7 +36,7 @@ export function homeScreen(app: App): Screen {
           'data-autofocus': !tables.length && g.id === 'parchis' ? true : undefined,
           onclick: () => {
             play('click');
-            void newGame(app, g.id);
+            startSetup(app, g.id);
           },
         },
         h('span', { class: 'art' }, bakeImg(cardArt(g.id))),
@@ -157,14 +157,4 @@ export function openTable(app: App, t: SavedTable): void {
   app.show(view);
   view.render();
   view.resume();
-}
-
-async function newGame(app: App, game: SavedTable['game']): Promise<void> {
-  if (app.save.data.tables.length >= MAX_TABLES) {
-    const oldest = [...app.save.data.tables].sort((a, b) => a.updated - b.updated)[0];
-    const ok = await app.confirm('Las seis mesas están ocupadas', `¿Sustituimos la partida más antigua (${REGISTRY[oldest.game].name}, ${relativeDate(oldest.updated)})?`, 'Sustituirla', 'Volver');
-    if (!ok) return;
-    app.removeTable(oldest.id);
-  }
-  startSetup(app, game);
 }
