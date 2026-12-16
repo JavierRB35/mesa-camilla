@@ -1,0 +1,97 @@
+name: CI
+
+# Pruebas en cada push. La APK solo se compila cuando la versión de package.json es mayor que la
+# publicada en el canal público, o a mano (ahorra minutos de Actions).
+# La APK sale SIN FIRMAR: se firma fuera de GitHub con la clave de La Mesa Camilla (docs/PUBLICAR.md).
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      build: ${{ steps.ver.outputs.build }}
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: ¿Hace falta compilar la APK?
+        id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER=$(node -p "require('./package.json').version")
+          CODE=$(node -e "const [a,b,c]=require('./package.json').version.split('.').map(Number);console.log(a*10000+b*100+c)")
+          PUB=$(node -e "fetch('https://raw.githubusercontent.com/JavierRB35/mesa-camilla-updates/main/latest.json',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(j=>console.log(Number(j.versionCode)||0)).catch(()=>console.log(0))")
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || { [ "${{ github.ref }}" = "refs/heads/main" ] && [ "${{ github.event_name }}" = "push" ] && [ "$CODE" -gt "$PUB" ]; }; then
+            echo "build=true" >> "$GITHUB_OUTPUT"; echo "::notice::Se compila la APK $VER ($CODE > canal $PUB)"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"; echo "::notice::Sin APK: versión $VER ($CODE), canal $PUB"
+          fi
+
+  apk:
+    needs: test
+    if: needs.test.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Compilar la APK release sin firmar
+        working-directory: android
+        run: sh ./gradlew assembleRelease --no-daemon --console=plain
+      - name: Comprobar paquete y versión
+        shell: bash
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "${ANDROID_HOME}"/build-tools/* | sort -V | tail -1)
+          V="${{ needs.test.outputs.version }}"
+          APK=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BT/aapt2" dump badging "$APK" | head -n 3
+          "$BT/aapt2" dump badging "$APK" | grep -F "package: name='app.mesacamilla.tv' "
+          "$BT/aapt2" dump badging "$APK" | grep -F "versionName='$V'"
+          "$BT/aapt2" dump badging "$APK" | grep -F "leanback-launchable-activity"
+          mkdir -p out
+          cp "$APK" "out/LaMesaCamilla-v$V-unsigned.apk"
+      # Prelanzamiento de este repositorio (privado) para firmarla fuera de GitHub.
+      - name: Guardar la APK sin firmar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="build-v${{ needs.test.outputs.version }}"
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" out/*.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "APK sin firmar ${{ needs.test.outputs.version }}" --notes "Compilación de CI ($GITHUB_SHA). Firmar con scripts/sign-apk.sh."

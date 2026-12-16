@@ -1,0 +1,3 @@
+Primera versión de La Mesa Camilla: parchís de 4 y de 6, la oca, damas, dominó, cuatro en raya (y tres, cinco y grande para tres) y bingo, de 2 a 6 jugadores.
+Rivales de la máquina en tres niveles: Doña Remedios, Don Anselmo y La prima Lola.
+Se guarda sola cada jugada: hasta 6 mesas a medias.

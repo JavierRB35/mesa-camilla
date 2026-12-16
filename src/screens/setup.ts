@@ -1,0 +1,335 @@
+/**
+ * Preparar la mesa sin escribir nada: asientos (persona, máquina o vacío), nombre de una lista,
+ * color y forma, reglas con su frase y duración. Las reglas se pueden guardar como «de casa».
+ */
+import type { App, Screen } from '../app';
+import { play } from '../core/audio';
+import { IDENTITIES, initial, LEVELS, MACHINE, NAMES, seatName, type Seat } from '../core/players';
+import { newSeed } from '../core/rng';
+import type { SavedTable } from '../core/save';
+import { defaultVariants, meta } from '../games/meta';
+import { REGISTRY } from '../games/registry';
+import type { GameId, TableConfig } from '../games/types';
+import { h } from '../ui/dom';
+import { show } from '../ui/nav';
+import { tokenSvg } from '../ui/shapes';
+import { openTable } from './home';
+
+interface Draft {
+  game: GameId;
+  seats: (Seat | null)[];
+  variants: Record<string, string>;
+  quick: boolean;
+}
+
+export function startSetup(app: App, game: GameId): void {
+  const m = meta(game);
+  const profiles = app.save.data.profiles;
+  const fallback = ['Abuela', 'Abuelo', 'Mamá', 'Papá', 'Tía', 'Tío'];
+  const names = [...profiles.map((p) => p.name), ...fallback.filter((n) => !profiles.some((p) => p.name === n))];
+  const seats: (Seat | null)[] = Array.from({ length: m.max }, (_, i) => {
+    if (i >= m.start) return null;
+    const p = profiles.find((x) => x.name === names[i]);
+    return { kind: 'persona', name: names[i], identity: p?.identity ?? i };
+  });
+  // Identidades sin repetir.
+  const used = new Set<number>();
+  for (const s of seats) {
+    if (!s) continue;
+    if (used.has(s.identity)) s.identity = [0, 1, 2, 3, 4, 5].find((k) => !used.has(k))!;
+    used.add(s.identity);
+  }
+  const house = app.save.data.houseRules[game];
+  const draft: Draft = { game, seats, variants: { ...defaultVariants(game), ...(house ?? {}) }, quick: false };
+  app.show(playersScreen(app, draft));
+}
+
+function filled(d: Draft): Seat[] {
+  return d.seats.filter((s): s is Seat => !!s);
+}
+
+function playersScreen(app: App, d: Draft): Screen {
+  const m = meta(d.game);
+  const grid = h('div', { class: 'seats' });
+  const count = h('div', { class: 'light', style: 'font-size:40px' });
+  const draw = () => {
+    grid.replaceChildren(
+      ...d.seats.map((s, i) =>
+        h(
+          'button',
+          {
+            class: `seat paper focusable${s ? '' : ' empty'}`,
+            type: 'button',
+            'data-focus-key': `seat-${i}`,
+            onclick: () => {
+              play('click');
+              void editSeat(app, d, i).then(draw);
+            },
+          },
+          s ? h('span', { class: 'tk', html: tokenSvg(s.identity, 140) }) : h('span', { class: 'tk', style: 'font-size:90px;width:140px;text-align:center' }, '+'),
+          h(
+            'span',
+            {},
+            h('div', { class: 'nm' }, s ? seatName(s, d.seats) : 'Asiento libre'),
+            h('div', { class: 'kd' }, s ? (s.kind === 'maquina' && s.level ? `Máquina · ${MACHINE[s.level].levelName}` : `${IDENTITIES[s.identity].colorName} · ${IDENTITIES[s.identity].shapeName}`) : 'Pulsa OK para sentar a alguien'),
+          ),
+        ),
+      ),
+    );
+    const n = filled(d).length;
+    count.textContent = `${n} ${n === 1 ? 'jugador' : 'jugadores'} (de ${m.min} a ${m.max})`;
+  };
+  draw();
+  const el = h(
+    'div',
+    {},
+    h(
+      'div',
+      { class: 'safe' },
+      h('div', { class: 'setup-head' }, h('h1', {}, m.name), h('h2', { style: 'font-size:52px' }, '· ¿Quién juega?')),
+      grid,
+      h(
+        'div',
+        { class: 'setup-bottom' },
+        h('button', { class: 'btn sec', type: 'button', onclick: () => app.goHome() }, 'Volver'),
+        count,
+        h(
+          'button',
+          {
+            class: 'btn big',
+            type: 'button',
+            'data-autofocus': true,
+            onclick: () => {
+              const n = filled(d).length;
+              if (n < m.min) {
+                void app.notice('Falta gente', `Para jugar hacen falta al menos ${m.min}. Pulsa en un asiento libre.`);
+                return;
+              }
+              play('click');
+              app.show(rulesScreen(app, d));
+            },
+          },
+          'Seguir: las reglas',
+        ),
+      ),
+    ),
+  );
+  return { el, back: () => app.goHome(), refresh: draw };
+}
+
+async function editSeat(app: App, d: Draft, i: number): Promise<void> {
+  const s = d.seats[i];
+  const opts = [
+    { value: 'persona', label: 'Persona', sub: 'elige el nombre de la lista', selected: s?.kind === 'persona' },
+    ...LEVELS.map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: `${MACHINE[l].levelName}. ${MACHINE[l].desc}`, selected: s?.kind === 'maquina' && s.level === l })),
+    ...(s ? [{ value: 'id', label: 'Cambiar color y forma' }, { value: 'vacio', label: 'Dejar el asiento vacío' }] : []),
+  ];
+  const v = await app.choose<string>(s ? seatName(s, d.seats) : 'Asiento libre', opts, { cancel: 'Volver' });
+  if (!v) return;
+  const free = () => [0, 1, 2, 3, 4, 5].find((k) => !d.seats.some((x, j) => j !== i && x?.identity === k)) ?? 0;
+  if (v === 'vacio') {
+    d.seats[i] = null;
+    return;
+  }
+  if (v === 'id') {
+    const id = await pickIdentity(app, d, i);
+    if (id !== null && s) s.identity = id;
+    return;
+  }
+  if (v.startsWith('m:')) {
+    d.seats[i] = { kind: 'maquina', name: '', identity: s?.identity ?? free(), level: v.slice(2) as Seat['level'] };
+    return;
+  }
+  const name = await pickName(app, s?.kind === 'persona' ? s.name : 'Abuela');
+  if (!name) return;
+  const prof = app.save.data.profiles.find((p) => p.name === name);
+  let identity = s?.identity ?? free();
+  if (prof && !d.seats.some((x, j) => j !== i && x?.identity === prof.identity)) identity = prof.identity;
+  d.seats[i] = { kind: 'persona', name, identity };
+  if (!s) {
+    const id = await pickIdentity(app, d, i);
+    if (id !== null) d.seats[i]!.identity = id;
+  }
+}
+
+async function pickIdentity(app: App, d: Draft, i: number): Promise<number | null> {
+  const cur = d.seats[i]?.identity;
+  return app.choose<number>(
+    'Color y forma',
+    IDENTITIES.map((id, k) => {
+      const taken = d.seats.some((x, j) => j !== i && x?.identity === k);
+      return { value: k, label: `${id.colorName} · ${id.shapeName}`, sub: taken ? 'ocupado' : `grabado: ${id.engravingName.toLowerCase()}`, disabled: taken, selected: k === cur, icon: tokenSvg(k, 70) };
+    }),
+    { cancel: 'Volver' },
+  );
+}
+
+/** Lista de nombres: arriba los habituales; Arriba/Abajo de uno en uno, Izquierda/Derecha saltan de letra. */
+export function pickName(app: App, current: string): Promise<string | null> {
+  const habituales = app.save.data.profiles.slice(0, 8).map((p) => p.name);
+  const all = [...habituales.map((n) => ({ n, hab: true })), ...NAMES.map((n) => ({ n, hab: false }))];
+  return app.dialog<string>((close) => {
+    const letter = h('b', {}, '');
+    const list = h('div', { class: 'list', 'data-own-keys': true });
+    const btns = all.map((x, k) =>
+      h(
+        'button',
+        {
+          class: 'opt focusable focus-no-grow',
+          type: 'button',
+          'data-k': k,
+          'data-autofocus': x.n === current && (x.hab || !habituales.includes(current)) ? true : undefined,
+          onclick: () => close(x.n),
+          onfocus: () => {
+            letter.textContent = x.hab ? '★' : initial(x.n);
+          },
+        },
+        h('span', {}, x.n),
+        x.hab ? h('span', { class: 'sub' }, ' · habitual') : null,
+      ),
+    );
+    list.append(...btns);
+    list.addEventListener('keydown', (e) => {
+      const k = Number((document.activeElement as HTMLElement)?.dataset.k ?? -1);
+      if (k < 0) return;
+      let j = -1;
+      if (e.key === 'ArrowDown') j = Math.min(all.length - 1, k + 1);
+      else if (e.key === 'ArrowUp') j = Math.max(0, k - 1);
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const cur = all[k].hab ? '★' : initial(all[k].n);
+        if (e.key === 'ArrowRight') {
+          j = all.findIndex((x, q) => q > k && !x.hab && initial(x.n) !== cur);
+          if (j < 0) j = k;
+        } else {
+          // Primera del grupo de letras anterior.
+          let q = k;
+          while (q > 0 && (all[q - 1].hab ? '★' : initial(all[q - 1].n)) === cur) q--;
+          if (q === k || q === 0) {
+            q = Math.max(0, q - 1);
+            const prev = all[q].hab ? '★' : initial(all[q].n);
+            while (q > 0 && (all[q - 1].hab ? '★' : initial(all[q - 1].n)) === prev) q--;
+          }
+          j = q;
+        }
+      } else return;
+      e.preventDefault();
+      play('move');
+      show(btns[j]);
+    });
+    list.addEventListener('wheel', (e) => {
+      const k = Number((document.activeElement as HTMLElement)?.dataset.k ?? 0);
+      show(btns[Math.max(0, Math.min(all.length - 1, k + (e.deltaY > 0 ? 1 : -1)))]);
+      e.preventDefault();
+    });
+    return h(
+      'div',
+      { style: 'display:flex;flex-direction:column;gap:20px;width:1300px' },
+      h('h2', {}, '¿Cómo se llama?'),
+      h('div', { class: 'names' }, list, h('div', { class: 'letters' }, letter, 'Arriba y Abajo: de uno en uno.', h('br'), 'Izquierda y Derecha: saltan de letra.', h('br'), 'OK: elegir.')),
+    );
+  });
+}
+
+function rulesScreen(app: App, d: Draft): Screen {
+  const m = meta(d.game);
+  const n = filled(d).length;
+  if (n > 4 && d.game === 'parchis') d.variants.tablero = '6';
+  const list = h('div', { class: 'rules' });
+  const draw = () => {
+    const rows: HTMLElement[] = [];
+    const row = (key: string, label: string, value: string, help: string, onClick: () => void) =>
+      h('button', { class: 'rule paper focusable', type: 'button', 'data-focus-key': `rule-${key}`, onclick: onClick }, h('span', { style: 'font-weight:700' }, label), h('span', { class: 'val' }, value), h('span', { class: 'help' }, help));
+    rows.push(
+      row('dur', 'Duración', d.quick ? 'Partida rápida' : 'Partida completa', d.quick ? 'Unos 15 minutos.' : 'La de toda la vida.', () => {
+        play('click');
+        d.quick = !d.quick;
+        draw();
+      }),
+    );
+    for (const v of m.variants) {
+      if (v.when && !v.when(n, d.variants)) continue;
+      const cur = v.options.find((o) => o.value === d.variants[v.key]) ?? v.options[0];
+      rows.push(
+        row(v.key, v.label, cur.label + (cur.value === v.def ? '' : ' *'), v.help, () => {
+          play('click');
+          const i = v.options.indexOf(cur);
+          d.variants[v.key] = v.options[(i + 1) % v.options.length].value;
+          draw();
+        }),
+      );
+    }
+    list.replaceChildren(...rows);
+  };
+  draw();
+  const start = () => {
+    const seats = filled(d);
+    const warn = m.check?.(seats.length, d.variants);
+    if (warn) {
+      void app.notice('Así no se puede', warn);
+      return;
+    }
+    play('click');
+    const cfg: TableConfig = { game: d.game, seats: seats.map((s) => ({ ...s })), teams: m.teams?.(seats.length, d.variants) ?? null, variants: { ...d.variants }, quick: d.quick };
+    const def = REGISTRY[d.game];
+    const t: SavedTable = { id: `t${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`, game: d.game, cfg, state: def.create(cfg, newSeed()), created: Date.now(), updated: Date.now() };
+    app.saveTable(t);
+    openTable(app, t);
+  };
+  const el = h(
+    'div',
+    {},
+    h(
+      'div',
+      { class: 'safe' },
+      h('div', { class: 'setup-head' }, h('h1', {}, m.name), h('h2', { style: 'font-size:52px' }, '· Reglas'), h('span', { style: 'font-size:36px;margin-left:auto' }, 'OK cambia cada regla · * = distinta de la normal')),
+      list,
+      h(
+        'div',
+        { class: 'setup-bottom' },
+        h('button', { class: 'btn sec', type: 'button', onclick: () => app.show(playersScreen(app, d)) }, 'Volver'),
+        h(
+          'button',
+          {
+            class: 'btn sec',
+            type: 'button',
+            onclick: () => {
+              app.save.update((s) => (s.houseRules[d.game] = { ...d.variants }));
+              void app.notice('Reglas de casa', 'Guardadas. La próxima vez saldrán así.');
+            },
+          },
+          'Guardar como reglas de casa',
+        ),
+        h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: start }, '¡A jugar!'),
+      ),
+    ),
+  );
+  return { el, back: () => app.show(playersScreen(app, d)), refresh: draw };
+}
+
+/** Desde el resumen al reanudar: cambiar una persona por la máquina (o al revés). */
+export async function changeSeatsCfg(app: App, t: SavedTable): Promise<void> {
+  const seats = t.cfg.seats;
+  const i = await app.choose<number>(
+    '¿Quién cambia?',
+    seats.map((s, k) => ({ value: k, label: seatName(s, seats), sub: s.kind === 'maquina' && s.level ? `máquina, ${MACHINE[s.level].levelName}` : 'persona', icon: tokenSvg(s.identity, 64) })),
+    { cancel: 'Volver' },
+  );
+  if (i === null) return;
+  const s = seats[i];
+  const what = await app.choose<string>(
+    seatName(s),
+    [
+      ...LEVELS.map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: MACHINE[l].levelName, selected: s.kind === 'maquina' && s.level === l })),
+      { value: 'p', label: 'Persona', selected: s.kind === 'persona' },
+    ],
+    { cancel: 'Volver' },
+  );
+  if (!what) return;
+  if (what.startsWith('m:')) seats[i] = { kind: 'maquina', name: '', identity: s.identity, level: what.slice(2) as Seat['level'] };
+  else {
+    const name = s.kind === 'persona' ? s.name : await pickName(app, 'Abuela');
+    if (!name) return;
+    seats[i] = { kind: 'persona', name, identity: s.identity };
+  }
+  app.saveTable(t);
+}

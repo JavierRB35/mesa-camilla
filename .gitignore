@@ -1,8 +1,10 @@
-node_modules/
-dist/
+node_modules
+dist
+android/app/build
+android/.gradle
+android/build
+android/app/src/main/assets/public
+*.apk
 *.p12
 *.jks
-*.keystore
-*.password
-android/app/build/
-android/.gradle/
+.env

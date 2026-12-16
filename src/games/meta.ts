@@ -1,0 +1,149 @@
+/** Datos de cada juego para preparar la mesa: nombre, asientos y variantes (con su frase). */
+import type { GameId, VariantDef } from './types';
+
+export interface GameMeta {
+  id: GameId;
+  name: string;
+  min: number;
+  max: number;
+  /** Asientos con los que se abre la pantalla de jugadores. */
+  start: number;
+  blurb: string;
+  variants: VariantDef[];
+  /** Equipos fijos a partir de las variantes (o null). */
+  teams?: (n: number, v: Record<string, string>) => number[][] | null;
+  /** Comprobación de asientos (devuelve un aviso si no vale). */
+  check?: (n: number, v: Record<string, string>) => string | null;
+}
+
+const SI_NO = [
+  { value: 'si', label: 'Sí' },
+  { value: 'no', label: 'No' },
+];
+
+export const GAMES: GameMeta[] = [
+  {
+    id: 'parchis',
+    name: 'Parchís',
+    min: 2,
+    max: 6,
+    start: 4,
+    blurb: 'De 4 o de 6. El juego estrella.',
+    variants: [
+      { key: 'tablero', label: 'Tablero', help: 'El de 6 es un hexágono para 5 o 6 jugadores.', options: [{ value: '4', label: 'De 4' }, { value: '6', label: 'De 6' }], def: '4', when: (n) => n <= 4 },
+      { key: 'parejas', label: 'Por parejas', help: 'Colores enfrentados juegan juntos; al acabar, mueves las del compañero.', options: SI_NO, def: 'no', when: (n) => n === 4 || n === 6 },
+      { key: 'dados', label: 'Dados', help: 'Con dos: se mueven dos fichas o una con la suma; se sale con un 5 o sumando 5.', options: [{ value: '1', label: 'Uno' }, { value: '2', label: 'Dos' }], def: '1' },
+      { key: 'seisSiete', label: 'El 6 cuenta 7', help: 'Cuando ya no te quedan fichas en casa.', options: SI_NO, def: 'si' },
+      { key: 'tresSeises', label: 'Tres seises', help: 'Castigo al sacar tres seises seguidos.', options: [{ value: 'casa', label: 'Ficha a casa' }, { value: 'turno', label: 'Pierde el turno' }], def: 'casa' },
+      { key: 'meta', label: 'Entrada en meta', help: 'Con rebote, lo que sobra se cuenta hacia atrás.', options: [{ value: 'exacta', label: 'Cuenta exacta' }, { value: 'rebote', label: 'Rebote' }], def: 'exacta' },
+      { key: 'abrirBarrera', label: 'Abrir barrera con un 6', help: 'Quien tiene barrera y saca un 6 debe abrirla.', options: [{ value: 'si', label: 'Obligatorio' }, { value: 'no', label: 'Libre' }], def: 'si' },
+      { key: 'seguroBarrera', label: 'Dos colores en un seguro', help: 'Si dos fichas distintas en un seguro cierran el paso.', options: [{ value: 'no', label: 'No hacen barrera' }, { value: 'si', label: 'Hacen barrera' }], def: 'no' },
+      { key: 'premios', label: 'Premios de 20 y 10', help: 'Al comer se cuentan 20; al meter en meta, 10.', options: SI_NO, def: 'si' },
+    ],
+    teams: (n, v) => (v.parejas === 'si' && (n === 4 || n === 6) ? Array.from({ length: n / 2 }, (_, i) => [i, i + n / 2]) : null),
+  },
+  {
+    id: 'oca',
+    name: 'La Oca',
+    min: 2,
+    max: 6,
+    start: 3,
+    blurb: 'De oca a oca. Pura suerte.',
+    variants: [
+      { key: 'equipos', label: 'Equipos', help: 'Varios comparten ficha y tiran por turnos.', options: [{ value: 'no', label: 'Cada uno la suya' }, { value: '2', label: 'Equipos de 2' }, { value: '3', label: 'Equipos de 3' }], def: 'no', when: (n) => n >= 4 },
+      { key: 'dados', label: 'Dados', help: 'Se avanza la suma de los dados.', options: [{ value: '2', label: 'Dos' }, { value: '1', label: 'Uno' }], def: '2' },
+      { key: 'primera', label: 'Primera tirada', help: 'Con 6 + 3 a la 26 y con 5 + 4 a la 53.', options: [{ value: 'no', label: 'Normal' }, { value: 'si', label: '6+3 y 5+4' }], def: 'no' },
+      { key: 'pozo', label: 'Pozo', help: 'Cuánto se queda quien cae en el pozo.', options: [{ value: 'rescate', label: 'Hasta que le rescaten' }, { value: '2', label: '2 turnos' }], def: 'rescate' },
+      { key: 'carcel', label: 'Cárcel', help: 'Turnos sin tirar en la cárcel.', options: [{ value: '2', label: '2 turnos' }, { value: '3', label: '3 turnos' }, { value: 'rescate', label: 'Hasta que le rescaten' }], def: '2' },
+      { key: 'posada', label: 'Posada', help: 'Turnos sin tirar en la posada.', options: [{ value: '1', label: '1 turno' }, { value: '2', label: '2 turnos' }], def: '1' },
+      { key: 'muerte', label: 'Muerte', help: 'Adónde vuelve quien cae en la calavera.', options: [{ value: 'uno', label: 'A la casilla 1' }, { value: 'oca', label: 'A la última oca' }], def: 'uno' },
+      { key: 'llegada', label: 'Llegada a la 63', help: 'Con rebote, lo que sobra se cuenta hacia atrás.', options: [{ value: 'rebote', label: 'Con rebote' }, { value: 'pasar', label: 'Basta con llegar' }], def: 'rebote' },
+      { key: 'puentes', label: 'Puentes', help: 'Adónde lleva cada puente.', options: [{ value: 'ida', label: 'Del 6 al 12 y del 12 al 6' }, { value: 'doce', label: 'Los dos al 12' }], def: 'ida' },
+    ],
+    teams: (n, v) => {
+      const k = Number(v.equipos);
+      if (!k || n < 4) return null;
+      const t: number[][] = [];
+      for (let i = 0; i < n; i += k) t.push(Array.from({ length: Math.min(k, n - i) }, (_, j) => i + j));
+      return t;
+    },
+  },
+  {
+    id: 'damas',
+    name: 'Damas',
+    min: 2,
+    max: 6,
+    start: 2,
+    blurb: 'Damas españolas, con dama larga.',
+    variants: [
+      { key: 'modo', label: 'Con más de dos', help: 'Equipos que se turnan cada jugada, o el ganador sigue y el que pierde cede el sitio.', options: [{ value: 'rey', label: 'Rey de la mesa' }, { value: 'equipos', label: 'Dos equipos' }], def: 'rey', when: (n) => n > 2 },
+      { key: 'dama', label: 'Dama', help: 'La larga corre toda la diagonal; la corta, de una en una.', options: [{ value: 'larga', label: 'Larga' }, { value: 'corta', label: 'Corta' }], def: 'larga' },
+      { key: 'tablero', label: 'Tablero', help: 'Internacional: 10 × 10, 20 fichas, el peón también come hacia atrás.', options: [{ value: '8', label: '8 × 8' }, { value: '10', label: 'Internacional' }], def: '8' },
+      { key: 'captura', label: 'Captura', help: 'Hay que comer siempre; libre: no hace falta la que más come (para niños).', options: [{ value: 'maxima', label: 'La que más come' }, { value: 'libre', label: 'Libre' }], def: 'maxima' },
+      { key: 'formas', label: 'Fichas', help: 'Con las formas de los jugadores, o de boj y nogal.', options: [{ value: 'no', label: 'Boj y nogal' }, { value: 'si', label: 'Formas de jugador' }], def: 'no' },
+    ],
+  },
+  {
+    id: 'domino',
+    name: 'Dominó',
+    min: 2,
+    max: 6,
+    start: 4,
+    blurb: 'Por parejas, como en el bar.',
+    variants: [
+      { key: 'modo', label: 'Modalidad', help: 'Por parejas (4), individual con pozo (2 a 4) o doble nueve (4 a 6).', options: [{ value: 'parejas', label: 'Por parejas' }, { value: 'individual', label: 'Individual con pozo' }, { value: 'nueve', label: 'Doble nueve' }], def: 'parejas' },
+      { key: 'parejasNueve', label: 'Doble nueve por parejas', help: 'Con 4 o 6, por parejas enfrentadas.', options: SI_NO, def: 'si', when: (n, v) => v.modo === 'nueve' && (n === 4 || n === 6) },
+      { key: 'vista', label: 'Fichas', help: 'Cortinilla: cada uno mira las suyas a solas.', options: [{ value: 'abierta', label: 'A la vista' }, { value: 'cortinilla', label: 'Cortinilla' }], def: 'abierta' },
+      { key: 'meta', label: 'Puntos para ganar', help: 'La partida rápida va a 50.', options: [{ value: '100', label: '100' }, { value: '150', label: '150' }, { value: '50', label: '50' }], def: '100' },
+      { key: 'cierrePropias', label: 'Contar las propias en el cierre', help: 'En el cierre, sumar también las fichas de la pareja ganadora.', options: SI_NO, def: 'si' },
+    ],
+    teams: (n, v) => {
+      if (v.modo === 'parejas' && n === 4) return [[0, 2], [1, 3]];
+      if (v.modo === 'nueve' && v.parejasNueve !== 'no' && n === 6) return [[0, 3], [1, 4], [2, 5]];
+      if (v.modo === 'nueve' && v.parejasNueve !== 'no' && n === 4) return [[0, 2], [1, 3]];
+      return null;
+    },
+    check: (n, v) => {
+      if (v.modo === 'parejas' && n !== 4) return 'Por parejas hacen falta 4 jugadores. Cambia la modalidad o los asientos.';
+      if (v.modo === 'individual' && n > 4) return 'Individual con pozo es de 2 a 4 jugadores.';
+      if (v.modo === 'nueve' && n < 4) return 'El doble nueve es de 4 a 6 jugadores.';
+      return null;
+    },
+  },
+  {
+    id: 'raya',
+    name: 'Cuatro en raya',
+    min: 2,
+    max: 6,
+    start: 2,
+    blurb: 'Y el tres en raya de aperitivo.',
+    variants: [
+      { key: 'modo', label: 'Juego', help: 'Grande para tres: 9 × 7 con tres colores.', options: [{ value: 'cuatro', label: 'Cuatro en raya' }, { value: 'tres', label: 'Tres en raya' }, { value: 'cinco', label: 'Cinco en raya' }, { value: 'grande', label: 'Grande para tres' }], def: 'cuatro' },
+      { key: 'reparto', label: 'Con más de dos', help: 'Todos contra todos, equipos que se turnan, o el ganador sigue.', options: [{ value: 'liguilla', label: 'Liguilla' }, { value: 'rey', label: 'Rey de la mesa' }, { value: 'equipos', label: 'Equipos' }], def: 'liguilla', when: (n, v) => n > 2 && !(v.modo === 'grande' && n === 3) },
+    ],
+  },
+  {
+    id: 'bingo',
+    name: 'Bingo',
+    min: 2,
+    max: 6,
+    start: 4,
+    blurb: 'Línea y bingo, con cantos de la abuela.',
+    variants: [
+      { key: 'cartones', label: 'Cartones por jugador', help: 'Uno o dos cartones cada uno.', options: [{ value: '1', label: 'Uno' }, { value: '2', label: 'Dos' }], def: '1' },
+      { key: 'premios', label: 'Premios', help: 'Primero línea y al final bingo (cartón completo).', options: [{ value: 'linea-bingo', label: 'Línea y bingo' }, { value: 'linea-dos-bingo', label: 'Línea, dos líneas y bingo' }], def: 'linea-bingo' },
+      { key: 'marcar', label: 'Marcar', help: 'Con OK, el foco salta a cada cartón que tiene el número.', options: [{ value: 'auto', label: 'Automático' }, { value: 'ok', label: 'Con OK' }], def: 'auto' },
+      { key: 'cantor', label: 'Cantor', help: 'Automático: saca una bola cada 8 s (OK lo pausa).', options: [{ value: 'manual', label: 'Por turnos' }, { value: 'auto', label: 'Automático' }], def: 'manual' },
+      { key: 'cantos', label: 'Cantos de la abuela', help: '«La niña bonita», «los dos patitos»…', options: SI_NO, def: 'si' },
+      { key: 'prendas', label: 'Prendas de sobremesa', help: 'Quien no gane, friega los platos… o canta.', options: SI_NO, def: 'si' },
+    ],
+  },
+];
+
+export function meta(id: GameId): GameMeta {
+  return GAMES.find((g) => g.id === id)!;
+}
+
+export function defaultVariants(id: GameId): Record<string, string> {
+  return Object.fromEntries(meta(id).variants.map((v) => [v.key, v.def]));
+}

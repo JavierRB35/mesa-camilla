@@ -1,0 +1,56 @@
+/** Diploma de papel antiguo, quieto hasta que se pulsa OK. */
+import type { App, Screen } from '../app';
+import { play } from '../core/audio';
+import { speak } from '../core/voice';
+import type { Diploma, GameId, TableConfig } from '../games/types';
+import { h } from '../ui/dom';
+import { tokenSvg } from '../ui/shapes';
+
+const GAME_NAMES: Record<GameId, string> = {
+  parchis: 'Parchís',
+  oca: 'Juego de la Oca',
+  damas: 'Damas',
+  domino: 'Dominó',
+  raya: 'Cuatro en raya',
+  bingo: 'Bingo',
+};
+
+/** «Ana y Luis y Pepe» → «Ana, Luis y Pepe». */
+function names(s: string): string {
+  const parts = s.split(' y ');
+  return parts.length > 2 ? `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}` : s;
+}
+
+export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diploma): void {
+  const d = { ...d0, winner: names(d0.winner) };
+  const date = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const ok = h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: () => app.goHome() }, 'Volver a la mesa');
+  const forfeits = d.forfeits?.length
+    ? h(
+        'div',
+        { class: 'paper', style: 'padding:14px 30px;font-size:36px;background:#fff8e4' },
+        h('b', {}, 'Prendas de sobremesa: '),
+        d.forfeits.map((f) => `${f.name}: ${f.task}`).join(' · '),
+      )
+    : null;
+  const box = h(
+    'div',
+    { class: 'diploma paper' },
+    h('div', { style: 'font-family:var(--serif);font-size:44px;letter-spacing:4px' }, `DIPLOMA · ${GAME_NAMES[game].toUpperCase()}`),
+    d.identity >= 0 ? h('span', { html: tokenSvg(d.identity, 150) }) : null,
+    h('div', { class: 'big' }, d.winner),
+    d.motto ? h('div', { style: 'font-family:var(--serif);font-size:52px;font-style:italic' }, d.motto) : null,
+    h('div', { class: 'facts' }, ...d.facts.slice(0, 3).map((f) => h('div', {}, f))),
+    forfeits,
+    h('div', { style: 'font-size:36px;color:#5a4a3c;margin-top:auto' }, `La Mesa Camilla · ${date}`),
+    ok,
+  );
+  const scr: Screen = {
+    el: h('div', { class: 'screen', style: 'background:#3B2A20' }, box),
+    back: () => app.goHome(),
+  };
+  app.show(scr);
+  play('paper');
+  speak(`${d.winner}. ${d.motto ?? ''}`);
+  void cfg;
+}

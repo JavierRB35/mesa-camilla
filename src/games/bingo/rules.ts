@@ -1,0 +1,202 @@
+/** Bingo de salón de 90 bolas, funciones puras. */
+import { Rng } from '../../core/rng';
+
+export interface BingoVariants {
+  cartones: 1 | 2;
+  premios: 'linea-bingo' | 'linea-dos-bingo';
+  marcar: 'auto' | 'ok';
+  cantos: boolean;
+  prendas: boolean;
+  rondas: 1 | 3;
+}
+
+export const DEFAULT_VARIANTS: BingoVariants = { cartones: 1, premios: 'linea-bingo', marcar: 'auto', cantos: true, prendas: true, rondas: 1 };
+
+export type Stage = 'linea' | 'dos' | 'bingo';
+
+export interface Card {
+  owner: number;
+  /** 27 celdas (3 filas × 9 columnas), 0 = hueco. */
+  nums: number[];
+  marked: boolean[];
+}
+
+export interface Prize {
+  stage: Stage;
+  cards: number[];
+  ball: number;
+  balls: number;
+  round: number;
+}
+
+export interface BState {
+  v: BingoVariants;
+  seats: number;
+  cards: Card[];
+  order: number[];
+  drawn: number;
+  stages: Stage[];
+  stage: number;
+  prizes: Prize[];
+  points: number[];
+  caller: number;
+  round: number;
+  phase: 'play' | 'round' | 'over';
+  rng: number;
+  /** Bolas desde que se quedó «a una» cada cartón (para «el 47 se ha ido de vacaciones»). */
+  waiting: number[];
+}
+
+export const CALLS: Record<number, string> = {
+  1: 'el primero de la lista',
+  15: 'la niña bonita',
+  22: 'los dos patitos',
+  33: 'la edad de Cristo',
+  90: 'el abuelo',
+};
+
+export const FORFEITS = ['Friega los platos', 'Prepara el café', 'Canta una canción', 'Cuenta un chiste', 'Saca las pastas', 'Recoge la mesa', 'Baila un pasodoble', 'Imita a un animal'];
+
+/** Cartón válido: 3 filas de 5 números, cada columna con al menos uno, ordenados de arriba abajo. */
+export function makeCard(rng: Rng): number[] {
+  let mask: boolean[][] = [];
+  for (let tries = 0; tries < 500; tries++) {
+    mask = [0, 1, 2].map(() => {
+      const cols = rng.shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]).slice(0, 5);
+      return Array.from({ length: 9 }, (_, c) => cols.includes(c));
+    });
+    if (Array.from({ length: 9 }, (_, c) => mask.some((r) => r[c])).every(Boolean)) break;
+  }
+  const nums = Array(27).fill(0);
+  for (let c = 0; c < 9; c++) {
+    const lo = c === 0 ? 1 : c * 10;
+    const hi = c === 8 ? 90 : c * 10 + 9;
+    const rows = [0, 1, 2].filter((r) => mask[r][c]);
+    const pool = rng.shuffle(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i)).slice(0, rows.length).sort((a, b) => a - b);
+    rows.forEach((r, i) => (nums[r * 9 + c] = pool[i]));
+  }
+  return nums;
+}
+
+export function create(seats: number, v: BingoVariants, seed: number): BState {
+  const rng = new Rng(seed);
+  const s: BState = {
+    v,
+    seats,
+    cards: [],
+    order: [],
+    drawn: 0,
+    stages: v.premios === 'linea-dos-bingo' ? ['linea', 'dos', 'bingo'] : ['linea', 'bingo'],
+    stage: 0,
+    prizes: [],
+    points: Array(seats).fill(0),
+    caller: 0,
+    round: 1,
+    phase: 'play',
+    rng: rng.seed,
+    waiting: [],
+  };
+  return newRound(s);
+}
+
+export function newRound(s0: BState): BState {
+  const rng = new Rng(s0.rng);
+  const cards: Card[] = [];
+  for (let p = 0; p < s0.seats; p++)
+    for (let k = 0; k < s0.v.cartones; k++) cards.push({ owner: p, nums: makeCard(rng), marked: Array(27).fill(false) });
+  const order = rng.shuffle(Array.from({ length: 90 }, (_, i) => i + 1));
+  return { ...s0, cards, order, drawn: 0, stage: 0, phase: 'play', rng: rng.seed, waiting: cards.map(() => 0) };
+}
+
+export function lastBall(s: BState): number {
+  return s.drawn ? s.order[s.drawn - 1] : 0;
+}
+
+export function drawnBalls(s: BState): number[] {
+  return s.order.slice(0, s.drawn);
+}
+
+function rowsDone(c: Card): number {
+  let n = 0;
+  for (let r = 0; r < 3; r++) {
+    let ok = true;
+    for (let col = 0; col < 9; col++) if (c.nums[r * 9 + col] && !c.marked[r * 9 + col]) ok = false;
+    if (ok) n++;
+  }
+  return n;
+}
+
+export function meets(c: Card, st: Stage): boolean {
+  const r = rowsDone(c);
+  return st === 'linea' ? r >= 1 : st === 'dos' ? r >= 2 : r === 3;
+}
+
+/** Números que le faltan a un cartón para el premio en juego (para la cinta «a una»). */
+export function missingFor(c: Card, st: Stage): number[] {
+  const rows = [0, 1, 2].map((r) => Array.from({ length: 9 }, (_, col) => r * 9 + col).filter((i) => c.nums[i] && !c.marked[i]).map((i) => c.nums[i]));
+  if (st === 'bingo') return rows.flat();
+  const sorted = [...rows].sort((a, b) => a.length - b.length);
+  if (st === 'linea') return sorted[0];
+  return [...sorted[0], ...sorted[1]];
+}
+
+/** Saca la siguiente bola. Con marcado automático, la marca en todos los cartones. */
+export function draw(s0: BState): BState {
+  if (s0.phase !== 'play' || s0.drawn >= 90) return s0;
+  const s: BState = { ...s0, drawn: s0.drawn + 1, cards: s0.cards.map((c) => ({ ...c, marked: [...c.marked] })) };
+  const ball = s.order[s.drawn - 1];
+  if (s.v.marcar === 'auto') for (const c of s.cards) markIn(c, ball);
+  return s;
+}
+
+function markIn(c: Card, ball: number): boolean {
+  const i = c.nums.indexOf(ball);
+  if (i < 0 || c.marked[i]) return false;
+  c.marked[i] = true;
+  return true;
+}
+
+/** Marca a mano (variante «marcar con OK») el número en un cartón. */
+export function mark(s0: BState, card: number, ball = lastBall(s0)): BState {
+  const s: BState = { ...s0, cards: s0.cards.map((c, i) => (i === card ? { ...c, marked: [...c.marked] } : c)) };
+  markIn(s.cards[card], ball);
+  return s;
+}
+
+/** Cartones que tienen la última bola sin marcar (para el marcado con OK). */
+export function pendingMarks(s: BState): number[] {
+  const ball = lastBall(s);
+  return s.cards.map((c, i) => (c.nums.includes(ball) && !c.marked[c.nums.indexOf(ball)] ? i : -1)).filter((i) => i >= 0);
+}
+
+/** Comprueba premios tras una bola. Si dos cantan con la misma bola, lo comparten. */
+export function checkPrizes(s0: BState): { state: BState; prize: Prize | null } {
+  if (s0.phase !== 'play') return { state: s0, prize: null };
+  const st = s0.stages[s0.stage];
+  const winners = s0.cards.map((c, i) => (meets(c, st) ? i : -1)).filter((i) => i >= 0);
+  const waiting = s0.cards.map((c, i) => (missingFor(c, s0.stages[s0.stage]).length === 1 ? s0.waiting[i] + 1 : 0));
+  if (!winners.length) return { state: { ...s0, waiting }, prize: null };
+  const prize: Prize = { stage: st, cards: winners, ball: lastBall(s0), balls: s0.drawn, round: s0.round };
+  const points = [...s0.points];
+  const value = st === 'linea' ? 1 : st === 'dos' ? 2 : 3;
+  const owners = [...new Set(winners.map((i) => s0.cards[i].owner))];
+  for (const o of owners) points[o] += value;
+  const last = s0.stage + 1 >= s0.stages.length;
+  let phase: BState['phase'] = 'play';
+  if (last) phase = s0.round >= s0.v.rondas ? 'over' : 'round';
+  return { state: { ...s0, prizes: [...s0.prizes, prize], points, stage: last ? s0.stage : s0.stage + 1, phase, waiting: waiting.map(() => 0) }, prize };
+}
+
+/** El cantor pasa al siguiente en cada bola. */
+export function nextCaller(s: BState): BState {
+  return { ...s, caller: (s.caller + 1) % s.seats };
+}
+
+export function startNextRound(s: BState): BState {
+  return newRound({ ...s, round: s.round + 1 });
+}
+
+export function finalWinners(s: BState): number[] {
+  const max = Math.max(...s.points);
+  return s.points.map((p, i) => (p === max ? i : -1)).filter((i) => i >= 0);
+}

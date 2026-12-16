@@ -1,0 +1,431 @@
+/** Dominó en pantalla: la fila crece desde la primera ficha, la mano abajo, pasar y robar. */
+import type { App } from '../../app';
+import { IDENTITIES, seatName } from '../../core/players';
+import type { SavedTable } from '../../core/save';
+import { bakeImg, svgUrl } from '../../ui/bake';
+import { h } from '../../ui/dom';
+import { bubble, confetti, hop } from '../../ui/fx';
+import { tokenSvg } from '../../ui/shapes';
+import { arc, GameView, type GameDef } from '../base';
+import type { PanelButton, Summary, TableConfig } from '../types';
+import { chooseMove } from './ai';
+import { apply, create, ends, isDouble, legalMoves, nextHand, teamPips, tileA, tileB, winnerTeam, type DominoVariants, type DomMove, type MState, type Placed } from './rules';
+
+const BX = 96;
+const BY = 54;
+const INK = '#2B211B';
+
+function variantsOf(cfg: TableConfig): DominoVariants {
+  const v = cfg.variants;
+  const meta = cfg.quick ? 50 : v.meta === '150' ? 150 : v.meta === '50' ? 50 : 100;
+  return { modo: v.modo === 'individual' ? 'individual' : v.modo === 'nueve' ? 'nueve' : 'parejas', meta, cierrePropias: v.cierrePropias !== 'no', vista: v.vista === 'cortinilla' ? 'cortinilla' : 'abierta' };
+}
+
+const PIPS: Record<number, [number, number][]> = {
+  0: [],
+  1: [[0.5, 0.5]],
+  2: [[0.25, 0.25], [0.75, 0.75]],
+  3: [[0.25, 0.25], [0.5, 0.5], [0.75, 0.75]],
+  4: [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]],
+  5: [[0.25, 0.25], [0.75, 0.25], [0.5, 0.5], [0.25, 0.75], [0.75, 0.75]],
+  6: [[0.25, 0.2], [0.75, 0.2], [0.25, 0.5], [0.75, 0.5], [0.25, 0.8], [0.75, 0.8]],
+  7: [[0.25, 0.2], [0.75, 0.2], [0.25, 0.5], [0.5, 0.5], [0.75, 0.5], [0.25, 0.8], [0.75, 0.8]],
+  8: [[0.2, 0.2], [0.5, 0.2], [0.8, 0.2], [0.2, 0.5], [0.8, 0.5], [0.2, 0.8], [0.5, 0.8], [0.8, 0.8]],
+  9: [[0.2, 0.2], [0.5, 0.2], [0.8, 0.2], [0.2, 0.5], [0.5, 0.5], [0.8, 0.5], [0.2, 0.8], [0.5, 0.8], [0.8, 0.8]],
+};
+
+const tileCache = new Map<string, string>();
+function tileUrl(a: number, b: number, vertical: boolean, w: number, hh: number): string {
+  return svgUrl(tileSvg(a, b, vertical, w, hh));
+}
+/** Ficha de hueso: `a` a la izquierda (o arriba si es vertical). */
+function tileSvg(a: number, b: number, vertical: boolean, w: number, hh: number, back = false): string {
+  const k = `${a}${b}${vertical}${w}${hh}${back}`;
+  let u = tileCache.get(k);
+  if (u) return u;
+  const half = (v: number, x: number, y: number, s: number) => PIPS[v].map(([px, py]) => `<circle cx="${x + px * s}" cy="${y + py * s}" r="${s * 0.09}" fill="${INK}"/>`).join('');
+  let inner = '';
+  if (back) inner = `<rect x="3" y="3" width="${w - 6}" height="${hh - 6}" rx="${Math.min(w, hh) * 0.14}" fill="#8E1C24" stroke="${INK}" stroke-width="3"/><circle cx="${w / 2}" cy="${hh / 2}" r="${Math.min(w, hh) * 0.16}" fill="#D9A441"/>`;
+  else {
+    const s = Math.min(w, hh) - 6;
+    inner = `<rect x="3" y="3" width="${w - 6}" height="${hh - 6}" rx="${s * 0.16}" fill="#FFF8E7" stroke="${INK}" stroke-width="3"/>`;
+    if (vertical) inner += `<path d="M${w * 0.18} ${hh / 2} H${w * 0.82}" stroke="${INK}" stroke-width="2.5"/>${half(a, 3, 3, s)}${half(b, 3, hh / 2, s)}`;
+    else inner += `<path d="M${w / 2} ${hh * 0.18} V${hh * 0.82}" stroke="${INK}" stroke-width="2.5"/>${half(a, 3, 3, s)}${half(b, w / 2, 3, s)}`;
+  }
+  u = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}">${inner}</svg>`;
+  tileCache.set(k, u);
+  return u;
+}
+
+interface Slot {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  a: number;
+  b: number;
+  vertical: boolean;
+}
+
+/** Fila en serpiente desde la primera ficha: hacia la derecha baja, hacia la izquierda sube. */
+/** Mesa ancha (1100 × 972): la fila de fichas y la mano usan todo el ancho. */
+const BW = 1100;
+const MID = BW / 2;
+
+function snake(line: Placed[], left: number, big: boolean): Slot[] {
+  const W = big ? 124 : 84;
+  const H = W / 2;
+  const GAP = 4;
+  const X0 = 30;
+  const X1 = BW - 30;
+  const Y0 = 340;
+  const ROW = W + 10;
+  const out: Slot[] = Array(line.length);
+  if (!line.length) return [];
+  const anchor = Math.min(Math.max(0, left), line.length - 1);
+  const dims = (p: Placed) => (p.a === p.b ? { w: H, h: W, v: true } : { w: W, h: H, v: false });
+  const d0 = dims(line[anchor]);
+  out[anchor] = { x: MID - d0.w / 2, y: Y0 - d0.h / 2, w: d0.w, h: d0.h, a: line[anchor].a, b: line[anchor].b, vertical: d0.v };
+  // Derecha.
+  let dir = 1;
+  let cur = MID + d0.w / 2 + GAP;
+  let y = Y0;
+  let lastL = out[anchor].x;
+  let lastR = out[anchor].x + d0.w;
+  for (let i = anchor + 1; i < line.length; i++) {
+    const d = dims(line[i]);
+    if (dir > 0 && cur + d.w > X1) {
+      dir = -1;
+      y += ROW;
+      cur = lastR;
+    } else if (dir < 0 && cur - d.w < X0) {
+      dir = 1;
+      y += ROW;
+      cur = lastL;
+    }
+    const x = dir > 0 ? cur : cur - d.w;
+    const flip = dir < 0;
+    out[i] = { x, y: y - d.h / 2, w: d.w, h: d.h, a: flip ? line[i].b : line[i].a, b: flip ? line[i].a : line[i].b, vertical: d.v };
+    lastL = x;
+    lastR = x + d.w;
+    cur = dir > 0 ? x + d.w + GAP : x - GAP;
+  }
+  // Izquierda.
+  dir = -1;
+  cur = MID - d0.w / 2 - GAP;
+  y = Y0;
+  lastL = out[anchor].x;
+  lastR = out[anchor].x + d0.w;
+  for (let i = anchor - 1; i >= 0; i--) {
+    const d = dims(line[i]);
+    if (dir < 0 && cur - d.w < X0) {
+      dir = 1;
+      y -= ROW;
+      cur = lastL;
+    } else if (dir > 0 && cur + d.w > X1) {
+      dir = -1;
+      y -= ROW;
+      cur = lastR;
+    }
+    const x = dir > 0 ? cur : cur - d.w;
+    const flip = dir > 0;
+    out[i] = { x, y: y - d.h / 2, w: d.w, h: d.h, a: flip ? line[i].b : line[i].a, b: flip ? line[i].a : line[i].b, vertical: d.v };
+    lastL = x;
+    lastR = x + d.w;
+    cur = dir > 0 ? x + d.w + GAP : x - GAP;
+  }
+  return out;
+}
+
+const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
+
+class DominoView extends GameView<MState> {
+  table2: HTMLElement;
+  hand: HTMLElement;
+  revealed = false;
+
+  constructor(app: App, table: SavedTable) {
+    super(app, table, 'domino', BW);
+    this.board.append(bakeImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972"><rect x="0" y="0" width="${BW}" height="972" rx="30" fill="#2E6B47" stroke="#2B211B" stroke-width="6"/><rect x="18" y="18" width="${BW - 36}" height="936" rx="22" fill="none" stroke="#8B5A2B" stroke-width="10"/><rect x="40" y="760" width="${BW - 80}" height="190" rx="20" fill="#24573A"/></svg>`, 'board-img'));
+    this.table2 = h('div', { class: 'layer', style: 'pointer-events:none' });
+    this.hand = h('div', { class: 'layer', 'data-cycle-root': 'lr' });
+    this.board.append(this.table2, this.hand);
+  }
+
+  big(): boolean {
+    return this.state.top === 6;
+  }
+
+  teamName(t: number): string {
+    return this.cfg.seats.map((_, i) => i).filter((i) => this.state.teamOf[i] === t).map((i) => this.name(i)).join(' y ');
+  }
+
+  render(): void {
+    const s = this.state;
+    const slots = snake(s.line, s.left ?? 0, this.big() && s.line.length < 24);
+    this.table2.replaceChildren(
+      ...slots.map((sl) => {
+        const im = bakeImg(tileSvg(sl.a, sl.b, sl.vertical, sl.w, sl.h), 'piece');
+        im.style.transform = `translate(${sl.x}px, ${sl.y}px)`;
+        return im;
+      }),
+    );
+    this.hand.replaceChildren();
+    const teams = s.teams < s.n;
+    this.setSide(
+      ...Array.from({ length: s.teams }, (_, t) => h('div', { class: 'wide', style: 'font-weight:700' }, `${this.teamName(t)}: ${s.scores[t]} de ${s.v.meta}`)),
+      ...s.hands.map((hh, i) =>
+        h('div', { style: `display:flex;align-items:center;gap:12px;${i === s.turn ? 'text-decoration:underline' : ''}` }, h('span', { html: tokenSvg(this.seat(i).identity, 40) }), `${this.name(i)}: ${hh.length}`),
+      ),
+      s.pool.length ? h('div', { class: 'muted' }, `Pozo: ${s.pool.length}`) : '',
+    );
+    // La pareja ya se ve en el marcador: el panel estrecho no repite la línea.
+    this.setTurn(s.turn, '');
+    const e = ends(s);
+    this.diceBox.replaceChildren(e ? h('div', { style: 'font-size:44px;font-weight:700' }, `Extremos: ${e[0]} y ${e[1]}`) : h('div', { style: 'font-size:40px' }, s.phase === 'play' ? 'Mesa vacía' : ''));
+  }
+
+  handSlots(n: number): { x: number; w: number; h: number; y: number } {
+    const w = Math.min(88, Math.floor((BW - 120) / Math.max(1, n)) - 8);
+    return { x: MID - (n * (w + 8)) / 2, w, h: w * 2, y: 950 - w * 2 };
+  }
+
+  showHand(seat: number, active: DomMove[] | null): HTMLElement[] {
+    const s = this.state;
+    const hand = s.hands[seat];
+    const g = this.handSlots(hand.length);
+    const btns: HTMLElement[] = [];
+    const els = hand.map((t, i) => {
+      const moves = active?.filter((m) => m.t === 'play' && m.tile === t) ?? [];
+      const x = g.x + i * (g.w + 8);
+      const img = bakeImg(tileSvg(tileA(t), tileB(t), true, g.w, g.h));
+      if (!moves.length) {
+        img.style.cssText = `position:absolute;left:${x}px;top:${g.y}px;${active ? 'opacity:.45' : ''}`;
+        return img;
+      }
+      const b = h(
+        'button',
+        {
+          class: 'hit focusable',
+          type: 'button',
+          'data-cycle': true,
+          'data-order': i,
+          'data-focus-key': `t-${t}`,
+          'aria-label': `Ficha ${tileA(t)} y ${tileB(t)}`,
+          style: `left:${x}px;top:${g.y}px;width:${g.w}px;height:${g.h}px;border-radius:10px`,
+          onfocus: () => this.previewTile(moves),
+          onclick: () => void this.pickTile(moves),
+        },
+        img,
+      );
+      btns.push(b);
+      return b;
+    });
+    this.hand.replaceChildren(...els);
+    return btns;
+  }
+
+  previewTile(moves: DomMove[]): void {
+    this.table2.querySelectorAll('.ghost').forEach((x) => x.remove());
+    const e = ends(this.state);
+    if (!e || moves.length !== 1) return;
+    const m = moves[0];
+    if (m.t !== 'play') return;
+    const after = apply(this.state, m);
+    const slots = snake(after.line, after.left ?? 0, this.big() && after.line.length < 24);
+    const idx = m.end === 'L' ? 0 : slots.length - 1;
+    const sl = slots[idx];
+    const g = bakeImg(tileSvg(sl.a, sl.b, sl.vertical, sl.w, sl.h), 'ghost');
+    g.style.cssText = `left:0;top:0;transform:translate(${sl.x}px, ${sl.y}px)`;
+    this.table2.append(g);
+  }
+
+  cancelSelection(): boolean {
+    return false;
+  }
+
+  pauseExtras(): PanelButton[] {
+    return [];
+  }
+
+  resume(): void {
+    if (!this.alive) return;
+    this.busy = false;
+    const s = this.state;
+    if (s.phase === 'over') {
+      void this.end();
+      return;
+    }
+    if (s.phase === 'hand') {
+      void this.handOver();
+      return;
+    }
+    this.turnTick(s.scores.some((x) => x >= s.v.meta * 0.8) || s.hands.some((hh) => hh.length === 1));
+    const moves = legalMoves(s);
+    if (this.isMachine(s.turn)) {
+      this.hand.replaceChildren();
+      this.standardActions([]);
+      this.say(`${this.name(s.turn)} piensa…`, '', false);
+      this.later(this.thinkTime(), () => void this.doMove(chooseMove(this.state, this.seat(this.state.turn).level ?? 'tertulia', Date.now())));
+      return;
+    }
+    // Persona.
+    if (s.v.vista === 'cortinilla' && !this.revealed) {
+      this.hand.replaceChildren();
+      this.say(`Turno de ${this.name(s.turn)}.`, 'Que no miren los demás.', true);
+      this.standardActions([{ label: 'Ver mis fichas', key: 'ver', primary: true, onClick: () => { this.revealed = true; this.resume(); } }], 'ver');
+      return;
+    }
+    if (moves[0].t === 'draw') {
+      this.showHand(s.turn, []);
+      this.say(`${this.name(s.turn)} no tiene ficha que poner.`, 'Al pozo a por una.', false);
+      this.standardActions([{ label: 'Robar del pozo', key: 'robar', primary: true, onClick: () => void this.doMove({ t: 'draw' }) }], 'robar');
+      return;
+    }
+    if (moves[0].t === 'pass') {
+      this.showHand(s.turn, []);
+      this.say(`${this.name(s.turn)} no puede poner.`, '', false);
+      this.standardActions([{ label: 'Paso', key: 'paso', primary: true, onClick: () => void this.doMove({ t: 'pass' }) }], 'paso');
+      return;
+    }
+    const btns = this.showHand(s.turn, moves);
+    const hint = this.app.settings.hints ? chooseMove(s, 'tertulia', 1) : null;
+    if (hint && hint.t === 'play') btns.find((b) => b.dataset.focusKey === `t-${hint.tile}`)?.classList.add('ring');
+    this.say(`${this.name(s.turn)}: elige ficha y pulsa OK.`, s.line.length ? '' : 'Sales tú.', false);
+    this.standardActions([]);
+    const first = btns.find((b) => b.classList.contains('ring')) ?? btns[0];
+    setTimeout(() => first?.isConnected && first.focus({ preventScroll: true }), 30);
+  }
+
+  async pickTile(moves: DomMove[]): Promise<void> {
+    if (this.busy) return;
+    let m = moves[0];
+    if (moves.length > 1) {
+      const e = ends(this.state)!;
+      const v = await this.app.choose<number>(
+        '¿Por qué lado?',
+        moves.map((x, i) => ({ value: i, label: x.t === 'play' && x.end === 'L' ? `Por la izquierda (el ${e[0]})` : `Por la derecha (el ${e[1]})` })),
+        { cancel: 'Volver' },
+      );
+      if (v === null) return;
+      m = moves[v];
+    }
+    this.undoState = this.state;
+    void this.doMove(m);
+  }
+
+  async doMove(m: DomMove): Promise<void> {
+    if (!this.alive) return;
+    this.busy = true;
+    const s = this.state;
+    const seat = s.turn;
+    if (this.isMachine(seat)) this.undoState = null;
+    this.table2.querySelectorAll('.ghost').forEach((x) => x.remove());
+    const after = apply(s, m);
+    if (m.t === 'play') {
+      const slots = snake(after.line, after.left ?? 0, this.big() && after.line.length < 24);
+      const sl = slots[m.end === 'L' ? 0 : slots.length - 1];
+      const im = bakeImg(tileSvg(sl.a, sl.b, sl.vertical, sl.w, sl.h), 'piece');
+      this.table2.append(im);
+      this.hand.replaceChildren();
+      const from = this.isMachine(seat) ? { x: MID - sl.w / 2, y: -80 } : { x: MID - sl.w / 2, y: 820 };
+      await arc(im, from, { x: sl.x, y: sl.y }, this.dur(420), 60);
+      this.sfx(after.phase !== 'play' && after.last?.reason === 'domino' ? 'slam' : 'clac');
+    } else if (m.t === 'pass') {
+      this.sfx('knock');
+      bubble('¡Paso!', BX + MID, BY + 640);
+    } else this.sfx('slide');
+    this.commit(after);
+    if (m.t !== 'draw') this.revealed = false;
+    this.render();
+    if (m.t === 'play') {
+      const dbl = isDouble(m.tile);
+      this.say(`${this.name(seat)} pone el ${tileA(m.tile)}-${tileB(m.tile)}.`, dbl && Math.random() < 0.4 ? pick(['¡Doble!', 'Ahí va un doble.', 'Con doble, que pesa.']) : '', this.isMachine(seat));
+    } else if (m.t === 'pass') this.say(`${this.name(seat)} pasa.`, pick(['Toc, toc.', 'Paso, y no digo más.', '']), this.isMachine(seat));
+    else this.say(`${this.name(seat)} roba del pozo.`, '', false);
+    if (after.phase !== 'play') {
+      await this.wait(this.dur(700) || 300);
+      await this.handOver();
+      return;
+    }
+    await this.wait(this.dur(250));
+    this.resume();
+  }
+
+  async handOver(): Promise<void> {
+    this.busy = true;
+    const s = this.state;
+    const r = s.last;
+    if (!r) return;
+    const who = this.name(r.by);
+    let title = '';
+    let text = '';
+    if (r.reason === 'domino') {
+      title = `¡Dominó de ${who}!`;
+      text = `${r.points} puntos para ${this.teamName(r.team)}.${r.withDouble ? ' ¡Y con doble!' : ''}`;
+      this.sfx('applause');
+      if (r.withDouble) confetti(undefined, undefined, false, 12);
+      this.table2.querySelectorAll<HTMLElement>('.piece').forEach((el, i) => hop(el, i * 25, 12));
+    } else {
+      title = 'Cierre';
+      text = r.team >= 0 ? `Nadie puede jugar. Gana ${this.teamName(r.team)} con menos puntos: ${r.points}.` : 'Nadie puede jugar y hay empate: no se apunta nadie.';
+      this.sfx('knock');
+    }
+    const pipsText = Array.from({ length: s.teams }, (_, t) => `${this.teamName(t)}: ${teamPips(s, t)} en mano`).join(' · ');
+    if (s.phase === 'over') {
+      this.say(title, text);
+      await this.wait(1500);
+      await this.end();
+      return;
+    }
+    if (r.hangingDouble) text += ` El doble ${s.top} se ha quedado colgado.`;
+    await this.app.notice(title, `${text} ${pipsText}. Marcador: ${Array.from({ length: s.teams }, (_, t) => `${this.teamName(t)} ${s.scores[t]}`).join(', ')}.`, 'Siguiente mano');
+    this.sfx('shuffle');
+    this.undoState = null;
+    this.commit(nextHand(this.state));
+    this.revealed = false;
+    this.render();
+    this.resume();
+  }
+
+  async end(): Promise<void> {
+    const s = this.state;
+    const t = winnerTeam(s);
+    const winners = this.cfg.seats.map((_, i) => i).filter((i) => s.teamOf[i] === t);
+    const facts = [`${s.scores[t]} puntos de ${s.v.meta}`, `${s.handNo} ${s.handNo === 1 ? 'mano' : 'manos'}`, `La fila más larga: ${s.longest} fichas`];
+    const stats: Record<number, Record<string, number>> = {};
+    s.passCount.forEach((p, i) => (stats[i] = { pases: p }));
+    await this.finish({ winner: this.teamName(t), identity: this.seat(winners[0]).identity, motto: winners.length > 1 ? 'La pareja del bar' : undefined, facts, winners, stats });
+  }
+}
+
+function summary(cfg: TableConfig, s: MState): Summary {
+  const name = (i: number) => seatName(cfg.seats[i], cfg.seats);
+  const tn = (t: number) => cfg.seats.map((_, i) => i).filter((i) => s.teamOf[i] === t).map(name).join(' y ');
+  const line = Array.from({ length: s.teams }, (_, t) => `${tn(t)} ${s.scores[t]}`).join(', ');
+  const best = winnerTeam(s);
+  return { line, leader: s.scores.every((x) => x === s.scores[0]) ? 'Van igualados' : `Va ganando ${tn(best)}`, facts: [line, `A ${s.v.meta} puntos · mano ${s.handNo}`] };
+}
+
+function thumb(cfg: TableConfig, s: MState): string {
+  const slots = snake(s.line, s.left ?? 0, s.top === 6 && s.line.length < 24);
+  const tiles = slots.map((sl) => `<image href="${tileUrl(sl.a, sl.b, sl.vertical, sl.w, sl.h)}" x="${sl.x}" y="${sl.y}" width="${sl.w}" height="${sl.h}"/>`).join('');
+  void IDENTITIES;
+  void cfg;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 ${BW} 972"><rect width="${BW}" height="972" rx="30" fill="#2E6B47"/>${tiles}</svg>`;
+}
+
+export const DOMINO: GameDef<MState> = {
+  id: 'domino',
+  name: 'Dominó',
+  min: 2,
+  max: 6,
+  create: (cfg, seed) => {
+    const v = variantsOf(cfg);
+    const pairs = v.modo === 'parejas' || (v.modo === 'nueve' && cfg.variants.parejasNueve !== 'no' && (cfg.seats.length === 4 || cfg.seats.length === 6));
+    return create(cfg.seats.length, v, seed, pairs);
+  },
+  summary,
+  thumb,
+  view: DominoView,
+};

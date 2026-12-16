@@ -1,0 +1,200 @@
+/*
+ * La Mesa Camilla. Lienzo fijo de 1920 × 1080 escalado con `zoom`: las medidas son las del creativo.
+ * Límites de la tele (encargo, sección 2): nada de filtros, sombras animadas ni animaciones
+ * infinitas; lo que se mueve, solo con transform y opacity.
+ */
+:root {
+  --nogal: #3b2a20;
+  --crema: #f3e9d2;
+  --crema2: #e9dcbd;
+  --tinta: #2b211b;
+  --oro: #d9a441;
+  --cereza: #8e1c24;
+  --tapete: #2e6b47;
+  --turquesa: #26a69a;
+  --coral: #f26b5b;
+  --limon: #f7d046;
+  --cielo: #4fa3e0;
+  --clavel: #e2557c;
+  --menta: #7ccb8f;
+  --serif: 'Lora', Georgia, serif;
+  --sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--nogal); overflow: hidden; }
+body { font-family: var(--sans); color: var(--tinta); -webkit-tap-highlight-color: transparent; user-select: none; }
+
+#stage {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden;
+  background: var(--nogal); font-size: 40px; line-height: 1.25;
+}
+.layer { position: absolute; inset: 0; }
+.scene-img { position: absolute; inset: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.scene-img.next { opacity: 0; transition: opacity 300ms ease; }
+.scene-img.next.on { opacity: 1; }
+
+h1, h2, h3 { font-family: var(--serif); font-weight: 700; margin: 0; }
+h1 { font-size: 72px; line-height: 1.1; }
+h2 { font-size: 64px; line-height: 1.1; }
+h3 { font-size: 44px; }
+p { margin: 0; }
+
+/* ---------- Botones y foco ---------- */
+button, .btn {
+  font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0;
+  cursor: pointer; outline: none;
+}
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 16px;
+  min-height: 84px; min-width: 120px; padding: 10px 34px;
+  font-size: 40px; font-weight: 700; color: var(--crema);
+  background: var(--cereza); border-radius: 18px;
+  box-shadow: 0 6px 0 #4d0c11;
+  transition: transform 120ms ease;
+}
+.btn.sec { background: var(--crema); color: var(--tinta); box-shadow: 0 6px 0 #a8946a; border: 3px solid var(--tinta); }
+.btn.big { min-height: 110px; font-size: 44px; padding: 10px 48px; }
+.btn[disabled] { opacity: .45; cursor: default; }
+.btn .btn-icon { display: inline-flex; }
+
+/* Foco del mando y del ratón: marco dorado de 6 px y crecimiento del 8 % (solo transform). */
+.focusable:focus, .btn:focus, [data-focus]:focus { outline: 6px solid var(--oro); outline-offset: 5px; transform: scale(1.08); z-index: 5; }
+.focus-no-grow:focus { transform: none; }
+@media (hover: hover) {
+  .btn:hover { filter: none; }
+}
+
+/* ---------- Pantallas ---------- */
+.screen { position: absolute; inset: 0; }
+.safe { position: absolute; left: 96px; right: 96px; top: 54px; bottom: 54px; }
+.paper {
+  background: var(--crema); color: var(--tinta); border-radius: 24px;
+  box-shadow: 0 10px 0 rgba(0, 0, 0, .28); border: 4px solid #c9b48a;
+}
+.muted { color: #5a4a3c; }
+.light { color: var(--crema); }
+
+/* ---------- Inicio ---------- */
+.home-title { display: flex; align-items: baseline; gap: 36px; color: var(--crema); }
+.home-title .lema { font-size: 40px; font-style: italic; color: #f0dfb8; font-family: var(--serif); }
+.row-label { color: #f0dfb8; font-size: 38px; margin: 18px 0 12px; font-weight: 700; }
+.cont-row { display: flex; gap: 28px; padding: 10px 6px 18px; overflow: hidden; }
+.cont-card {
+  flex: 0 0 auto; width: 560px; height: 250px; display: flex; gap: 20px; padding: 18px; text-align: left; align-items: center;
+}
+.cont-card .thumb { width: 200px; height: 200px; flex: 0 0 auto; border-radius: 14px; overflow: hidden; background: var(--crema2); }
+.cont-card .thumb img, .cont-card .thumb svg { width: 100%; height: 100%; display: block; }
+.cont-card .info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cont-card .g { font-family: var(--serif); font-size: 44px; font-weight: 700; }
+.cont-card .w, .cont-card .d { font-size: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 440px; }
+.games-row { display: flex; gap: 22px; justify-content: space-between; padding: 6px; }
+.game-card {
+  flex: 1 1 0; height: 380px; display: flex; flex-direction: column; align-items: stretch; overflow: hidden; padding: 0;
+  border-radius: 24px; border: 4px solid var(--tinta); box-shadow: 0 10px 0 rgba(0, 0, 0, .3);
+}
+.game-card.small { height: 300px; }
+.game-card.small .name { font-size: 34px; padding: 10px 6px; }
+.game-card .art { flex: 1; display: block; }
+.game-card .art img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.game-card .name { background: var(--crema); padding: 12px 10px; font-family: var(--serif); font-weight: 700; font-size: 40px; text-align: center; line-height: 1.05; }
+.home-bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 28px; justify-content: flex-end; align-items: center; }
+.home-bottom .ver { margin-right: auto; color: #e9d7b0; font-size: 36px; }
+.dot { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: var(--limon); border: 3px solid var(--tinta); }
+
+/* ---------- Diálogos ---------- */
+.dialog-back { position: absolute; inset: 0; background: rgba(20, 12, 8, .72); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.dialog { padding: 44px 56px; min-width: 900px; max-width: 1600px; max-height: 960px; display: flex; flex-direction: column; gap: 26px; }
+.dialog .actions { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; }
+.dialog .opts { display: flex; flex-direction: column; gap: 18px; overflow: hidden; padding: 12px 14px; }
+.opt:focus { transform: none; background: #fff7df; }
+.opt { display: flex; align-items: center; gap: 24px; min-height: 88px; padding: 10px 28px; border-radius: 16px; background: var(--crema2); border: 3px solid #b9a37a; text-align: left; font-size: 40px; }
+.opt.sel { background: #fff7df; border-color: var(--tinta); }
+.opt .check { margin-left: auto; font-size: 44px; }
+.opt .sub { font-size: 36px; color: #5a4a3c; }
+.opt[aria-disabled='true'] { opacity: .5; }
+
+/* Lista de nombres */
+.names { display: flex; gap: 40px; height: 720px; }
+.names .list { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 8px; }
+.names .opt { min-height: 76px; }
+.names .letters { width: 360px; font-size: 36px; color: #5a4a3c; line-height: 1.5; }
+.names .letters b { color: var(--cereza); font-size: 56px; display: block; }
+
+/* ---------- Preparar la mesa ---------- */
+.setup-head { display: flex; align-items: center; gap: 30px; color: var(--crema); }
+.seats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 30px; }
+.seat { height: 250px; padding: 20px 26px; display: flex; gap: 24px; align-items: center; text-align: left; }
+.seat.empty { background: #6e5a49; border-color: #8a7562; color: var(--crema); }
+.seat .tk { flex: 0 0 auto; }
+.seat .nm { font-family: var(--serif); font-size: 48px; font-weight: 700; }
+.seat .kd { font-size: 36px; }
+.setup-bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 30px; }
+.rules { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; max-height: 740px; overflow: hidden; padding: 8px 14px; }
+.rule { flex: 0 0 auto; display: grid; grid-template-columns: 560px 430px 1fr; align-items: center; gap: 26px; min-height: 96px; padding: 8px 26px; text-align: left; font-size: 38px; }
+.rule:focus { transform: none; }
+.rule .val { font-weight: 700; background: var(--crema2); border: 3px solid var(--tinta); border-radius: 14px; padding: 8px 20px; text-align: center; }
+.rule .help { font-size: 36px; color: #5a4a3c; line-height: 1.15; }
+
+/* ---------- Partida ---------- */
+.board-area { position: absolute; left: 96px; top: 54px; width: 972px; height: 972px; }
+.board-img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.panel {
+  position: absolute; left: 1100px; top: 54px; width: 724px; height: 760px;
+  padding: 28px 34px; display: flex; flex-direction: column; gap: 18px;
+}
+.turn { display: flex; align-items: center; gap: 24px; min-height: 120px; }
+.turn .who { font-family: var(--serif); font-size: 56px; font-weight: 700; line-height: 1.05; }
+.turn .sub { font-size: 36px; color: #5a4a3c; }
+.dice { display: flex; gap: 22px; align-items: center; justify-content: center; min-height: 130px; }
+.dice .die { width: 120px; height: 120px; }
+.msg { font-size: 40px; line-height: 1.2; min-height: 120px; font-weight: 700; }
+.msg .say { display: block; font-size: 38px; font-weight: 400; font-style: italic; color: #5b2a14; margin-top: 8px; }
+.panel .actions { margin-top: auto; display: flex; gap: 22px; flex-wrap: wrap; }
+.panel .actions .btn { flex: 1 1 auto; }
+.side-in { font-size: 34px; display: flex; flex-direction: column; gap: 4px; }
+.side-in.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; row-gap: 2px; font-size: 32px; }
+.side-in.two > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.side-in.two > .muted, .side-in.two > .wide { grid-column: 1 / -1; white-space: normal; }
+.side-in:empty { display: none; }
+/* Panel estrecho de los juegos anchos (oca, dominó, cuatro en raya, bingo). */
+.panel.narrow { padding: 22px 26px; gap: 12px; height: 790px; }
+.panel.narrow .turn { gap: 18px; min-height: 104px; }
+.panel.narrow .turn .who { font-size: 48px; }
+.panel.narrow .actions { gap: 16px; }
+.panel.narrow .msg { min-height: 80px; }
+.panel.narrow .dice { min-height: 0; }
+.panel > * { flex-shrink: 0; }
+.panel.narrow .side-in svg { width: 34px; height: 34px; }
+.panel.narrow .side-in > * { line-height: 1.2; }
+.panel.narrow .actions .btn { padding: 10px 22px; min-height: 90px; }
+.panel.narrow .side-in.two { display: flex; flex-direction: column; gap: 2px; font-size: 32px; }
+.chip { display: inline-flex; align-items: center; gap: 10px; margin-right: 18px; white-space: nowrap; }
+
+.piece { position: absolute; left: 0; top: 0; pointer-events: none; }
+.piece svg { display: block; }
+.hit { position: absolute; border-radius: 50%; background: transparent; }
+.hit:focus { outline: 6px solid var(--oro); outline-offset: 4px; transform: scale(1.08); }
+.hit.ring::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 5px solid var(--oro); }
+.ghost { position: absolute; opacity: .55; pointer-events: none; }
+.pathdot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--oro); border: 3px solid var(--tinta); pointer-events: none; }
+.badge { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: var(--crema); border: 4px solid var(--tinta); display: flex; align-items: center; justify-content: center; font-size: 38px; pointer-events: none; }
+
+/* ---------- Festejos (encargo 4.1): piezas horneadas, solo transform y opacity ---------- */
+.fx { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 40; }
+.bubble { position: absolute; z-index: 41; pointer-events: none; padding: 14px 30px; background: #fff; border: 5px solid var(--tinta); border-radius: 40px; font-family: var(--serif); font-weight: 700; font-size: 64px; color: var(--cereza); }
+
+/* ---------- Diploma ---------- */
+.diploma { position: absolute; left: 260px; top: 50px; width: 1400px; min-height: 800px; max-height: 980px; padding: 44px 90px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 22px; background: #f6ecd2; border: 10px double #8a6a3a; }
+.diploma > * { flex-shrink: 0; }
+.diploma .big { font-family: var(--serif); font-size: 88px; font-weight: 700; color: var(--cereza); line-height: 1.05; }
+.diploma .facts { font-size: 40px; line-height: 1.5; }
+
+/* ---------- Ajustes ---------- */
+.settings { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 36px; margin-top: 8px; padding: 10px; }
+.settings .opt { min-height: 76px; padding: 4px 24px; }
+
+/* Animaciones de entrada (una vez, cortas) */
+@keyframes pop-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+.pop { animation: pop-in 250ms ease-out 1; }
+.reduce .pop { animation: none; }

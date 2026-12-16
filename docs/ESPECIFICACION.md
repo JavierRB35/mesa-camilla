@@ -1,0 +1,118 @@
+# La Mesa Camilla — especificación técnica
+
+Esta especificación describe la app tal como está construida. El encargo (`docs/ENCARGO.md`) manda; aquí se cuenta **cómo** se ha resuelto, para que cualquier desarrollador pueda seguirla.
+
+## 1. Pila y estructura
+
+- **Web:** Vite + TypeScript estricto, sin frameworks (DOM, CSS y SVG). Lienzo fijo de 1920 × 1080 (`#stage`) escalado con `zoom` a la pantalla.
+- **Android TV:** Capacitor, paquete `app.mesacamilla.tv`, `minSdk` 26, `targetSdk` 35. Lanzador normal y de Leanback (banner 320 × 180).
+- **Plugins nativos propios:** `ApkUpdaterPlugin` (descarga, SHA-256 e instalador) y `VozPlugin` (voz TTS del sistema).
+- **Pruebas:** Vitest (`tests/`), solo de lógica pura.
+
+```
+src/
+  main.ts            arranque, escalado, teclas (Atrás corto/largo), rueda del ratón
+  app.ts             pila de pantallas, diálogos, guardado, ajustes, ambiente
+  core/              rng (semillas), players (identidades y niveles), save (guardado y migraciones),
+                     updatePolicy/updates (canal de actualizaciones), audio (Web Audio sintetizado), voice
+  games/
+    types.ts         interfaz común GameDef
+    meta.ts          nombre, asientos y variantes de cada juego
+    registry.ts      GameId → GameDef
+    base.ts          pantalla de juego común: tablero + panel lateral + escena
+    match.ts, duel.ts  series, liguilla, «rey de la mesa» y equipos para los juegos de dos
+    <juego>/rules.ts reglas como funciones puras (estado → jugadas → estado)
+    <juego>/ai.ts    rival de la máquina (algoritmos clásicos)
+    <juego>/index.ts vista del juego
+  screens/           inicio, preparar la mesa, ajustes, pausa, diploma
+  ui/                foco y mando (nav), clics, formas de jugador, horneado SVG→imagen, festejos, escenas
+```
+
+## 2. Modelo de datos
+
+### Interfaz común (`src/games/types.ts`)
+
+Cada juego exporta un `GameDef<S>`:
+
+- `create(cfg, seed): S` — estado inicial desde la configuración de la mesa y una semilla.
+- `view(app, table)` — la pantalla del juego (hereda de `GameScreen` en `base.ts`).
+- `summary(cfg, state)` — una línea para la tarjeta de «Seguir jugando», quién va ganando y 2–3 datos para el resumen al reanudar.
+- `thumb(cfg, state)` — miniatura de la tarjeta.
+
+`TableConfig = { game, seats, teams, variants, quick }`. Un asiento (`Seat`) es `{ kind: 'persona' | 'maquina', name, identity (0–5), level? }`.
+
+### Estado, jugada y guardado
+
+| Juego | Estado (`rules.ts`) | Jugada |
+|---|---|---|
+| Parchís | fichas por color (casa, casilla 0–67/0–101, pasillo, meta), turno, dado(s), premio pendiente (20/10), seises seguidos, barreras, estadísticas | `{ piece, steps }` |
+| Oca | casilla de cada lado, turnos perdidos, pozo, dados, miembro que tira | tirada y efecto de casilla |
+| Damas | tablero 8×8 o 10×10, turno, serie (`Match`) | recorrido de casillas con capturas |
+| Dominó | manos, pozo, cadena con extremos, pasadas, puntos por equipo | `{ tile, end: 'L' | 'R' }` o robar/pasar |
+| Cuatro en raya | rejilla, turno, gravedad, raya necesaria, serie | columna (o casilla en tres en raya) |
+| Bingo | cartones, bolas salidas, premios cantados, cantor | sacar bola / marcar |
+
+Todo estado es JSON plano. Las reglas no tocan el DOM ni el reloj: reciben el estado y el generador con semilla (`mulberry32`), así que cada partida es reproducible.
+
+**Guardado** (`src/core/save.ts`): una sola clave de `localStorage` (`mesacamilla.save.v1`) copiada también en las preferencias nativas. Contiene versión, ajustes, perfiles (nombre, identidad, estadísticas), hasta **6 mesas** (`SavedTable` con `cfg` y `state`), reglas de casa por juego, estado del canal de actualizaciones y los récords de la tarde. Se guarda tras cada jugada y al salir; al cargar se migra (`MIGRATIONS[n]` convierte n → n+1) y se limpia todo campo raro (`sanitizeSave`).
+
+## 3. Reglas como funciones puras
+
+Cada `rules.ts` exporta `create(cfg, seed)` y funciones puras que reciben el estado y devuelven uno nuevo: en los juegos de elegir, `legalMoves(state)` y `apply(state, move)` (con los eventos que la vista anima: «come», «barrera», «premio perdido», «doble colgado»…); en los de suerte, `roll` (oca, parchís) o `draw`/`mark`/`checkPrizes` (bingo). El azar sale del generador con semilla guardado en el propio estado.
+
+Las reglas por defecto y las variantes son las de la sección 6 del encargo; las variantes están en `meta.ts` (clave, etiqueta, ayuda, opciones y cuándo se muestran). Las **reglas de casa** se guardan por juego y se marcan con «*» si no son las de por defecto.
+
+## 4. Interfaz por pantalla
+
+- **Inicio:** «Seguir jugando» (hasta 6 mesas, con miniatura, fecha relativa y quién va ganando) y «O una partida nueva» (6 juegos). Botones Ajustes y Salir; versión abajo.
+- **Preparar la mesa:** asientos (Persona / Máquina de un nivel / color y forma / vacío). Los nombres se eligen de una lista (habituales primero; Arriba/Abajo de uno en uno, Izquierda/Derecha saltan de letra). Después, las reglas: duración rápida o completa y cada variante (OK cambia el valor); «Guardar como reglas de casa» y «¡A jugar!».
+- **Juego:** tablero a la izquierda (972 × 972), panel a la derecha con el turno (ficha y nombre), dado o bola, mensaje, marcador y botones (Tirar, Deshacer, Menú), y debajo la escena del juego.
+- **Jugada en dos pasos:** primero se elige la pieza (con vista previa del recorrido, fantasma y aviso de captura), luego el destino; Atrás deshace la selección.
+- **Pausa** (Atrás o Menú): seguir, ayuda del juego, cambiar quién juega, guardar y salir, abandonar.
+- **Diploma:** ganador, lema, datos de la partida y prendas del bingo; OK vuelve al inicio.
+- **Ajustes:** velocidad, efectos de fiesta (muchos/pocos/ninguno), animaciones, tirar los dados (con OK o solo), deshacer, pistas, sonidos, ambiente, música, voz que lee, voces claras, y «Buscar actualizaciones» con un punto cuando hay versión nueva.
+
+**Mando y ratón** (`src/ui/nav.ts`): siempre hay un único elemento con foco visible. Las flechas mueven el foco al vecino más cercano en esa dirección; los grupos con `data-cycle` (columnas, fichas de la mano) dan la vuelta. OK pulsa. Atrás corto vuelve; Atrás mantenido 1 s va a la pausa. El ratón enfoca al pasar y pulsa al hacer clic; la rueda equivale a Arriba/Abajo; el botón derecho es Atrás.
+
+## 5. Niveles de la máquina (sin IA generativa)
+
+Tres niveles con nombre propio: **Doña Remedios (Paseo)**, **Don Anselmo (Tertulia)** y **La prima Lola (Maestro)**. Son algoritmos clásicos, sin aprendizaje ni red:
+
+| Juego | Paseo | Tertulia | Maestro |
+|---|---|---|---|
+| Parchís | al azar, evitando comer | heurística: comer, meta y seguro suman; quedar a tiro y romper barrera restan | lo anterior + valor esperado de la respuesta de cada rival (expectimax a 2 niveles) y barreras delante de los rivales |
+| Oca | (pura suerte) | — | — |
+| Damas | al azar entre las legales | minimax alfa-beta, profundidad 3 | profundización iterativa hasta 8 con límite de tiempo |
+| Dominó | al azar | reglas a mano: soltar las gordas y los dobles, no ahogarse | además lleva la cuenta de lo jugado y de con qué números pasó cada uno (solo información pública) |
+| Cuatro en raya | profundidad 1 con azar | minimax, profundidad 4 | minimax hasta 10 con tabla de transposición y límite de tiempo |
+| Bingo | (pura suerte) | — | — |
+
+La máquina tarda entre 1 y 2 s en jugar, para que se vea qué hace.
+
+## 6. Límites de la tele (sección 2 del encargo)
+
+- **Reposo:** < 50 fotogramas en 10 s. No hay animaciones infinitas: todo festejo dura ≤ 1,5 s y luego se quita del DOM.
+- **Solo `transform` y `opacity`** en animaciones (Web Animations API). Sin filtros ni sombras animadas.
+- **Horneado:** tableros, fichas, dados, fichas de dominó y cartones se dibujan en SVG y se convierten en una imagen (`bakeImg`), que se pinta una vez.
+- **Festejos:** como mucho 16 piezas horneadas; «Efectos de fiesta» en pocos o ninguno los reduce o quita.
+- **Sonido:** sintetizado con Web Audio (sin archivos); el ambiente se suspende cuando la app pasa a segundo plano.
+- **Texto:** nada por debajo de 36 px en el lienzo; márgenes del 5 %.
+
+Cómo medir: ver «Cómo medir» en el encargo (`dumpsys gfxinfo`).
+
+## 7. Actualizaciones (como Enigma)
+
+- Canal público `JavierRB35/mesa-camilla-updates` con lanzamientos `vX.Y.Z` y `latest.json`.
+- La app lo consulta como mucho una vez al día (5 s después de arrancar) y lo valida (`parseLatest`: paquete, versión, URL dentro del canal, SHA-256 de 64 hexadecimales, tamaño razonable).
+- Si hay versión nueva, se enciende un punto en Ajustes. **Nunca interrumpe una partida.**
+- Al aceptar, el plugin nativo descarga la APK, comprueba el SHA-256 y abre el instalador del sistema.
+- Publicar: `docs/PUBLICAR.md`.
+
+## 8. Criterios de aceptación
+
+Los de la sección 9 del encargo. Estado actual:
+
+- `npm test`: reglas de cada juego (comer en la salida, barrera, premio perdido, rebote, captura máxima, cierre del dominó, reparto de cartones…), cientos de partidas máquina contra máquina que terminan, migración del guardado y validación del canal.
+- Mando y ratón en todas las pantallas; foco único y visible.
+- Guardado tras cada jugada: si se corta la luz, se reanuda en el mismo turno.
+- Rendimiento medido en la caja Xiaomi en cada versión (cifras en la PR).
