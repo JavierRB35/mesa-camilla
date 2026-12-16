@@ -137,11 +137,13 @@ button, .btn {
 .rule .help { font-size: 36px; color: #5a4a3c; line-height: 1.15; }
 
 /* ---------- Partida ---------- */
-.board-area { position: absolute; left: 96px; top: 54px; width: 972px; height: 972px; }
+.board-area { position: absolute; left: 96px; top: 54px; width: 972px; height: 972px; contain: layout paint; }
 .board-img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .panel {
   position: absolute; left: 1100px; top: 54px; width: 724px; height: 760px;
   padding: 28px 34px; display: flex; flex-direction: column; gap: 18px;
+  /* Los cambios de texto del panel no obligan a recolocar ni repintar el resto de la pantalla. */
+  contain: layout paint;
 }
 .turn { display: flex; align-items: center; gap: 24px; min-height: 120px; }
 .turn .who { font-family: var(--serif); font-size: 56px; font-weight: 700; line-height: 1.05; }

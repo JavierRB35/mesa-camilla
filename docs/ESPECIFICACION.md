@@ -116,3 +116,18 @@ Los de la sección 9 del encargo. Estado actual:
 - Mando y ratón en todas las pantallas; foco único y visible.
 - Guardado tras cada jugada: si se corta la luz, se reanuda en el mismo turno.
 - Rendimiento medido en la caja Xiaomi en cada versión (cifras en la PR).
+
+## 9. Próximo juego: sopa de letras (pedido por Javi, pendiente de desarrollar)
+
+Javi pidió el 16-12-2026 añadir **sopas de letras con varias dificultades, generadas al azar para que nunca se repitan**. Está aprobado para el diseño; el desarrollo queda **parado hasta que Javi avise**.
+
+- **Generación al azar:** en cada partida se eligen palabras de listas temáticas en español (comida, animales, casa, pueblos, oficios…) y se colocan en la rejilla con el generador con semilla (`mulberry32`). Las casillas sobrantes se rellenan con letras al azar, evitando formar por casualidad otra palabra de la lista. La semilla se guarda con la mesa, así que una sopa a medias se reanuda igual, pero cada partida nueva es distinta.
+- **Dificultades:**
+  - *Fácil:* rejilla pequeña (unas 10 × 8), 6–8 palabras cortas, solo horizontal y vertical.
+  - *Media:* unas 13 × 10, 10–12 palabras, añade las diagonales.
+  - *Difícil:* unas 16 × 12, 14–16 palabras, también al revés (de derecha a izquierda, de abajo arriba).
+- **Cómo se juega, sin escribir:** el foco recorre las letras con las flechas; OK en la primera letra y OK en la última. Si la línea es una palabra de la lista, queda marcada; si no, se avisa con humor y pasa el turno. Con el ratón: clic en la primera y clic en la última.
+- **Jugadores:** de 1 a 6, por turnos. Cada palabra encontrada se marca con el color y la forma de quien la encontró; gana quien más letras (o palabras) encuentre. La lista de palabras pendientes se ve en el panel.
+- **Máquina:** opcional, con los tres niveles (encuentra una palabra al azar entre las que quedan, tardando más o menos y fallando a veces en Paseo). Sin IA generativa.
+- **Pantalla:** juego ancho (1100 × 972, como oca o dominó), letras grandes (≥ 48 px en Difícil) y contraste alto. Escena propia y festejos ligeros al encontrar una palabra, con las mismas reglas de la tele (sección 6).
+- **Pruebas:** que toda palabra colocada se lee en la rejilla en su dirección, que la dificultad respeta tamaño, número y direcciones, y que con la misma semilla sale la misma sopa.
