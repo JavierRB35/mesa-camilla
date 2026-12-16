@@ -74,6 +74,10 @@ Las reglas por defecto y las variantes son las de la sección 6 del encargo; las
 
 **Mando y ratón** (`src/ui/nav.ts`): siempre hay un único elemento con foco visible. Las flechas mueven el foco al vecino más cercano en esa dirección; los grupos con `data-cycle` (columnas, fichas de la mano) dan la vuelta. OK pulsa. Atrás corto vuelve; Atrás mantenido 1 s va a la pausa. El ratón enfoca al pasar y pulsa al hacer clic; la rueda equivale a Arriba/Abajo; el botón derecho es Atrás.
 
+### Dominó en una sola tele · propuesta para la segunda fase
+
+Ver [Atriles privados por QR](DOMINO-ATRILES-QR.md) para el diseño del juego por wifi local, el protocolo de asientos, las pruebas sin Internet y el plan de implementación. Esta modalidad aún no está disponible.
+
 ## 5. Niveles de la máquina (sin IA generativa)
 
 Tres niveles con nombre propio: **Doña Remedios (Paseo)**, **Don Anselmo (Tertulia)** y **La prima Lola (Maestro)**. Son algoritmos clásicos, sin aprendizaje ni red:
