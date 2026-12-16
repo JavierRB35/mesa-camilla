@@ -294,7 +294,9 @@ class ParchisView extends GameView<PState> {
     await this.showDice(r.state.rolled, true);
     const seat = this.state.turn;
     this.commit(r.state);
-    this.render();
+    // Los dados ya están en pantalla. Solo el tercer seis (o doble) cambia
+    // el turno y puede devolver una ficha a casa durante la propia tirada.
+    if (r.state.phase !== 'move') this.render();
     for (const e of r.events) {
       if (e.t === 'roll') {
         const total = e.dice.join(' y ');

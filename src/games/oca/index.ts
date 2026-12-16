@@ -143,6 +143,11 @@ class OcaView extends GameView<OState> {
   }
 
   render(): void {
+    this.updatePositions();
+    if (this.state.rolled.length) void this.showDice(this.state.rolled);
+  }
+
+  private updatePositions(): void {
     const s = this.state;
     s.pos.forEach((p, i) => {
       const q = this.slotPos(i, p);
@@ -160,7 +165,6 @@ class OcaView extends GameView<OState> {
     );
     const m = this.member(s.turn);
     this.setTurn(m, '', `Turno de ${this.name(m)}`);
-    if (s.rolled.length) void this.showDice(s.rolled);
   }
 
   cancelSelection(): boolean {
@@ -211,7 +215,7 @@ class OcaView extends GameView<OState> {
     this.say(`${who} saca ${total}.`, '', false);
     await this.play(r.steps, r.state);
     this.commit(r.state);
-    this.render();
+    this.updatePositions(); // Conserva los dados que se acaban de animar.
     if (r.state.phase === 'over') {
       await this.end();
       return;
