@@ -129,6 +129,11 @@ class OcaView extends GameView<OState> {
     return this.sides[side].map((i) => this.name(i)).join(' y ');
   }
 
+  /** Frases cortas incluso con dos equipos de tres nombres largos. */
+  private sideLabel(side: number): string {
+    return this.sides[side].length > 1 ? `Equipo ${side + 1}` : this.sideName(side);
+  }
+
   slotPos(side: number, sq: number, s = this.state): { x: number; y: number } {
     const c = center(sq);
     const here = s.pos.map((p, i) => (p === sq ? i : -1)).filter((i) => i >= 0);
@@ -148,15 +153,17 @@ class OcaView extends GameView<OState> {
       const q = this.slotPos(i, p);
       this.els[i].style.transform = `translate(${q.x}px, ${q.y}px)`;
     });
-    this.setSide(
-      ...s.pos.map((p, i) =>
-        h(
-          'div',
-          { style: `display:flex;align-items:center;gap:14px;${i === s.turn ? 'font-weight:700' : ''}` },
-          h('span', { html: tokenSvg(this.seat(this.sides[i][0]).identity, 44) }),
-          h('span', {}, `${this.sideName(i)}: ${p ? `casilla ${p}` : 'en la salida'}${s.wait[i] ? (s.wait[i] < 0 ? ` (en ${s.trap[i] === 'pozo' ? 'el pozo' : 'la cárcel'})` : ` (${s.wait[i]} sin tirar)`) : ''}`),
-        ),
-      ),
+    this.setScores(
+      s.pos.map((p, i) => {
+        let score = p ? `Casilla ${p}` : 'Salida';
+        if (s.wait[i] < 0) score = `${p} · ${s.trap[i] === 'pozo' ? 'Pozo' : 'Cárcel'}`;
+        if (s.wait[i] > 0) score = `${p} · ${s.wait[i]} sin tirar`;
+        const members = this.sides[i];
+        const names = members.map((m) => seatName(this.seat(m))).join(' y ');
+        const name = members.length > 1 ? `${i + 1} · ${names}` : names;
+        return { seat: members[0], name, score };
+      }),
+      s.turn,
     );
     const m = this.member(s.turn);
     this.setTurn(m, '', `Turno de ${this.name(m)}`);
@@ -216,7 +223,7 @@ class OcaView extends GameView<OState> {
       await this.end();
       return;
     }
-    if (r.state.turn === side) this.say(`${this.sideName(side)} vuelve a tirar.`, r.steps.some((x) => x.t === 'special' && x.kind === 'oca') ? 'De oca a oca y tiro porque me toca' : '', false);
+    if (r.state.turn === side) this.say(`${this.sideLabel(side)} vuelve a tirar.`, r.steps.some((x) => x.t === 'special' && x.kind === 'oca') ? 'De oca a oca y tiro porque me toca' : '', false);
     await this.wait(this.dur(500));
     this.resume();
   }
@@ -241,17 +248,17 @@ class OcaView extends GameView<OState> {
         else if (st.kind === 'pozo' || st.kind === 'muerte') cloud(BX + c.x - 60, BY + c.y - 40);
         else if (st.kind === 'jardin') stars(BX + c.x, BY + c.y, true);
         else bubble(st.kind === 'carcel' ? '¡Clonc!' : st.kind === 'posada' ? '¡Zzz!' : '¡Hala!', BX + c.x, BY + c.y - 60);
-        this.say(`${this.sideName(st.side)}: casilla ${st.square}.`, st.saying);
+        this.say(`${this.sideLabel(st.side)}: casilla ${st.square}.`, st.saying);
         await this.wait(this.dur(900) || 400);
       } else if (st.t === 'jump') {
         tmp.pos[st.side] = st.to;
         const q = this.slotPos(st.side, st.to, tmp);
         await arc(this.els[st.side], cur(st.side), q, this.dur(700), 140);
       } else if (st.t === 'rescue') {
-        this.say(`¡${this.sideName(st.side)} rescata a ${this.sideName(st.rescued)}!`, pick(['Gracias, que ya hacía frío.', 'Uno sale, otro entra.']));
+        this.say(`¡${this.sideLabel(st.side)} rescata a ${this.sideLabel(st.rescued)}!`, pick(['Gracias, que ya hacía frío.', 'Uno sale, otro entra.']));
         await this.wait(this.dur(900) || 400);
       } else if (st.t === 'skip') {
-        this.say(`${this.sideName(st.side)} no tira esta vez.`, st.left ? `Le queda ${st.left} ${st.left === 1 ? 'turno' : 'turnos'}.` : 'Ya puede salir.', false);
+        this.say(`${this.sideLabel(st.side)} no tira esta vez.`, st.left ? `Le queda ${st.left} ${st.left === 1 ? 'turno' : 'turnos'}.` : 'Ya puede salir.', false);
         await this.wait(this.dur(800) || 300);
       }
     }

@@ -171,6 +171,25 @@ button, .btn {
 .panel.narrow .side-in > * { line-height: 1.2; }
 .panel.narrow .actions .btn { padding: 10px 22px; min-height: 90px; }
 .panel.narrow .side-in.two { display: flex; flex-direction: column; gap: 2px; font-size: 32px; }
+
+/* Parchís y Oca. Si hay un dicho largo, se aprovecha el espacio de la viñeta inferior. */
+.panel.with-scores { height: auto; min-height: 760px; gap: 12px; }
+.panel.narrow.with-scores { min-height: 790px; }
+.with-scores .msg { line-height: 1.1; }
+.with-scores .score-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  font-size: 36px; gap: 10px; white-space: nowrap; padding: 0 8px; border-radius: 10px;
+}
+.panel.with-scores .side-in .score-row { line-height: 1.05; }
+.score-row svg { display: block; }
+.score-row .score-name { overflow: hidden; text-overflow: ellipsis; }
+.score-row[aria-current] { background: var(--crema2); color: #781820; font-weight: 700; }
+/* Espacio para el marco y el crecimiento del 8 % incluso si solo queda Menú. */
+.panel.with-scores .actions { margin-inline: 10px; gap: 28px; padding-top: 6px; }
+.panel.with-scores .actions .btn { padding-inline: 14px; min-height: 112px; }
+.with-scores .actions .btn:not(:last-child) { flex: 1 1 0; }
+.with-scores .actions .btn:last-child:not(:only-child) { flex: 0 0 auto; }
+
 .chip { display: inline-flex; align-items: center; gap: 10px; margin-right: 18px; white-space: nowrap; }
 
 .piece { position: absolute; left: 0; top: 0; pointer-events: none; }
