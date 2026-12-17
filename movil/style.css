@@ -687,3 +687,13 @@ main.cinquillo > .ci-mano { padding: 14px 2px 0; gap: 4px; }
   main.oca.cinquillo > .raya-pad { grid-column: 2; grid-row: 3; height: auto; min-height: 0; }
   main.oca.cinquillo > .dom-people { grid-column: 2; grid-row: 4; }
 }
+
+/* ---------- Chinchón en el móvil: la mano entera ----------
+   Un grupo largo (por ejemplo, las 8 cartas sueltas al empezar) no cabía a lo ancho y se cortaba
+   por los dos lados sin poder verse: ahora salta a otra fila. */
+.ch-grupo { flex-wrap: wrap; justify-content: center; max-width: 100%; row-gap: 6px; }
+.ch-hint { font-size: 17px; }
+/* El mando no se encoge cuando la mano ocupa dos filas: «Tirar Caballo oros» entero. */
+@media (orientation: portrait) {
+  main.chinchon > .raya-pad { flex: none; height: 118px; }
+}
