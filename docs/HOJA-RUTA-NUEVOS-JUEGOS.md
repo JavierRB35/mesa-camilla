@@ -100,7 +100,7 @@ El orden va de menos a más trabajo nuevo. Cada juego es una PR propia contra `c
 - **Grupo del menú:** «De tablero».
 - **Riesgo:** el nombre es genérico. No usar «Battleship» ni copiar el aspecto de ninguna edición comercial.
 
-### 2.2 y 2.3
+### 2.2 Tute y 2.3 Damas chinas
 
 - **Tute, con la Brisca como variante:** un solo juego con dos modalidades, sobre el mismo motor de bazas. 2 o 4 jugadores, por parejas en 4. Máquina: sí.
 - **Damas chinas:** tablero en estrella, todo público, móvil de mando opcional. 2, 3, 4 o 6 jugadores. Máquina: sí, con búsqueda limitada en tiempo para no bloquear la caja.
