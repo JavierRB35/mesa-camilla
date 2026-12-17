@@ -506,3 +506,20 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .games-grid.rows-3 .game-card .name, .games-grid.rows-3 .game-card .name.long { font-size: 36px; line-height: 1.02; padding: 2px 4px; text-wrap: balance; }
 /* El dibujo, un poco más estrecho, deja sitio a «Mentiroso» entero a 36 px con cuatro grupos. */
 .games-grid.rows-3 .game-card .art { aspect-ratio: 5 / 6; }
+
+/* ---------- Escoba en la tele: legible desde el sofá ----------
+   El encargo pide 36 px como mínimo en el lienzo. Antes había nombres a 30, el mazo y las cartas
+   de cada uno a 26 y la etiqueta de la mano a 28. Con móviles, la franja de la mano solo lleva
+   un aviso: se encoge y deja más tapete, y las cartas de la mesa crecen mientras quepan. */
+.es-p { font-size: 36px; }
+.es-info { font-size: 36px; flex-wrap: wrap; row-gap: 8px; }
+.es-deckimg { width: 40px; height: 60px; }
+.es-handlabel { font-size: 36px; }
+.es-hand { padding-top: 58px; }
+.es-note { font-size: 36px; }
+.es-hand:has(> .es-note), .es-hand:empty { height: auto; padding-top: 0; }
+.es-card { width: 184px; height: 276px; }
+.es-table:has(> :nth-child(7)) .es-card { width: 150px; height: 225px; }
+.es-line { font-size: 36px; }
+.es-line .es-detail { font-size: 32px; }
+.es-line.total { font-size: 38px; }
