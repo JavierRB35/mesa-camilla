@@ -212,7 +212,7 @@ export function hubScreen(app: App): Screen {
       h(
         'div',
         { class: `tarde-tr${r.place === 1 && t.results.length ? ' top' : ''}` },
-        h('span', { class: 'p' }, `${r.place}º`),
+        h('span', { class: 'p' }, t.results.length ? `${r.place}º` : '—'),
         h('span', { class: 'who' }, h('span', { html: tokenSvg(t.seats[r.seat].identity, 64) }), name(r.seat)),
         h('span', {}, `${r.wins}`),
         h('strong', {}, `${r.total}`),

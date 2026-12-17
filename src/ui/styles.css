@@ -700,3 +700,12 @@ button.fl-cell:hover { background: #3C85BA; }
 .tarde-tr .who { display: flex; align-items: center; gap: 14px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
 .tarde-tr .who svg { display: block; flex: none; }
 .tarde-tr.top { background: #FFE9A8; border-radius: 12px; padding: 4px 10px; margin: 0 -10px; }
+
+/* La tarde de juegos: nombres de los juegos y número de orden a 36 px (encargo: nada por debajo). */
+.tarde-game .nm { font-size: 36px; line-height: 1.02; min-height: 74px; text-wrap: balance; }
+.tarde-game .art img { width: 176px; height: 140px; }
+.tarde-game .ord { font-size: 36px; }
+/* Clasificación: «Doña Remedios (naranja)» entero. Columnas de números más justas y nombre a 40 px. */
+.tarde-hub { grid-template-columns: 640px 1fr; }
+.tarde-th, .tarde-tr { grid-template-columns: 70px 1fr 150px 130px; }
+.tarde-tr .who { font-size: 40px; }
