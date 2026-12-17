@@ -310,3 +310,32 @@ button, .btn {
 .lobby-right .actions { display: flex; gap: 20px; flex-wrap: wrap; }
 /* Dominó con móviles: aviso en el hueco de la mano mientras alguien elige en su móvil. */
 .domino-wait { position: absolute; left: 40px; top: 760px; width: 1020px; height: 190px; display: flex; align-items: center; justify-content: center; gap: 24px; font-family: Lora, serif; font-size: 48px; font-weight: 700; color: var(--crema); }
+
+/* La Oca. El borde de la bandeja separa los dados del nombre y de la locución. */
+.panel.oca-panel .turn { min-height: 120px; }
+.oca-panel .turn > div { min-width: 0; overflow-wrap: anywhere; }
+.panel.oca-panel .turn .who { font-size: 44px; }
+.oca-pieces .piece img { display: block; }
+.oca-panel .dice:not(:empty) {
+  background: linear-gradient(#113e32, #285e47);
+  border: 4px solid #79502b;
+  box-shadow: inset 0 0 0 3px #ebc074;
+  border-radius: 26px;
+  padding: 8px;
+  gap: 34px;
+  overflow: hidden;
+}
+.oca-panel .dice .die { width: 108px; height: 108px; }
+.panel.oca-panel .side-in .score-row { padding-inline: 10px; }
+.panel.oca-panel .score-row[aria-current] {
+  background: #18523e; color: #fff7db;
+  box-shadow: inset 6px 0 #f4ba4e;
+}
+.oca-panel .oca-total {
+  min-width: 122px; color: #ffe198; font-size: 56px;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.oca-pieces .on-turn {
+  border-radius: 50%; background: #ffeda3;
+  box-shadow: 0 0 0 3px #442a16, 0 0 0 6px #ffcf52;
+}
