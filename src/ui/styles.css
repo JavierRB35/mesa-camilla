@@ -632,3 +632,10 @@ button.fl-cell:hover { background: #3C85BA; }
 .fl-left { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 520px; }
 .fl-boat { height: 16px; border-radius: 8px; background: #B0BEC5; }
 .fl-boat.gone { background: #8E1C24; opacity: .55; }
+
+/* ---------- Hundir la flota en la tele: el agua se distingue desde el sofá ----------
+   Los disparos al agua eran un punto de 10 px sobre un azul casi igual al del mar: costaba ver
+   dónde se había tirado ya. Agua más oscura y punto más grande; el subtítulo a 36 px. */
+.fl-cell.agua { background: #153550; }
+.fl-cell .dot { width: 38%; height: 38%; background: #E3F0FA; }
+.fl-title small { font-size: 36px; min-height: 42px; }
