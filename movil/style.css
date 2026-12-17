@@ -630,6 +630,7 @@ main.cinquillo .raya-pad .drop { font-size: 21px; line-height: 1.15; }
   main.oca.poker > .pk-roll { grid-column: 2; grid-row: 2 / 4; min-height: 0; font-size: 28px; }
   main.oca.poker > .pk-roll:last-of-type:not(:has(~ .pk-stand)) { grid-row: 2 / 5; }
   main.oca.poker > .pk-stand { grid-column: 2; grid-row: 4; font-size: 22px; padding: 12px; }
+}
 
 /* ---------- Cinquillo en el móvil ----------
    En vertical, con dos filas de cartas el mando se quedaba en ~110 px y «Poner 3 oros» se cortaba
