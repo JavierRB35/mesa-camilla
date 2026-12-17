@@ -601,3 +601,9 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .ch-limit { font-size: 36px; }
 .ch-note { font-size: 36px; }
 .ch-hcard { margin-left: -10px; }
+
+/* ---------- El Impostor en la tele: 36 px y la etiqueta sin tapar la ficha ---------- */
+.im-round, .im-word span, .im-lines { font-size: 36px; }
+.im-state { font-size: 36px; min-height: 44px; }
+.im-badge { top: -28px; padding: 0 18px; font-size: 36px; line-height: 1.25; }
+.im-p.impostor { padding-top: 10px; gap: 2px; }

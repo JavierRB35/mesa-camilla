@@ -697,3 +697,13 @@ main.cinquillo > .ci-mano { padding: 14px 2px 0; gap: 4px; }
 @media (orientation: portrait) {
   main.chinchon > .raya-pad { flex: none; height: 118px; }
 }
+
+/* ---------- El Impostor en el móvil tumbado ----------
+   Sin reglas propias, los nombres de abajo se montaban encima del botón («Ya lo he visto»,
+   «Votar a…»). A la izquierda lo que se lee y el botón; a la derecha la carta o la lista. */
+@media (orientation: landscape) {
+  main.oca.impostor > .dom-status { grid-column: 1; grid-row: 2; }
+  main.oca.impostor > .im-secret, main.oca.impostor > .im-votes { grid-column: 2; grid-row: 2 / 5; min-height: 0; }
+  main.oca.impostor > .im-act { grid-column: 1; grid-row: 3; align-self: end; }
+  main.oca.impostor > .dom-people { grid-column: 1; grid-row: 4; }
+}

@@ -84,7 +84,10 @@ export function renderImpostor(g: ImpostorPhoneView, c: GameCtx): void {
     );
     parts.push(list);
     const target = pick ?? null;
-    const send = el('button', { type: 'button', class: 'btn claim gold im-act', disabled: !can || target === null || target === g.myVote }, target === null ? 'Elige a alguien' : `Votar a ${g.players[target].name}`);
+    // Tras votar, el botón dice a quién (antes volvía a «Elige a alguien» y no quedaba claro si el voto había salido).
+    const voteLabel = (gv: typeof g, t: number | null): string =>
+      gv.myVote !== null && (t === null || t === gv.myVote) ? `Has votado a ${gv.players[gv.myVote].name}` : t === null ? 'Elige a alguien' : `Votar a ${gv.players[t].name}`;
+    const send = el('button', { type: 'button', class: 'btn claim gold im-act', disabled: !can || target === null || target === g.myVote }, voteLabel(g, target));
     send.addEventListener('click', () => {
       if (target !== null) void act(c, { t: 'vote', key: g.key, target });
     });
