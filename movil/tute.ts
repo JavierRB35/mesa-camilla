@@ -41,7 +41,7 @@ export function renderTute(g: TutePhoneView, c: GameCtx): void {
   parts.push(
     el(
       'div',
-      { class: `tu-mano${hand.length > 6 ? ' many' : ''}` },
+      { class: `tu-mano${hand.length > 8 ? ' many full' : hand.length > 6 ? ' many' : ''}` },
       ...hand.map((x) => {
         const ok = g.legal.includes(x);
         const b = el('button', { type: 'button', class: `tu-m${sel === x && g.myTurn ? ' sel' : ''}${g.myTurn && !ok ? ' off' : ''}`, disabled: !can || !ok, 'aria-label': cardName(x), 'aria-pressed': String(g.myTurn && sel === x) }, el('img', { src: url(x), alt: '' }));
