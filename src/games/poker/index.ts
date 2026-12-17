@@ -12,7 +12,7 @@ import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, PokerPhoneView } from '../../remote/protocol';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, type GameDef } from '../base';
+import { GameView, type GameDef, pausedMsg } from '../base';
 import { cupSvg, pokerDie } from '../mentiroso/art';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { bestSoFar, champion, create, evaluate, handText, keepPlan, roll, shouldStand, stand, toggle, type PState, type Result } from './rules';
@@ -371,7 +371,7 @@ class PokerView extends GameView<PState> implements RemoteGame {
 
   onCommand(seat: number, cmd: Command): CommandReply {
     if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
-    if (this.phones?.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (this.phones?.hub.paused || this.app.hasDialog()) return { ok: false, msg: pausedMsg(this.app) };
     const s = this.s;
     if (s.phase !== 'play') return { ok: false, msg: 'La partida ha terminado.' };
     if (s.turn !== seat) return { ok: false, msg: `Ahora le toca a ${this.name(s.turn)}.` };

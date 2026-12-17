@@ -13,7 +13,7 @@ import type { Command, CommandReply, EscobaPhoneView } from '../../remote/protoc
 import { cardImg } from '../../cards/img';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, type GameDef } from '../base';
+import { GameView, type GameDef, pausedMsg } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { captures, create, machineMove, nextRound, play, value, winnerTeam, type EState, type Level } from './rules';
 
@@ -373,7 +373,7 @@ class EscobaView extends GameView<EState> implements RemoteGame {
 
   onCommand(seat: number, cmd: Command): CommandReply {
     if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
-    if (this.phones?.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (this.phones?.hub.paused || this.app.hasDialog()) return { ok: false, msg: pausedMsg(this.app) };
     const s = this.s;
     if (s.phase !== 'play') return { ok: false, msg: 'La ronda ha terminado: mira la tele.' };
     if (s.turn !== seat) return { ok: false, msg: `Ahora le toca a ${this.name(s.turn)}.` };
