@@ -575,3 +575,22 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .im-word span { font-size: 32px; }
 .im-word strong { font: 700 64px/1.05 Lora, serif; color: #8E1C24; }
 .im-lines { font-size: 34px; }
+
+/* ---------- Fichas de jugador de Escoba y Cinquillo ----------
+   La ficha del turno lleva la clase «turn», que también usa el panel (min-height 120 px y hueco
+   de 24 px). Eso estiraba toda la fila de nombres a 120 px y robaba sitio al tapete. */
+.es-p.turn { min-height: 0; gap: 10px; }
+
+/* ---------- Cinquillo en la tele: nombres enteros y letra de 36 px ----------
+   Con cuatro jugadores «Abuela» y «Abuelo» salían los dos como «Abu…»; con cinco, todos con una
+   letra. Las fichas se reparten el ancho según el nombre, el número de cartas pasa a 36 px y,
+   con cinco, el color va en una franja a la izquierda en vez del dibujo (el panel los sigue
+   mostrando con su forma). */
+.es-p:has(> .ci-count) { flex: 1 1 auto; padding: 8px 10px; gap: 8px; }
+.ci-count { min-width: 52px; height: 52px; padding: 0 6px; font-size: 36px; line-height: 52px; }
+.es-people:has(> :nth-child(5)) { gap: 6px; }
+.es-people:has(> :nth-child(5)) .es-tok { display: none; }
+/* Los nombres cortos caben enteros; solo uno muy largo («Doña Remedios») se recorta. */
+.es-people:has(> :nth-child(5)) .es-p { flex: 0 1 auto; gap: 6px; padding: 8px 6px 8px 18px; box-shadow: inset 10px 0 0 var(--c), 0 4px 0 rgba(0, 0, 0, .25); }
+.es-people:has(> :nth-child(5)) .es-p.turn { box-shadow: inset 10px 0 0 var(--c), 0 0 0 5px #F7D046, 0 4px 0 rgba(0, 0, 0, .25); }
+.es-people:has(> :nth-child(5)) .es-name { max-width: 5em; }
