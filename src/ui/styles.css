@@ -358,3 +358,7 @@ button, .btn {
   border-radius: 50%; background: #ffeda3;
   box-shadow: 0 0 0 3px #442a16, 0 0 0 6px #ffcf52;
 }
+/* Dominó: las puntas «Roja» y «Azul», igual que en el móvil. */
+.dom-endtag { position: absolute; left: 0; top: 0; padding: 4px 16px; border-radius: 999px; background: var(--c); color: #fff; font: 700 32px/1.1 var(--sans, sans-serif); border: 3px solid #2B211B; white-space: nowrap; }
+.dom-endtag.inline { position: static; display: inline-block; font-size: 40px; }
+.dom-ends { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }

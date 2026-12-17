@@ -13,6 +13,7 @@ import { tokenSvg } from '../../ui/shapes';
 import { arc, GameView, type GameDef } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { chooseMove } from './ai';
+import { END_TAGS } from './endTags';
 import { apply, create, ends, isDouble, legalMoves, nextHand, teamPips, tileA, tileB, winnerTeam, type DominoVariants, type DomMove, type MState, type Placed } from './rules';
 
 const BX = 96;
@@ -177,6 +178,7 @@ class DominoView extends GameView<MState> {
         im.style.transform = `translate(${sl.x}px, ${sl.y}px)`;
         return im;
       }),
+      ...this.endBadges(slots),
     );
     this.hand.replaceChildren();
     // Una sola fila por jugador en el individual. Deja sitio para Menú y Deshacer.
@@ -199,7 +201,21 @@ class DominoView extends GameView<MState> {
     this.setSide(...rows);
     this.setTurn(s.turn, '');
     const e = ends(s);
-    this.diceBox.replaceChildren(e ? h('div', { style: 'font-size:44px;font-weight:700' }, `Extremos: ${e[0]} y ${e[1]}`) : h('div', { style: 'font-size:40px' }, s.phase === 'play' ? 'Mesa vacía' : ''));
+    this.diceBox.replaceChildren(e ? h('div', { class: 'dom-ends' }, ...[0, 1].map((k) => h('span', { class: 'dom-endtag inline', style: `--c:${END_TAGS[k].color}` }, `${END_TAGS[k].name} ${e[k]}`))) : h('div', { style: 'font-size:40px' }, s.phase === 'play' ? 'Mesa vacía' : ''));
+  }
+
+  /** Etiquetas «Roja» y «Azul» junto a las fichas de cada punta (la de la roja encima, la azul debajo). */
+  endBadges(slots: Slot[]): HTMLElement[] {
+    const e = ends(this.state);
+    if (!e || !slots.length) return [];
+    const one = slots.length === 1;
+    return [0, 1].map((k) => {
+      const sl = k === 0 ? slots[0] : slots[slots.length - 1];
+      const t = END_TAGS[k];
+      const cx = one ? (k === 0 ? sl.x - 70 : sl.x + sl.w + 70) : sl.x + sl.w / 2;
+      const cy = one ? sl.y + sl.h / 2 : k === 0 ? sl.y - 34 : sl.y + sl.h + 34;
+      return h('div', { class: 'dom-endtag', style: `--c:${t.color};transform:translate(${Math.round(cx)}px, ${Math.round(cy)}px) translate(-50%, -50%)` }, `${t.name} ${e[k]}`);
+    });
   }
 
   handSlots(n: number): { x: number; w: number; h: number; y: number } {
@@ -328,7 +344,7 @@ class DominoView extends GameView<MState> {
       const e = ends(this.state)!;
       const v = await this.app.choose<number>(
         '¿Por qué lado?',
-        moves.map((x, i) => ({ value: i, label: x.t === 'play' && x.end === 'L' ? `Por la izquierda (el ${e[0]})` : `Por la derecha (el ${e[1]})` })),
+        moves.map((x, i) => ({ value: i, label: x.t === 'play' && x.end === 'L' ? `Por la ${END_TAGS[0].long} (el ${e[0]})` : `Por la ${END_TAGS[1].long} (el ${e[1]})` })),
         { cancel: 'Volver' },
       );
       if (v === null) return;

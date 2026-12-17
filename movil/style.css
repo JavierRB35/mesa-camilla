@@ -420,3 +420,21 @@ main.ment > .bar { flex: none; padding-block: calc(6px + env(safe-area-inset-top
 .ment-preview { background: #FFF8E7; color: #2B211B; border: 3px solid #2B211B; border-radius: 18px; padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
 .ment-preview strong { font-family: Lora, serif; font-size: 28px; }
 .ment-letters { margin-left: 4px; letter-spacing: .06em; }
+
+/* Dominó: las puntas con el mismo nombre y color que en la tele. */
+.dom-end { border-radius: 12px; padding: 2px 6px; box-shadow: inset 0 0 0 3px var(--c); }
+.dom-end-lbl { color: #fff; background: var(--c); border-radius: 999px; padding: 0 8px; justify-self: center; }
+.btn.claim.endbtn { background: var(--c); color: #fff; }
+/* En horizontal: la mano a la izquierda, todo lo demás en una columna a la derecha. */
+@media (orientation: landscape) {
+  main.domino { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; }
+  main.domino > .bar { grid-column: 1 / -1; }
+  main.domino .dom-hand { grid-column: 1; grid-row: 2 / -1; }
+  main.domino .dom-status, main.domino .dom-table, main.domino .dom-act, main.domino .dom-people { grid-column: 2; }
+  main.domino .dom-act { align-content: start; overflow: auto; }
+  main.domino .dom-act .btn { flex: 1 1 100%; min-height: 44px; font-size: 17px; }
+  main.domino .dom-status span { display: none; }
+  .dom-end-tile { width: 48px; height: 24px; }
+  .dom-end-n { font-size: 26px; }
+}
+.dom-end-lbl { white-space: nowrap; } @media (orientation: landscape) { .dom-end-lbl { font-size: 12px; } main.domino .dom-mid { font-size: 12px; } }

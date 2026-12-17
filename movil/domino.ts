@@ -3,6 +3,7 @@
  * que brille y eliges por qué lado ponerla; la tele lo comprueba y la coloca. Todo cabe en la
  * pantalla sin desplazarse.
  */
+import { END_TAGS } from '../src/games/domino/endTags';
 import type { DominoPhoneMove, DominoPhoneView } from '../src/remote/protocol';
 import type { GameCtx } from './ctx';
 
@@ -70,8 +71,8 @@ export function renderDomino(g: DominoPhoneView, c: DominoCtx): void {
   let table: HTMLElement;
   if (g.ends && g.endTiles) {
     const [l, r] = g.endTiles;
-    const end = (side: string, n: number, t: [number, number]) => el('div', { class: 'dom-end' }, el('span', { class: 'dom-end-lbl' }, side), el('span', { class: 'dom-end-tile', html: tileSvg(t[0], t[1], true) }), el('span', { class: 'dom-end-n', 'aria-label': `${side}: ${n}` }, String(n)));
-    table = el('div', { class: 'dom-table' }, end('Izquierda', g.ends[0], l), el('div', { class: 'dom-mid' }, `${g.onTable} en mesa`, g.pool ? el('br') : null, g.pool ? `Pozo: ${g.pool}` : null), end('Derecha', g.ends[1], r));
+    const end = (k: 0 | 1, n: number, t: [number, number]) => el('div', { class: 'dom-end', style: `--c:${END_TAGS[k].color}` }, el('span', { class: 'dom-end-lbl' }, `Punta ${END_TAGS[k].name.toLowerCase()}`), el('span', { class: 'dom-end-tile', html: tileSvg(t[0], t[1], true) }), el('span', { class: 'dom-end-n', 'aria-label': `${END_TAGS[k].long}: ${n}` }, String(n)));
+    table = el('div', { class: 'dom-table' }, end(0, g.ends[0], l), el('div', { class: 'dom-mid' }, `${g.onTable} en mesa`, g.pool ? el('br') : null, g.pool ? `Pozo: ${g.pool}` : null), end(1, g.ends[1], r));
   } else table = el('div', { class: 'dom-table empty' }, g.phase === 'play' ? (g.myTurn ? 'Mesa vacía: sales tú' : 'Mesa vacía') : '');
 
   // La mano: rejilla que se ajusta al número de fichas.
@@ -103,7 +104,12 @@ export function renderDomino(g: DominoPhoneView, c: DominoCtx): void {
       const e = g.ends;
       if (!e) act.append(btn(el, `Salir con el ${A(selected)}-${B(selected)}`, 'claim gold', () => void move(c, g, plays[0])));
       else
-        for (const m of plays) act.append(btn(el, m.end === 'L' ? `◀ Izquierda (${e[0]})` : `Derecha (${e[1]}) ▶`, 'claim gold', () => void move(c, g, m)));
+        for (const m of plays) {
+          const k = m.end === 'L' ? 0 : 1;
+          const b = btn(el, `${END_TAGS[k].name} (el ${e[k]})`, 'claim endbtn', () => void move(c, g, m));
+          b.style.setProperty('--c', END_TAGS[k].color);
+          act.append(b);
+        }
       act.append(btn(el, 'Otra ficha', 'sec', () => { selected = null; c.rerender(); }));
     } else act.append(el('p', { class: 'dom-hint' }, 'Toca una de las fichas que brillan.'));
   } else if (g.phase === 'play' && !c.paused) act.append(el('p', { class: 'dom-hint' }, sending ? 'Colocando…' : 'Mira tus fichas mientras juegan los demás.'));
