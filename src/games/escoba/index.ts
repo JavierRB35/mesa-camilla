@@ -291,7 +291,7 @@ class EscobaView extends GameView<EState> implements RemoteGame {
     this.setActions(btns, opts.length ? 'cap0' : 'dejar');
     // Al pasar por cada opción se resaltan en la mesa sus cartas.
     opts.slice(0, 5).forEach((t, k) => {
-      const b = this.panel.querySelector<HTMLElement>(`[data-key="cap${k}"]`);
+      const b = this.panel.querySelector<HTMLElement>(`[data-focus-key="act-cap${k}"]`);
       b?.addEventListener('focus', () => this.setGlow(t));
       b?.addEventListener('mouseenter', () => this.setGlow(t));
     });

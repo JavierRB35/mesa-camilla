@@ -348,3 +348,54 @@ export interface CinquilloPhoneView {
   last: string;
   result: string;
 }
+
+// ---------- Chinchón ----------
+
+export interface ChinchonPhoneView {
+  game: 'chinchon';
+  key: string;
+  phase: 'draw' | 'discard' | 'round' | 'over';
+  myTurn: boolean;
+  turnName: string;
+  out: boolean;
+  /** Solo la mano de este asiento, ya ordenada: jugadas y, al final, lo suelto. */
+  groups: number[][];
+  loose: number;
+  /** Al tirar: qué quedaría suelto con cada carta y si se puede cerrar. */
+  options: { card: number; name: string; left: number; close: boolean }[];
+  top: number | null;
+  topName: string;
+  /** La que acaba de coger del descarte (no conviene tirarla otra vez). */
+  took: number | null;
+  deck: number;
+  limit: number;
+  players: { name: string; color: string; me: boolean; turn: boolean; score: number; out: boolean }[];
+  last: string;
+  result: string;
+}
+
+// ---------- El Impostor ----------
+
+export interface ImpostorPhoneView {
+  game: 'impostor';
+  key: string;
+  phase: 'see' | 'clues' | 'vote' | 'guess' | 'reveal' | 'over';
+  round: number;
+  rounds: number;
+  cat: string;
+  /** La palabra: nunca llega al impostor hasta el final. */
+  word: string | null;
+  impostor: boolean;
+  seen: boolean;
+  speakerName: string;
+  mySpeak: boolean;
+  myVote: number | null;
+  busy: boolean;
+  players: { seat: number; name: string; color: string; me: boolean; speaking: boolean; score: number }[];
+  /** Solo para el impostor pillado: seis palabras para adivinar. */
+  options: { word: number; name: string }[];
+  impostorName: string;
+  result: { caught: boolean; guessed: boolean; accusedName: string; gained: number; votes: number } | null;
+  last: string;
+  final: string;
+}

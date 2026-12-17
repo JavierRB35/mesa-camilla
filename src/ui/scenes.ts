@@ -29,6 +29,8 @@ export const PARTY_COLOR: Record<GameId, string> = {
   poker: '#1F7A5C',
   escoba: '#C08A16',
   cinquillo: '#2F5D8A',
+  chinchon: '#B3261E',
+  impostor: '#5E3D8F',
 };
 
 const W = 1920;
@@ -183,6 +185,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
     }
     case 'escoba':
     case 'cinquillo':
+    case 'chinchon':
     case 'domino': {
       const bg = marble('#cfd2cc') + `<rect x="60" y="30" width="${boardW + 68}" height="1030" rx="40" fill="#2E6B47" opacity=".9"/>`;
       const beer = `<g transform="translate(${VIG.x + 120} ${VIG.y + 100})"><path d="M-44 -80 L44 -80 L36 90 L-36 90 Z" fill="#f2b632" stroke="#2B211B" stroke-width="4" opacity=".92"/><rect x="-46" y="-104" width="92" height="30" rx="14" fill="#ffffff" stroke="#2B211B" stroke-width="3"/>${st.level < 2 ? `<rect x="-40" y="-74" width="80" height="${st.level ? 40 : 90}" fill="#ffffff" opacity=".6"/>` : ''}
@@ -217,7 +220,8 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
 <path d="M0 -10V30M-20 10H20M-14 -4L14 24M-14 24L14 -4" stroke="#fff7bc" stroke-width="3"/></g>`;
       return frame(lights + garl + v(churros + soda), bg, st.night);
     }
-    case 'sopa': {
+    case 'sopa':
+    case 'impostor': {
       // Mesa camilla con su faldón y un periódico doblado por los pasatiempos.
       const bg = wood('#6b4a35', '#4a3122') + `<rect x="60" y="30" width="${boardW + 68}" height="1030" rx="40" fill="#5E3D8F" opacity=".85"/>`;
       return frame(cup(VIG.x + 160, VIG.y + 120, st.level) + flags(2) + (lit ? lantern(1870, 70, '#F7D046', true) : ''), bg, st.night);

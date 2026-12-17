@@ -1,7 +1,7 @@
 /** Interfaz común de los juegos (sección 7 del encargo). */
 import type { Seat } from '../core/players';
 
-export type GameId = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'sopa' | 'poker' | 'escoba' | 'cinquillo';
+export type GameId = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'chinchon' | 'impostor';
 
 export interface VariantOption {
   value: string;
