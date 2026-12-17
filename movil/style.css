@@ -403,18 +403,6 @@ main.ment > .bar { flex: none; padding-block: calc(6px + env(safe-area-inset-top
 .ment-said small { font-size: 16px; opacity: .8; }
 .ment-said strong { font-family: Lora, serif; font-size: 23px; line-height: 1.15; }
 .ment-said.pending { outline: 4px dashed #C9A24A; outline-offset: -9px; }
-.ment-dice { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; justify-items: center; }
-.ment-d { all: unset; box-sizing: border-box; grid-column: span 2; width: 100%; height: 100%; max-height: 150px; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 14px; padding: 4px; color: #FFF8E7; }
-.ment-d:nth-child(4) { grid-column: 2 / span 2; }
-.ment-d:nth-child(5) { grid-column: 4 / span 2; }
-.ment-d .ment-face { flex: 1; min-height: 0; aspect-ratio: 1; display: block; }
-.ment-d .ment-face svg { width: 100%; height: 100%; display: block; }
-.ment-d em { font-style: normal; font-size: 13px; font-weight: 700; opacity: .85; }
-.ment-d.in { background: rgba(0, 0, 0, .28); }
-.ment-d.in .ment-face { opacity: .9; }
-.ment-d.spent em::after { content: ' · tirado'; }
-.ment-d.sel { background: #F7D046; color: #2B211B; outline: 3px solid #FFF8E7; transform: translateY(-4px); }
-.ment-d:not(:disabled) { cursor: pointer; }
 .ment-act .btn { flex: 1 1 40%; min-height: 54px; font-size: 19px; }
 .ment-act .btn.wide { flex-basis: 100%; font-size: 24px; min-height: 60px; }
 .ment-act .btn.small { min-height: 48px; font-size: 17px; }
@@ -453,7 +441,6 @@ main.ment > .bar { flex: none; padding-block: calc(6px + env(safe-area-inset-top
   .dom-end-n { font-size: 26px; }
 }
 .dom-end-lbl { white-space: nowrap; } @media (orientation: landscape) { .dom-end-lbl { font-size: 12px; } main.domino .dom-mid { font-size: 12px; } }
-.ment-d em { white-space: nowrap; font-size: 12px; } .ment-dice { gap: 6px; }
 
 /* ---------- Sopa de letras: la rejilla lo más grande posible ---------- */
 main.sopa { height: 100vh; height: 100dvh; max-width: 760px; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
@@ -589,7 +576,7 @@ main.escoba .raya-pad .drop { font-size: 20px; line-height: 1.15; }
   main.ment > .ment-said { grid-column: 1; grid-row: 3; }
   main.ment > .ment-pick-head { grid-column: 1; grid-row: 4; align-self: start; }
   main.ment > .dom-people { grid-column: 1; grid-row: 5; align-self: end; }
-  main.ment > .ment-dice, main.ment > .ment-pick { grid-column: 2; grid-row: 2 / 5; }
+  main.ment > .ment-tray, main.ment > .ment-pick { grid-column: 2; grid-row: 2 / 5; }
   main.ment > .dom-act { grid-column: 2; grid-row: 5; }
   main.ment .ment-act .btn { min-height: 48px; font-size: 18px; }
   main.ment .ment-act .btn.wide { min-height: 52px; font-size: 21px; }
@@ -783,4 +770,58 @@ main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
 @media (orientation: landscape) {
   main.raya.mando .cn-map { grid-column: 1; grid-row: 2 / 5; width: auto; height: 100%; max-width: 100%; justify-self: center; align-self: center; }
   main.raya.mando .cn-map svg { height: 100%; width: auto; }
+}
+
+/* ---------- El Mentiroso: los dados en dos bandejas ----------
+   Antes eran cinco dados pequeños con «dentro»/«fuera» en letra de 12 px: no se sabía qué se
+   quedaba en el cubilete y qué se dejaba a la vista. Ahora hay dos bandejas (cuero oscuro = en el
+   cubilete, solo tú; tapete claro con borde de puntos = a la vista de todos) y cada dado ocupa
+   todo lo que deja la pantalla. --sz se calcula con el hueco libre de .ment-tray. */
+.ment-tray {
+  --gap: 10px; --head: 54px;
+  flex: 1 1 0; min-height: 0; container-type: size; display: flex; flex-direction: column; justify-content: center; gap: 8px;
+  --sz: min(150px,
+    calc((100cqw - 34px - (var(--cols) - 1) * var(--gap)) / var(--cols)),
+    calc((100cqh - 12px - var(--zones) * var(--head) - (var(--zones) - 1) * 8px - (var(--rows) - var(--used)) * var(--gap)) / var(--rows)));
+}
+.ment-zone { flex: none; box-sizing: border-box; border-radius: 18px; padding: 6px 10px 10px; display: flex; flex-direction: column; gap: 6px; }
+.ment-zone > header { display: flex; align-items: baseline; justify-content: center; gap: 8px; flex-wrap: wrap; line-height: 1.2; }
+.ment-zone > header strong { font-family: Lora, serif; font-size: 19px; }
+.ment-zone > header span { font-size: 16px; opacity: .88; }
+.ment-zone.cup { background: linear-gradient(180deg, #5E301D, #3F1F12); border: 3px solid #2B211B; box-shadow: inset 0 3px 10px rgba(0, 0, 0, .45); color: #F2C97A; }
+.ment-zone.shown { background: rgba(255, 248, 231, .13); border: 3px dashed rgba(255, 248, 231, .6); color: #FFF8E7; }
+.ment-zone.empty { padding-bottom: 8px; opacity: .8; }
+.ment-zone.empty > header strong { font-size: 17px; }
+.ment-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); max-width: calc(var(--cols) * var(--sz) + (var(--cols) - 1) * var(--gap)); margin-inline: auto; }
+.ment-d { all: unset; box-sizing: border-box; position: relative; width: var(--sz); height: var(--sz); border-radius: 22%; transition: transform 140ms ease-out; -webkit-tap-highlight-color: transparent; }
+.ment-d .ment-face, .ment-d .ment-face svg { display: block; width: 100%; height: 100%; }
+.ment-tray.touch .ment-d { cursor: pointer; }
+.ment-d.sel { transform: translateY(-5px); box-shadow: 0 0 0 4px #F7D046, 0 0 0 7px #2B211B; }
+.ment-tick { position: absolute; top: -9px; right: -9px; width: 30px; height: 30px; border-radius: 50%; background: #F7D046; color: #2B211B; border: 3px solid #2B211B; font: 900 18px/24px system-ui, sans-serif; text-align: center; font-style: normal; }
+.ment-rolled { position: absolute; bottom: -6px; right: -6px; width: 26px; height: 26px; border-radius: 50%; background: #FFF8E7; color: #2B211B; border: 2px solid #2B211B; font: 900 17px/22px system-ui, sans-serif; text-align: center; font-style: normal; }
+.ment-act .btn.plainbtn.small { flex: 1 1 100%; min-height: 44px; font-size: 17px; background: transparent; color: #FFF8E7; border-color: rgba(255, 248, 231, .6); box-shadow: none; }
+@media (orientation: landscape) {
+  .ment-tray { --head: 46px; --gap: 8px; gap: 6px;
+    --sz: min(130px,
+      calc((100cqw - 124px - (var(--cols-h) - 1) * var(--gap)) / var(--cols-h)),
+      calc((100cqh - (var(--zones) - 1) * 6px - var(--rows-h) * 24px - (var(--zones) - var(--rows-h)) * 56px) / var(--rows-h))); }
+  .ment-row { flex-wrap: nowrap; max-width: none; }
+  .ment-zone { flex-direction: row; align-items: center; padding: 6px 10px; gap: 10px; }
+  .ment-zone > header { flex-direction: column; align-items: flex-start; gap: 0; width: 80px; flex: none; }
+  .ment-zone > header strong { font-size: 16px; }
+  .ment-zone > header span { display: none; }
+  .ment-zone.empty > header { flex-direction: row; align-items: baseline; gap: 8px; width: auto; }
+  .ment-zone.empty > header span { display: inline; font-size: 16px; }
+  /* Al destapar hay una sola bandeja: el título arriba y los cinco dados a todo lo ancho. */
+  .ment-tray.solo { --sz: min(130px, calc((100cqw - 34px - 4 * var(--gap)) / 5), calc(100cqh - 60px)); justify-content: flex-start; }
+  .ment-tray.solo .ment-zone { flex-direction: column; }
+  .ment-tray.solo .ment-zone > header { flex-direction: row; width: auto; align-items: baseline; gap: 8px; }
+  .ment-tray.solo .ment-zone > header span { display: inline; font-size: 16px; }
+  .ment-zone .ment-row { flex: 1; margin: 0; justify-content: center; }
+  main.ment > .dom-act .dom-hint { display: none; }
+  main.ment .ment-act .btn.wide { flex-basis: 40%; }
+  main.ment { grid-template-columns: minmax(0, .8fr) minmax(0, 1.6fr); }
+  main.ment .ment-said strong { font-size: 20px; }
+  .ment-opt.fam { font-size: 19px; }
+  main.ment .ment-act .btn.small, main.ment .ment-act .btn.plainbtn.small { flex-basis: 40%; min-height: 44px; font-size: 17px; }
 }

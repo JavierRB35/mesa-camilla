@@ -95,33 +95,75 @@ export function renderMentiroso(g: MentirosoPhoneView, c: GameCtx): void {
 
   if (picker && can) parts.push(...pickerUi(g, c, prev));
   else {
-    // ---- Dados ----
+    // ---- Dados: dos zonas, «en el cubilete» (solo tú) y «a la vista» (toda la mesa) ----
     const touch = can && g.phase === 'accepted' && !g.locked;
-    const faces = g.reveal ? g.reveal.faces.map((f) => ({ face: f as number | null, visible: true, rolled: false })) : g.dice;
-    const row = el('div', { class: 'ment-dice' });
-    faces.forEach((d, i) => {
-      const inside = !d.visible;
-      const b = el(
-        'button',
-        { type: 'button', class: `ment-d${inside ? ' in' : ''}${sel.has(i) ? ' sel' : ''}${d.rolled ? ' spent' : ''}`, disabled: !touch, 'aria-label': `Dado ${i + 1}${d.face !== null ? `, ${name1(d.face)}` : ''}, ${inside ? 'dentro' : 'a la vista'}${d.rolled ? ', ya tirado' : ''}` },
-        el('span', { class: 'ment-face', html: pokerDie(d.face) }),
-        el('em', {}, g.reveal ? '' : inside ? 'dentro' : 'fuera'),
-      );
-      b.addEventListener('click', () => {
-        c.buzz(15);
-        if (sel.has(i)) sel.delete(i);
-        else sel.add(i);
-        c.rerender();
-      });
-      row.append(b);
-    });
-    parts.push(row);
+    parts.push(tray(g, c, touch));
     parts.push(actions(g, c, touch));
   }
 
   parts.push(el('div', { class: 'dom-people' }, ...g.players.map((p) => el('span', { class: `dom-p${p.turn ? ' is-turn' : ''}`, style: `--c:${p.color}` }, el('i'), p.me ? 'Tú' : p.name, el('b', { class: 'ment-letters' }, p.letters || '—')))));
   c.screen(c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts ment-word' }, me.letters || '—')) : undefined), ...parts);
   document.getElementById('app')!.className = 'ment';
+}
+
+type Die = { face: number | null; visible: boolean; rolled: boolean };
+
+/**
+ * Los dados en dos bandejas: arriba los que siguen en el cubilete (solo los ve quien ha mirado),
+ * abajo los que están a la vista de toda la mesa. Así se ve de un golpe qué se queda dentro y
+ * qué se deja fuera, sin leer etiquetas diminutas debajo de cada dado. El tamaño lo calcula el
+ * CSS con la caja que queda libre (--cols, --rows).
+ */
+function tray(g: MentirosoPhoneView, c: GameCtx, touch: boolean): HTMLElement {
+  const { el } = c;
+  const dice: Die[] = g.reveal ? g.reveal.faces.map((f) => ({ face: f, visible: true, rolled: false })) : g.dice;
+  const looked = dice.some((d) => !d.visible && d.face !== null);
+  const die = (d: Die, i: number) => {
+    const on = sel.has(i);
+    const b = el(
+      'button',
+      {
+        type: 'button',
+        class: `ment-d${on ? ' sel' : ''}${d.rolled ? ' spent' : ''}${d.face === null ? ' blind' : ''}`,
+        disabled: !touch,
+        'aria-pressed': touch ? (on ? 'true' : 'false') : null,
+        'aria-label': `Dado ${i + 1}${d.face !== null ? `, ${name1(d.face)}` : ', tapado'}, ${d.visible ? 'a la vista' : 'en el cubilete'}${d.rolled ? ', ya tirado' : ''}${on ? ', elegido' : ''}`,
+      },
+      el('span', { class: 'ment-face', html: pokerDie(d.face, { big: true }) }),
+      on ? el('i', { class: 'ment-tick', 'aria-hidden': 'true' }, '✓') : null,
+      d.rolled && !on ? el('i', { class: 'ment-rolled', 'aria-hidden': 'true' }, '↻') : null,
+    );
+    b.addEventListener('click', () => {
+      c.buzz(15);
+      if (sel.has(i)) sel.delete(i);
+      else sel.add(i);
+      c.rerender();
+    });
+    return b;
+  };
+  const ids = dice.map((_, i) => i);
+  const zones: { cls: string; title: string; note: string; ids: number[]; empty: string }[] = g.reveal
+    ? [{ cls: 'shown', title: 'Lo que había', note: 'toda la jugada', ids, empty: '' }]
+    : [
+        { cls: 'cup', title: 'En el cubilete', note: looked ? 'solo los ves tú' : 'tapados', ids: ids.filter((i) => !dice[i].visible), empty: 'No queda ninguno dentro' },
+        { cls: 'shown', title: 'A la vista', note: 'los ve toda la mesa', ids: ids.filter((i) => dice[i].visible), empty: 'Ninguno fuera todavía' },
+      ];
+  // Vertical: hasta 3 por fila. Tumbado: todos en una fila (lo decide el CSS con --cols-h).
+  const used = zones.filter((z) => z.ids.length);
+  const colsV = Math.min(3, Math.max(...used.map((z) => z.ids.length)));
+  const rowsV = used.reduce((a, z) => a + Math.ceil(z.ids.length / 3), 0);
+  const colsH = Math.max(...used.map((z) => z.ids.length));
+  const wrap = el('div', { class: `ment-tray${touch ? ' touch' : ''}${zones.length === 1 ? ' solo' : ''}`, style: `--cols:${colsV};--rows:${rowsV};--cols-h:${colsH};--rows-h:${used.length};--zones:${zones.length};--used:${used.length}` });
+  for (const z of zones)
+    wrap.append(
+      el(
+        'section',
+        { class: `ment-zone ${z.cls}${z.ids.length ? '' : ' empty'}`, 'aria-label': `${z.title}: ${z.note}` },
+        el('header', {}, el('strong', {}, z.title), el('span', {}, z.ids.length ? z.note : z.empty)),
+        z.ids.length ? el('div', { class: 'ment-row' }, ...z.ids.map((i) => die(dice[i], i))) : null,
+      ),
+    );
+  return wrap;
 }
 
 function actions(g: MentirosoPhoneView, c: GameCtx, touch: boolean): HTMLElement {
@@ -172,17 +214,30 @@ function actions(g: MentirosoPhoneView, c: GameCtx, touch: boolean): HTMLElement
   const fresh = n > 0 && ids.every((i) => !dice[i].rolled);
   const hiddenAfterOut = dice.filter((d, i) => (sel.has(i) ? false : !d.visible)).length;
   if (touch && n) {
-    const sub = (t: string, label: string, ok: boolean) => {
-      const b = btn(label, 'sec small', { t, ids }, ok);
+    // Con dados elegidos solo se ofrece lo que se puede hacer con ellos, con el verbo claro.
+    const opts: [string, string, boolean][] = [
+      ['expose', `Sacar ${n} a la vista`, allHidden && hidden - n >= 1],
+      ['hide', `Meter ${n} en el cubilete`, allShown],
+      ['rollIn', `Tirar ${n} dentro`, fresh],
+      ['rollOut', `Tirar ${n} a la vista`, fresh && hiddenAfterOut >= 1],
+    ];
+    const ok = opts.filter((o) => o[2]);
+    for (const [t, label] of ok) {
+      const b = btn(label, 'sec small', { t, ids });
       b.addEventListener('click', () => {
         sel = new Set();
       });
-    };
-    sub('expose', `Mostrar ${n}`, allHidden && hidden - n >= 1);
-    sub('hide', `Guardar ${n}`, allShown);
-    sub('rollIn', `Tirar ${n} dentro`, fresh);
-    sub('rollOut', `Tirar ${n} fuera`, fresh && hiddenAfterOut >= 1);
-  } else if (touch) act.append(el('p', { class: 'dom-hint' }, 'Toca dados para sacarlos, guardarlos o tirarlos.'));
+    }
+    if (!ok.length) act.append(el('p', { class: 'dom-hint' }, n > 1 && !allHidden && !allShown ? 'Elige dados de una sola bandeja.' : 'Con esos dados no se puede hacer nada más.'));
+    const clear = el('button', { type: 'button', class: 'btn plainbtn small' }, 'Quitar selección');
+    clear.addEventListener('click', () => {
+      c.buzz(10);
+      sel = new Set();
+      c.rerender();
+    });
+    act.append(clear);
+    return act;
+  } else if (touch) act.append(el('p', { class: 'dom-hint' }, dice.some((d) => d.rolled) ? 'Toca los dados que quieras mover o tirar (↻ ya tirado).' : 'Toca los dados que quieras mover o tirar.'));
   if (touch && g.canRollAll) btn('Tirar los cinco dentro', 'sec', { t: 'rollAll' });
   openPickerBtn(act, c, g, false, 'Anunciar jugada');
   return act;
@@ -237,7 +292,7 @@ function pickerUi(g: MentirosoPhoneView, c: GameCtx, prev: Claim | null): HTMLEl
     const second = p.a !== undefined;
     for (let f = 0; f < 6; f++) {
       const ok = second ? f !== p.a && !!build(p.fam, p.a!, f) && beats(build(p.fam, p.a!, f)!, prev) : reachable(prev, p.fam, f);
-      const b = el('button', { type: 'button', class: 'ment-opt', disabled: !ok, 'aria-label': name1(f) }, el('span', { class: 'ment-face', html: pokerDie(f) }), el('em', {}, name1(f)));
+      const b = el('button', { type: 'button', class: 'ment-opt', disabled: !ok, 'aria-label': name1(f) }, el('span', { class: 'ment-face', html: pokerDie(f, { big: true }) }), el('em', {}, name1(f)));
       b.addEventListener('click', () => {
         c.buzz(15);
         if (second) p.b = f;

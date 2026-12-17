@@ -36,7 +36,7 @@ function figure(k: number): string {
  * 0 negro (tréboles), 1 rojo (corazones), 2 jota, 3 dama, 4 rey, 5 as (de picas).
  * face null: dado tapado (reverso liso).
  */
-export function pokerDie(face: number | null, opts: { dim?: boolean } = {}): string {
+export function pokerDie(face: number | null, opts: { dim?: boolean; big?: boolean } = {}): string {
   const body = `<rect x="6" y="9" width="88" height="88" rx="16" fill="#C8A069"/><rect x="6" y="4" width="88" height="88" rx="16" fill="#FFF5D9" stroke="${INK}" stroke-width="4"/><path d="M18 16Q22 11 34 11" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"/>`;
   if (face === null) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">${body.replace('#FFF5D9', '#E9D7AE')}<text x="50" y="66" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="48" fill="#8a6a3c">?</text></svg>`;
   const card = `<rect x="22" y="12" width="56" height="72" rx="7" fill="#fff" stroke="${INK}" stroke-width="2.5"/>`;
@@ -46,7 +46,9 @@ export function pokerDie(face: number | null, opts: { dim?: boolean } = {}): str
   else if (face === 1) inner = heart(50, 48, 16, RED) + heart(31, 22, 5.5, RED) + heart(69, 74, 5.5, RED);
   else if (face === 5) inner = spade(50, 46, 17, INK) + idx('A', INK);
   else inner = `<rect x="26" y="16" width="48" height="64" rx="4" fill="#FBF3E1"/>${figure(face)}${idx(['', '', 'J', 'Q', 'K'][face], face === 4 ? RED : INK, false)}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"${opts.dim ? ' opacity=".55"' : ''}>${body}${card}${inner}</svg>`;
+  // big: la carta ocupa más cara del dado (en el móvil, donde cada píxel cuenta).
+  const face_ = opts.big ? `<g transform="translate(50 48) scale(1.16) translate(-50 -48)">${card}${inner}</g>` : card + inner;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"${opts.dim ? ' opacity=".55"' : ''}>${body}${face_}</svg>`;
 }
 
 /** Cubilete de cuero cosido, boca abajo (200 × 220). */
