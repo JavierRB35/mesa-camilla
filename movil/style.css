@@ -775,3 +775,10 @@ main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
   main.oca.tute > .tu-extra { grid-column: 2; grid-row: 4; }
   main.oca.tute > .dom-people { grid-column: 2; grid-row: 5; }
 }
+
+/* Ayuda del juego: independiente de las actualizaciones de la mesa y sin órdenes de red. */
+.game-guide-btn { font-size: 24px; font-weight: 700; }
+.game-guide-dialog { border: 0; padding: 0; width: min(94vw, 560px); max-width: 94vw; max-height: 88vh; overflow-y: auto; border-radius: 14px; color: var(--ink); background: transparent; }
+.game-guide-dialog::backdrop { background: rgba(0, 0, 0, .65); }
+.game-guide-dialog .paper { display: grid; gap: 14px; }
+.game-guide-dialog .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; font-size: 19px; line-height: 1.4; }
