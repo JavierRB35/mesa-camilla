@@ -939,3 +939,12 @@ main.oca > .oca-roll:not(.big-roll) { flex: 1 1 0; min-height: 110px; max-height
   main.oca > .oca-wait { grid-column: 1; grid-row: 4; }
   main.oca > .oca-roll:not(.big-roll) { max-height: none; }
 }
+
+/* ---------- Cuatro (y tres, cinco) en raya, móvil tumbado (Claude, revisión UX) ----------
+   La tira de columnas ocupaba todo el ancho (círculos de 90 px) y dejaba al mando 65 px de alto,
+   con las flechas saliéndose del botón. La tira es solo una ayuda: pequeña y centrada; el mando,
+   grande (directriz de Javi). */
+.raya-pad .pad svg { max-height: 80%; }
+@media (orientation: landscape) {
+  main.raya.mando > .raya-strip:not(.map) { width: min(100%, calc(var(--cols) * 46px)); align-self: center; }
+}
