@@ -136,17 +136,9 @@ class ParchisView extends GameView<PState> {
     this.clearMarks();
     this.hits.replaceChildren();
     const k = piecesPerSeat(s.v);
-    this.setSide(
-      ...s.arms.map((_, seat) => {
-        const me = seat === s.turn;
-        const partner = '';
-        return h(
-          'div',
-          { style: `display:flex;align-items:center;gap:14px;${me ? 'font-weight:700' : ''}` },
-          h('span', { html: tokenSvg(this.seat(seat).identity, 44) }),
-          h('span', { style: 'overflow:hidden;text-overflow:ellipsis' }, `${this.name(seat)} ${inMeta(s, seat)}/${k}${partner}`),
-        );
-      }),
+    this.setScores(
+      s.arms.map((_, seat) => ({ seat, name: this.name(seat), score: `${inMeta(s, seat)}/${k}` })),
+      s.turn,
     );
     this.setTurn(s.turn);
     if (s.phase === 'move' && s.bonus) this.diceBox.replaceChildren(h('div', { style: 'font-size:56px;font-weight:700;font-family:var(--serif)' }, `Premio: ${s.bonus}`));

@@ -69,6 +69,7 @@ export abstract class GameView<S> implements Screen {
     this.actions = h('div', { class: 'actions' });
     this.side = h('div', { class: 'side-in' });
     this.panel = h('div', { class: boardW > 972 ? 'panel paper narrow' : 'panel paper', style: `left:${96 + boardW + 28}px;width:${1824 - 96 - boardW - 28}px` }, this.turnBox, this.diceBox, this.msgBox, this.side, this.actions);
+    if (game === 'oca' || game === 'parchis') this.panel.classList.add('with-scores');
     this.el = h('div', { class: 'screen' }, this.scene.el, this.board, this.panel, this.fx);
     setFxLayer(this.fx);
     void this.scene.set(nowScene(2, false));
@@ -110,6 +111,19 @@ export abstract class GameView<S> implements Screen {
   setSide(...nodes: (Node | string)[]): void {
     this.side.replaceChildren(...nodes);
     this.side.classList.toggle('two', this.side.children.length > 3);
+  }
+
+  /** El nombre puede abreviarse, pero la casilla o el recuento siempre quedan a la vista. */
+  protected setScores(rows: { seat: number; name: string; score: string }[], turn: number): void {
+    this.setSide(
+      ...rows.map(({ seat, name, score }, i) =>
+        h('div', { class: 'score-row', 'aria-current': i === turn ? 'true' : undefined },
+          h('span', { html: tokenSvg(this.seat(seat).identity, 44) }),
+          h('span', { class: 'score-name' }, name),
+          h('strong', {}, score),
+        ),
+      ),
+    );
   }
 
   setActions(btns: PanelButton[], focus?: string): void {
