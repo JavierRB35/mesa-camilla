@@ -1,10 +1,10 @@
 /**
- * Tute y Brisca en el móvil: la mano propia (las que se pueden echar, resaltadas), la baza en la
- * mesa y el triunfo. Se elige carta con las flechas o tocándola y se echa; cuando toca, también
+ * Tute y Brisca en el móvil: la mano propia (las que se pueden echar, resaltadas), el triunfo y
+ * la pareja. Se elige carta con las flechas o tocándola y se echa; cuando toca, también
  * cantar o cambiar el siete.
  */
 import type { TutePhoneView } from '../src/remote/protocol';
-import { cardShort, cardSvg } from '../src/cards/baraja';
+import { cardName, cardSvg } from '../src/cards/baraja';
 import { cycle, pad } from './pad';
 import { sendRetry, type GameCtx } from './ctx';
 
@@ -16,7 +16,9 @@ const url = (c: number | null) => `data:image/svg+xml;charset=utf-8,${encodeURIC
 
 export function renderTute(g: TutePhoneView, c: GameCtx): void {
   const { el } = c;
-  if (selKey !== g.key || (sel !== null && !g.legal.includes(sel))) sel = g.legal[0] ?? null;
+  const hand = [...g.hand].sort((a, b) => a - b);
+  const order = hand.filter(x => g.legal.includes(x));
+  if (selKey !== g.key || sel === null || !g.legal.includes(sel)) sel = order[0] ?? null;
   selKey = g.key;
   const can = g.myTurn && !c.paused && !sending;
   let title: string;
@@ -30,21 +32,19 @@ export function renderTute(g: TutePhoneView, c: GameCtx): void {
   } else if (g.myTurn) title = g.trick.length ? '¡Te toca! Echa una carta' : '¡Te toca! Sales tú';
   else title = `Juega ${g.turnName}`;
   const parts: HTMLElement[] = [el('div', { class: `dom-status${g.myTurn && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), sub ? el('span', {}, sub) : null)];
+  const mate = g.players.find(p => p.mate);
+  parts.push(el('div', { class: 'tu-mesa' },
+    el('strong', {}, `Triunfo: ${g.trumpName}`),
+    g.strict ? el('span', {}, 'Asistir y montar') : null,
+    mate ? el('span', {}, `Pareja: ${mate.name}`) : null,
+  ));
   parts.push(
     el(
       'div',
-      { class: 'tu-mesa' },
-      el('div', { class: 'tu-triunfo' }, g.trumpCard !== null ? el('img', { src: url(g.trumpCard), alt: '' }) : null, el('span', {}, `Triunfo: ${g.trumpName}`), el('small', {}, g.deck ? `Mazo: ${g.deck}` : g.strict ? 'Asistir y montar' : 'Sin mazo')),
-      ...g.trick.map((t) => el('div', { class: 'tu-baza' }, el('img', { src: url(t.card), alt: '' }), el('span', {}, t.name))),
-    ),
-  );
-  parts.push(
-    el(
-      'div',
-      { class: `tu-mano${g.hand.length > 6 ? ' many' : ''}` },
-      ...g.hand.map((x) => {
+      { class: `tu-mano${hand.length > 6 ? ' many' : ''}` },
+      ...hand.map((x) => {
         const ok = g.legal.includes(x);
-        const b = el('button', { type: 'button', class: `tu-m${sel === x && g.myTurn ? ' sel' : ''}${g.myTurn && !ok ? ' off' : ''}`, disabled: !can || !ok, 'aria-label': cardShort(x) }, el('img', { src: url(x), alt: '' }));
+        const b = el('button', { type: 'button', class: `tu-m${sel === x && g.myTurn ? ' sel' : ''}${g.myTurn && !ok ? ' off' : ''}`, disabled: !can || !ok, 'aria-label': cardName(x), 'aria-pressed': String(g.myTurn && sel === x) }, el('img', { src: url(x), alt: '' }));
         b.addEventListener('click', () => {
           c.buzz(15);
           sel = x;
@@ -55,7 +55,7 @@ export function renderTute(g: TutePhoneView, c: GameCtx): void {
     ),
   );
   if (g.myTurn && sel !== null) {
-    const order = g.legal;
+    const chosen = sel;
     parts.push(
       pad(c, {
         can,
@@ -66,8 +66,8 @@ export function renderTute(g: TutePhoneView, c: GameCtx): void {
           sel = order[cycle(order.indexOf(sel!), d, order.length)];
           c.rerender();
         },
-        action: `Echar ${cardShort(sel)}`,
-        onAction: () => void send(c, { t: 'play', key: g.key, card: sel }),
+        action: `Echar ${cardName(chosen)}`,
+        onAction: () => void send(c, { t: 'play', key: g.key, card: chosen }),
       }),
     );
     const extra: HTMLElement[] = [];
@@ -76,7 +76,6 @@ export function renderTute(g: TutePhoneView, c: GameCtx): void {
     if (g.swap) extra.push(btn(c, 'Cambiar el siete', can, { t: 'swap', key: g.key }));
     if (extra.length) parts.push(el('div', { class: 'tu-extra' }, ...extra));
   }
-  parts.push(el('div', { class: 'dom-people' }, ...g.players.map((p) => el('span', { class: `dom-p${p.turn ? ' is-turn' : ''}`, style: `--c:${p.color}` }, el('i'), p.me ? 'Tú' : p.mate ? `${p.name} (pareja)` : p.name))));
   c.screen(c.header(c.seat, el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, g.score))), ...parts);
   document.getElementById('app')!.className = 'oca tute';
 }

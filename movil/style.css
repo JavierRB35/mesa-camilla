@@ -844,3 +844,40 @@ main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
    en dos líneas y la cabecera crecía. El color y la forma ya se ven en la ficha de al lado. */
 .chip-txt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 380px) { .chip-txt span { display: none; } }
+/* Tute y Brisca (M11): la baza queda en la tele. */
+main.tute .tu-mesa { min-height: 0; align-items: center; flex-wrap: wrap; padding: 5px; gap: 4px 12px; color: #fff5d9; font-size: 16px; }
+main.tute .tu-mesa strong { color: #f7d046; }
+main.tute .tu-mesa span { overflow-wrap: anywhere; }
+/* Mano privada: ajustar las dos filas al hueco real, incluso con cantos y cambio. */
+main.tute .tu-mano {
+  grid-auto-rows: minmax(48px, 1fr);
+  align-content: start;
+  padding: 5px;
+  gap: 7px;
+}
+main.tute .tu-m { min-width: 0; min-height: 0; position: relative; }
+main.tute .tu-m img { position: absolute; inset: 0; top: 0; left: 0; height: 100%; object-fit: contain; }
+main.tute .tu-m.sel { transform: none; background: #f7d04652; box-shadow: 0 0 0 3px #f7d046; }
+main.tute .tu-m.sel::after {
+  content: '✓'; position: absolute; right: -3px; top: -3px;
+  width: 20px; line-height: 20px; border-radius: 50%;
+  font-size: 16px; font-weight: bold; color: #28170c; background: #f7d046;
+}
+main.tute .raya-pad .drop { overflow-wrap: anywhere; }
+@media (orientation: landscape) {
+  main.oca.tute > .tu-mano { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 5px; gap: 6px; }
+  main.oca.tute > .tu-mano.many { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (orientation: portrait) and (max-height: 730px), (orientation: landscape) and (max-height: 420px) {
+  main.oca.tute { gap: 6px; }
+  main.tute .dom-status strong { font-size: 21px; }
+  main.tute .dom-status span { font-size: 15px; }
+  main.tute .tu-x { flex: 1 1 0; min-width: 0; padding: 3px; }
+  main.tute .raya-pad { grid-template-columns: 1fr 1.65fr 1fr; gap: 6px; }
+  main.tute .raya-pad .drop { font-size: 17px; padding: 3px; }
+}
+@media (orientation: portrait) and (max-height: 730px) {
+  main.tute > .raya-pad { height: 72px; }
+}
+main.tute .tu-mano.many .tu-m { max-height: 27vw; align-self: center; height: 100%; }
+main.tute .raya-pad .pad svg { max-height: 80%; }
