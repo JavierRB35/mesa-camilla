@@ -13,6 +13,8 @@ export interface GameCtx {
   seat: SeatInfo;
   paused: boolean;
   rerender(): void;
+  /** Forma del asiento (círculo, cuadrado…) en SVG. */
+  shape(shape: string, color: string, dark: string, size?: number): string;
 }
 
 /** Manda una orden; si la tele aún está moviendo lo anterior, lo intenta otra vez un par de veces. */

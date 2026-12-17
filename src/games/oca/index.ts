@@ -371,7 +371,7 @@ class OcaRemoteView extends OcaView implements RemoteGame {
 
   say(text: string, saying = '', voice = true): void {
     super.say(text, saying, voice);
-    if (!text.startsWith('Le toca a')) this.lastText = saying ? `${text} «${saying}»` : text;
+    if (!/^(Le toca a|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
   }
 

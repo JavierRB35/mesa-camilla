@@ -1,7 +1,10 @@
 import { finish } from '../../ui/materials';
 /** Cuatro en raya (y tres, cinco y grande para tres) en pantalla: columnas, caída y raya de tiza. */
 import type { App } from '../../app';
-import { IDENTITIES, seatName } from '../../core/players';
+import { IDENTITIES, seatName, type Seat } from '../../core/players';
+import type { RemoteGame } from '../../remote/hub';
+import { PhoneTable } from '../../remote/phones';
+import type { Command, CommandReply, RayaPhoneView } from '../../remote/protocol';
 import type { SavedTable } from '../../core/save';
 import { bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
@@ -10,7 +13,7 @@ import { tokenSvg } from '../../ui/shapes';
 import { GameView, type GameDef } from '../base';
 import { makeMatch, matchLine, matchResultText } from '../duel';
 import { countMove, recordResult, seatFor, type Match } from '../match';
-import type { Summary, TableConfig } from '../types';
+import type { PanelButton, Summary, TableConfig } from '../types';
 import { chooseMove } from './ai';
 import { apply, create, dropRow, legalMoves, threats, type RayaVariants, type RState } from './rules';
 
@@ -328,6 +331,169 @@ class RayaView extends GameView<RayaState> {
   }
 }
 
+/**
+ * Cuatro en raya «Cada uno con su móvil»: en tu turno, el móvil enseña el tablero y tocas la
+ * columna (o la casilla, en el tres en raya). La ficha cae en la tele.
+ */
+class RayaRemoteView extends RayaView implements RemoteGame {
+  phones: PhoneTable;
+  flowing = false;
+  lastText = '';
+  between = false;
+
+  constructor(app: App, table: SavedTable) {
+    super(app, table);
+    this.phones = new PhoneTable(this);
+    this.undoState = null;
+  }
+
+  live(): boolean {
+    return this.alive;
+  }
+
+  phonesChanged(): void {
+    if (this.alive && !this.busy) this.showTurn();
+  }
+
+  commit(state: RayaState): void {
+    super.commit(state);
+    this.phones?.hub.publish();
+  }
+
+  standardActions(extra: PanelButton[], focus?: string): void {
+    this.undoState = null;
+    super.standardActions(extra, focus);
+  }
+
+  say(text: string, saying = '', voice = true): void {
+    super.say(text, saying, voice);
+    if (!/^(Le toca a|Cada uno escanea)/.test(text) && !text.endsWith('piensa…')) this.lastText = text;
+    this.phones?.hub.publish();
+  }
+
+  pause(): void {
+    this.phones.pause([], () => this.resume());
+  }
+
+  swapSeat(i: number, seat: Seat): void {
+    this.phones.swapSeat(i, seat);
+    super.swapSeat(i, seat);
+  }
+
+  key(): string {
+    return `${this.state.m.gameNo}.${this.g.moves.length}.${this.g.turn}`;
+  }
+
+  showTurn(): void {
+    const g = this.g;
+    if (g.winner !== -1 || this.state.m.over) return;
+    const seat = this.seatOfSide(g.turn);
+    if (this.isMachine(seat)) return;
+    const st = this.phones.status(seat);
+    this.setTurn(seat, st === 'Con su móvil' ? 'Elige en su móvil' : st);
+  }
+
+  resume(): void {
+    if (!this.alive) return;
+    void this.flow();
+  }
+
+  async flow(): Promise<void> {
+    if (this.flowing || !this.alive) return;
+    this.flowing = true;
+    let ok = false;
+    try {
+      this.busy = false;
+      ok = await this.phones.ensure();
+    } finally {
+      this.flowing = false;
+    }
+    if (!this.alive) return;
+    if (!ok) {
+      this.pause();
+      return;
+    }
+    const g = this.g;
+    const seat = this.seatOfSide(g.turn);
+    if (this.state.m.over || g.winner !== -1 || this.isMachine(seat)) {
+      super.resume();
+      return;
+    }
+    this.busy = false;
+    this.turnTick(threats(g, g.turn).length > 0 || g.moves.length > g.cells.length * 0.6);
+    this.hits.replaceChildren();
+    this.showTurn();
+    this.say(`Le toca a ${this.name(seat)}.`, 'Elige en el móvil.', false);
+    this.standardActions([]);
+  }
+
+  async gameOver(g: RState): Promise<void> {
+    this.between = true;
+    this.phones.hub.publish();
+    try {
+      await super.gameOver(g);
+    } finally {
+      this.between = false;
+    }
+  }
+
+  onCommand(seat: number, cmd: Command): CommandReply {
+    if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
+    if (cmd.t !== 'move') return { ok: false };
+    const g = this.g;
+    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (this.state.m.over || g.winner !== -1) return { ok: false, msg: 'Esta partida ha terminado.' };
+    if (this.seatOfSide(g.turn) !== seat) return { ok: false, msg: `Ahora le toca a ${this.name(this.seatOfSide(g.turn))}.` };
+    if (this.busy || this.flowing) return { ok: false, retry: true, msg: 'Un momento, que la ficha aún va cayendo.' };
+    if (cmd.key !== this.key()) return { ok: false, msg: 'Esa jugada ya no vale: mira el tablero.' };
+    const m = Number(cmd.at);
+    if (!legalMoves(g).includes(m)) return { ok: false, msg: g.gravity ? 'Esa columna está llena.' : 'Esa casilla está ocupada.' };
+    void this.doMove(m);
+    return { ok: true };
+  }
+
+  viewFor(seat: number): RayaPhoneView {
+    const g = this.g;
+    const st = this.state;
+    const sides = Array.from({ length: g.sides }, (_, gs) => {
+      const id = IDENTITIES[this.identity(gs)];
+      return { name: this.sideName(gs), color: id.color, dark: id.dark, shape: id.shape, me: st.m.sides[this.matchSide(gs)].includes(seat) };
+    });
+    const playing = sides.some((x) => x.me);
+    const myTurn = !st.m.over && g.winner === -1 && this.seatOfSide(g.turn) === seat && !this.busy;
+    const r = st.m.over ? matchResultText(st.m, (i) => this.name(i)) : null;
+    return {
+      game: 'raya',
+      key: this.key(),
+      phase: st.m.over ? 'over' : this.between ? 'between' : 'play',
+      cols: g.cols,
+      rows: g.rows,
+      need: g.need,
+      gravity: g.gravity,
+      cells: [...g.cells],
+      sides,
+      turn: g.turn,
+      myTurn,
+      legal: myTurn ? legalMoves(g) : [],
+      playing,
+      line: [...g.line],
+      last: this.lastText,
+      result: r ? (r.winners.length ? `Gana ${r.winner}` : 'Tablas') : '',
+      score: matchLine(st.m, (i) => this.name(i)) ?? '',
+    };
+  }
+
+  destroy(): void {
+    super.destroy();
+    this.phones.destroy();
+  }
+}
+
+/** La mesa con mando o la de móviles, según la variante elegida al preparar la partida. */
+const RayaAnyView = function (this: unknown, app: App, table: SavedTable) {
+  return table.cfg.variants.movil === 'si' ? new RayaRemoteView(app, table) : new RayaView(app, table);
+} as unknown as new (app: App, table: SavedTable) => GameView<RayaState>;
+
 function summary(cfg: TableConfig, s: RayaState): Summary {
   const name = (i: number) => seatName(cfg.seats[i], cfg.seats);
   const ml = matchLine(s.m, name);
@@ -361,5 +527,5 @@ export const RAYA: GameDef<RayaState> = {
   },
   summary,
   thumb,
-  view: RayaView,
+  view: RayaAnyView,
 };

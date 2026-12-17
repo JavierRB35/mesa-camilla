@@ -161,3 +161,30 @@ export interface OcaPhoneView {
   last: string;
   result: string;
 }
+
+// ---------- Cuatro en raya (y tres y cinco) ----------
+
+export interface RayaPhoneView {
+  game: 'raya';
+  key: string;
+  phase: 'play' | 'between' | 'over';
+  cols: number;
+  rows: number;
+  need: number;
+  /** Con gravedad se elige columna; sin ella (tres en raya), casilla. */
+  gravity: boolean;
+  /** 0 vacío; k = ficha del lado k − 1 de esta partida. */
+  cells: number[];
+  /** Cómo se ve cada lado: color, forma y nombre. */
+  sides: { name: string; color: string; dark: string; shape: string; me: boolean }[];
+  turn: number;
+  myTurn: boolean;
+  /** Columnas (o casillas) donde se puede jugar ahora; vacío si no es tu turno. */
+  legal: number[];
+  /** ¿Juego yo esta partida? (en liguilla o rey de la mesa, a veces se mira). */
+  playing: boolean;
+  line: number[];
+  last: string;
+  result: string;
+  score: string;
+}
