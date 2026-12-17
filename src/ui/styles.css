@@ -474,3 +474,21 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .es-line { display: grid; grid-template-columns: 1fr auto auto; gap: 18px; font-size: 32px; align-items: baseline; }
 .es-line .es-detail { color: #6b4a2a; font-size: 26px; }
 .es-line.total { border-top: 3px solid #2B211B; padding-top: 8px; font-size: 34px; }
+
+/* ---------- Cinquillo ---------- */
+.ci-count { min-width: 50px; height: 50px; padding: 0 8px; border-radius: 12px; background: #8E1C24; color: #fff; font: 700 30px/50px Lora, serif; text-align: center; }
+.ci-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; border-radius: 26px; background: #2E6B47; box-shadow: inset 0 0 0 6px #24573A; padding: 14px 16px; }
+.ci-row { flex: none; display: flex; justify-content: center; gap: 8px; }
+.ci-card, .ci-slot { flex: none; width: 94px; height: 141px; display: block; border-radius: 9px; }
+.ci-card.last { box-shadow: 0 0 0 5px #fff; }
+.ci-card.ci-ghost { opacity: .55; box-shadow: 0 0 0 5px #F7D046; }
+.ci-slot { border: 3px dashed rgba(255, 245, 217, .22); }
+.ci-slot.five { border-color: rgba(247, 208, 70, .6); }
+.ci-hand { flex: none; height: 214px; display: flex; align-items: flex-end; justify-content: center; padding-top: 22px; }
+.ci-hcard { padding: 0; border: 0; background: none; margin-left: -34px; border-radius: 12px; transition: transform 200ms ease-out; }
+.ci-hcard:first-child { margin-left: 0; }
+.ci-hcard img { width: 118px; height: 177px; display: block; border-radius: 12px; }
+.ci-hcard.can { transform: translateY(-18px); }
+.ci-hcard:disabled { opacity: 1; filter: none; }
+.ci-hcard:disabled img { opacity: .82; }
+.ci-hcard:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform: translateY(-26px); z-index: 1; }

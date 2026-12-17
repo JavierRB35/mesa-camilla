@@ -451,7 +451,9 @@ export class RemoteHub {
     if (seat === null) return { status: 401, body: { error: 'sesión' } };
     const after = Number(new URLSearchParams(req.query).get('after') ?? 0) || 0;
     this.setOnline(seat, true);
-    if (after < this.rev) return { status: 200, body: this.view(seat) };
+    // Si el móvil trae un número mayor, la tele se ha reiniciado (la cuenta empieza otra vez):
+    // se le contesta ya, o se quedaría esperando para siempre en «Conectando…».
+    if (after !== this.rev) return { status: 200, body: this.view(seat) };
     // Una sola espera por móvil: la anterior se contesta «sin cambios».
     for (const p of this.polls.filter((x) => x.seat === seat)) this.endPoll(p, { status: 204 });
     return new Promise<RemoteRes>((resolve) => {

@@ -208,6 +208,20 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'cinquillo',
+    family: 'cartas',
+    name: 'Cinquillo',
+    min: 3,
+    max: 5,
+    start: 4,
+    blurb: 'Del cinco hacia arriba y hacia abajo. El primero sin cartas gana.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno ve sus cartas solo en su móvil y juega desde ahí. Las filas se ven en la tele. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'vista', label: 'Cartas', help: 'La cortinilla oculta la mano hasta pulsar OK. Los demás deben apartar la vista.', options: [{ value: 'abierta', label: 'A la vista' }, { value: 'cortinilla', label: 'Cortinilla' }], def: 'abierta', when: (_n, v) => v.movil !== 'si' },
+      { key: 'rondas', label: 'Rondas para ganar', help: 'Gana la partida quien gane antes estas rondas.', options: [{ value: '3', label: '3 rondas' }, { value: '1', label: '1 ronda' }, { value: '5', label: '5 rondas' }], def: '3' },
+    ],
+  },
+  {
     id: 'sopa',
     family: 'salon',
     name: 'Sopa de letras',

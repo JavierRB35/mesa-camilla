@@ -408,7 +408,7 @@ class PokerView extends GameView<PState> implements RemoteGame {
       game: 'poker',
       key: this.key(),
       phase: s.phase,
-      myTurn: mine && !this.busy,
+      myTurn: mine && !this.busy && !this.flowing,
       turnName: this.name(s.turn),
       dice: s.rolls > 0 ? [...s.dice] : [],
       held: [...s.held],

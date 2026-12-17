@@ -328,3 +328,21 @@ export interface EscobaPhoneView {
   last: string;
   result: string;
 }
+
+// ---------- Cinquillo ----------
+
+export interface CinquilloPhoneView {
+  game: 'cinquillo';
+  key: string;
+  phase: 'play' | 'round' | 'over';
+  myTurn: boolean;
+  turnName: string;
+  /** Solo la mano de este asiento; `can` marca las que se pueden poner ahora. */
+  hand: { card: number; name: string; can: boolean }[];
+  /** Por palo, las posiciones extremas puestas (0 = as … 9 = rey), o null si no se ha abierto. */
+  rows: ([number, number] | null)[];
+  players: { name: string; color: string; cards: number; me: boolean; turn: boolean; wins: number }[];
+  target: number;
+  last: string;
+  result: string;
+}

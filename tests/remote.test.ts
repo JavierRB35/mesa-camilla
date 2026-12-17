@@ -77,6 +77,14 @@ describe('centro de móviles', () => {
     expect((r.body as { rev: number }).rev).toBeGreaterThan(rev);
   });
 
+  it('tras reiniciarse la tele, un móvil con un número viejo recibe la vista al momento', async () => {
+    const hub = new RemoteHub();
+    hub.open('mesa');
+    const s = await link(hub, 0);
+    const r = (await hub.handle(req('GET', '/v1/view', undefined, s, `after=${hub.rev + 40}`))) as RemoteRes;
+    expect(r.status).toBe(200);
+  });
+
   it('una orden repetida devuelve el mismo acuse sin aplicarse dos veces', async () => {
     const hub = new RemoteHub();
     hub.open('mesa');

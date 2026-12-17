@@ -10,7 +10,7 @@ import { cardName, cardShort, cardSvg, type Card } from '../../cards/baraja';
 import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, EscobaPhoneView } from '../../remote/protocol';
-import { bakeImg } from '../../ui/bake';
+import { cardImg } from '../../cards/img';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
 import { GameView, type GameDef } from '../base';
@@ -24,20 +24,6 @@ const HOW = [
   '3. Valen lo que marcan; la sota 8, el caballo 9 y el rey 10.',
   '4. Al final de cada ronda: 1 punto por escoba, por más cartas, por más oros, por el siete de oros y, si se pacta, por más sietes.',
 ].join('\n');
-
-const imgCache = new Map<string, HTMLImageElement>();
-function cardImg(c: Card | null, cls: string): HTMLImageElement {
-  // Cada carta se hornea una vez; después se clona la imagen ya decodificada.
-  const k = String(c);
-  let base = imgCache.get(k);
-  if (!base) {
-    base = bakeImg(cardSvg(c), '', c === null ? 'Carta boca abajo' : cardName(c));
-    imgCache.set(k, base);
-  }
-  const img = base.cloneNode() as HTMLImageElement;
-  img.className = cls;
-  return img;
-}
 
 class EscobaView extends GameView<EState> implements RemoteGame {
   phones: PhoneTable | null = null;
@@ -85,7 +71,7 @@ class EscobaView extends GameView<EState> implements RemoteGame {
 
   say(text: string, saying = '', voice = true): void {
     super.say(text, saying, voice);
-    if (!/^(Le toca a|Turno de)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
+    if (!/^(Le toca a|Turno de|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
   }
 
@@ -419,7 +405,7 @@ class EscobaView extends GameView<EState> implements RemoteGame {
       game: 'escoba',
       key: this.key(),
       phase: s.phase,
-      myTurn: mine && !this.busy,
+      myTurn: mine && !this.busy && !this.flowing,
       turnName: this.name(s.turn),
       hand: hand.map((c) => ({ card: c, name: cardShort(c), takes: captures(s.table, c).slice(0, 5).map((t) => ({ cards: t, text: t.map(cardShort).join(' + ') })) })),
       table: s.table.map((c) => ({ card: c, value: value(c) })),

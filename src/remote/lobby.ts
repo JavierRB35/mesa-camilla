@@ -79,7 +79,7 @@ export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbyS
             ...(hub.codeFor(cur) ? [h('div', { class: 'lobby-code' }, 'Desde el icono de la mesa: toca «Sentarme» o escribe ', h('b', {}, hub.codeFor(cur)))] : []),
           );
         } else {
-          left.replaceChildren(h('div', { class: 'lobby-done' }, h('div', { class: 'big' }, '¡Todos conectados!'), h('div', {}, 'Cada uno ya tiene su cartón en el móvil.')));
+          left.replaceChildren(h('div', { class: 'lobby-done' }, h('div', { class: 'big' }, '¡Todos conectados!'), h('div', {}, 'Cada uno ya tiene la partida en su móvil.')));
         }
         // Derecha: cada asiento con su estado, siempre con texto (no solo color).
         rows.replaceChildren(

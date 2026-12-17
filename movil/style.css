@@ -571,3 +571,22 @@ main.escoba .raya-pad .drop { font-size: 20px; line-height: 1.15; }
 @media (orientation: landscape) {
   main.escoba .es-mcard { flex-basis: 22%; }
 }
+
+/* ---------- Cinquillo: la mano en el móvil ---------- */
+.ci-mini { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 14px; background: rgba(0, 0, 0, .18); }
+.ci-mrow { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.ci-mrow i { height: 12px; border-radius: 3px; background: rgba(255, 245, 217, .16); }
+.ci-mrow i.on { background: var(--c); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .5); }
+.ci-mano { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-content: center; padding: 14px 2px 4px; }
+.ci-mano.many { grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.ci-mano { overflow-y: auto; }
+.ci-mcard { padding: 0; border: 0; background: none; border-radius: 8px; transition: transform 200ms ease-out; }
+.ci-mcard img { width: 100%; height: auto; display: block; border-radius: 8px; }
+.ci-mcard:disabled { opacity: .55; }
+.ci-mcard.can { transform: translateY(-8px); }
+.ci-mcard.can:disabled { opacity: 1; }
+.ci-mcard.sel { box-shadow: 0 0 0 4px #F7D046; transform: translateY(-12px); }
+main.cinquillo .raya-pad .drop { font-size: 21px; line-height: 1.15; }
+@media (orientation: landscape) {
+  main.cinquillo .ci-mano { grid-template-columns: repeat(7, 1fr); }
+}
