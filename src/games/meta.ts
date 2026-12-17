@@ -178,6 +178,20 @@ export const GAMES: GameMeta[] = [
     humansOnly: true,
   },
   {
+    id: 'poker',
+    family: 'fichas',
+    name: 'Póker de dados',
+    min: 2,
+    max: 6,
+    start: 3,
+    blurb: 'Cinco dados y tres tiradas: gana la mejor jugada.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil es el cubilete: cada uno tira y aparta sus dados desde el suyo. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'manos', label: 'Manos para ganar', help: 'Gana la partida quien llegue antes a estas manos.', options: [{ value: '3', label: '3 manos' }, { value: '5', label: '5 manos' }, { value: '7', label: '7 manos' }], def: '3' },
+      { key: 'tiradas', label: 'Tiradas por turno', help: 'Con dos, la partida va más rápida.', options: [{ value: '3', label: 'Tres' }, { value: '2', label: 'Dos' }], def: '3' },
+    ],
+  },
+  {
     id: 'sopa',
     family: 'salon',
     name: 'Sopa de letras',

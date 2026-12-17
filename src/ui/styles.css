@@ -409,3 +409,33 @@ button, .btn {
 .games-grid.rows-3 .fam-cards { gap: 12px; }
 .games-grid.rows-3 .game-card .art { aspect-ratio: 1; }
 .games-grid.rows-3 .game-card .name, .games-grid.rows-3 .game-card .name.long { font-size: 28px; line-height: 1.05; padding: 2px 4px; }
+
+/* ---------- Póker de dados ---------- */
+.pk-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 20px; padding: 26px 36px 30px; }
+.pk-top { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 20px 16px; border-radius: 28px; background: rgba(0, 0, 0, .18); box-shadow: inset 0 0 0 3px rgba(255, 243, 211, .16); }
+.pk-dice { display: flex; gap: 24px; justify-content: center; align-items: flex-end; height: 222px; }
+.pk-die { width: 178px; height: 178px; padding: 0; border: 0; background: none; border-radius: 26px; display: block; transition: transform 250ms ease-out; }
+.pk-die svg { width: 100%; height: 100%; display: block; }
+.pk-die.held { transform: translateY(-22px); box-shadow: 0 0 0 7px #F7D046, 0 10px 0 rgba(0, 0, 0, .3); }
+button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
+.pk-cup { width: 150px; height: 165px; display: block; }
+.pk-cup svg { width: 100%; height: 100%; }
+.pk-info { text-align: center; color: #FFF5D9; }
+.pk-hand { font: 700 54px/1.1 Lora, serif; }
+.pk-left { font-size: 30px; opacity: .9; min-height: 36px; }
+.pk-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.pk-cap { color: #ffe1a6; font: 700 32px/1.2 Lora, serif; padding-left: 8px; }
+.pk-row { flex: 1 1 0; min-height: 0; max-height: 132px; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 6px 18px; border-radius: 20px; background: #FFF5D9; color: #2B211B; font-size: 36px; box-shadow: 0 5px 0 rgba(0, 0, 0, .25); }
+.pk-row.turn { box-shadow: 0 0 0 6px #F7D046, 0 5px 0 rgba(0, 0, 0, .25); }
+.pk-row.lead .pk-what { font-weight: 700; }
+.pk-row.won { background: #F7D046; }
+.pk-row.won .pk-what::before { content: '★ '; }
+.pk-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-mini { display: flex; gap: 4px; }
+.pk-mini span { width: 56px; height: 56px; display: block; }
+.pk-mini svg { width: 100%; height: 100%; display: block; }
+.pk-what { font-size: 31px; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pk-wins { display: flex; gap: 6px; }
+.pk-wins i { width: 24px; height: 24px; border-radius: 50%; border: 3px solid #2B211B; background: #fff; }
+.pk-wins i.on { background: var(--c); box-shadow: inset 0 0 0 4px #2B211B; }
+.pk-row.won .pk-wins i.on { background: #2B211B; }

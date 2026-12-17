@@ -289,3 +289,24 @@ export interface SopaPhoneView {
   over: boolean;
   result: string;
 }
+
+// ---------- Póker de dados ----------
+
+export interface PokerPhoneView {
+  game: 'poker';
+  key: string;
+  phase: 'play' | 'over';
+  myTurn: boolean;
+  turnName: string;
+  /** Los cinco dados de quien tiene el turno (vacío si aún no ha tirado). Todo es público. */
+  dice: number[];
+  held: boolean[];
+  rolls: number;
+  maxRolls: number;
+  hand: string;
+  mano: number;
+  target: number;
+  players: { name: string; color: string; wins: number; me: boolean; turn: boolean; hand: string }[];
+  last: string;
+  result: string;
+}

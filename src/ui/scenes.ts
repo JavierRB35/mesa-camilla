@@ -26,6 +26,7 @@ export const PARTY_COLOR: Record<GameId, string> = {
   bingo: '#E2557C',
   mentiroso: '#B8442E',
   sopa: '#7E57C2',
+  poker: '#1F7A5C',
 };
 
 const W = 1920;
@@ -217,6 +218,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
       const bg = wood('#6b4a35', '#4a3122') + `<rect x="60" y="30" width="${boardW + 68}" height="1030" rx="40" fill="#5E3D8F" opacity=".85"/>`;
       return frame(cup(VIG.x + 160, VIG.y + 120, st.level) + flags(2) + (lit ? lantern(1870, 70, '#F7D046', true) : ''), bg, st.night);
     }
+    case 'poker':
     case 'mentiroso': {
       // Mesa de nogal con tapete verde: el cubilete es lo que manda.
       const bg = wood('#452317', '#29150E') + `<rect x="60" y="30" width="${boardW + 68}" height="1030" rx="40" fill="#104339" stroke="#C9A24A" stroke-width="4"/><ellipse cx="${60 + (boardW + 68) / 3}" cy="330" rx="520" ry="360" fill="#246754" opacity=".45"/>`;

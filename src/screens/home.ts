@@ -45,7 +45,9 @@ export function homeScreen(app: App): Screen {
       );
   // Todos los juegos a la vista, por grupos. Dos filas; con muchos juegos, tres y tarjetas más pequeñas.
   const groups = FAMILIES.map((f) => ({ f, list: GAMES.filter((g) => g.family === f.id) })).filter((x) => x.list.length);
-  const rows = GAMES.length > 10 ? 3 : 2;
+  // Dos filas mientras quepan en cuatro columnas; si no, tres (las portadas no se estrechan tanto).
+  const cols2 = groups.reduce((a, g) => a + Math.ceil(g.list.length / 2), 0);
+  const rows = cols2 > 4 ? 3 : 2;
   const games = h(
     'div',
     { class: `games-grid rows-${rows}`, style: `--rows:${rows}` },

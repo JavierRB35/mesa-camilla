@@ -541,3 +541,17 @@ main.oca.mando .raya-pad { min-height: 200px; }
   main.raya.mando .damas-side { grid-column: 2; grid-row: 3; justify-content: center; }
   main.raya.mando:has(> .damas-top) > .raya-pad { grid-column: 2; grid-row: 4; height: 120px; min-height: 0; }
 }
+
+/* ---------- Póker de dados: el cubilete ---------- */
+.pk-phone-dice { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding-top: 18px; }
+.pk-pdie { padding: 0; border: 0; background: none; border-radius: 18%; aspect-ratio: 1; transition: transform 200ms ease-out; }
+.pk-pdie svg { width: 100%; height: 100%; display: block; }
+.pk-pdie.held { transform: translateY(-14px); box-shadow: 0 0 0 4px #F7D046; }
+.pk-pdie:disabled { opacity: 1; }
+main.poker .pk-roll { flex: 1 1 0; min-height: 110px; font-size: 32px; border-radius: 22px; }
+main.poker .pk-roll.first { font-size: 38px; }
+main.poker .pk-stand { flex: none; font-size: 26px; padding: 16px; }
+@media (orientation: landscape) {
+  main.poker { display: flex; }
+  main.poker .pk-phone-dice { max-width: 520px; align-self: center; width: 100%; }
+}

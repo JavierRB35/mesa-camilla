@@ -83,6 +83,15 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
 ${series(20, i => `<text x="${74 + 38 * (i % 5)}" y="${86 + 38 * Math.floor(i / 5)}" font-size="28" text-anchor="middle" font-family="sans-serif" font-weight="bold" fill="${ink}">${L[i]}</text>`)}</g>
 <path d="M232 200l40 -60l14 10l-40 60l-18 8z" fill="#F26B5B" stroke="${ink}" stroke-width="4"/>`;
     }
+    case 'poker': {
+      const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');
+      return `<rect width="300" height="260" fill="#14523F"/><ellipse cx="150" cy="150" rx="180" ry="110" fill="#1F7A5C" opacity=".6"/>
+<g transform="translate(22 40) rotate(-10 45 45) scale(.9)">${inner(pokerDie(5))}</g>
+<g transform="translate(106 28) scale(.9)">${inner(pokerDie(5))}</g>
+<g transform="translate(192 42) rotate(9 45 45) scale(.9)">${inner(pokerDie(5))}</g>
+<g transform="translate(62 136) rotate(6 45 45) scale(.9)">${inner(pokerDie(4))}</g>
+<g transform="translate(152 138) rotate(-7 45 45) scale(.9)">${inner(pokerDie(4))}</g>`;
+    }
     case 'mentiroso': {
       const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');
       return `<rect width="300" height="260" fill="#104339"/><ellipse cx="110" cy="80" rx="190" ry="110" fill="#246754" opacity=".5"/>
