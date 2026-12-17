@@ -7,7 +7,7 @@ import type { Latest } from './updatePolicy';
 import type { GameId, TableConfig } from '../games/types';
 
 export const SAVE_KEY = 'mesacamilla.save.v1';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const MAX_TABLES = 6;
 
 export interface Settings {
@@ -33,7 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sfx: true,
   ambient: true,
   music: false,
-  voice: false,
+  voice: true,
   clearVoices: false,
   hints: false,
 };
@@ -81,6 +81,8 @@ export function emptySave(): SaveData {
 export const MIGRATIONS: Record<number, (d: Record<string, unknown>) => Record<string, unknown>> = {
   // 0 → 1: guardados de pruebas sin versión. Se conservan los ajustes y los perfiles.
   0: (d) => ({ ...d, version: 1, tables: Array.isArray(d.tables) ? d.tables : [] }),
+  // 1 → 2: la voz que canta pasa a venir encendida (Javi la pidió para el bingo).
+  1: (d) => ({ ...d, version: 2, settings: isObj(d.settings) ? { ...d.settings, voice: true } : d.settings }),
 };
 
 const GAMES: GameId[] = ['parchis', 'oca', 'damas', 'domino', 'raya', 'bingo'];

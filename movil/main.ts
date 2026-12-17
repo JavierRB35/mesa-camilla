@@ -21,7 +21,8 @@ let gen = 0;
 let loopGen = -1;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 /** Casillas tocadas que la tele aún no ha confirmado (se ven tachadas ya). */
-const optimistic = new Set<string>();
+/** Casillas tocadas a la espera de la tele: true = tachar, false = destachar. */
+const optimistic = new Map<string, boolean>();
 
 // ---------- Utilidades ----------
 
@@ -81,6 +82,7 @@ function seatChip(s: SeatInfo, big = false): HTMLElement {
 }
 
 function screen(...kids: Kids): void {
+  app.className = '';
   app.replaceChildren(...(kids.filter(Boolean) as Node[]));
 }
 
@@ -254,7 +256,12 @@ async function loop(): Promise<void> {
         localStorage.removeItem(KEY_SESSION);
         return;
       }
-    } else if (r.status !== 204) await sleep(1500);
+    } else if (r.status !== 204) {
+      // La tele no contesta (app cerrada o en otra pantalla): se avisa y se reintenta solo.
+      reconnecting();
+      await sleep(1500);
+      if (my !== gen) return;
+    }
   }
   if (loopGen === my) loopGen = -1;
 }
@@ -315,7 +322,11 @@ function renderName(s: SeatInfo): void {
     }
     const r = await send({ t: 'name', name });
     if (!r.ok) msg.textContent = r.msg ?? 'No ha llegado. Prueba otra vez.';
-    else input.blur();
+    else {
+      input.blur();
+      // El cartón se ve mejor en apaisado: se aprovecha que acaba de tocar un botón.
+      if (portrait()) void landscape();
+    }
   };
   const form = el(
     'form',
@@ -347,13 +358,12 @@ function missing(nums: number[], marked: boolean[], st: BingoStage): number {
 
 function renderBingo(g: BingoPhoneView): void {
   const s = view!.seat;
-  const drawnSet = new Set(g.drawn);
   // Las casillas tachadas a la espera de la tele se dan por buenas hasta que conteste.
-  const cards = g.cards.map((c) => ({ ...c, marked: c.marked.map((m, i) => m || optimistic.has(`${c.idx}:${i}`)) }));
-  for (const k of [...optimistic]) {
+  for (const [k, on] of [...optimistic]) {
     const [ci, cell] = k.split(':').map(Number);
-    if (g.cards.find((c) => c.idx === ci)?.marked[cell]) optimistic.delete(k);
+    if (g.cards.find((c) => c.idx === ci)?.marked[cell] === on) optimistic.delete(k);
   }
+  const cards = g.cards.map((c) => ({ ...c, marked: c.marked.map((m, i) => optimistic.get(`${c.idx}:${i}`) ?? m) }));
 
   const top = el(
     'section',
@@ -378,13 +388,13 @@ function renderBingo(g: BingoPhoneView): void {
       }
       const marked = c.marked[i];
       const b = el('button', { class: `cell${marked ? ' marked' : ''}`, type: 'button', 'aria-pressed': marked ? 'true' : 'false', 'aria-label': `${n}${marked ? ', tachado' : ''}` }, el('span', {}, String(n)));
-      b.addEventListener('click', () => void tap(c.idx, i, n, drawnSet.has(n), marked, g.drawId));
+      b.addEventListener('click', () => void tap(c.idx, i, !marked));
       grid.append(b);
     });
     return el(
       'section',
       { class: 'card', style: `--seat:${s.color}` },
-      el('div', { class: 'card-top' }, el('span', {}, cards.length > 1 ? `Cartón ${k + 1}` : 'Tu cartón'), g.phase === 'play' && left === 1 ? el('span', { class: 'aun' }, '¡A una!') : null),
+      el('div', { class: 'card-top' }, el('span', {}, cards.length > 1 ? `Cartón ${k + 1}` : 'Tu cartón'), g.phase === 'play' && left === 1 ? el('span', { class: 'aun' }, '¡A una!') : k === 0 && g.missed && g.phase === 'play' ? el('span', { class: 'missed' }, 'Revisa el cartón 👀') : null),
       grid,
     );
   });
@@ -406,27 +416,63 @@ function renderBingo(g: BingoPhoneView): void {
   const muted = g.muted ? el('div', { class: 'muted-box' }, '🦆 Te toca guardar silencio hasta la próxima bola. Puedes seguir tachando.') : null;
   const paused = view!.paused ? el('div', { class: 'muted-box' }, 'La tele está en pausa.') : null;
 
+  const ducks = g.ducks ? el('div', { class: 'pts ducks', title: 'Cantos falsos' }, `🦆 ${g.ducks}`) : null;
+  const turn = portrait() && window.screen.orientation && document.fullscreenEnabled ? el('button', { class: 'turn', type: 'button', 'aria-label': 'Poner el móvil en apaisado', onclick: () => void landscape() }, '⟲ Girar') : null;
   screen(
-    header(s, el('div', { class: 'pts' }, `${g.points} ${g.points === 1 ? 'punto' : 'puntos'}`)),
-    top,
-    paused,
-    ...cardEls,
-    muted,
-    g.phase === 'over' ? el('section', { class: 'paper center' }, el('h1', {}, g.result)) : el('section', { class: 'buttons' }, el('div', { class: 'row' }, lineBtn, bingoBtn), okBtn),
-    prizes,
+    header(s, el('div', { class: 'bar-right' }, turn, ducks, el('div', { class: 'pts' }, `${g.points} ${g.points === 1 ? 'punto' : 'puntos'}`))),
+    // En vertical, todo en una columna; en apaisado, bombo y botones a la izquierda y cartones a la derecha.
+    el(
+      'div',
+      { class: 'side' },
+      top,
+      g.phase === 'over' ? el('section', { class: 'paper center' }, el('h1', {}, g.result)) : el('section', { class: 'buttons' }, el('div', { class: 'row' }, lineBtn, bingoBtn), okBtn),
+    ),
+    el('div', { class: 'cards' }, paused, ...cardEls, muted, prizes),
   );
+  app.className = 'bingo';
 }
 
-async function tap(card: number, cell: number, n: number, out: boolean, marked: boolean, drawId: number): Promise<void> {
-  if (marked) return;
-  if (!out) {
-    toast(`El ${n} aún no ha salido.`);
-    return;
+function portrait(): boolean {
+  return window.matchMedia('(orientation: portrait)').matches;
+}
+
+/** Pantalla completa y apaisado (Android lo permite tras tocar un botón). */
+async function landscape(): Promise<void> {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    await (window.screen.orientation as ScreenOrientation & { lock(o: string): Promise<void> }).lock('landscape');
+  } catch {
+    toast('Gira el móvil para ver el cartón más grande.');
   }
+}
+window.matchMedia('(orientation: portrait)').addEventListener('change', () => render());
+
+/** El pato: reprimenda a pantalla completa en el móvil de quien canta mal. */
+function duckScreen(text: string, fakes: number[]): void {
+  document.getElementById('duck')?.remove();
+  const close = () => box.remove();
+  const box = el(
+    'div',
+    { id: 'duck', class: 'duck', role: 'alertdialog', 'aria-label': '¡Cuac!' },
+    el(
+      'div',
+      { class: 'paper center' },
+      el('div', { class: 'duck-big', 'aria-hidden': 'true' }, '🦆'),
+      el('h1', {}, '¡Cuac!'),
+      el('p', { class: 'lead' }, text),
+      fakes.length ? el('p', { class: 'fakes' }, `Tachaste ${fakes.length === 1 ? 'el' : 'los'} ${fakes.join(', ')}, y ${fakes.length === 1 ? 'aún está' : 'aún están'} en el bombo.`) : null,
+      el('button', { class: 'btn ok', type: 'button', onclick: close }, 'Vale, me callo'),
+    ),
+  );
+  document.body.append(box);
+  buzz(400);
+}
+
+async function tap(card: number, cell: number, on: boolean): Promise<void> {
   buzz();
-  optimistic.add(`${card}:${cell}`);
+  optimistic.set(`${card}:${cell}`, on);
   if (view?.game) renderBingo(view.game as BingoPhoneView);
-  const r = await send({ t: 'mark', card, cell, drawId });
+  const r = await send({ t: 'mark', card, cell, on });
   if (!r.ok) {
     optimistic.delete(`${card}:${cell}`);
     if (r.msg) toast(r.msg);
@@ -440,13 +486,17 @@ async function ready(drawId: number, btn: HTMLButtonElement): Promise<void> {
   if (!r.ok) {
     btn.disabled = false;
     if (r.msg) toast(r.msg, 'bad');
-  } else buzz(25);
+  } else {
+    buzz(25);
+    if (r.msg) toast(r.msg);
+  }
 }
 
 async function claim(stage: BingoStage): Promise<void> {
   buzz(30);
   const r = await send({ t: 'claim', stage });
-  if (r.msg) toast(r.msg, r.ok ? 'good' : 'bad');
+  if (r.duck) duckScreen(r.msg ?? '', Array.isArray(r.fakes) ? (r.fakes as number[]) : []);
+  else if (r.msg) toast(r.msg, r.ok ? 'good' : 'bad');
 }
 
 // ---------- Arranque ----------
@@ -458,6 +508,8 @@ function fromHash(): boolean {
   history.replaceState(null, '', location.pathname + location.search);
   // Un código nuevo sustituye a la sesión anterior de este móvil.
   gen++;
+  session = '';
+  localStorage.removeItem(KEY_SESSION);
   polling?.abort();
   void join(m[1]);
   return true;

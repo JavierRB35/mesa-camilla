@@ -20,7 +20,7 @@ import { openPause } from '../../screens/pause';
 import { GameView } from '../base';
 import type { PanelButton } from '../types';
 import { BALL_COLORS, ballSvg, STAGE_NAME } from './art';
-import { allReady, CALLS, drawnBalls, finalWinners, FORFEITS, lastBall, machineHasPrize, remoteClaim, remoteDraw, remoteMark, remoteReady, type BState, type Prize, type Stage } from './rules';
+import { allReady, CALLS, drawnBalls, finalWinners, FORFEITS, lastBall, machineHasPrize, fakeMarks, missedMarks, remoteClaim, remoteDraw, remoteMark, remoteReady, type BState, type Prize, type Stage } from './rules';
 
 const BW = 1100;
 const INK = '#2B211B';
@@ -36,6 +36,15 @@ const DUCK = [
   'Las prisas no son buenas, que lo dice la abuela.',
   'Cuac, cuac… y a esperar.',
   'Ese cartón todavía está muy verde.',
+];
+
+/** Reprimendas para el móvil de quien canta mal. */
+const DUCK_PHONE = [
+  'Eso no es una línea, es una ilusión.',
+  'El pato de la vergüenza te acompaña.',
+  'Aquí se canta con el cartón, no con el corazón.',
+  'Ni la abuela se lo cree.',
+  'Has cantado más que en una boda.',
 ];
 
 /** Tablero de las 90 bolas con las que han salido encendidas, la bola actual y el premio en juego. */
@@ -118,7 +127,10 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
       connection: () => this.refreshPanel(),
     };
     this.hub.listeners.add(this.listener);
-    this.sweepTimer = setInterval(() => this.hub.sweep(), 5000);
+    this.sweepTimer = setInterval(() => {
+      this.hub.sweep();
+      this.watchdog();
+    }, 5000);
   }
 
   // ---------- Asientos ----------
@@ -140,7 +152,7 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
   setName(seat: number, raw: string): void {
     const s = this.seat(seat);
     if (!s) return;
-    let name = raw || `Jugador ${seat + 1}`;
+    let name = raw || s.name.trim() || `Jugador ${seat + 1}`;
     // Dos con el mismo nombre: se distinguen por el color de su asiento.
     if (this.cfg.seats.some((o, i) => i !== seat && seatName(o, this.cfg.seats).toLowerCase() === name.toLowerCase())) name = `${name} (${IDENTITIES[s.identity].colorName.toLowerCase()})`;
     this.cfg.seats[seat] = { ...s, name, fromPhone: true };
@@ -184,7 +196,8 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
         else if (q.muted.includes(i)) st = '🦆 Calladito';
         else if (q.ready.includes(i)) st = '✓ Listo';
         else st = s.drawn ? 'Tachando…' : '✓ Conectado';
-        return h('div', { class: 'score-row', 'aria-current': s.drawn && !q.ready.includes(i) ? 'true' : undefined }, h('span', { html: tokenSvg(seat.identity, 44) }), h('span', { class: 'score-name' }, `${this.name(i)} · ${s.points[i]}`), h('strong', {}, st));
+        const d = s.ducks?.[i] ?? 0;
+        return h('div', { class: 'score-row', 'aria-current': s.drawn && !q.ready.includes(i) ? 'true' : undefined }, h('span', { html: tokenSvg(seat.identity, 44) }), h('span', { class: 'score-name' }, `${this.name(i)} · ${s.points[i]}${d ? ` · 🦆${d}` : ''}`), h('strong', {}, st));
       }),
     );
   }
@@ -282,7 +295,20 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
   }
 
   playActions(): void {
-    this.standardActions([{ label: 'Repetir el número', key: 'rep', primary: true, onClick: () => this.repeat() }], 'rep');
+    this.standardActions(
+      [
+        { label: 'Repetir', key: 'rep', primary: true, onClick: () => this.repeat() },
+        // Sin cronómetros: si alguien se despista, la tele decide no esperarle.
+        { label: 'Sacar bola', key: 'next', onClick: () => this.forceNext() },
+      ],
+      'rep',
+    );
+  }
+
+  forceNext(): void {
+    const s = this.state;
+    if (!this.alive || this.celebrating || this.busy || s.phase !== 'play' || !s.drawn || s.drawn >= 90) return;
+    void this.doDraw();
   }
 
   repeat(): void {
@@ -290,9 +316,26 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
     if (b) this.say(`¡El ${b}!`, this.canto);
   }
 
+  /**
+   * Red de seguridad: si todos han dado OK y la bola no ha salido (un aviso se cruzó con la
+   * animación, un menú cerrado a destiempo…), se desatasca sola. No es un cronómetro de juego.
+   */
+  watchdog(): void {
+    const now = Date.now();
+    if (this.busy && now - this.busyAt > 8000) this.busy = false;
+    if (this.advancing && now - this.advancingAt > 8000) this.advancing = false;
+    if (this.celebrating && now - this.celebratingAt > 15000) this.celebrating = false;
+    if (!this.app.hasDialog() && this.state.drawn < 90) this.maybeAdvance();
+  }
+
+  busyAt = 0;
+  celebratingAt = 0;
+  advancingAt = 0;
+
   async doDraw(): Promise<void> {
     if (this.busy || !this.alive || this.state.phase !== 'play' || this.state.drawn >= 90) return;
     this.busy = true;
+    this.busyAt = Date.now();
     this.advancing = false;
     const s = remoteDraw(this.state, this.machines());
     this.commit(s);
@@ -351,6 +394,7 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
       return;
     }
     this.advancing = true;
+    this.advancingAt = Date.now();
     // Un respiro antes de la siguiente bola; si hay un menú abierto, espera a que se cierre.
     this.later(this.dur(900) + 300, () => {
       this.advancing = false;
@@ -365,28 +409,33 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
     const s = this.state;
     switch (cmd.t) {
       case 'mark': {
-        const r = remoteMark(s, seat, Number(cmd.card), Number(cmd.cell));
+        const r = remoteMark(s, seat, Number(cmd.card), Number(cmd.cell), cmd.on !== false);
         if (r.res === 'ok') {
           this.commit(r.state);
           this.hub.publish();
           return { ok: true };
         }
         if (r.res === 'dup') return { ok: true };
-        if (r.res === 'notyet') return { ok: false, msg: 'Ese aún no ha salido.' };
         return { ok: false };
       }
       case 'ready': {
         const r = remoteReady(s, seat, Number(cmd.drawId));
         if (r.res === 'ok') {
+          const missed = missedMarks(s, seat).length;
           this.commit(r.state);
           this.sfx('clic');
+          if (missed) {
+            this.hub.publish();
+            this.refreshPanel();
+            this.maybeAdvance();
+            return { ok: true, msg: 'Vale. Ojo, que algo se te ha escapado en el cartón 👀' };
+          }
           this.hub.publish();
           this.refreshPanel();
           this.maybeAdvance();
           return { ok: true };
         }
         if (r.res === 'dup') return { ok: true };
-        if (r.res === 'pending') return { ok: false, msg: 'Revisa tu cartón: aún te queda un número por tachar.' };
         return { ok: false, msg: 'Esa bola ya pasó: mira la nueva.' };
       }
       case 'claim': {
@@ -406,13 +455,19 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
         this.hub.publish();
         void this.celebrate(r.prize!, seat);
         return { ok: true, msg: `¡${plain(stage)}! La tele lo está cantando.` };
-      case 'wrong':
+      case 'wrong': {
+        const fakes = fakeMarks(this.state, seat).sort((a, b) => a - b);
         this.commit(r.state);
         this.sfx('quack');
-        this.say(`¡Cuac! ${this.name(seat)} ha cantado ${plain(stage).toLowerCase()} antes de tiempo.`, pick(DUCK));
+        const n = r.state.ducks?.[seat] ?? 1;
+        const who = this.name(seat);
+        const joke = fakes.length ? `Tachó ${fakes.length === 1 ? 'el' : 'los'} ${fakes.join(', ')}… ¡y no ${fakes.length === 1 ? 'ha' : 'han'} salido!` : pick(DUCK);
+        this.say(`¡Cuac! ${who} ha cantado ${plain(stage).toLowerCase()} sin tenerla.${n > 1 ? ` Ya van ${n} patos.` : ''}`, joke);
         this.hub.publish();
         this.refreshPanel();
-        return { ok: false, msg: this.state.drawn >= 90 ? '¡Cuac! Ese cartón no tiene premio.' : '¡Cuac! Ese pato se ha adelantado al bombo. Te toca guardar silencio hasta la próxima bola.' };
+        const until = this.state.drawn >= 90 ? '' : ' Castigo: calladito hasta la próxima bola.';
+        return { ok: false, duck: true, fakes, msg: `${pick(DUCK_PHONE)}${until}${n > 1 ? ` Llevas ${n} patos.` : ''}` };
+      }
       case 'late':
         return { ok: false, msg: '¡Se te adelantaron!' };
       case 'muted':
@@ -426,6 +481,7 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
 
   async celebrate(p: Prize, seat: number): Promise<void> {
     this.celebrating = true;
+    this.celebratingAt = Date.now();
     const big = p.stage === 'bingo';
     const name = this.name(seat);
     this.sfx(big ? 'horn' : 'bell');
@@ -458,6 +514,8 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
     const linea = s.prizes.find((p) => p.stage === 'linea');
     if (linea) facts.push(`Línea: ${owner(linea)}`);
     facts.push(`Puntos: ${s.points.map((p, i) => `${this.name(i)} ${p}`).join(', ')}`);
+    const most = Math.max(0, ...(s.ducks ?? []));
+    if (most) facts.push(`Rey de los patos: ${(s.ducks ?? []).flatMap((d, i) => (d === most ? [this.name(i)] : [])).join(' y ')} (${most} ${most === 1 ? 'cuac' : 'cuacs'})`);
     let forfeits: { name: string; task: string }[] | undefined;
     if (s.v.prendas) {
       const tasks = [...FORFEITS].sort(() => Math.random() - 0.5);
@@ -495,6 +553,8 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
       readyCount: q.ready.length,
       readyTotal: s.seats,
       muted: q.muted.includes(seat),
+      ducks: s.ducks?.[seat] ?? 0,
+      missed: missedMarks(s, seat).length,
       prizes: s.prizes.map((p) => {
         const owners = [...new Set(p.cards.map((i) => s.cards[i].owner))];
         return { stage: p.stage, names: owners.map((o) => this.name(o)).join(' y '), mine: owners.includes(seat) };

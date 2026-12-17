@@ -2,6 +2,7 @@ package app.mesacamilla.tv;
 
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -26,8 +27,27 @@ public class VozPlugin extends Plugin {
                 int r = tts.setLanguage(new Locale("es", "ES"));
                 if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) r = tts.setLanguage(new Locale("es"));
                 ready = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
+                pickBestVoice();
             }
         });
+    }
+
+    /** De las voces en español de España instaladas, la de más calidad que no necesita Internet. */
+    private void pickBestVoice() {
+        try {
+            Voice best = null;
+            for (Voice v : tts.getVoices()) {
+                Locale l = v.getLocale();
+                if (!"es".equals(l.getLanguage()) || v.isNetworkConnectionRequired()) continue;
+                if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                int score = v.getQuality() + ("ES".equals(l.getCountry()) ? 1000 : 0);
+                int bestScore = best == null ? -1 : best.getQuality() + ("ES".equals(best.getLocale().getCountry()) ? 1000 : 0);
+                if (score > bestScore) best = v;
+            }
+            if (best != null) tts.setVoice(best);
+        } catch (Exception ignored) {
+            // Si el motor no deja elegir, se queda la voz por defecto en español.
+        }
     }
 
     @PluginMethod

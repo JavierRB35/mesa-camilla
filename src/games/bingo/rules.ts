@@ -49,6 +49,8 @@ export interface BState {
   waiting: number[];
   /** Modo móvil: quién ha pulsado OK en la bola actual y quién cantó mal (sin cantar hasta la próxima). */
   q?: RemoteDraw;
+  /** Cantos falsos de cada asiento en toda la partida (modo móvil): el «rey de los patos». */
+  ducks?: number[];
 }
 
 export interface RemoteDraw {
@@ -213,8 +215,8 @@ export function finalWinners(s: BState): number[] {
 // ---------- «Cada uno con su móvil» ----------
 // La tele es la única autoridad: el móvil propone y estas funciones validan contra el estado.
 
-export type MarkResult = 'ok' | 'dup' | 'notyet' | 'bad';
-export type ReadyResult = 'ok' | 'dup' | 'pending' | 'old';
+export type MarkResult = 'ok' | 'dup' | 'bad';
+export type ReadyResult = 'ok' | 'dup' | 'old';
 export type ClaimResult = 'won' | 'late' | 'early' | 'wrong' | 'muted' | 'closed';
 
 const STAGE_VALUE: Record<Stage, number> = { linea: 1, dos: 2, bingo: 3 };
@@ -228,13 +230,43 @@ export function remoteDraw(s0: BState, machines: number[]): BState {
   return { ...s, q: { ready: [], muted: [] } };
 }
 
-/** Una persona toca una casilla de su cartón. Solo vale un número que ya ha salido. */
-export function remoteMark(s: BState, seat: number, card: number, cell: number): { state: BState; res: MarkResult } {
+/**
+ * Una persona tacha (o destacha) una casilla de su cartón. Como en la mesa de verdad, puede tachar
+ * un número que no ha salido: se descubre al cantar, que es cuando la tele lo comprueba.
+ */
+export function remoteMark(s: BState, seat: number, card: number, cell: number, on = true): { state: BState; res: MarkResult } {
   const c = s.cards[card];
   if (!c || c.owner !== seat || !Number.isInteger(cell) || cell < 0 || cell > 26 || !c.nums[cell] || s.phase !== 'play') return { state: s, res: 'bad' };
-  if (c.marked[cell]) return { state: s, res: 'dup' };
-  if (!s.order.slice(0, s.drawn).includes(c.nums[cell])) return { state: s, res: 'notyet' };
-  return { state: mark(s, card, c.nums[cell]), res: 'ok' };
+  if (c.marked[cell] === on) return { state: s, res: 'dup' };
+  const marked = [...c.marked];
+  marked[cell] = on;
+  return { state: { ...s, cards: s.cards.map((x, i) => (i === card ? { ...x, marked } : x)) }, res: 'ok' };
+}
+
+/** ¿Cumple el cartón el premio contando solo lo tachado que de verdad ha salido? */
+export function meetsOut(c: Card, st: Stage, out: ReadonlySet<number>): boolean {
+  let n = 0;
+  for (let r = 0; r < 3; r++) {
+    let ok = true;
+    for (let col = 0; col < 9; col++) {
+      const x = c.nums[r * 9 + col];
+      if (x && !(c.marked[r * 9 + col] && out.has(x))) ok = false;
+    }
+    if (ok) n++;
+  }
+  return st === 'linea' ? n >= 1 : st === 'dos' ? n >= 2 : n === 3;
+}
+
+/** Números tachados en los cartones de un asiento que aún no han salido (las «trampas» del pato). */
+export function fakeMarks(s: BState, seat: number): number[] {
+  const out = new Set(s.order.slice(0, s.drawn));
+  return s.cards.filter((c) => c.owner === seat).flatMap((c) => c.nums.filter((x, i) => x && c.marked[i] && !out.has(x)));
+}
+
+/** Números que ya han salido y este asiento no ha tachado (para el aviso discreto del móvil). */
+export function missedMarks(s: BState, seat: number): number[] {
+  const out = new Set(s.order.slice(0, s.drawn));
+  return s.cards.filter((c) => c.owner === seat).flatMap((c) => c.nums.filter((x, i) => x && !c.marked[i] && out.has(x)));
 }
 
 /** ¿Le queda a este asiento la bola actual por tachar en alguno de sus cartones? */
@@ -242,12 +274,11 @@ export function seatPending(s: BState, seat: number): boolean {
   return pendingMarks(s).some((i) => s.cards[i].owner === seat);
 }
 
-/** OK en la bola `drawId`. No se acepta si aún tiene esa bola sin tachar. */
+/** OK en la bola `drawId`. Se acepta aunque falte algo por tachar: el móvil solo avisa con suavidad. */
 export function remoteReady(s: BState, seat: number, drawId: number): { state: BState; res: ReadyResult } {
   if (drawId !== s.drawn || !s.drawn || s.phase !== 'play') return { state: s, res: 'old' };
   const q = s.q ?? { ready: [], muted: [] };
   if (q.ready.includes(seat)) return { state: s, res: 'dup' };
-  if (seatPending(s, seat)) return { state: s, res: 'pending' };
   return { state: { ...s, q: { ...q, ready: [...q.ready, seat] } }, res: 'ok' };
 }
 
@@ -271,11 +302,14 @@ export function remoteClaim(s: BState, seat: number, stage: Stage): { state: BSt
   if (want > now) return { state: s, res: 'early' };
   const q = s.q ?? { ready: [], muted: [] };
   if (q.muted.includes(seat)) return { state: s, res: 'muted' };
-  const mine = s.cards.map((c, i) => (c.owner === seat && meets(c, cur) ? i : -1)).filter((i) => i >= 0);
+  const out = new Set(s.order.slice(0, s.drawn));
+  const mine = s.cards.map((c, i) => (c.owner === seat && meetsOut(c, cur, out) ? i : -1)).filter((i) => i >= 0);
   if (!mine.length) {
-    // Sin bolas por salir ya no hay «próxima bola» que levante el castigo: solo el chiste.
-    if (s.drawn >= 90) return { state: s, res: 'wrong' };
-    return { state: { ...s, q: { ...q, muted: [...q.muted, seat] } }, res: 'wrong' };
+    const ducks = Array.from({ length: s.seats }, (_, i) => s.ducks?.[i] ?? 0);
+    ducks[seat]++;
+    // Sin bolas por salir ya no hay «próxima bola» que levante el castigo: solo el pato.
+    if (s.drawn >= 90) return { state: { ...s, ducks }, res: 'wrong' };
+    return { state: { ...s, ducks, q: { ...q, muted: [...q.muted, seat] } }, res: 'wrong' };
   }
   const prize: Prize = { stage: cur, cards: mine, ball: lastBall(s), balls: s.drawn, round: s.round };
   const points = [...s.points];

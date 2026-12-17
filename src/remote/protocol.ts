@@ -98,6 +98,10 @@ export interface BingoPhoneView {
   readyTotal: number;
   /** Este móvil cantó mal y no puede cantar hasta la próxima bola. */
   muted: boolean;
+  /** Cantos falsos de este móvil en la partida. */
+  ducks: number;
+  /** Cuántos números ya salidos le quedan sin tachar (aviso discreto, sin decir cuáles). */
+  missed: number;
   /** Premios ya dados: «Línea de Carmen». */
   prizes: { stage: BingoStage; names: string; mine: boolean }[];
   /** wait: aún no ha salido ninguna bola; play; over: fin de partida. */

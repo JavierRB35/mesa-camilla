@@ -136,11 +136,13 @@ input[type='text']:focus { outline: 4px solid var(--gold); outline-offset: 2px; 
   background: #ffedc5; border-bottom: 3px solid var(--ink); font-weight: 700; font-size: 18px;
   border-left: 14px solid var(--seat);
 }
+.missed { font-size: 15px; font-weight: 700; color: #7a5a1c; }
 .aun { background: var(--red); color: #fff; border-radius: 999px; padding: 2px 12px; font-size: 17px; }
-.grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; padding: 6px; }
+.grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; padding: 5px; }
+/* Nueve columnas que siempre caben: la letra se ajusta al ancho del cartón. */
 .cell {
-  position: relative; aspect-ratio: 0.82; min-height: 44px; padding: 0;
-  font: inherit; font-weight: 700; font-size: clamp(18px, 5.6vw, 30px); color: var(--ink);
+  position: relative; aspect-ratio: 0.8; min-width: 0; padding: 0;
+  font: inherit; font-weight: 700; font-size: clamp(14px, 4.7vw, 30px); letter-spacing: -0.02em; color: var(--ink);
   background: #fff; border: 1.5px solid rgba(43, 33, 27, 0.35); border-radius: 7px;
   touch-action: manipulation;
 }
@@ -176,10 +178,53 @@ input[type='text']:focus { outline: 4px solid var(--gold); outline-offset: 2px; 
 
 .net { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: var(--gold); color: var(--ink); text-align: center; font-weight: 700; padding: 8px; }
 
-@media (orientation: landscape) and (min-width: 700px) {
-  main { max-width: 900px; }
-  .cell { font-size: 30px; }
+/* Partida: en vertical, una columna (bombo, cartones, botones); en apaisado, dos. */
+main.bingo .side, main.bingo .cards { display: contents; }
+main.bingo .drum { order: 1; }
+main.bingo .cards > * { order: 2; }
+main.bingo .buttons, main.bingo .side > .paper { order: 3; }
+main.bingo .prizes { order: 4; }
+.bar-right { display: flex; align-items: center; gap: 8px; flex: none; }
+.turn { font: inherit; font-weight: 700; font-size: 16px; color: var(--ink); background: var(--gold); border: 2px solid #2a1b12; border-radius: 999px; padding: 6px 12px; }
+.ducks { background: rgba(0, 0, 0, 0.25); }
+
+@media (orientation: landscape) {
+  main.bingo {
+    max-width: none; display: grid; gap: 10px 16px; align-items: start;
+    grid-template-columns: minmax(250px, 34%) minmax(0, 1fr);
+    padding-inline: calc(12px + env(safe-area-inset-left)) calc(12px + env(safe-area-inset-right));
+  }
+  main.bingo > .bar { grid-column: 1 / -1; padding-block: 6px; margin-inline: calc(-12px - env(safe-area-inset-left)) calc(-12px - env(safe-area-inset-right)); }
+  main.bingo .side, main.bingo .cards { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  main.bingo .drum { padding-top: 0; gap: 10px; }
+  main.bingo .drum-txt { gap: 4px; }
+  main.bingo .ball.big { width: 76px; height: 76px; }
+  main.bingo .ball.big span { font-size: 28px; }
+  main.bingo .now { font-size: 22px; }
+  main.bingo .stage { font-size: 15px; }
+  main.bingo .recent { min-height: 0; }
+  main.bingo .ball.small { width: 28px; height: 28px; }
+  main.bingo .ball.small span { font-size: 10px; }
+  main.bingo .buttons { gap: 10px; margin-top: 0; }
+  main.bingo .btn { min-height: 52px; padding-block: 6px; font-size: 19px; }
+  main.bingo .btn.claim { font-size: 22px; }
+  .cell { font-size: clamp(16px, 3.6vw, 34px); aspect-ratio: 1; }
+  .chip-txt span { display: none; }
 }
+
+/* El pato: reprimenda a pantalla completa. Sin animación continua. */
+.duck {
+  position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; overflow-y: auto;
+  background: rgba(20, 14, 10, 0.72);
+}
+.duck .paper { margin: 0; max-width: 460px; }
+.duck-big { font-size: 96px; line-height: 1; transform: rotate(-10deg); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .duck .paper { gap: 8px; padding: 14px 18px; max-width: 640px; }
+  .duck-big { font-size: 56px; }
+  .duck .btn { min-height: 52px; }
+}
+.fakes { font-size: 19px; font-weight: 700; color: #7c1d18; margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .btn, .toast { transition: none; }
 }

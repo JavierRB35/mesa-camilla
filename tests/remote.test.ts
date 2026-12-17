@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allReady, create, DEFAULT_VARIANTS, lastBall, remoteClaim, remoteDraw, remoteMark, remoteReady, type BState } from '../src/games/bingo/rules';
+import { allReady, create, fakeMarks, missedMarks, DEFAULT_VARIANTS, lastBall, remoteClaim, remoteDraw, remoteMark, remoteReady, type BState } from '../src/games/bingo/rules';
 import { cleanName, RemoteHub, type JoinRequest, type RemoteGame } from '../src/remote/hub';
 import type { RemoteReq, RemoteRes } from '../src/remote/protocol';
 
@@ -120,28 +120,30 @@ function drawUntilIn(s: BState, card: number): BState {
 }
 
 describe('bingo con móviles', () => {
-  it('solo se tacha lo que ya ha salido y en el cartón propio', () => {
+  it('se puede tachar lo que no ha salido, pero la tele lo descubre al cantar', () => {
     let s = remoteDraw(fresh(), []);
-    const c = s.cards[0];
-    const notOut = c.nums.findIndex((x) => x && !s.order.slice(0, s.drawn).includes(x));
-    expect(remoteMark(s, 0, 0, notOut).res).toBe('notyet');
-    s = drawUntilIn(s, 0);
-    const cell = s.cards[0].nums.indexOf(lastBall(s));
-    expect(remoteMark(s, 1, 0, cell).res).toBe('bad');
-    const r = remoteMark(s, 0, 0, cell);
-    expect(r.res).toBe('ok');
-    expect(remoteMark(r.state, 0, 0, cell).res).toBe('dup');
+    const card = s.cards.findIndex((c) => c.owner === 0);
+    expect(remoteMark(s, 1, card, s.cards[card].nums.findIndex(Boolean)).res).toBe('bad');
+    // Tacha la primera fila entera, haya salido o no.
+    const row = Array.from({ length: 9 }, (_, i) => i).filter((i) => s.cards[card].nums[i]);
+    for (const i of row) s = remoteMark(s, 0, card, i).state;
+    expect(remoteMark(s, 0, card, row[0]).res).toBe('dup');
+    expect(fakeMarks(s, 0).length).toBeGreaterThan(0);
+    const r = remoteClaim(s, 0, 'linea');
+    expect(r.res).toBe('wrong');
+    expect(r.state.ducks![0]).toBe(1);
+    // Destachar también vale.
+    const off = remoteMark(r.state, 0, card, row[0], false);
+    expect(off.res).toBe('ok');
+    expect(off.state.cards[card].marked[row[0]]).toBe(false);
   });
 
   it('la bola siguiente espera al OK de todos', () => {
     let s = remoteDraw(fresh(3), []);
     for (const seat of [0, 1, 2]) {
-      // Si tiene el número, primero hay que tacharlo.
-      for (const [i, c] of s.cards.entries())
-        if (c.owner === seat && c.nums.includes(lastBall(s))) {
-          expect(remoteReady(s, seat, s.drawn).res).toBe('pending');
-          s = remoteMark(s, seat, i, c.nums.indexOf(lastBall(s))).state;
-        }
+      // Aunque se le pase tachar, su OK vale; el móvil solo le avisa con suavidad.
+      for (const c of s.cards)
+        if (c.owner === seat && c.nums.includes(lastBall(s))) expect(missedMarks(s, seat)).toContain(lastBall(s));
       expect(allReady(s)).toBe(false);
       const r = remoteReady(s, seat, s.drawn);
       expect(r.res).toBe('ok');
