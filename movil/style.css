@@ -632,6 +632,42 @@ main.cinquillo .raya-pad .drop { font-size: 21px; line-height: 1.15; }
   main.oca.poker > .pk-stand { grid-column: 2; grid-row: 4; font-size: 22px; padding: 12px; }
 }
 
+/* ---------- Chinchón: la mano en el móvil ---------- */
+.ch-info { flex: none; text-align: center; color: #FFF5D9; font-size: 17px; font-weight: 700; }
+.ch-mano { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-content: center; padding: 10px 2px; }
+.ch-grupo { display: flex; gap: 3px; padding: 5px; border-radius: 10px; background: rgba(247, 208, 70, .22); box-shadow: inset 0 0 0 2px rgba(247, 208, 70, .6); }
+.ch-grupo.suelto { background: rgba(0, 0, 0, .15); box-shadow: none; }
+.ch-mcard { padding: 0; border: 0; background: none; border-radius: 7px; width: 54px; transition: transform 200ms ease-out; }
+.ch-mcard img { width: 100%; height: auto; display: block; border-radius: 7px; }
+.ch-mcard:disabled { opacity: 1; }
+.ch-mcard.nueva img { box-shadow: 0 0 0 3px #fff; }
+.ch-mcard.sel { transform: translateY(-10px); box-shadow: 0 0 0 4px #F7D046; }
+.ch-draws { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ch-draw { min-height: 110px; font-size: 22px; line-height: 1.15; }
+.ch-draw.desc { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; }
+.ch-draw.desc img { width: 44px; height: 66px; border-radius: 5px; }
+.ch-close { flex: none; min-height: 58px; font-size: 21px; }
+.ch-hint { flex: none; text-align: center; color: #FFF5D9; font-size: 15px; opacity: .9; }
+main.chinchon .raya-pad .drop { font-size: 20px; line-height: 1.15; }
+@media (orientation: landscape) {
+  .ch-mcard { width: 46px; }
+}
+
+/* ---------- El Impostor ---------- */
+.im-secret { flex: 1 1 auto; min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 22px; background: repeating-linear-gradient(45deg, #5E3D8F 0 18px, #6B48A0 18px 36px); color: #FFF5D9; box-shadow: 0 6px 0 rgba(0, 0, 0, .25); padding: 16px; }
+.im-secret strong { font: 700 34px/1.1 Lora, serif; text-align: center; }
+.im-secret.open { background: #FFF5D9; color: #2B211B; }
+.im-secret.open strong { font-size: 44px; color: #8E1C24; }
+.im-secret.imp { background: #2B211B; color: #FFF5D9; }
+.im-secret.imp strong { color: #F7D046; }
+.im-s-top, .im-s-cat { font-size: 17px; opacity: .85; }
+.im-votes { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr; gap: 8px; align-content: start; }
+.im-vote { min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border: 0; border-radius: 14px; background: #FFF5D9; color: #2B211B; font-family: inherit; font-weight: 700; font-size: 22px; line-height: 1.1; text-align: left; }
+.im-vote i { width: 20px; height: 20px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .3); flex: none; }
+.im-vote.word { justify-content: center; }
+.im-vote.on { background: #F7D046; box-shadow: 0 0 0 4px #fff; }
+.im-act { flex: none; min-height: 62px; font-size: 22px; }
+
 /* ---------- Cinquillo en el móvil ----------
    En vertical, con dos filas de cartas el mando se quedaba en ~110 px y «Poner 3 oros» se cortaba
    por abajo. Con el móvil tumbado, la rejilla general de .oca no sabía dónde poner la mano ni el
