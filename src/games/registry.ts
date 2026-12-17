@@ -15,6 +15,7 @@ import { CHINCHON } from './chinchon';
 import { IMPOSTOR } from './impostor';
 import { FLOTA } from './flota';
 import { TUTE } from './tute';
+import { CHINAS } from './chinas';
 import type { GameId } from './types';
 
 export const REGISTRY: Record<GameId, GameDef<any>> = {
@@ -33,4 +34,5 @@ export const REGISTRY: Record<GameId, GameDef<any>> = {
   impostor: IMPOSTOR,
   flota: FLOTA,
   tute: TUTE,
+  chinas: CHINAS,
 };

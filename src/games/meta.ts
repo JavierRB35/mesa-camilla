@@ -275,6 +275,19 @@ export const GAMES: GameMeta[] = [
     teams: (n) => (n === 4 ? [[0, 2], [1, 3]] : null),
   },
   {
+    id: 'chinas',
+    family: 'tablero',
+    name: 'Damas chinas',
+    min: 2,
+    max: 6,
+    start: 2,
+    blurb: 'Saltos encadenados por la estrella.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil hace de mando: eliges ficha y destino y la tele lo señala. Sin instalar nada.', options: SI_NO, def: 'no' },
+    ],
+    check: (n) => (n === 5 ? 'Se juega a 2, 3, 4 o 6: con 5 una punta se quedaría sin rival enfrente.' : null),
+  },
+  {
     id: 'impostor',
     family: 'salon',
     name: 'El Impostor',

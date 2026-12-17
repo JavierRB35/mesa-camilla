@@ -775,3 +775,12 @@ main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
   main.oca.tute > .tu-extra { grid-column: 2; grid-row: 4; }
   main.oca.tute > .dom-people { grid-column: 2; grid-row: 5; }
 }
+
+/* ---------- Damas chinas en el móvil ---------- */
+.cn-map { width: min(64%, 300px); flex: none; pointer-events: none; }
+.cn-map svg { display: block; width: 100%; height: auto; }
+.cn-me { display: block; width: 30px; height: 30px; border-radius: 50%; border: 4px solid #2B211B; }
+@media (orientation: landscape) {
+  main.raya.mando .cn-map { grid-column: 1; grid-row: 2 / 5; width: auto; height: 100%; max-width: 100%; justify-self: center; align-self: center; }
+  main.raya.mando .cn-map svg { height: 100%; width: auto; }
+}

@@ -449,3 +449,25 @@ export interface TutePhoneView {
   last: string;
   result: string;
 }
+
+// ---------- Damas chinas ----------
+
+export interface ChinasPhoneView {
+  game: 'chinas';
+  key: string;
+  phase: 'play' | 'over';
+  /** Asiento que ocupa cada uno de los 121 agujeros, o −1. */
+  board: number[];
+  /** Punta de salida de cada asiento (0 arriba, en el sentido del reloj). */
+  homes: number[];
+  colors: string[];
+  me: number;
+  target: number;
+  myTurn: boolean;
+  turnName: string;
+  legal: { from: number; to: number; path: number[] }[];
+  lastMove: number[];
+  last: string;
+  result: string;
+  score: string;
+}

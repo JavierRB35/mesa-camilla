@@ -33,6 +33,7 @@ export const PARTY_COLOR: Record<GameId, string> = {
   impostor: '#5E3D8F',
   flota: '#1F4E79',
   tute: '#3E7D32',
+  chinas: '#C0392B',
 };
 
 const W = 1920;
@@ -180,6 +181,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
       const lemon = `<g transform="translate(${VIG.x + 590} ${VIG.y + 120})"><rect x="-40" y="-70" width="80" height="130" rx="10" fill="#fff8c8" stroke="#2B211B" stroke-width="3" opacity=".9"/><rect x="-36" y="-30" width="72" height="86" fill="#F7D046" opacity=".7"/><circle cx="34" cy="-64" r="20" fill="#F7D046" stroke="#2B211B" stroke-width="3"/></g>`;
       return frame(v(botijo + fan + lemon) + flags(4) + (lit ? lantern(1870, 80, '#F26B5B', true) + lantern(50, 300, '#4FA3E0', true) : ''), bg, st.night);
     }
+    case 'chinas':
     case 'damas': {
       const bg = marble('#d9d6cf');
       const paper = `<g transform="translate(${VIG.x + 130} ${VIG.y + 120}) rotate(-8)"><rect x="-120" y="-80" width="240" height="160" fill="#efeadf" stroke="#2B211B" stroke-width="3"/>${Array.from({ length: 7 }, (_, i) => `<rect x="-100" y="${-60 + i * 18}" width="${i === 0 ? 200 : 90}" height="${i === 0 ? 14 : 6}" fill="#6b6b6b"/>`).join('')}${Array.from({ length: 6 }, (_, i) => `<rect x="10" y="${-36 + i * 18}" width="90" height="6" fill="#6b6b6b"/>`).join('')}</g>`;

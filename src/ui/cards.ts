@@ -1,4 +1,5 @@
 /** Escenas de portada. Las piezas y el tablero se dibujan en una única imagen. */
+import { starSvg } from '../games/chinas/board';
 import type { GameId } from '../games/types';
 import { IDENTITIES } from '../core/players';
 import { dieSvg, tokenSvg } from './shapes';
@@ -53,6 +54,8 @@ function scene(g: GameId): string {
 <path d="M35 94l-6 -19M64 106l3 -20M260 115l6 -18" stroke="#70391a" stroke-width="11" stroke-linecap="round"/>
 <g transform="translate(142 111) scale(1.86)">${goose()}</g>
 <g transform="translate(200 162) rotate(13 34 34)">${dieSvg(6,68)}</g>`;
+    case 'chinas':
+      return `<rect width="300" height="260" fill="#E8D3A8"/><g transform="translate(30 0) scale(.2675)">${starSvg(['#D7322B', '#2F6FB2', '#F2BE22', '#3E8E41', '#8E44AD', '#E67E22']).replace(/<\/?svg[^>]*>/g, '')}</g>`;
     case 'damas':
       return wood(series(8, i => `<rect x="${61 + 89*(i%2) + (1-Math.floor(i/2)%2)*44.5}" y="${39 + Math.floor(i/2)*44.5}" width="44.5" height="44.5" fill="#754127"/>`))
         + `<g transform="translate(34 103) scale(1.24)">${checker(true)}</g>

@@ -11,7 +11,7 @@ export type Sfx =
   | 'xylo' | 'horn' | 'applause' | 'nope';
 
 export type Tune = 'pasodoble' | 'fanfare' | 'short';
-export type Ambient = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'chinchon' | 'impostor' | 'flota' | 'tute' | null;
+export type Ambient = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'chinchon' | 'impostor' | 'flota' | 'tute' | 'chinas' | null;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -325,6 +325,7 @@ function ambEvent(kind: Exclude<Ambient, null>, at: number): void {
       for (let i = 0; i < 6; i++) noise(at + i * 0.06, 0.05, { freq: 5200, q: 12, gain: 0.05, dest: d });
       if (Math.random() < 0.15) tone(3400, at + 0.3, 0.08, { gain: 0.03, glide: 4200, dest: d });
       break;
+    case 'chinas':
     case 'damas':
       if (Math.random() < 0.25) bell(3000, at, 0.2, 0.015, d);
       break;
@@ -380,7 +381,7 @@ export function startAmbient(kind: Ambient): void {
   const f = c.createBiquadFilter();
   f.type = 'bandpass';
   const conf: Record<string, [number, number, number]> = {
-    parchis: [500, 0.6, 0.05], oca: [3000, 0.5, 0.02], damas: [450, 0.9, 0.12], domino: [600, 0.8, 0.14], raya: [300, 0.7, 0.05], bingo: [700, 0.7, 0.14], mentiroso: [800, 0.8, 0.1], sopa: [900, 0.8, 0.1], poker: [800, 0.8, 0.1], escoba: [600, 0.8, 0.14], cinquillo: [600, 0.8, 0.14], chinchon: [600, 0.8, 0.14], impostor: [800, 0.8, 0.1], flota: [300, 0.7, 0.05], tute: [600, 0.8, 0.14],
+    parchis: [500, 0.6, 0.05], oca: [3000, 0.5, 0.02], damas: [450, 0.9, 0.12], domino: [600, 0.8, 0.14], raya: [300, 0.7, 0.05], bingo: [700, 0.7, 0.14], mentiroso: [800, 0.8, 0.1], sopa: [900, 0.8, 0.1], poker: [800, 0.8, 0.1], escoba: [600, 0.8, 0.14], cinquillo: [600, 0.8, 0.14], chinchon: [600, 0.8, 0.14], impostor: [800, 0.8, 0.1], flota: [300, 0.7, 0.05], tute: [600, 0.8, 0.14], chinas: [450, 0.9, 0.12],
   };
   const [freq, q, g0] = conf[kind];
   f.frequency.value = freq;

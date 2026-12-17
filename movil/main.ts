@@ -6,7 +6,7 @@ import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lora/700.css';
 import './style.css';
-import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, EscobaPhoneView, CinquilloPhoneView, ChinchonPhoneView, ImpostorPhoneView, FlotaPhoneView, TutePhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
+import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, EscobaPhoneView, CinquilloPhoneView, ChinchonPhoneView, ImpostorPhoneView, FlotaPhoneView, TutePhoneView, ChinasPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
 import { renderDomino } from './domino';
 import { renderOca } from './oca';
 import { renderRaya } from './raya';
@@ -21,6 +21,7 @@ import { renderChinchon } from './chinchon';
 import { renderImpostor } from './impostor';
 import { renderFlota } from './flota';
 import { renderTute } from './tute';
+import { renderChinas } from './chinas';
 import type { GameCtx } from './ctx';
 
 const app = document.getElementById('app')!;
@@ -491,6 +492,7 @@ function render(): void {
   else if (g.game === 'impostor') renderImpostor(view.game as ImpostorPhoneView, ctx);
   else if (g.game === 'flota') renderFlota(view.game as FlotaPhoneView, ctx);
   else if (g.game === 'tute') renderTute(view.game as TutePhoneView, ctx);
+  else if (g.game === 'chinas') renderChinas(view.game as ChinasPhoneView, ctx);
 }
 
 function header(s: SeatInfo, right?: Node): HTMLElement {
