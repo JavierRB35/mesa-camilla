@@ -4,7 +4,7 @@ import { play, stopAmbient } from '../core/audio';
 import { seatName } from '../core/players';
 import { relativeDate, type SavedTable } from '../core/save';
 import { availableUpdate, checkForUpdate, INSTALLED_VERSION } from '../core/updates';
-import { GAMES } from '../games/meta';
+import { GAMES, meta } from '../games/meta';
 import { REGISTRY } from '../games/registry';
 import { bakeImg } from '../ui/bake';
 import { cardArt } from '../ui/cards';
@@ -147,7 +147,7 @@ export async function resumeTable(app: App, t: SavedTable): Promise<void> {
           'div',
           { class: 'actions' },
           h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: () => close('go') }, 'Seguir jugando'),
-          h('button', { class: 'btn sec', type: 'button', onclick: () => close('seats') }, 'Cambiar quién juega'),
+          meta(t.game).humansOnly ? null : h('button', { class: 'btn sec', type: 'button', onclick: () => close('seats') }, 'Cambiar quién juega'),
           h('button', { class: 'btn sec', type: 'button', onclick: () => close(null) }, 'Volver'),
         ),
       ),

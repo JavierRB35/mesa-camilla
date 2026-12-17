@@ -438,3 +438,4 @@ main.ment > .bar { flex: none; padding-block: calc(6px + env(safe-area-inset-top
   .dom-end-n { font-size: 26px; }
 }
 .dom-end-lbl { white-space: nowrap; } @media (orientation: landscape) { .dom-end-lbl { font-size: 12px; } main.domino .dom-mid { font-size: 12px; } }
+.ment-d em { white-space: nowrap; font-size: 12px; } .ment-dice { gap: 6px; }

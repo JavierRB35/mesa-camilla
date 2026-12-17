@@ -105,7 +105,7 @@ export function renderMentiroso(g: MentirosoPhoneView, c: GameCtx): void {
         'button',
         { type: 'button', class: `ment-d${inside ? ' in' : ''}${sel.has(i) ? ' sel' : ''}${d.rolled ? ' spent' : ''}`, disabled: !touch, 'aria-label': `Dado ${i + 1}${d.face !== null ? `, ${name1(d.face)}` : ''}, ${inside ? 'dentro' : 'a la vista'}${d.rolled ? ', ya tirado' : ''}` },
         el('span', { class: 'ment-face', html: pokerDie(d.face) }),
-        el('em', {}, g.reveal ? '' : inside ? 'dentro' : 'a la vista'),
+        el('em', {}, g.reveal ? '' : inside ? 'dentro' : 'fuera'),
       );
       b.addEventListener('click', () => {
         c.buzz(15);
@@ -189,7 +189,7 @@ function actions(g: MentirosoPhoneView, c: GameCtx, touch: boolean): HTMLElement
 }
 
 function openPickerBtn(act: HTMLElement, c: GameCtx, g: MentirosoPhoneView, blind: boolean, label: string): void {
-  const b = c.el('button', { type: 'button', class: `btn claim${blind ? '' : ' gold'} wide`, disabled: c.paused || sending || !g.myTurn }, label);
+  const b = c.el('button', { type: 'button', class: `btn ${blind ? 'sec' : 'claim gold'} wide`, disabled: c.paused || sending || !g.myTurn }, label);
   b.addEventListener('click', () => {
     c.buzz();
     picker = { blind };

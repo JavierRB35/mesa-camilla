@@ -210,7 +210,8 @@ export class App {
         'div',
         { style: 'display:flex;flex-direction:column;gap:30px;align-items:center;text-align:center;max-width:1300px' },
         h('h2', {}, title),
-        h('p', {}, text),
+        // Varias líneas: una lista a la izquierda (como «Cómo jugar»).
+        text.includes('\n') ? h('div', { style: 'text-align:left;display:flex;flex-direction:column;gap:14px' }, ...text.split('\n').map((l) => h('p', { style: 'margin:0' }, l))) : h('p', {}, text),
         h('div', { class: 'actions' }, h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: () => close(true) }, ok)),
       ),
     ).then(() => undefined);
