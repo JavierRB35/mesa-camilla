@@ -32,7 +32,8 @@ export function renderParchis(g: ParchisPhoneView, c: GameCtx): void {
   else title = `Le toca a ${g.turnName}`;
   const status = el('div', { class: `dom-status${g.myTurn && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
 
-  const dice = el('div', { class: `oca-dice${g.phase === 'move' ? ' small' : ''}` }, ...(g.rolled.length ? g.rolled : Array(g.dice).fill(5)).map((n) => el('span', { class: `oca-die${g.rolled.length ? '' : ' off'}`, html: dieSvg(n) })));
+  // Si te toca tirar, el dado que se ve es el del anterior: va apagado para no confundir.
+  const dice = el('div', { class: `oca-dice${g.phase === 'move' ? ' small' : ''}` }, ...(g.rolled.length ? g.rolled : Array(g.dice).fill(5)).map((n) => el('span', { class: `oca-die${g.rolled.length && !(g.myTurn && g.phase === 'roll') ? '' : ' off'}`, html: dieSvg(n) })));
 
   const parts: HTMLElement[] = [status, dice];
   if (g.phase === 'move' && g.moves.length) {

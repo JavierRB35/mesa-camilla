@@ -41,7 +41,12 @@ export function renderOca(g: OcaPhoneView, c: OcaCtx): void {
   else title = `Le toca a ${g.turnName}`;
   const status = el('div', { class: `dom-status${g.myTurn && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
 
-  const dice = el('div', { class: 'oca-dice', 'aria-label': g.rolled.length ? `Última tirada: ${g.rolled.join(' y ')}` : 'Aún no ha tirado nadie' }, ...(g.rolled.length ? g.rolled : Array(g.dice).fill(6)).map((n) => el('span', { class: `oca-die${g.rolled.length ? '' : ' off'}`, html: dieSvg(n) })));
+  // En tu turno, los dados que se ven son los del anterior: van apagados y dicen de quién son,
+  // para que nadie crea que ya ha tirado.
+  const others = g.rolled.length > 0 && !!g.rolledBy && g.rolledBy !== 'tú';
+  const dim = !g.rolled.length || (g.myTurn && others && !c.paused);
+  const by = g.rolled.length && g.rolledBy ? el('small', { class: 'oca-by' }, g.rolledBy === 'tú' ? 'Tu tirada' : `Tirada de ${g.rolledBy}`) : null;
+  const dice = el('div', { class: 'oca-dice', 'aria-label': g.rolled.length ? `Última tirada${g.rolledBy ? ` (${g.rolledBy})` : ''}: ${g.rolled.join(' y ')}` : 'Aún no ha tirado nadie' }, ...(g.rolled.length ? g.rolled : Array(g.dice).fill(6)).map((n) => el('span', { class: `oca-die${dim ? ' off' : ''}`, html: dieSvg(n) })), by);
 
   const can = g.myTurn && !c.paused && !sending && g.phase === 'play';
   const cup = el('button', { type: 'button', class: 'btn claim gold oca-roll', disabled: !can }, can ? (g.again ? '¡Y tiro porque me toca!' : '¡Tirar los dados!') : sending ? 'Tirando…' : g.phase === 'over' ? '¡Se acabó!' : 'Espera tu turno');

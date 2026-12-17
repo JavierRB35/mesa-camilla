@@ -157,6 +157,8 @@ export interface OcaPhoneView {
   turnName: string;
   /** Último resultado de los dados en la tele. */
   rolled: number[];
+  /** De quién es esa tirada: «tú» o el nombre (vacío si no se sabe). */
+  rolledBy?: string;
   dice: number;
   /** Le toca otra vez por caer en una oca: «¡Y tiro porque me toca!». */
   again?: boolean;

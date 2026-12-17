@@ -329,6 +329,8 @@ class OcaView extends GameView<OState> {
 
   /** La tirada que viene es la de premio por caer en una oca. */
   againOca = false;
+  /** Quién hizo la última tirada (asiento), para que el móvil diga de quién son los dados. */
+  rolledBy = -1;
 
   async doRoll(): Promise<void> {
     if (this.busy || this.state.phase !== 'roll') return;
@@ -337,6 +339,7 @@ class OcaView extends GameView<OState> {
     const r = roll(this.state);
     await this.showDice(r.state.rolled, true);
     const side = this.state.turn;
+    this.rolledBy = this.member(side);
     const who = this.name(this.member(side));
     const total = r.state.rolled.reduce((a, b) => a + b, 0);
     this.say(`${who} saca ${total}.`, '', false);
@@ -532,6 +535,7 @@ class OcaRemoteView extends OcaView implements RemoteGame {
       myTurn,
       turnName: this.name(m),
       rolled: [...s.rolled],
+      rolledBy: this.rolledBy >= 0 && s.rolled.length ? (this.rolledBy === seat ? 'tú' : this.name(this.rolledBy)) : '',
       dice: s.v.dados ?? 2,
       again: myTurn && this.againOca,
       sides: this.sides.map((mm, i) => ({
