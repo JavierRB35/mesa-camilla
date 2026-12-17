@@ -148,7 +148,7 @@ const VIG = { x: 1100, y: 830, w: 724, h: 230 };
 export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
   const px = 96 + boardW + 28;
   const sc = (1824 - px) / VIG.w;
-  const v = (items: string) => (boardW === 972 ? items : `<g transform="translate(${px} ${VIG.y}) scale(${sc.toFixed(3)}) translate(${-VIG.x} ${-VIG.y})"><ellipse rx="96" ry="36" fill="#e9d8b4" stroke="#32638a" stroke-width="3"/>${items}</g>`);
+  const v = (items: string) => (boardW === 972 ? items : `<g transform="translate(${px} ${VIG.y}) scale(${sc.toFixed(3)}) translate(${-VIG.x} ${-VIG.y})">${items}</g>`);
   const fiesta = ['#26A69A', '#F26B5B', '#F7D046', '#4FA3E0', '#E2557C', '#7CCB8F'];
   const lit = st.night;
   const flags = (y: number) => bunting(y, fiesta, 1060, 1920, 26, 14) + (st.tension ? bunting(6, fiesta, 0, 1920, 20, 26) : '');
