@@ -97,6 +97,11 @@ ${series(20, i => `<text x="${74 + 38 * (i % 5)}" y="${86 + 38 * Math.floor(i / 
 ${[3, 4, 5].map((p, k) => `<g transform="translate(${46 + k * 70} 40) scale(.52)">${inner(p)}</g>`).join('')}
 ${[4, 5].map((p, k) => `<g transform="translate(${81 + k * 70} 120) scale(.52)">${inner(20 + p)}</g>`).join('')}`;
     }
+    case 'chinchon': {
+      const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');
+      return `<rect width="300" height="260" fill="#1F5A44"/>
+${[11, 12, 13, 14, 15].map((c, k) => `<g transform="translate(${30 + k * 50} ${52 + Math.abs(k - 2) * 8}) rotate(${(k - 2) * 8} 50 75) scale(.55)">${inner(c)}</g>`).join('')}`;
+    }
     case 'poker': {
       const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');
       return `<rect width="300" height="260" fill="#14523F"/><ellipse cx="150" cy="150" rx="180" ry="110" fill="#1F7A5C" opacity=".6"/>

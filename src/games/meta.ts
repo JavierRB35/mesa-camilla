@@ -222,6 +222,22 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'chinchon',
+    family: 'cartas',
+    name: 'Chinchón',
+    min: 2,
+    max: 4,
+    start: 3,
+    blurb: 'Tríos y escaleras. Cierra antes que nadie.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno ve sus cartas solo en su móvil y juega desde ahí. La mesa se ve en la tele. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'vista', label: 'Cartas', help: 'La cortinilla oculta la mano hasta pulsar OK. Los demás deben apartar la vista.', options: [{ value: 'abierta', label: 'A la vista' }, { value: 'cortinilla', label: 'Cortinilla' }], def: 'abierta', when: (_n, v) => v.movil !== 'si' },
+      { key: 'limite', label: 'Límite de puntos', help: 'Quien pase de aquí queda fuera.', options: [{ value: '100', label: '100' }, { value: '50', label: '50' }], def: '100' },
+      { key: 'comodines', label: 'Con comodines', help: 'Dos comodines que valen por cualquier carta. Sueltos suman 25.', options: SI_NO, def: 'no' },
+      { key: 'reenganche', label: 'Reenganche', help: 'Quien queda fuera vuelve una vez, con los puntos del que va peor.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
     id: 'sopa',
     family: 'salon',
     name: 'Sopa de letras',
