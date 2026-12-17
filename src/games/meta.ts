@@ -258,6 +258,23 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'tute',
+    family: 'cartas',
+    name: 'Tute y Brisca',
+    min: 2,
+    max: 4,
+    start: 2,
+    blurb: 'Bazas, triunfo y cantes. A dos o por parejas.',
+    variants: [
+      { key: 'modo', label: 'Juego', help: 'Tute: se asiste y se canta. Brisca: tres cartas y se tira cualquiera.', options: [{ value: 'tute', label: 'Tute' }, { value: 'brisca', label: 'Brisca' }], def: 'tute' },
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno ve sus cartas solo en su móvil y juega desde ahí. La mesa se ve en la tele. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'vista', label: 'Cartas', help: 'La cortinilla oculta la mano hasta pulsar OK. Los demás deben apartar la vista.', options: [{ value: 'abierta', label: 'A la vista' }, { value: 'cortinilla', label: 'Cortinilla' }], def: 'abierta', when: (_n, v) => v.movil !== 'si' },
+      { key: 'manos', label: 'Partida', help: 'Gana quien gane antes estas manos.', options: [{ value: '2', label: 'A 2 manos' }, { value: '1', label: 'A 1 mano' }, { value: '3', label: 'A 3 manos' }], def: '2' },
+    ],
+    check: (n) => (n === 3 ? 'Se juega a dos, o a cuatro por parejas (los de enfrente van juntos).' : null),
+    teams: (n) => (n === 4 ? [[0, 2], [1, 3]] : null),
+  },
+  {
     id: 'impostor',
     family: 'salon',
     name: 'El Impostor',

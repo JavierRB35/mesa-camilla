@@ -32,6 +32,7 @@ export const PARTY_COLOR: Record<GameId, string> = {
   chinchon: '#B3261E',
   impostor: '#5E3D8F',
   flota: '#1F4E79',
+  tute: '#3E7D32',
 };
 
 const W = 1920;
@@ -187,6 +188,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
     case 'escoba':
     case 'cinquillo':
     case 'chinchon':
+    case 'tute':
     case 'domino': {
       const bg = marble('#cfd2cc') + `<rect x="60" y="30" width="${boardW + 68}" height="1030" rx="40" fill="#2E6B47" opacity=".9"/>`;
       const beer = `<g transform="translate(${VIG.x + 120} ${VIG.y + 100})"><path d="M-44 -80 L44 -80 L36 90 L-36 90 Z" fill="#f2b632" stroke="#2B211B" stroke-width="4" opacity=".92"/><rect x="-46" y="-104" width="92" height="30" rx="14" fill="#ffffff" stroke="#2B211B" stroke-width="3"/>${st.level < 2 ? `<rect x="-40" y="-74" width="80" height="${st.level ? 40 : 90}" fill="#ffffff" opacity=".6"/>` : ''}

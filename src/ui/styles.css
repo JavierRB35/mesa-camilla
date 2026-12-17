@@ -632,3 +632,21 @@ button.fl-cell:hover { background: #3C85BA; }
 .fl-left { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 520px; }
 .fl-boat { height: 16px; border-radius: 8px; background: #B0BEC5; }
 .fl-boat.gone { background: #8E1C24; opacity: .55; }
+
+/* ---------- Tute y Brisca ---------- */
+.tu-trick { display: flex; gap: 34px; align-items: flex-end; justify-content: center; }
+.tu-play { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tu-play span { padding: 2px 16px; border-radius: 12px; background: #FFF5D9; color: #2B211B; font: 700 36px/1.2 Lora, serif; box-shadow: inset 6px 0 0 var(--c); max-width: 240px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tu-card { width: 168px; height: 252px; display: block; border-radius: 14px; }
+.tu-play.won .tu-card { box-shadow: 0 0 0 7px #F7D046; transform: translateY(-14px); }
+.tu-trump { width: 40px; height: 60px; display: block; transform: rotate(90deg); margin: 0 14px; }
+.tu-hgroup .ch-hcard img { width: 132px; height: 198px; }
+.tu-hgroup .ch-hcard { margin-left: -20px; }
+.tu-hgroup.many .ch-hcard { margin-left: -42px; }
+.tu-hgroup .ch-hcard:first-child { margin-left: 0; }
+.tu-hgroup .ch-hcard.off img { filter: none; opacity: .5; }
+/* A cuatro no caben dibujo y nombre: el color va en una franja, como en el Cinquillo a cinco. */
+.tu-people:has(> :nth-child(4)) { gap: 8px; }
+.tu-people:has(> :nth-child(4)) .es-tok { display: none; }
+.tu-people:has(> :nth-child(4)) .es-p { flex: 1 1 0; gap: 6px; padding: 8px 8px 8px 20px; box-shadow: inset 10px 0 0 var(--c), 0 4px 0 rgba(0, 0, 0, .25); }
+.tu-people:has(> :nth-child(4)) .es-p.turn { box-shadow: inset 10px 0 0 var(--c), 0 0 0 5px #F7D046, 0 4px 0 rgba(0, 0, 0, .25); }

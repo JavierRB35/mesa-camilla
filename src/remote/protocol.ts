@@ -423,3 +423,29 @@ export interface FlotaPhoneView {
   last: string;
   result: string;
 }
+
+// ---------- Tute y Brisca ----------
+
+export interface TutePhoneView {
+  game: 'tute';
+  key: string;
+  mode: 'tute' | 'brisca';
+  phase: 'play' | 'round' | 'over';
+  myTurn: boolean;
+  turnName: string;
+  hand: number[];
+  legal: number[];
+  trick: { card: number; name: string }[];
+  trump: number;
+  trumpName: string;
+  trumpCard: number | null;
+  deck: number;
+  strict: boolean;
+  sing: { suit: number; label: string }[];
+  tute: boolean;
+  swap: boolean;
+  players: { name: string; color: string; me: boolean; turn: boolean; mate: boolean }[];
+  score: string;
+  last: string;
+  result: string;
+}

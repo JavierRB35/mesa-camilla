@@ -11,7 +11,7 @@ export type Sfx =
   | 'xylo' | 'horn' | 'applause' | 'nope';
 
 export type Tune = 'pasodoble' | 'fanfare' | 'short';
-export type Ambient = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'chinchon' | 'impostor' | 'flota' | null;
+export type Ambient = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'chinchon' | 'impostor' | 'flota' | 'tute' | null;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -331,6 +331,7 @@ function ambEvent(kind: Exclude<Ambient, null>, at: number): void {
     case 'escoba':
     case 'cinquillo':
     case 'chinchon':
+    case 'tute':
     case 'domino':
       if (Math.random() < 0.35) bell(2600 + Math.random() * 800, at, 0.18, 0.02, d);
       if (Math.random() < 0.12) knock(at + 0.2, 200, 0.05, d);
@@ -379,7 +380,7 @@ export function startAmbient(kind: Ambient): void {
   const f = c.createBiquadFilter();
   f.type = 'bandpass';
   const conf: Record<string, [number, number, number]> = {
-    parchis: [500, 0.6, 0.05], oca: [3000, 0.5, 0.02], damas: [450, 0.9, 0.12], domino: [600, 0.8, 0.14], raya: [300, 0.7, 0.05], bingo: [700, 0.7, 0.14], mentiroso: [800, 0.8, 0.1], sopa: [900, 0.8, 0.1], poker: [800, 0.8, 0.1], escoba: [600, 0.8, 0.14], cinquillo: [600, 0.8, 0.14], chinchon: [600, 0.8, 0.14], impostor: [800, 0.8, 0.1], flota: [300, 0.7, 0.05],
+    parchis: [500, 0.6, 0.05], oca: [3000, 0.5, 0.02], damas: [450, 0.9, 0.12], domino: [600, 0.8, 0.14], raya: [300, 0.7, 0.05], bingo: [700, 0.7, 0.14], mentiroso: [800, 0.8, 0.1], sopa: [900, 0.8, 0.1], poker: [800, 0.8, 0.1], escoba: [600, 0.8, 0.14], cinquillo: [600, 0.8, 0.14], chinchon: [600, 0.8, 0.14], impostor: [800, 0.8, 0.1], flota: [300, 0.7, 0.05], tute: [600, 0.8, 0.14],
   };
   const [freq, q, g0] = conf[kind];
   f.frequency.value = freq;

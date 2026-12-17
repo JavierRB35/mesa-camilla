@@ -99,6 +99,11 @@ ${series(20, i => `<text x="${74 + 38 * (i % 5)}" y="${86 + 38 * Math.floor(i / 
 ${[3, 4, 5].map((p, k) => `<g transform="translate(${46 + k * 70} 40) scale(.52)">${inner(p)}</g>`).join('')}
 ${[4, 5].map((p, k) => `<g transform="translate(${81 + k * 70} 120) scale(.52)">${inner(20 + p)}</g>`).join('')}`;
     }
+    case 'tute': {
+      const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');
+      return `<rect width="300" height="260" fill="#2E6B47"/>
+${[9, 8, 0].map((c, k) => `<g transform="translate(${50 + k * 70} ${40 + Math.abs(k - 1) * 12}) rotate(${(k - 1) * 10} 55 82) scale(.6)">${inner(c + 30)}</g>`).join('')}`;
+    }
     case 'chinchon': {
       const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');
       return `<rect width="300" height="260" fill="#1F5A44"/>

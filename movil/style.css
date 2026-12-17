@@ -727,3 +727,23 @@ main.cinquillo > .ci-mano { padding: 14px 2px 0; gap: 4px; }
 .fl-tab.on { background: #FFF5D9; color: #2B211B; }
 .fl-left-m { flex: none; display: flex; justify-content: space-between; color: #FFF5D9; font-size: 15px; font-weight: 700; }
 main.flota { gap: 8px; }
+
+/* ---------- Tute y Brisca en el móvil ---------- */
+.tu-mesa { flex: none; display: flex; gap: 8px; align-items: flex-end; justify-content: center; padding: 8px; border-radius: 14px; background: rgba(0, 0, 0, .18); min-height: 96px; }
+.tu-triunfo { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #FFF5D9; font-size: 13px; font-weight: 700; margin-right: auto; }
+.tu-triunfo img { width: 40px; height: 60px; }
+.tu-triunfo small { font-weight: 400; opacity: .85; }
+.tu-baza { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #FFF5D9; font-size: 12px; max-width: 64px; }
+.tu-baza img { width: 52px; height: 78px; border-radius: 5px; }
+.tu-baza span { max-width: 64px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tu-mano { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: center; padding: 14px 2px 4px; }
+.tu-mano.many { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.tu-m { padding: 0; border: 0; background: none; border-radius: 8px; transition: transform 200ms ease-out; }
+.tu-m img { width: 100%; height: auto; display: block; border-radius: 8px; }
+.tu-m:disabled { opacity: 1; }
+.tu-m.off { opacity: .45; }
+.tu-m.sel { box-shadow: 0 0 0 4px #F7D046; transform: translateY(-10px); }
+.tu-extra { flex: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.tu-x { flex: 1 1 140px; min-height: 46px; font-size: 16px; line-height: 1.1; }
+main.tute > .raya-pad { flex: none; height: 110px; }
+main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
