@@ -915,3 +915,32 @@ main.chinchon .raya-pad { grid-template-columns: 1fr 1.7fr 1fr; }
 @media (orientation: portrait) and (max-height: 660px) {
   main.chinchon > .raya-pad { height: 74px; }
 }
+
+/* M10/M11 vertical: limitar el alto de las filas por el ancho de las cartas (2:3).
+   Los márgenes automáticos reparten el espacio sobrante fuera de la mano. */
+@media (orientation: portrait) {
+  main.tute .tu-mano.many, main.chinchon .ch-mano {
+    margin-block: auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-height: calc(75vw - 26px);
+    max-height: min(calc(75vw - 26px), 439px);
+  }
+  main.tute .tu-mano.many .tu-m { max-height: none; }
+  main.tute .tu-mano.many.full {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-height: calc(60vw - 20px);
+    max-height: min(calc(60vw - 20px), 352px);
+  }
+}
+@media (orientation: portrait) and (min-height: 700px) and (max-aspect-ratio: 3/5) {
+  main.tute .tu-mano.many:not(.full), main.chinchon .ch-mano {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(48px, 1fr));
+    max-height: calc(150vw - 47px);
+  }
+  main.tute .tu-mano.many.full {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(48px, 1fr));
+    max-height: calc(112.5vw - 38px);
+  }
+}
