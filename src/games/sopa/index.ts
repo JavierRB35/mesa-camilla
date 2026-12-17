@@ -12,7 +12,7 @@ import type { Command, CommandReply, SopaPhoneView } from '../../remote/protocol
 import { h } from '../../ui/dom';
 import { stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, type GameDef } from '../base';
+import { GameView, type GameDef, pausedMsg } from '../base';
 import type { Summary, TableConfig } from '../types';
 import { claim, create, finished, line, remaining, type Level, type SState } from './rules';
 import { THEMES } from './words';
@@ -299,7 +299,7 @@ class SopaView extends GameView<SState> implements RemoteGame {
 
   onCommand(seat: number, cmd: Command): CommandReply {
     if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
-    if (this.phones?.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (this.phones?.hub.paused || this.app.hasDialog()) return { ok: false, msg: pausedMsg(this.app) };
     if (this.busy || finished(this.state)) return { ok: false, msg: 'La sopa ya está terminada.' };
     if (cmd.t !== 'claim') return { ok: false, msg: 'Orden desconocida.' };
     const now = Date.now();

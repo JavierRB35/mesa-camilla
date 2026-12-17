@@ -28,6 +28,14 @@ export interface GameDef<S = unknown> {
   view: new (app: App, table: SavedTable) => GameView<S>;
 }
 
+/**
+ * Lo que oye el móvil cuando la tele no deja jugar. Si es un aviso abierto en la tele
+ * («Cómo jugar», «¡Raya!»…), se dice: si no, nadie sabe que hay que pulsar OK con el mando.
+ */
+export function pausedMsg(app: Pick<App, 'hasDialog'>): string {
+  return app.hasDialog() ? 'Hay un aviso en la tele: pulsad OK con el mando para seguir.' : 'La mesa está en pausa.';
+}
+
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export abstract class GameView<S> implements Screen {

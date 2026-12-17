@@ -10,7 +10,7 @@ import { bakeImg, svgUrl } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { bubble, confetti, hop } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { arc, GameView, type GameDef } from '../base';
+import { arc, GameView, type GameDef, pausedMsg } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { chooseMove } from './ai';
 import { END_TAGS } from './endTags';
@@ -568,7 +568,7 @@ class DominoRemoteView extends DominoView implements RemoteGame {
     if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
     if (cmd.t !== 'move') return { ok: false };
     const s = this.state;
-    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: pausedMsg(this.app) };
     if (s.phase !== 'play') return { ok: false, msg: 'La mano ha terminado.' };
     if (s.turn !== seat) return { ok: false, msg: `Ahora le toca a ${this.name(s.turn)}.` };
     if (this.busy || this.flowing) return { ok: false, retry: true, msg: 'Un momento, que la tele va colocando.' };
