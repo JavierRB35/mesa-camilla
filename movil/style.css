@@ -379,3 +379,44 @@ main.raya > .bar { flex: none; padding-block: calc(6px + env(safe-area-inset-top
 .damas-sq.route { background: #b88a2b; }
 .damas-sq.cap::after { content: '✕'; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 150%; text-shadow: 0 0 4px #C62828, 0 0 8px #C62828; }
 .damas-sq.sel { background: #F7D046; box-shadow: inset 0 0 0 4px #FFF8E7; } .damas-sq.sel svg { transform: scale(1.12); }
+
+/* ---------- El Mentiroso: el cubilete privado ---------- */
+main.ment { height: 100vh; height: 100dvh; max-width: 620px; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+main.ment > .bar { flex: none; padding-block: calc(6px + env(safe-area-inset-top)) 6px; }
+.ment-word { letter-spacing: .08em; }
+.ment-said { flex: none; background: #FFF8E7; color: #2B211B; border: 3px solid #2B211B; border-radius: 16px; padding: 8px 14px; display: flex; flex-direction: column; gap: 2px; text-align: center; }
+.ment-said small { font-size: 15px; opacity: .8; }
+.ment-said strong { font-family: Lora, serif; font-size: 23px; line-height: 1.15; }
+.ment-said.pending { outline: 4px dashed #C9A24A; outline-offset: -9px; }
+.ment-dice { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; justify-items: center; }
+.ment-d { all: unset; box-sizing: border-box; grid-column: span 2; width: 100%; height: 100%; max-height: 150px; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 14px; padding: 4px; color: #FFF8E7; }
+.ment-d:nth-child(4) { grid-column: 2 / span 2; }
+.ment-d:nth-child(5) { grid-column: 4 / span 2; }
+.ment-d .ment-face { flex: 1; min-height: 0; aspect-ratio: 1; display: block; }
+.ment-d .ment-face svg { width: 100%; height: 100%; display: block; }
+.ment-d em { font-style: normal; font-size: 13px; font-weight: 700; opacity: .85; }
+.ment-d.in { background: rgba(0, 0, 0, .28); }
+.ment-d.in .ment-face { opacity: .9; }
+.ment-d.spent em::after { content: ' · tirado'; }
+.ment-d.sel { background: #F7D046; color: #2B211B; outline: 3px solid #FFF8E7; transform: translateY(-4px); }
+.ment-d:not(:disabled) { cursor: pointer; }
+.ment-act .btn { flex: 1 1 40%; min-height: 54px; font-size: 19px; }
+.ment-act .btn.wide { flex-basis: 100%; font-size: 24px; min-height: 60px; }
+.ment-act .btn.small { min-height: 48px; font-size: 17px; }
+.btn.claim.liar { background: linear-gradient(180deg, #b23a30, #8C241D); color: #FFF4DA; }
+.ment-act .btn.plainbtn { flex: 0 1 auto; background: #FFF8E7; color: #2B211B; }
+.ment-pick-head { flex: none; text-align: center; color: #FFF8E7; display: flex; flex-direction: column; }
+.ment-pick-head strong { font-family: Lora, serif; font-size: 26px; color: #F7D046; }
+.ment-pick-head span { font-size: 16px; }
+.ment-pick { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ment-pick.done { display: flex; align-items: center; justify-content: center; }
+.ment-opt { all: unset; box-sizing: border-box; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: #FFF8E7; color: #2B211B; border: 3px solid #2B211B; border-radius: 16px; box-shadow: 0 4px 0 #2B211B; cursor: pointer; padding: 6px; }
+.ment-opt.fam { font-family: Lora, serif; font-weight: 700; font-size: 22px; text-align: center; }
+.ment-opt .ment-face { flex: 1; min-height: 0; aspect-ratio: 1; max-height: 90px; display: block; }
+.ment-opt .ment-face svg { width: 100%; height: 100%; display: block; }
+.ment-opt em { font-style: normal; font-weight: 700; font-size: 16px; }
+.ment-opt:disabled { opacity: .35; cursor: default; }
+.ment-opt:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #2B211B; }
+.ment-preview { background: #FFF8E7; color: #2B211B; border: 3px solid #2B211B; border-radius: 18px; padding: 16px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.ment-preview strong { font-family: Lora, serif; font-size: 28px; }
+.ment-letters { margin-left: 4px; letter-spacing: .06em; }

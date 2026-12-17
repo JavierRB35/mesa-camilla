@@ -244,3 +244,29 @@ export interface DamasPhoneView {
   result: string;
   score: string;
 }
+
+// ---------- El Mentiroso ----------
+
+export interface MentirosoPhoneView {
+  game: 'mentiroso';
+  key: string;
+  phase: 'open' | 'receive' | 'accepted' | 'reveal' | 'over';
+  myTurn: boolean;
+  turnName: string;
+  /** Cara solo si está a la vista o si este móvil ha mirado (null: tapado para mí). */
+  dice: { face: number | null; visible: boolean; rolled: boolean }[];
+  claim: { kind: number; a: number; b?: number } | null;
+  claimText: string;
+  claimerName: string;
+  proposal: { text: string; blind: boolean; max: boolean } | null;
+  /** Este turno va a ciegas (tras corregir se sigue igual). */
+  blind: boolean;
+  locked: boolean;
+  canRollAll: boolean;
+  players: { name: string; color: string; letters: string; me: boolean; turn: boolean }[];
+  reveal: { faces: number[]; said: string; found: string; outcome: string; mine: boolean } | null;
+  /** En la revelación: este móvil abre la siguiente ronda. */
+  opensNext: boolean;
+  last: string;
+  result: string;
+}

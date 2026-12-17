@@ -14,6 +14,8 @@ export interface GameMeta {
   teams?: (n: number, v: Record<string, string>) => number[][] | null;
   /** Comprobación de asientos (devuelve un aviso si no vale). */
   check?: (n: number, v: Record<string, string>) => string | null;
+  /** Solo personas (se juega con el móvil de cada uno). */
+  humansOnly?: boolean;
 }
 
 const SI_NO = [
@@ -143,6 +145,16 @@ export const GAMES: GameMeta[] = [
       { key: 'cantos', label: 'Cantos de la abuela', help: '«La niña bonita», «los dos patitos»…', options: SI_NO, def: 'si' },
       { key: 'prendas', label: 'Prendas de sobremesa', help: 'Quien no gane, friega los platos… o canta.', options: SI_NO, def: 'si' },
     ],
+  },
+  {
+    id: 'mentiroso',
+    name: 'El Mentiroso',
+    min: 2,
+    max: 6,
+    start: 3,
+    blurb: 'Dados de póquer, un cubilete y mucha cara. Con el móvil de cada uno.',
+    variants: [],
+    humansOnly: true,
   },
 ];
 

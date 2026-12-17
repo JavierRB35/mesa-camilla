@@ -310,3 +310,23 @@ button, .btn {
 .lobby-right .actions { display: flex; gap: 20px; flex-wrap: wrap; }
 /* Dominó con móviles: aviso en el hueco de la mano mientras alguien elige en su móvil. */
 .domino-wait { position: absolute; left: 40px; top: 760px; width: 1020px; height: 190px; display: flex; align-items: center; justify-content: center; gap: 24px; font-family: Lora, serif; font-size: 48px; font-weight: 700; color: var(--crema); }
+
+/* ---------- El Mentiroso: anuncio arriba, tapete con dados y cubilete, estado debajo ---------- */
+.ment-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 22px; padding: 26px 40px 30px; }
+.ment-claim { flex: none; min-height: 210px; padding: 22px 36px; display: flex; flex-direction: column; justify-content: center; gap: 6px; border-radius: 26px; }
+.ment-claim .who { font-size: 38px; }
+.ment-claim .what { font: 700 60px/1.08 Lora, serif; }
+.ment-claim .hint { font-size: 32px; color: #6b4a2a; }
+.ment-claim.pending { outline: 6px dashed #C9A24A; outline-offset: -14px; }
+.ment-felt { flex: 1; min-height: 0; display: grid; place-items: center; }
+.ment-row { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.ment-die { width: 162px; height: 162px; display: block; }
+.ment-row.reveal .ment-die { width: 178px; height: 178px; }
+.ment-die svg, .ment-cup svg { width: 100%; height: 100%; display: block; }
+.ment-cup { width: 250px; height: 275px; display: block; }
+.ment-status { flex: none; min-height: 140px; display: flex; flex-direction: column; justify-content: center; gap: 8px; text-align: center; color: #FFF4DA; font-size: 40px; line-height: 1.15; }
+.ment-status strong { font-size: 44px; color: #FFDA87; }
+
+/* Inicio con más de seis juegos: carrusel; el foco lleva la tarjeta a la vista. */
+.games-row { overflow: hidden; }
+.game-card { flex: 0 0 calc((100% - 5 * 32px) / 6); }

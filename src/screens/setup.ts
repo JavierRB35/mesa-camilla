@@ -131,7 +131,7 @@ async function editSeat(app: App, d: Draft, i: number): Promise<void> {
   const s = d.seats[i];
   const opts = [
     { value: 'persona', label: 'Persona', sub: 'elige el nombre de la lista', selected: s?.kind === 'persona' },
-    ...LEVELS.map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: `${MACHINE[l].levelName}. ${MACHINE[l].desc}`, selected: s?.kind === 'maquina' && s.level === l })),
+    ...(meta(d.game).humansOnly ? [] : LEVELS).map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: `${MACHINE[l].levelName}. ${MACHINE[l].desc}`, selected: s?.kind === 'maquina' && s.level === l })),
     ...(s ? [{ value: 'id', label: 'Cambiar color y forma' }, { value: 'vacio', label: 'Dejar el asiento vacío' }] : []),
   ];
   const v = await app.choose<string>(s ? seatName(s, d.seats) : 'Asiento libre', opts, { cancel: 'Volver' });
@@ -295,7 +295,7 @@ function rulesScreen(app: App, d: Draft): Screen {
   draw();
   const start = async () => {
     const seats = filled(d);
-    const warn = m.check?.(seats.length, d.variants);
+    const warn = m.humansOnly && seats.some((s) => s.kind === 'maquina') ? `${m.name} se juega con el móvil de cada uno: aquí no juega la máquina.` : m.check?.(seats.length, d.variants);
     if (warn) {
       void app.notice('Así no se puede', warn);
       return;
@@ -350,7 +350,7 @@ export async function changeSeatsCfg(app: App, t: SavedTable): Promise<void> {
   const what = await app.choose<string>(
     seatName(s),
     [
-      ...LEVELS.map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: MACHINE[l].levelName, selected: s.kind === 'maquina' && s.level === l })),
+      ...(meta(t.game).humansOnly ? [] : LEVELS).map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: MACHINE[l].levelName, selected: s.kind === 'maquina' && s.level === l })),
       { value: 'p', label: 'Persona', selected: s.kind === 'persona' },
     ],
     { cancel: 'Volver' },

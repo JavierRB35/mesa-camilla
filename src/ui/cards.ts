@@ -4,6 +4,7 @@ import { IDENTITIES } from '../core/players';
 import { dieSvg, tokenSvg } from './shapes';
 import { PARTY_COLOR } from './scenes';
 import { finish, checker, goose, bingoBall, grain } from './materials';
+import { cupSvg, pokerDie } from '../games/mentiroso/art';
 
 const ink = '#30201a';
 const series = (n: number, draw: (i: number) => string) => Array.from({length: n}, (_, i) => draw(i)).join('');
@@ -75,6 +76,13 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
 <g transform="translate(24 115)">${bingoBall(7,'#c93023')}</g>
 <g transform="translate(177 104)">${bingoBall(90,'#1862b8')}</g>
 <g transform="translate(93 126) scale(1.14)">${bingoBall(24,'#efa116')}</g>`;
+    case 'mentiroso': {
+      const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');
+      return `<rect width="300" height="260" fill="#104339"/><ellipse cx="110" cy="80" rx="190" ry="110" fill="#246754" opacity=".5"/>
+<g transform="translate(96 20) scale(.62)">${inner(cupSvg())}</g>
+<g transform="translate(16 140) rotate(-12 45 45) scale(.92)">${inner(pokerDie(4))}</g>
+<g transform="translate(196 138) rotate(10 45 45) scale(.92)">${inner(pokerDie(4))}</g>`;
+    }
   }
 }
 

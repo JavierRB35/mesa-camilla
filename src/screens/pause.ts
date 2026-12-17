@@ -4,12 +4,13 @@ import { IDENTITIES, LEVELS, MACHINE, NAMES, seatName, type Seat } from '../core
 import type { GameView } from '../games/base';
 import type { PanelButton } from '../games/types';
 import { tokenSvg } from '../ui/shapes';
+import { meta } from '../games/meta';
 
 export async function openPause<S>(app: App, view: GameView<S>, extras: PanelButton[]): Promise<void> {
   const choice = await app.choose<string>('Pausa', [
     { value: 'seguir', label: 'Seguir jugando', selected: true },
     ...extras.map((e) => ({ value: `x:${e.key}`, label: e.label })),
-    { value: 'asientos', label: 'Cambiar quién juega', sub: 'persona o máquina' },
+    ...(meta(view.table.game).humansOnly ? [] : [{ value: 'asientos', label: 'Cambiar quién juega', sub: 'persona o máquina' }]),
     { value: 'guardar', label: 'Guardar y salir', sub: 'la partida queda en «Seguir jugando»' },
     { value: 'abandonar', label: 'Abandonar la partida' },
   ]);
