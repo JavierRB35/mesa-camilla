@@ -146,6 +146,7 @@ class DominoView extends GameView<MState> {
 
   constructor(app: App, table: SavedTable) {
     super(app, table, 'domino', BW);
+    this.panel.classList.add('domino-panel');
     this.board.append(bakeImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972"><rect x="0" y="0" width="${BW}" height="972" rx="30" fill="#2E6B47" stroke="#2B211B" stroke-width="6"/><rect x="18" y="18" width="${BW - 36}" height="936" rx="22" fill="none" stroke="#8B5A2B" stroke-width="10"/><rect x="40" y="760" width="${BW - 80}" height="190" rx="20" fill="#24573A"/></svg>`, 'board-img'));
     this.table2 = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.hand = h('div', { class: 'layer', 'data-cycle-root': 'lr' });
@@ -171,15 +172,24 @@ class DominoView extends GameView<MState> {
       }),
     );
     this.hand.replaceChildren();
-    const teams = s.teams < s.n;
-    this.setSide(
-      ...Array.from({ length: s.teams }, (_, t) => h('div', { class: 'wide', style: 'font-weight:700' }, `${this.teamName(t)}: ${s.scores[t]} de ${s.v.meta}`)),
-      ...s.hands.map((hh, i) =>
-        h('div', { style: `display:flex;align-items:center;gap:12px;${i === s.turn ? 'text-decoration:underline' : ''}` }, h('span', { html: tokenSvg(this.seat(i).identity, 40) }), `${this.name(i)}: ${hh.length}`),
-      ),
-      s.pool.length ? h('div', { class: 'muted' }, `Pozo: ${s.pool.length}`) : '',
-    );
-    // La pareja ya se ve en el marcador: el panel estrecho no repite la línea.
+    // Una sola fila por jugador en el individual. Deja sitio para Menú y Deshacer.
+    const rows: HTMLElement[] = [];
+    const pairs = s.teams < s.n;
+    for (let team = 0; team < s.teams; team++) {
+      const score = `${s.scores[team]}/${s.v.meta}`;
+      if (pairs) rows.push(h('div', { class: 'domino-pair' }, `Pareja ${team + 1} · ${score} puntos`));
+      s.hands.forEach((hand, i) => {
+        if (s.teamOf[i] !== team) return;
+        rows.push(h('div', { class: 'domino-row', 'aria-current': i === s.turn ? 'true' : undefined },
+          h('span', { html: tokenSvg(this.seat(i).identity, 40) }),
+          h('span', { class: 'domino-name' }, this.name(i)),
+          h('span', {}, `${hand.length} ${hand.length === 1 ? 'ficha' : 'fichas'}`),
+          pairs ? null : h('strong', { 'aria-label': `${score} puntos` }, score),
+        ));
+      });
+    }
+    if (s.pool.length) rows.push(h('div', { class: 'muted' }, `Pozo: ${s.pool.length}`));
+    this.setSide(...rows);
     this.setTurn(s.turn, '');
     const e = ends(s);
     this.diceBox.replaceChildren(e ? h('div', { style: 'font-size:44px;font-weight:700' }, `Extremos: ${e[0]} y ${e[1]}`) : h('div', { style: 'font-size:40px' }, s.phase === 'play' ? 'Mesa vacía' : ''));
@@ -263,9 +273,16 @@ class DominoView extends GameView<MState> {
     this.turnTick(s.scores.some((x) => x >= s.v.meta * 0.8) || s.hands.some((hh) => hh.length === 1));
     const moves = legalMoves(s);
     if (this.isMachine(s.turn)) {
-      this.hand.replaceChildren();
+      // A solas se puede pensar la siguiente jugada sin habilitar los botones.
+      const people = this.cfg.seats.filter((seat) => seat.kind === 'persona');
+      const solo = s.v.vista === 'abierta' && people.length === 1;
+      if (solo) {
+        this.showHand(this.cfg.seats.indexOf(people[0]), null);
+      } else {
+        this.hand.replaceChildren();
+      }
       this.standardActions([]);
-      this.say(`${this.name(s.turn)} piensa…`, '', false);
+      this.say(`${this.name(s.turn)} piensa…`, solo ? 'Abajo están tus fichas' : '', false);
       this.later(this.thinkTime(), () => void this.doMove(chooseMove(this.state, this.seat(this.state.turn).level ?? 'tertulia', Date.now())));
       return;
     }

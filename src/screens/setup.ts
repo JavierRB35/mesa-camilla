@@ -14,15 +14,17 @@ import { h } from '../ui/dom';
 import { show } from '../ui/nav';
 import { tokenSvg } from '../ui/shapes';
 import { openTable } from './home';
+import { arrangeDomino, dominoTables, type DominoTable } from './dominoTables';
 
 interface Draft {
   game: GameId;
   seats: (Seat | null)[];
   variants: Record<string, string>;
   quick: boolean;
+  dominoTable?: DominoTable;
 }
 
-export function startSetup(app: App, game: GameId): void {
+export function startSetup(app: App, game: GameId, focus?: DominoTable): void {
   const m = meta(game);
   const profiles = app.save.data.profiles;
   const fallback = ['Abuela', 'Abuelo', 'Mamá', 'Papá', 'Tía', 'Tío'];
@@ -41,6 +43,13 @@ export function startSetup(app: App, game: GameId): void {
   }
   const house = app.save.data.houseRules[game];
   const draft: Draft = { game, seats, variants: { ...defaultVariants(game), ...(house ?? {}) }, quick: false };
+  if (game === 'domino') {
+    app.show(dominoTables(app, (table) => {
+      const arranged = arrangeDomino(seats, draft.variants, table);
+      app.show(playersScreen(app, { ...draft, ...arranged, dominoTable: table }));
+    }, focus));
+    return;
+  }
   app.show(playersScreen(app, draft));
 }
 
@@ -50,6 +59,7 @@ function filled(d: Draft): Seat[] {
 
 function playersScreen(app: App, d: Draft): Screen {
   const m = meta(d.game);
+  const back = () => d.dominoTable ? startSetup(app, d.game, d.dominoTable) : app.goHome();
   const grid = h('div', { class: 'seats' });
   const count = h('div', { class: 'light', style: 'font-size:40px' });
   const draw = () => {
@@ -91,7 +101,7 @@ function playersScreen(app: App, d: Draft): Screen {
       h(
         'div',
         { class: 'setup-bottom' },
-        h('button', { class: 'btn sec', type: 'button', onclick: () => app.goHome() }, 'Volver'),
+        h('button', { class: 'btn sec', type: 'button', onclick: back }, 'Volver'),
         count,
         h(
           'button',
@@ -114,7 +124,7 @@ function playersScreen(app: App, d: Draft): Screen {
       ),
     ),
   );
-  return { el, back: () => app.goHome(), refresh: draw };
+  return { el, back, refresh: draw };
 }
 
 async function editSeat(app: App, d: Draft, i: number): Promise<void> {
