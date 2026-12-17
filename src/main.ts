@@ -8,6 +8,7 @@ import '@fontsource/lora/500.css';
 import '@fontsource/lora/700.css';
 import '@fontsource/lora/400-italic.css';
 import './ui/styles.css';
+import './ui/home.css';
 
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
@@ -15,6 +16,7 @@ import { App } from './app';
 import { suspendAll, unlockAudio } from './core/audio';
 import { checkForUpdate } from './core/updates';
 import { homeScreen } from './screens/home';
+import { introScreen } from './screens/intro';
 import { prewarm } from './ui/bake';
 import { installClickGuard } from './ui/clicks';
 import { warmFx } from './ui/fx';
@@ -50,7 +52,8 @@ const app = new App(stage);
 await app.restoreNative();
 app.applySettings();
 app.setHome(() => homeScreen(app));
-app.goHome();
+// Portada con la firma al abrir; después, el inicio.
+app.show(introScreen(app));
 
 // Sonido: se desbloquea con la primera tecla o clic.
 const unlock = () => unlockAudio();
