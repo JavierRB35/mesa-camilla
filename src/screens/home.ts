@@ -8,7 +8,7 @@ import { GAMES } from '../games/meta';
 import { REGISTRY } from '../games/registry';
 import { bakeImg } from '../ui/bake';
 import { cardArt } from '../ui/cards';
-import { h } from '../ui/dom';
+import { h, setText } from '../ui/dom';
 import { tokenSvg } from '../ui/shapes';
 import { openSettings } from './settings';
 import { startSetup } from './setup';
@@ -22,6 +22,8 @@ export function homeScreen(app: App): Screen {
     availableUpdate(app.save) ? h('span', { class: 'dot', 'aria-label': 'Hay una versión nueva' }) : null,
     'Ajustes',
   );
+  // Cada tarjeta ya da la misma descripción a los lectores de pantalla.
+  const tip = tables.length ? null : h('div', { class: 'game-tip', 'aria-hidden': 'true' });
   const games = h(
     'div',
     { class: 'games-row' },
@@ -31,6 +33,7 @@ export function homeScreen(app: App): Screen {
         {
           class: `game-card focusable${tables.length ? ' small' : ''}`,
           type: 'button',
+          onfocus: () => { if (tip) setText(tip, g.blurb); },
           'data-focus-key': `game-${g.id}`,
           'aria-label': `${g.name}. ${g.blurb}`,
           'data-autofocus': !tables.length && g.id === 'parchis' ? true : undefined,
@@ -39,20 +42,27 @@ export function homeScreen(app: App): Screen {
             startSetup(app, g.id);
           },
         },
-        h('span', { class: 'art' }, bakeImg(cardArt(g.id))),
+        h('span', { class: 'art' }, bakeImg(cardArt(g.id, tables.length > 0))),
         h('span', { class: 'name' }, g.name),
       ),
     ),
   );
+  const savedLabel = h('div', { class: 'row-label' }, 'Seguir jugando');
   const cont = tables.length
     ? [
-        h('div', { class: 'row-label' }, 'Seguir jugando'),
-        h('div', { class: 'cont-row' }, ...tables.map((t, i) => contCard(app, t, i === 0))),
+        savedLabel,
+        h('div', { class: 'cont-row' }, ...tables.map((t, i) => {
+          const card = contCard(app, t, i === 0);
+          if (tables.length > 3) {
+            card.addEventListener('focus', () => setText(savedLabel, `Seguir jugando · ${i + 1} de ${tables.length}`));
+          }
+          return card;
+        })),
       ]
     : [];
   const el = h(
     'div',
-    { class: 'screen' },
+    { class: tables.length ? 'screen salon saved' : 'screen salon' },
     h(
       'div',
       { class: 'safe' },
@@ -60,6 +70,7 @@ export function homeScreen(app: App): Screen {
       ...cont,
       h('div', { class: 'row-label' }, tables.length ? 'O una partida nueva' : '¿A qué jugamos?'),
       games,
+      tip,
       h(
         'div',
         { class: 'home-bottom' },

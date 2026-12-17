@@ -76,30 +76,69 @@ button, .btn {
 .light { color: var(--crema); }
 
 /* ---------- Inicio ---------- */
-.home-title { display: flex; align-items: baseline; gap: 36px; color: var(--crema); }
-.home-title .lema { font-size: 40px; font-style: italic; color: #f0dfb8; font-family: var(--serif); }
-.row-label { color: #f0dfb8; font-size: 38px; margin: 18px 0 12px; font-weight: 700; }
-.cont-row { display: flex; gap: 28px; padding: 10px 6px 18px; overflow: hidden; }
-.cont-card {
-  flex: 0 0 auto; width: 560px; height: 250px; display: flex; gap: 20px; padding: 18px; text-align: left; align-items: center;
+.salon { background: var(--nogal) url('./nogal.svg') 0 18px repeat; }
+.salon .safe { isolation: isolate; }
+/* Tapete y costura quietos. No capturan el ratón ni cubren el foco. */
+.salon .safe::before, .salon .safe::after {
+  content: ''; position: absolute; inset: 194px -28px 166px; z-index: -1;
+  border-radius: 58px; pointer-events: none;
 }
-.cont-card .thumb { width: 200px; height: 200px; flex: 0 0 auto; border-radius: 14px; overflow: hidden; background: var(--crema2); }
-.cont-card .thumb img, .cont-card .thumb svg { width: 100%; height: 100%; display: block; }
-.cont-card .info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.cont-card .g { font-family: var(--serif); font-size: 44px; font-weight: 700; }
-.cont-card .w, .cont-card .d { font-size: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 440px; }
-.games-row { display: flex; gap: 22px; justify-content: space-between; padding: 6px; }
+.salon .safe::before {
+  background: #173f34; border: 6px solid #201911;
+  box-shadow: inset 0 6px #426953, inset 0 -9px #0e2d25, 0 10px #24170f;
+}
+.salon .safe::after { margin: 20px; border: 3px dashed #8a9972; border-radius: 40px; }
+.home-title { height: 194px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--crema); }
+.home-title h1 { display: flex; gap: 32px; align-items: center; }
+.home-title h1::after, .home-title h1::before {
+  content: ''; width: 156px; height: 28px; background: #d5aa64;
+  clip-path: polygon(0 50%, 80% 42%, 90% 0, 100% 50%, 90% 100%, 80% 58%);
+}
+.home-title h1::after { transform: scaleX(-1); }
+.home-title .lema { font: italic 40px var(--serif); color: #f0dfb8; }
+.salon .row-label { color: #fff3d3; padding-top: 40px; font-size: 44px; font-weight: 700; text-align: center; }
+.games-row { display: flex; gap: 32px; padding: 38px 28px; }
 .game-card {
-  flex: 1 1 0; height: 380px; display: flex; flex-direction: column; align-items: stretch; overflow: hidden; padding: 0;
-  border-radius: 24px; border: 4px solid var(--tinta); box-shadow: 0 10px 0 rgba(0, 0, 0, .3);
+  flex: 1 1 0; min-width: 0; height: 340px; padding: 0; overflow: hidden;
+  display: flex; flex-direction: column; align-items: stretch;
+  background: var(--crema); color: var(--tinta); border-radius: 30px; border: 5px solid #2b211b;
+  box-shadow: 0 7px #b48b57, 0 13px #10281e;
 }
-.game-card.small { height: 300px; }
-.game-card.small .name { font-size: 34px; padding: 10px 6px; }
-.game-card .art { flex: 1; display: block; }
+.game-card .art { position: relative; flex: 1; min-height: 0; display: block; }
 .game-card .art img { width: 100%; height: 100%; display: block; object-fit: cover; }
-.game-card .name { background: var(--crema); padding: 12px 10px; font-family: var(--serif); font-weight: 700; font-size: 40px; text-align: center; line-height: 1.05; }
-.home-bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 28px; justify-content: flex-end; align-items: center; }
-.home-bottom .ver { margin-right: auto; color: #e9d7b0; font-size: 36px; }
+.game-card .art::after {
+  content: ''; position: absolute; inset: 0; border-radius: 25px 25px 0 0;
+  box-shadow: inset 0 6px #fff8, inset 0 -5px #361e162b; pointer-events: none;
+}
+.game-card .name {
+  display: grid; place-items: center; height: 104px; padding: 4px 8px;
+  font: 700 38px/1.05 var(--serif); text-align: center; border-top: 4px solid var(--tinta);
+  box-shadow: inset 0 5px #fff8e7, inset 0 -6px #dfcba7;
+}
+.salon .game-card:focus, .salon .cont-card:focus { outline-color: var(--limon); }
+.games-row:not(:focus-within) + .game-tip { visibility: hidden; }
+.game-tip { color: #fff3d3; text-align: center; font-size: 40px; }
+.salon.saved .safe::before, .salon.saved .safe::after { top: 110px; bottom: 144px; }
+.saved .home-title { flex-direction: row; align-items: baseline; justify-content: center; height: 110px; gap: 40px; }
+.saved .home-title h1::before, .saved .home-title h1::after { display: none; }
+.saved .row-label { text-align: left; padding: 32px 0 0 44px; font-size: 38px; }
+.saved .cont-row + .row-label { padding-top: 0; }
+.cont-row { display: flex; gap: 54px; padding: 26px 42px; overflow: hidden; scroll-padding-inline: 42px; }
+.cont-card {
+  flex: 0 0 calc((100% - 108px) / 3); min-width: 0; height: 212px; display: flex;
+  gap: 18px; padding: 14px; text-align: left; align-items: center;
+}
+.cont-card .thumb { width: 164px; height: 164px; flex: 0 0 auto; border-radius: 16px; overflow: hidden; background: var(--crema2); }
+.cont-card .thumb img { width: 100%; height: 100%; display: block; object-fit: contain; }
+.cont-card .info { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; }
+.cont-card .g { font: 700 40px/1.08 var(--serif); }
+.cont-card .w, .cont-card .d { font-size: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.saved .games-row { padding-block: 23px; }
+.game-card.small { height: 264px; }
+.game-card.small .name { font-size: 36px; height: 92px; }
+.home-bottom { position: absolute; left: 0; right: 12px; bottom: 12px; display: flex; gap: 32px; justify-content: flex-end; align-items: center; }
+.home-bottom .ver { margin-right: auto; color: #f3e9d2; font-size: 36px; }
+.home-bottom .btn { min-height: 112px; border-radius: 24px; box-shadow: inset 0 5px #fff8e7, 0 7px #b48b57; }
 .dot { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: var(--limon); border: 3px solid var(--tinta); }
 
 /* ---------- Diálogos ---------- */
