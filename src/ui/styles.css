@@ -401,3 +401,11 @@ button, .btn {
 .saved .cont-card .thumb { width: 132px; height: 132px; }
 .saved .cont-card .g { font-size: 36px; }
 .saved .cont-card .w, .saved .cont-card .d { font-size: 30px; }
+
+/* Con muchos juegos (tres filas): menos márgenes, dibujo cuadrado y más sitio para el nombre. */
+.games-grid.rows-3 { gap: 16px; padding-inline: 26px; }
+.games-grid.rows-3 .game-family { padding: 10px 12px 14px; gap: 8px; }
+.games-grid.rows-3 .fam-label { font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.games-grid.rows-3 .fam-cards { gap: 12px; }
+.games-grid.rows-3 .game-card .art { aspect-ratio: 1; }
+.games-grid.rows-3 .game-card .name, .games-grid.rows-3 .game-card .name.long { font-size: 28px; line-height: 1.05; padding: 2px 4px; }

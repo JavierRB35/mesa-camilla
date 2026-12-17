@@ -24,10 +24,11 @@ export interface GameMeta {
  * Grupos del inicio, en orden. Para un juego nuevo basta con ponerle su `family`; si no encaja en
  * ninguno, se añade aquí otro grupo. Todos caben a la vista: la rejilla se adapta al número de juegos.
  */
-export type FamilyId = 'tablero' | 'fichas' | 'salon';
+export type FamilyId = 'tablero' | 'fichas' | 'cartas' | 'salon';
 export const FAMILIES: { id: FamilyId; name: string }[] = [
   { id: 'tablero', name: 'De tablero' },
   { id: 'fichas', name: 'Fichas y dados' },
+  { id: 'cartas', name: 'Cartas' },
   { id: 'salon', name: 'Bingo y palabras' },
 ];
 
@@ -199,3 +200,4 @@ export function meta(id: GameId): GameMeta {
 export function defaultVariants(id: GameId): Record<string, string> {
   return Object.fromEntries(meta(id).variants.map((v) => [v.key, v.def]));
 }
+
