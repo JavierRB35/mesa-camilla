@@ -831,3 +831,17 @@ main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
 .game-guide-dialog::backdrop { background: rgba(0, 0, 0, .65); }
 .game-guide-dialog .paper { display: grid; gap: 14px; }
 .game-guide-dialog .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; font-size: 19px; line-height: 1.4; }
+
+/* ---------- Damas y Damas chinas: mapa opcional (Claude, revisión UX) ----------
+   Directriz de Javi: si el móvil solo hace de mando, botones lo más grandes posible. El mapa
+   pequeño va oculto salvo que se pida con «Ver mapa»; sin él, el mando ocupa el resto. */
+.damas-top.no-map .damas-side { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; }
+.damas-top.no-map .dom-hint { flex: 1 1 100%; margin: 0; }
+.damas-top.no-map .damas-back { flex: 1 1 0; }
+.map-btn[aria-pressed='true'] { opacity: .85; }
+@media (orientation: landscape) {
+  main.raya.mando:has(> .damas-top.no-map) > .dom-status { grid-column: 1; grid-row: 2; }
+  main.raya.mando:has(> .damas-top.no-map) .damas-side { grid-column: 1; grid-row: 3 / 5; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  main.raya.mando:has(> .damas-top.no-map) > .raya-pad { grid-column: 2; grid-row: 2 / 5; height: auto; }
+  main.raya.mando .damas-top.no-map .damas-back { flex: none; }
+}

@@ -42,3 +42,38 @@ export function pad(c: GameCtx, o: PadOpts): HTMLElement {
 export function cycle(i: number, d: number, n: number): number {
   return (((i + d) % n) + n) % n;
 }
+
+/**
+ * Mapa pequeño del tablero (Damas, Damas chinas), opcional. Directriz de Javi: si el móvil solo
+ * hace de mando, los botones lo más grandes posible; el tablero se mira en la tele. Quien quiera el
+ * mapa lo abre con «Ver mapa» y el móvil lo recuerda.
+ */
+const MAP_KEY = 'mc-mapa';
+export function mapShown(): boolean {
+  try {
+    return localStorage.getItem(MAP_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+export function mapToggle(c: GameCtx): HTMLElement {
+  const on = mapShown();
+  return c.el(
+    'button',
+    {
+      type: 'button',
+      class: 'btn sec damas-back map-btn',
+      'aria-pressed': on ? 'true' : 'false',
+      onclick: () => {
+        c.buzz(12);
+        try {
+          localStorage.setItem(MAP_KEY, on ? '0' : '1');
+        } catch {
+          /* sin almacenamiento: no pasa nada */
+        }
+        c.rerender();
+      },
+    },
+    on ? 'Ocultar mapa' : 'Ver mapa',
+  );
+}

@@ -5,7 +5,7 @@
  */
 import type { DamasPhoneView } from '../src/remote/protocol';
 import { sendRetry, type GameCtx } from './ctx';
-import { cycle, pad } from './pad';
+import { cycle, mapShown, mapToggle, pad } from './pad';
 
 const INK = '#2B211B';
 let selFrom: number | null = null;
@@ -124,7 +124,8 @@ export function renderDamas(g: DamasPhoneView, c: GameCtx): void {
     can && selMove !== null && froms.length > 1
       ? el('button', { type: 'button', class: 'btn sec damas-back', onclick: () => { c.buzz(); selMove = null; void c.send({ t: 'look', key: g.key, i: -1, from: selFrom }); c.rerender(); } }, 'Otra ficha')
       : null;
-  const top = el('div', { class: 'damas-top' }, board, el('div', { class: 'damas-side' }, hint ? el('p', { class: 'dom-hint' }, hint) : null, back));
+  const showMap = mapShown();
+  const top = el('div', { class: `damas-top${showMap ? '' : ' no-map'}` }, showMap ? board : null, el('div', { class: 'damas-side' }, hint ? el('p', { class: 'dom-hint' }, hint) : null, back, mapToggle(c)));
 
   const right = g.me >= 0 ? el('div', { class: 'bar-right' }, el('span', { class: 'raya-mine', html: pieceSvg(g.me === 0 ? 1 : -1) })) : undefined;
   c.screen(c.header(c.seat, right), status, top, ctl);
