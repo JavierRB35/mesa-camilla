@@ -482,4 +482,6 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .games-grid + .game-tip { margin-top: 40px; }
 .games-grid.rows-3 .fam-label { font-size: 36px; }
 .games-grid.rows-3 .game-family { gap: 14px; }
-.games-grid.rows-3 .game-card .name, .games-grid.rows-3 .game-card .name.long { font-size: 36px; line-height: 1.02; padding: 2px 8px; text-wrap: balance; }
+.games-grid.rows-3 .game-card .name, .games-grid.rows-3 .game-card .name.long { font-size: 36px; line-height: 1.02; padding: 2px 4px; text-wrap: balance; }
+/* El dibujo, un poco más estrecho, deja sitio a «Mentiroso» entero a 36 px con cuatro grupos. */
+.games-grid.rows-3 .game-card .art { aspect-ratio: 5 / 6; }
