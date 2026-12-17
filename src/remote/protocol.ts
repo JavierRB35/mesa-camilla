@@ -134,7 +134,7 @@ export interface DominoPhoneView {
   onTable: number;
   pool: number;
   /** Fichas de cada jugador (público) y de quién es el turno. */
-  players: { name: string; tiles: number; turn: boolean; me: boolean; color: string }[];
+  players: { name: string; tiles: number; turn: boolean; me: boolean; color: string; /** Juega en mi pareja (solo por parejas). */ partner?: boolean }[];
   scores: { label: string; points: number; mine: boolean }[];
   meta: number;
   handNo: number;

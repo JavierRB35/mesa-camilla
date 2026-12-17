@@ -117,7 +117,8 @@ export function renderDomino(g: DominoPhoneView, c: DominoCtx): void {
   const people = el(
     'div',
     { class: 'dom-people' },
-    ...g.players.map((p) => el('span', { class: `dom-p${p.turn ? ' is-turn' : ''}${p.me ? ' me' : ''}`, style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.tiles}`)),
+    // Por parejas, el compañero se marca con texto (no solo con color): hay que saber con quién se juega.
+    ...g.players.map((p) => el('span', { class: `dom-p${p.turn ? ' is-turn' : ''}${p.me ? ' me' : ''}${p.partner ? ' partner' : ''}`, style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.partner ? `${p.name}, tu pareja` : p.name} · ${p.tiles}`)),
   );
 
   c.screen(c.header(c.seat, el('div', { class: 'bar-right' }, pts)), status, table, hand, act, people);

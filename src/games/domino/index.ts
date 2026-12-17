@@ -607,7 +607,7 @@ class DominoRemoteView extends DominoView implements RemoteGame {
       endTiles: first && lastT ? [[first.a, first.b], [lastT.a, lastT.b]] : null,
       onTable: s.line.length,
       pool: s.pool.length,
-      players: this.cfg.seats.map((_, i) => ({ name: this.name(i), tiles: s.hands[i].length, turn: s.phase === 'play' && s.turn === i, me: i === seat, color: IDENTITIES[this.seat(i).identity].color })),
+      players: this.cfg.seats.map((_, i) => ({ name: this.name(i), tiles: s.hands[i].length, turn: s.phase === 'play' && s.turn === i, me: i === seat, partner: i !== seat && s.teamOf[i] === s.teamOf[seat], color: IDENTITIES[this.seat(i).identity].color })),
       scores: Array.from({ length: s.teams }, (_, t) => ({ label: this.teamName(t), points: s.scores[t], mine: s.teamOf[seat] === t })),
       meta: s.v.meta,
       handNo: s.handNo,
