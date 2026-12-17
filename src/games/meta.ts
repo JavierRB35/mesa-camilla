@@ -29,7 +29,7 @@ export const FAMILIES: { id: FamilyId; name: string }[] = [
   { id: 'tablero', name: 'De tablero' },
   { id: 'fichas', name: 'Fichas y dados' },
   { id: 'cartas', name: 'Cartas' },
-  { id: 'salon', name: 'Bingo y palabras' },
+  { id: 'salon', name: 'De salón' },
 ];
 
 const SI_NO = [

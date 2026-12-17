@@ -331,7 +331,7 @@ button, .btn {
 .ment-status strong { font-size: 44px; color: #FFDA87; }
 
 /*
- * Inicio: todos los juegos a la vista, por grupos (De tablero, Fichas y dados, Bingo y palabras).
+ * Inicio: todos los juegos a la vista, por grupos (De tablero, Fichas y dados, De salón).
  * Cada grupo es un recuadro con su nombre y sus tarjetas en dos filas (tres con muchos juegos).
  * Tarjetas apaisadas: dibujo a la izquierda y nombre grande a la derecha.
  */
@@ -700,3 +700,11 @@ button.fl-cell:hover { background: #3C85BA; }
 .tarde-tr .who { display: flex; align-items: center; gap: 14px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
 .tarde-tr .who svg { display: block; flex: none; }
 .tarde-tr.top { background: #FFE9A8; border-radius: 12px; padding: 4px 10px; margin: 0 -10px; }
+
+/* Inicio con 16 juegos: «Cinquillo», «Chinchón», «Mentiroso» e «Impostor» se cortaban a 36 px.
+   Dibujo más estrecho (3:5) y márgenes algo menores dejan 180 px al nombre, sin bajar la letra. */
+.games-grid.rows-3 { gap: 12px; padding-inline: 14px; }
+.games-grid.rows-3 .game-family { padding: 10px 8px 14px; }
+.games-grid.rows-3 .fam-cards { gap: 10px; }
+.games-grid.rows-3 .game-card .art { aspect-ratio: 3 / 5; }
+.games-grid.rows-3 .game-card .name, .games-grid.rows-3 .game-card .name.long { padding: 2px; }
