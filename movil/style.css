@@ -831,3 +831,38 @@ main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
 .game-guide-dialog::backdrop { background: rgba(0, 0, 0, .65); }
 .game-guide-dialog .paper { display: grid; gap: 14px; }
 .game-guide-dialog .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; font-size: 19px; line-height: 1.4; }
+
+/* M10 Chinchón: dos filas fijas, jugadas numeradas y cierre en dos pasos. */
+main.chinchon .ch-mano {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(48px, 1fr));
+  align-content: start; padding: 6px; gap: 10px;
+}
+main.chinchon .ch-mcard { position: relative; width: 100%; min-height: 0; height: 100%; }
+main.chinchon .ch-mcard img { height: 100%; object-fit: contain; }
+main.chinchon .ch-mcard.sel { transform: none; background: #f7d04640; }
+main.chinchon .ch-mcard.nueva img { box-shadow: inset 0 0 0 3px white; }
+.ch-set {
+  position: absolute; bottom: 0; left: 0; background: #193b35; color: white;
+  font-size: 15px; font-weight: bold; border-radius: 6px; border: 1px solid; width: 20px;
+}
+.ch-confirm { display: grid; gap: 7px; color: #fff5d9; text-align: center; flex: none; }
+main.chinchon .ch-close { font-size: 18px; min-height: 50px; padding: 5px; }
+main.chinchon .raya-pad .drop { font-size: 17px; padding: 4px; }
+main.chinchon .raya-pad { grid-template-columns: 1fr 1.7fr 1fr; }
+@media (orientation: landscape) {
+  main.oca.chinchon > .ch-mano { grid-column: 1; grid-row: 3 / -1; }
+  main.oca.chinchon > .ch-info { grid-column: 2; grid-row: 2; }
+  main.oca.chinchon > .raya-pad, main.oca.chinchon > .ch-draws { grid-column: 2; grid-row: 3; }
+  main.oca.chinchon > .ch-hint, main.oca.chinchon > .ch-close { grid-column: 2; grid-row: 4; }
+  main.oca.chinchon > .ch-confirm { grid-column: 2; grid-row: 3 / -1; align-self: center; }
+}
+@media (max-height: 660px) {
+  main.oca.chinchon { gap: 6px; }
+  main.chinchon .dom-status strong { font-size: 21px; }
+  main.chinchon .ch-draw { font-size: 17px; padding: 4px; }
+  main.chinchon .raya-pad .pad svg { max-height: 80%; }
+}
+@media (orientation: portrait) and (max-height: 660px) {
+  main.chinchon > .raya-pad { height: 74px; }
+}
