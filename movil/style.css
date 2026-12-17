@@ -831,3 +831,13 @@ main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
 .game-guide-dialog::backdrop { background: rgba(0, 0, 0, .65); }
 .game-guide-dialog .paper { display: grid; gap: 14px; }
 .game-guide-dialog .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; font-size: 19px; line-height: 1.4; }
+
+/* ---------- Oca en el móvil (Claude, revisión UX) ----------
+   Directriz de Javi: si el móvil solo hace de mando, botones lo más grandes posible. Sin la carrera
+   de todos (va en la tele), el botón de tirar comparte el alto con los dados. */
+main.oca > .oca-roll:not(.big-roll) { flex: 1 1 0; min-height: 110px; max-height: 50%; font-size: 34px; border-radius: 22px; }
+.oca-wait { flex: none; margin: 0; text-align: center; font-weight: 700; color: #FFDA87; }
+@media (orientation: landscape) {
+  main.oca > .oca-wait { grid-column: 1; grid-row: 4; }
+  main.oca > .oca-roll:not(.big-roll) { max-height: none; }
+}

@@ -52,23 +52,11 @@ export function renderOca(g: OcaPhoneView, c: OcaCtx): void {
   const cup = el('button', { type: 'button', class: 'btn claim gold oca-roll', disabled: !can }, can ? (g.again ? '¡Y tiro porque me toca!' : '¡Tirar los dados!') : sending ? 'Tirando…' : g.phase === 'over' ? '¡Se acabó!' : 'Espera tu turno');
   cup.addEventListener('click', () => void roll(c, g));
 
-  const track = el(
-    'div',
-    { class: 'oca-track' },
-    ...g.sides.map((s) =>
-      el(
-        'div',
-        { class: `oca-row${s.turn ? ' is-turn' : ''}${s.me ? ' oca-me' : ''}`, style: `--c:${s.color}` },
-        el('i'),
-        el('span', { class: 'oca-name' }, s.me ? `Tú${s.name.includes(' y ') ? ` (${s.name})` : ''}` : s.name),
-        el('span', { class: 'oca-bar' }, el('b', { style: `width:${Math.round((s.pos / 63) * 100)}%` })),
-        el('strong', {}, s.pos ? String(s.pos) : 'Salida'),
-        s.wait ? el('em', {}, s.wait) : null,
-      ),
-    ),
-  );
+  // Cómo va cada uno se mira en la tele (directriz de Javi: el móvil es mando, botones grandes).
+  // Aquí solo lo tuyo: la casilla arriba y, si estás castigado, cuántos turnos te quedan.
+  const wait = mine?.wait ? el('p', { class: 'dom-hint oca-wait' }, `Castigo: ${mine.wait}`) : null;
 
-  c.screen(c.header(c.seat, el('div', { class: 'bar-right' }, pts)), status, dice, cup, track);
+  c.screen(c.header(c.seat, el('div', { class: 'bar-right' }, pts)), status, dice, wait, cup);
   document.getElementById('app')!.className = 'oca';
 }
 
