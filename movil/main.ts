@@ -24,6 +24,7 @@ import { renderFlota } from './flota';
 import { renderTute } from './tute';
 import { renderChinas } from './chinas';
 import type { GameCtx } from './ctx';
+import { gameGuide, hasGameGuide } from '../src/games/guide';
 
 const app = document.getElementById('app')!;
 const KEY_SESSION = 'mc.session';
@@ -117,6 +118,45 @@ function screen(...kids: Kids): void {
   app.className = '';
   app.replaceChildren(...(kids.filter(Boolean) as Node[]));
   placeFullscreen();
+  placeGameGuide();
+}
+
+// ---------- Instrucciones locales: nunca envían órdenes a la tele ----------
+
+function activeGuide() {
+  if (view?.phase !== 'game' || !view.game) return null;
+  const g = view.game as { game?: unknown; mode?: string; gravity?: boolean; need?: number };
+  if (!hasGameGuide(g.game)) return null;
+  const modo = g.game === 'tute' ? g.mode : g.game === 'raya' ? (!g.gravity ? 'tres' : g.need === 5 ? 'cinco' : 'cuatro') : undefined;
+  return gameGuide(g.game, modo ? { modo } : {});
+}
+
+function placeGameGuide(): void {
+  const guide = activeGuide();
+  const old = document.getElementById('game-guide') as HTMLDialogElement | null;
+  if (old && old.dataset.guide !== guide?.title) old.close();
+  if (!guide) return;
+  const bar = app.querySelector('header.bar');
+  if (!bar) return;
+  const button = el('button', { class: 'fs-btn game-guide-btn', type: 'button', 'aria-label': 'Cómo jugar', title: 'Cómo jugar', onclick: () => openGameGuide() }, '?');
+  bar.append(button);
+}
+
+function openGameGuide(): void {
+  const guide = activeGuide();
+  if (!guide || document.getElementById('game-guide')) return;
+  const dialog = el('dialog', { id: 'game-guide', class: 'game-guide-dialog', 'aria-labelledby': 'game-guide-title' });
+  dialog.dataset.guide = guide.title;
+  dialog.append(el('section', { class: 'paper' },
+    el('h2', { id: 'game-guide-title' }, `${guide.title} · Cómo jugar`),
+    el('ol', { class: 'steps' }, ...guide.steps.map((s) => el('li', {}, s))),
+    el('button', { class: 'btn big', type: 'button', onclick: () => dialog.close() }, 'Volver al juego')));
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    app.querySelector<HTMLButtonElement>('.game-guide-btn')?.focus();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
 }
 
 // ---------- Botón de pantalla completa, en todas las pantallas ----------

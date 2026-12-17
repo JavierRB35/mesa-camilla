@@ -9,6 +9,7 @@ import { newSeed } from '../core/rng';
 import { MAX_TABLES, relativeDate, type SavedTable } from '../core/save';
 import { defaultVariants, meta } from '../games/meta';
 import { REGISTRY } from '../games/registry';
+import { gameGuide } from '../games/guide';
 import type { GameId, TableConfig } from '../games/types';
 import { h } from '../ui/dom';
 import { show } from '../ui/nav';
@@ -57,6 +58,11 @@ export function startSetup(app: App, game: GameId, focus?: DominoTable): void {
     return;
   }
   app.show(playersScreen(app, draft));
+}
+
+function showGuide(app: App, d: Draft): void {
+  const guide = gameGuide(d.game, d.variants);
+  void app.notice(`${guide.title} · Cómo jugar`, guide.steps.join('\n'), 'Entendido');
 }
 
 function filled(d: Draft): Seat[] {
@@ -109,6 +115,7 @@ function playersScreen(app: App, d: Draft): Screen {
         { class: 'setup-bottom' },
         h('button', { class: 'btn sec', type: 'button', onclick: back }, 'Volver'),
         count,
+        h('button', { class: 'btn sec', type: 'button', onclick: () => showGuide(app, d) }, 'Cómo jugar'),
         h(
           'button',
           {
@@ -332,6 +339,7 @@ function rulesScreen(app: App, d: Draft): Screen {
         'div',
         { class: 'setup-bottom' },
         h('button', { class: 'btn sec', type: 'button', onclick: () => app.show(playersScreen(app, d)) }, 'Volver'),
+        h('button', { class: 'btn sec', type: 'button', onclick: () => showGuide(app, d) }, 'Cómo jugar'),
         h(
           'button',
           {

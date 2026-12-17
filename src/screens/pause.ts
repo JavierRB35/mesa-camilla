@@ -5,16 +5,23 @@ import type { GameView } from '../games/base';
 import type { PanelButton } from '../games/types';
 import { tokenSvg } from '../ui/shapes';
 import { meta } from '../games/meta';
+import { gameGuide } from '../games/guide';
 
 export async function openPause<S>(app: App, view: GameView<S>, extras: PanelButton[]): Promise<void> {
   const choice = await app.choose<string>('Pausa', [
     { value: 'seguir', label: 'Seguir jugando', selected: true },
-    ...extras.map((e) => ({ value: `x:${e.key}`, label: e.label })),
+    { value: 'como', label: 'Cómo jugar' },
+    ...extras.filter((e) => e.key !== 'como').map((e) => ({ value: `x:${e.key}`, label: e.label })),
     ...(meta(view.table.game).humansOnly ? [] : [{ value: 'asientos', label: 'Cambiar quién juega', sub: 'persona o máquina' }]),
     { value: 'guardar', label: 'Guardar y salir', sub: 'la partida queda en «Seguir jugando»' },
     { value: 'abandonar', label: 'Abandonar la partida' },
   ]);
   if (!choice || choice === 'seguir') return;
+  if (choice === 'como') {
+    const guide = gameGuide(view.table.game, view.cfg.variants);
+    await app.notice(`${guide.title} · Cómo jugar`, guide.steps.join('\n'), 'Volver a la partida');
+    return;
+  }
   if (choice.startsWith('x:')) {
     extras.find((e) => `x:${e.key}` === choice)?.onClick();
     return;

@@ -1,0 +1,132 @@
+/** Instrucciones públicas, compartidas por TV y móvil. No dependen del estado privado. */
+import type { GameId } from './types';
+
+export interface GameGuide {
+  title: string;
+  steps: readonly string[];
+}
+
+const GUIDES: Record<GameId, GameGuide> = {
+  parchis: { title: 'Parchís', steps: [
+    'Objetivo: llevar tus cuatro fichas desde casa hasta la meta.',
+    'Tira los dados. Con un 5 puedes sacar ficha; elige una jugada válida y confirma.',
+    'Al capturar una ficha rival vuelve a su casa. Los seguros y las barreras protegen o bloquean el paso.',
+    'Según las reglas elegidas, hay premios por comer y llegar, y castigo por tres seises.',
+  ] },
+  oca: { title: 'La Oca', steps: [
+    'Objetivo: llegar a la casilla 63 antes que los demás.',
+    'Tira los dados y avanza. De oca a oca saltas a la siguiente y vuelves a tirar.',
+    'Puentes y dados permiten saltos. Posada, pozo y cárcel pueden hacerte esperar; laberinto y muerte te hacen retroceder.',
+    'La llegada puede exigir cuenta exacta con rebote o bastar con alcanzar la meta, según las reglas.',
+  ] },
+  damas: { title: 'Damas', steps: [
+    'Mueve tus peones en diagonal a una casilla libre. Al llegar al extremo contrario coronan.',
+    'Para capturar, salta una ficha rival. Si puedes seguir comiendo, continúa la cadena.',
+    'Es obligatorio capturar; según las reglas, también elegir la cadena que más come.',
+    'Las damas se mueven hacia delante y atrás; el alcance depende de la variante. Ganas si el rival no tiene fichas o jugadas.',
+  ] },
+  domino: { title: 'Dominó', steps: [
+    'Coloca una ficha que coincida con el número de uno de los extremos de la cadena.',
+    'Si encaja en ambos extremos, elige dónde ponerla. Si no puedes jugar, roba o pasa según la modalidad.',
+    'Gana la mano quien se queda sin fichas. Si se cierra, vence quien tenga menos puntos pendientes.',
+    'La puntuación y la meta dependen de las reglas elegidas. Con móvil, tu mano es privada.',
+  ] },
+  raya: { title: 'Cuatro en raya', steps: [
+    'Elige una columna y suelta tu ficha: caerá hasta la primera posición libre.',
+    'Alinea cuatro fichas propias en horizontal, vertical o diagonal antes que el rival.',
+    'Intenta bloquear las líneas contrarias. Si se llena el tablero sin ganador, hay empate.',
+  ] },
+  bingo: { title: 'Bingo', steps: [
+    'Escucha o lee cada bola y busca su número en tu cartón.',
+    'Una fila completa da línea; el cartón completo da bingo. Puede haber premio de dos líneas.',
+    'Con mando, las marcas son automáticas o se hacen con OK, según las reglas.',
+    'Con móvil, tacha tus números, canta el premio manualmente y pulsa OK en cada bola. La siguiente sale cuando todos confirman.',
+    'En móvil gana el primer canto correcto; un canto erróneo puede bloquearte hasta la próxima bola.',
+  ] },
+  mentiroso: { title: 'El Mentiroso', steps: [
+    'Recibes un anuncio: acusa antes de mirar, acepta y mira, o pasa a ciegas.',
+    'Si miras, aceptas. Puedes tirar cada dado una vez y dejar de uno a cinco dentro.',
+    'Anuncia una jugada superior en voz alta, selecciónala en tu móvil y confirma. Puedes mentir.',
+    'Al destapar, si era cierta recibe una letra quien acusó; si era falsa, quien anunció.',
+    'Pierde quien completa MENTIROSO. El cubilete es privado.',
+  ] },
+  sopa: { title: 'Sopa de letras', steps: [
+    'Encuentra en la cuadrícula las palabras de la lista.',
+    'Marca la primera y la última letra de una palabra; con móvil también puedes arrastrar.',
+    'Según la dificultad, hay palabras horizontales, verticales, diagonales y al revés.',
+    'Cada palabra suma tantos puntos como letras. Con mando se juega por turnos; con móvil, todos buscan a la vez.',
+  ] },
+  poker: { title: 'Póker de dados', steps: [
+    'Cada mano, todos tiran por turnos cinco dados. Puedes apartar los que quieras conservar.',
+    'Vuelve a tirar los restantes hasta el límite elegido o plántate antes.',
+    'De menos a más: pareja, doble pareja, trío, escalera, full, póquer y repóquer.',
+    'La mejor jugada gana la mano. Vence quien alcance primero las manos pactadas.',
+  ] },
+  escoba: { title: 'Escoba', steps: [
+    'Elige una carta de tu mano. Si con cartas de la mesa suma 15, te las llevas.',
+    'Si no puedes capturar, deja tu carta en la mesa. Si vacías la mesa, haces escoba.',
+    'La sota vale 8, el caballo 9 y el rey 10.',
+    'Puntúan escobas, más cartas, más oros, siete de oros y, si se pacta, más sietes.',
+  ] },
+  cinquillo: { title: 'Cinquillo', steps: [
+    'Se reparten las cartas. Empieza quien tiene el cinco de oros.',
+    'Cada cinco abre su palo. Coloca cartas consecutivas a partir de sus extremos.',
+    'Si puedes poner carta, debes hacerlo; si no, pasa.',
+    'Gana la ronda quien se queda antes sin cartas, y la partida quien alcanza las rondas pactadas.',
+  ] },
+  chinchon: { title: 'Chinchón', steps: [
+    'Roba una carta del mazo o del descarte y tira otra.',
+    'Agrupa cartas del mismo número o escaleras de tres o más del mismo palo.',
+    'Cierra cuando los puntos de cartas sueltas lo permitan. La mesa cuenta las combinaciones.',
+    'Superar el límite de puntos elimina, salvo reenganche si se permite. Una escalera de siete es chinchón.',
+  ] },
+  impostor: { title: 'El Impostor', steps: [
+    'Todos reciben una palabra en privado salvo el impostor, que recibe la categoría.',
+    'Por turnos, dad una pista en voz alta sin decir la palabra ni enseñar el móvil.',
+    'Tras las pistas, votad en secreto a quien creéis que es el impostor.',
+    'El juego resuelve la votación y, cuando corresponda, el intento de adivinar la palabra. Gana quien más puntos suma al acabar.',
+  ] },
+  flota: { title: 'Hundir la flota', steps: [
+    'Coloca tus barcos sin salirte del tablero ni solaparlos; según las reglas, tampoco pueden tocarse.',
+    'En tu turno elige una coordenada rival y dispara. La tele dice agua, tocado o hundido.',
+    'Si se permite repetir al acertar, vuelve a disparar; de lo contrario, pasa el turno.',
+    'Gana quien hunde toda la flota rival. Entre personas, cada flota queda privada en su móvil.',
+  ] },
+  tute: { title: 'Tute', steps: [
+    'Gana la baza el triunfo más alto o, si no hay triunfo, la carta más alta del palo de salida.',
+    'Sin mazo debes asistir y ganar si puedes, o fallar con triunfo si no tienes el palo.',
+    'Rey y caballo del mismo palo permiten cantar 20 (40 en triunfo); cuatro reyes o cuatro caballos permiten cantar tute.',
+    'As: 11; tres: 10; rey: 4; caballo: 3; sota: 2. La última baza vale 10 más. Gana quien más sume.',
+  ] },
+  chinas: { title: 'Damas chinas', steps: [
+    'Cada uno empieza en una punta de la estrella y gana quien llena antes la punta de enfrente.',
+    'En tu turno mueves una ficha a un hueco vecino o saltas por encima de una ficha cualquiera.',
+    'Los saltos se pueden encadenar en el mismo turno, cambiando de dirección, mientras haya fichas que saltar.',
+    'Una ficha que ya ha llegado a su punta de destino no puede volver a salir de ella.',
+  ] },
+};
+
+const BRISCA: GameGuide = { title: 'Brisca', steps: [
+  'Cada jugador tiene tres cartas y puede jugar cualquiera.',
+  'Gana el triunfo más alto o, si no lo hay, la carta más alta del palo de salida.',
+  'El ganador de la baza roba primero y sale. Puedes cambiar el siete del triunfo mientras quede mazo si las reglas lo permiten.',
+  'As: 11; tres: 10; rey: 4; caballo: 3; sota: 2. Gana la mano quien más puntos consiga.',
+] };
+
+const THREE: GameGuide = { title: 'Tres en raya', steps: [
+  'Coloca tu ficha en cualquier casilla vacía del tablero.',
+  'Alinea tres fichas propias en horizontal, vertical o diagonal antes que el rival.',
+  'Si no quedan casillas y nadie ha ganado, hay empate.',
+] };
+
+export function gameGuide(id: GameId, variants: Readonly<Record<string, string>> = {}): GameGuide {
+  if (id === 'tute' && variants.modo === 'brisca') return BRISCA;
+  if (id === 'raya' && variants.modo === 'tres') return THREE;
+  if (id === 'raya' && variants.modo === 'cinco') return { title: 'Cinco en raya', steps: GUIDES.raya.steps.map((s) => s.replace('cuatro fichas', 'cinco fichas')) };
+  return GUIDES[id];
+}
+
+/** Para la vista móvil, que recibe un identificador de juego del servidor. */
+export function hasGameGuide(id: unknown): id is GameId {
+  return typeof id === 'string' && Object.prototype.hasOwnProperty.call(GUIDES, id);
+}
