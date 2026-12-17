@@ -10,7 +10,7 @@ import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, MentirosoPhoneView } from '../../remote/protocol';
 import { h } from '../../ui/dom';
-import { GameView, type GameDef } from '../base';
+import { GameView, type GameDef, pausedMsg } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { cupSvg, pokerDie } from './art';
 import { challenge, claimText, confirm, correct, create, expose, hide, hiddenCount, isMax, look, MAX_LETTERS, nextRound, propose, roll, rollAll, verdict, word, type MState, type Result } from './rules';
@@ -231,7 +231,7 @@ class MentirosoView extends GameView<MState> implements RemoteGame {
   onCommand(seat: number, cmd: Command): CommandReply {
     if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
     const s = this.s;
-    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: pausedMsg(this.app) };
     if (s.phase === 'over') return { ok: false, msg: 'La partida ha terminado.' };
     if (this.busy || this.flowing) return { ok: false, retry: true, msg: 'Un momento…' };
     if (cmd.key !== this.key()) return { ok: false, msg: 'Eso ya no vale: mira la mesa.' };

@@ -10,7 +10,7 @@ import { bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { bubble, cloud, feathers, hop, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { arc, GameView, walk, type GameDef } from '../base';
+import { arc, GameView, walk, type GameDef, pausedMsg } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { create, DEFAULT_VARIANTS, OCAS, QUICK_VARIANTS, roll, SPECIAL, type OcaVariants, type OState, type OStep } from './rules';
 
@@ -511,7 +511,7 @@ class OcaRemoteView extends OcaView implements RemoteGame {
     if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
     if (cmd.t !== 'roll') return { ok: false };
     const s = this.state;
-    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: pausedMsg(this.app) };
     if (s.phase !== 'roll') return { ok: false, msg: 'La partida ha terminado.' };
     if (this.member(s.turn) !== seat) return { ok: false, msg: `Ahora le toca a ${this.name(this.member(s.turn))}.` };
     if (this.busy || this.flowing) return { ok: false, retry: true, msg: 'Un momento, que la ficha aún va andando.' };

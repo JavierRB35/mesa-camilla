@@ -10,7 +10,7 @@ import { bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { confetti, hop, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { arc, GameView, type GameDef } from '../base';
+import { arc, GameView, type GameDef, pausedMsg } from '../base';
 import { makeMatch, matchLine, matchResultText } from '../duel';
 import { countMove, recordResult, seatFor, type Match } from '../match';
 import type { PanelButton, Summary, TableConfig } from '../types';
@@ -515,7 +515,7 @@ class DamasRemoteView extends DamasView implements RemoteGame {
   onCommand(seat: number, cmd: Command): CommandReply {
     if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
     const g = this.g;
-    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: pausedMsg(this.app) };
     if (this.state.m.over || g.result !== -1) return { ok: false, msg: 'Esta partida ha terminado.' };
     if (this.seatOf(g.turn) !== seat) return { ok: false, msg: `Ahora le toca a ${this.name(this.seatOf(g.turn))}.` };
     if (this.busy || this.flowing) return { ok: false, retry: true, msg: 'Un momento, que la ficha aún se mueve.' };
