@@ -656,3 +656,6 @@ button.fl-cell:hover { background: #3C85BA; }
 .fl-cell.agua { background: #153550; }
 .fl-cell .dot { width: 38%; height: 38%; background: #E3F0FA; }
 .fl-title small { font-size: 36px; min-height: 42px; }
+
+/* Tute: la carta del triunfo, que va tumbada junto a «Triunfo: …», se reconoce desde el sofá. */
+.tu-trump { width: 56px; height: 84px; margin: 0 26px; }

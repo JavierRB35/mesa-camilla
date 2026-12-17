@@ -757,3 +757,21 @@ main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
   main.oca.flota > .dom-status, main.oca.flota > .fl-tabs, main.oca.flota > .fl-row, main.oca.flota > .fl-left-m { grid-column: 2; grid-row: auto; }
   main.oca.flota > .fl-go { grid-column: 2; grid-row: 6; }
 }
+
+/* ---------- Tute y Brisca en el móvil ----------
+   Tumbado, la mano de 8 cartas iba en 3 columnas grandes dentro de un hueco bajo: se cortaban
+   por arriba y por abajo y había que desplazar. Ahora 6 por fila (dos filas caben enteras), la
+   mesa y el mando a la derecha. El triunfo y el mazo, algo más grandes en los dos sentidos. */
+.tu-triunfo { font-size: 15px; }
+.tu-baza { font-size: 14px; max-width: 72px; }
+.tu-baza span { max-width: 72px; }
+@media (orientation: landscape) {
+  main.oca.tute { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+  main.oca.tute > .dom-status { grid-column: 1; grid-row: 2; }
+  main.oca.tute > .tu-mano { grid-column: 1; grid-row: 3 / -1; grid-template-columns: repeat(6, 1fr); gap: 5px; padding-top: 12px; }
+  main.oca.tute > .tu-mesa { grid-column: 2; grid-row: 2; min-height: 0; padding: 6px; }
+  main.oca.tute .tu-triunfo img { width: 34px; height: 51px; }
+  main.oca.tute > .raya-pad { grid-column: 2; grid-row: 3; height: auto; min-height: 0; }
+  main.oca.tute > .tu-extra { grid-column: 2; grid-row: 4; }
+  main.oca.tute > .dom-people { grid-column: 2; grid-row: 5; }
+}
