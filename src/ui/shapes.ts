@@ -60,9 +60,9 @@ export function tokenSvg(identity: number, size = 44, opts: { ghost?: boolean; r
   const light = id.engraving === 'sol' || id.color === '#F2BE22' ? '#7A5606' : '#FFF4DC';
   const op = opts.ghost ? ' opacity="0.5"' : '';
   return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"${op}>
-<g fill="${id.dark}" transform="translate(0 4)">${shapePath(id.shape)}</g>
+<g fill="${id.dark}" transform="translate(0 6)">${shapePath(id.shape)}</g>
 <g fill="${id.color}" stroke="${INK}" stroke-width="5">${shapePath(id.shape)}</g>
-<g fill="none" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="3">${shapePath(id.shape, 34)}</g>
+<g fill="none" stroke="#FFFFFF" stroke-opacity=".62" stroke-width="3.5" transform="translate(0 -2)">${shapePath(id.shape, 34)}</g>
 ${engraving(id.engraving, light)}
 </svg>`;
 }

@@ -1,3 +1,4 @@
+import { goose } from '../../ui/materials';
 /** La Oca en pantalla: espiral de 63 casillas, dichos de siempre y festejos de plumas. */
 import type { App } from '../../app';
 import { IDENTITIES, seatName } from '../../core/players';
@@ -57,15 +58,15 @@ function icon(kind: string, x: number, y: number): string {
   const t = `transform="translate(${x} ${y})"`;
   switch (kind) {
     case 'oca':
-      return `<g ${t}><ellipse cx="4" cy="14" rx="22" ry="13" fill="#fff" stroke="${INK}" stroke-width="3"/><path d="M-12 8 Q-18 -14 -4 -20" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M-12 8 Q-18 -14 -4 -20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M-4 -24 L8 -19 L-3 -15 Z" fill="#F27A1F" stroke="${INK}" stroke-width="2"/><circle cx="-6" cy="-20" r="2" fill="${INK}"/></g>`;
+      return `<g ${t}><g transform="scale(.78)">${goose()}</g></g>`;
     case 'puente':
-      return `<g ${t}><path d="M-28 12 Q0 -22 28 12" fill="none" stroke="${INK}" stroke-width="8"/><path d="M-28 12 Q0 -22 28 12" fill="none" stroke="#B9763A" stroke-width="4"/><path d="M-30 18 Q-15 12 0 18 T30 18" fill="none" stroke="#2058C9" stroke-width="4"/></g>`;
+      return `<g ${t}><path d="M-34 21Q-26 14 -17 21T0 21T17 21T34 21" fill="none" stroke="#16649c" stroke-width="5"/><path d="M-32 12V-9Q0 -32 32 -9V12H18Q0 -22 -18 12Z" fill="#ca733d" stroke="${INK}" stroke-width="3"/><path d="M-6 -19L-4 -6H4L6 -19Z" fill="#ffe4a0" stroke="${INK}" stroke-width="2"/></g>`;
     case 'posada':
       return `<g ${t}><rect x="-20" y="-6" width="40" height="28" fill="#F3E6C8" stroke="${INK}" stroke-width="3"/><path d="M-26 -4 L0 -24 L26 -4 Z" fill="#D7322B" stroke="${INK}" stroke-width="3"/><rect x="-6" y="6" width="12" height="16" fill="#8B5A2B" stroke="${INK}" stroke-width="2"/></g>`;
     case 'dados':
       return `<g ${t}><rect x="-18" y="-18" width="36" height="36" rx="7" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="-8" cy="-8" r="4" fill="${INK}"/><circle cx="0" cy="0" r="4" fill="${INK}"/><circle cx="8" cy="8" r="4" fill="${INK}"/></g>`;
     case 'pozo':
-      return `<g ${t}><ellipse cx="0" cy="-4" rx="22" ry="8" fill="#123577" stroke="${INK}" stroke-width="3"/><path d="M-22 -4 L-22 18 Q0 28 22 18 L22 -4" fill="#B9A58A" stroke="${INK}" stroke-width="3"/></g>`;
+      return `<g ${t}><path d="M-19 0V-22H19V0M0 -22V-2" stroke="${INK}" stroke-width="5" fill="none"/><path d="M-25 0V20Q0 31 25 20V0Z" fill="#bb8661" stroke="${INK}" stroke-width="3"/><path d="M-24 10Q0 20 24 10M0 15V24" fill="none" stroke="${INK}" stroke-width="2"/><ellipse rx="25" ry="8" fill="#24507a" stroke="${INK}" stroke-width="3"/></g>`;
     case 'laberinto':
       return `<g ${t} fill="none" stroke="${INK}" stroke-width="4"><rect x="-20" y="-20" width="40" height="40"/><path d="M-12 -12 H12 V12 H-4 V-4 H4"/></g>`;
     case 'carcel':
@@ -87,8 +88,9 @@ function boardSvg(): string {
     const y = TOP + r * CELL;
     const k = SPECIAL[n];
     const fill = k ? COLORS[k] : n % 2 ? '#FFF8E7' : '#F3E6C8';
-    parts.push(`<rect x="${x + 3}" y="${y + 3}" width="${CELL - 6}" height="${CELL - 6}" rx="10" fill="${fill}" stroke="${INK}" stroke-width="3"/>`);
-    parts.push(`<text x="${x + 12}" y="${y + 34}" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="30" fill="${k === 'muerte' ? '#FFF8E7' : INK}">${n}</text>`);
+    parts.push(`<rect x="${x + 3}" y="${y + 3}" width="${CELL - 6}" height="${CELL - 6}" rx="15" fill="${fill}" stroke="${INK}" stroke-width="3"/>
+<path d="M${x + 62} ${y + 11}h${CELL - 85}q12 0 12 12" fill="none" stroke="white" opacity=".55" stroke-width="5" stroke-linecap="round"/>`);
+    parts.push(`<text x="${x + 12}" y="${y + 38}" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="36" fill="${k === 'muerte' ? '#FFF8E7' : INK}">${n}</text>`);
     if (k) parts.push(icon(k, x + CELL / 2 + 12, y + CELL / 2 + 14));
   }
   parts.push(`<text x="16" y="${TOP + 7 * CELL + 46}" font-family="Lora, serif" font-weight="700" font-size="40" fill="#FFF8E7">Salida</text>`);
