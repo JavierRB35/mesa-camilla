@@ -7,7 +7,7 @@
 Cuatro personas sentadas frente a la misma tele ven la cadena del dominó y el marcador. Carmen tiene sus siete fichas en el móvil. Antonio, su compañero, solo ve las suyas. Nadie necesita apartar la vista. Cuando Carmen coloca el 3–6, esa ficha pasa al centro de la tele y todos oyen el golpe. La siguiente persona recibe el turno.
 
 - **La tele organiza la mesa.** Aloja la página, reparte, valida jugadas, mueve las fichas y guarda. El mando sigue controlando el inicio, las invitaciones, la pausa y el final.
-- **El móvil es el atril.** Cámara para leer el QR y navegador para jugar. Sin instalar aplicación, crear cuentas, introducir contraseñas ni escribir nombres.
+- **El móvil es el atril.** Cámara para leer el QR y navegador para jugar. Sin instalar aplicación, crear cuentas ni introducir contraseñas. Cada persona pone su nombre desde el móvil.
 - **La red es local.** No hace falta Internet, un dominio, un servidor externo ni una suscripción. La Xiaomi y los móviles necesitan poder comunicarse en la misma red. La tele puede estar por cable y los móviles por wifi. La wifi de invitados puede aislarlos aunque el nombre de la red coincida.
 - **Una persona, un navegador privado.** Cada participante humano necesita un móvil o tableta para mantener separadas las manos. Las máquinas no ocupan dispositivos. Quien prefiera jugar sin móviles conserva las opciones actuales.
 
@@ -31,18 +31,22 @@ Hacer primero la prueba A en la Xiaomi real. Un simulador no permite saber si la
 
 1. En Dominó, ofrecer **«Cada uno con su móvil»** como opción explícita para la partida. Mantener el modo sin móviles como predeterminado. Configurar participantes y reglas antes de vincular los dispositivos. Para una sola persona, recomendar jugar contra la máquina.
 2. Mostrar «Conecta el móvil a la wifi de casa» y la lista de asientos con nombre, color, forma y estado textual. Los estados son «Por conectar», «Esperando confirmación», «Listo», «Sin conexión» y «Máquina».
-3. Enfocar el primer asiento humano pendiente. Mostrar **un QR por vez**, asociado únicamente a ese asiento, y un botón «Generar otro». Vincular primero a Carmen y, cuando se confirme su asiento, pasar al siguiente nombre. No repartir todavía.
-4. Al recibir una solicitud, sustituir el QR por «¿Ves el mismo número en el móvil de Carmen?» y cuatro cifras grandes que ambos comparan. Confirmar con OK sobre «Vincular» o elegir «Rechazar». Enfocar primero la opción reversible. Las cifras sirven para comparar, no otorgan acceso.
-5. Con todas las personas vinculadas, ofrecer «Repartir». Mostrar cadena, últimos movimientos públicos, turno, extremos, puntos, número de fichas de cada asiento y cantidad del pozo. El espacio de la mano inferior puede indicar «Carmen está eligiendo en su móvil».
+3. Enfocar el primer asiento humano pendiente. Mostrar **un QR por vez**, asociado únicamente a ese asiento, y un botón «Generar otro». Vincular primero al jugador 1 y, cuando se confirme su asiento, pasar al siguiente nombre. No repartir todavía.
+4. Al recibir una solicitud, sustituir el QR por «¿Ves el mismo número en el móvil del jugador 1?» y cuatro cifras grandes que ambos comparan. Confirmar con OK sobre «Vincular» o elegir «Rechazar». Enfocar primero la opción reversible. Las cifras sirven para comparar, no otorgan acceso.
+5. Con todas las personas vinculadas y sus nombres confirmados, ofrecer «Repartir». Mostrar cadena, últimos movimientos públicos, turno, extremos, puntos, número de fichas de cada asiento y cantidad del pozo. El espacio de la mano inferior puede indicar «Carmen está eligiendo en su móvil».
 6. Atrás abre la pausa. Ofrecer «Seguir», «Reconectar a alguien», «Cambiar por máquina», «Guardar y salir» y «Abandonar». Los dos últimos respetan el flujo habitual. Al final se conserva el diploma.
 
 **Presentación del QR.** En el lienzo de 1920 × 1080 comenzar con un cuadrado de unos 600 px, negro sobre blanco, margen blanco mínimo de cuatro módulos y módulos de tamaño entero. Evitar reflejos, logos, transparencias, bordes redondeados dentro del código y animaciones. Generar el QR localmente al abrir o renovar una invitación. Retirarlo al solicitar el asiento. Medir a uno y tres metros con dos cámaras distintas. Mantener los textos fuera del margen blanco y dentro de la zona segura del 5 %.
 
 ### Teléfono
 
+**Nombre en el móvil para todos los juegos QR.** Antes de vincular, identificar el asiento por «Jugador 1», color y símbolo. Después de confirmar las cuatro cifras con el mando, preguntar en ese móvil «¿Cómo te llamas?». Cada persona escribe su nombre o apodo y pulsa «Listo». Ofrecer «Usar Jugador 1» como alternativa accesible. Mostrar el nombre confirmado en TV, turnos y resultados. Nunca pedir texto en la tele. Esta excepción al criterio general de no escribir se limita a la identificación desde el teléfono.
+
+Propuesta de contrato: `POST /v1/name` con sesión aprobada, nombre y commandId. La sesión identifica el asiento. Solo en preparación y antes del reparto. Normalizar NFC, recortar, compactar espacios, conservar tildes y ñ, rechazar controles, texto vacío o más de 16 grafemas con ayuda local. Mostrar como texto literal. Resolver repetidos con distintivo de asiento visible también en voz. No usar el nombre como clave ni como autorización. Guardarlo solo con la mesa, restaurarlo al reconectar y evitar registros con nombres. Probar dos «José», «María José», el teclado abierto en vertical y una reconexión.
+
 | Estado | Qué muestra | Acción principal |
 | --- | --- | --- |
-| Petición | Nombre y símbolo del asiento, cuatro cifras | «Comprueba el número en la tele» |
+| Petición | Número y símbolo del asiento, cuatro cifras | «Comprueba el número en la tele» |
 | Espera | Nombre, extremos, turno actual y fichas propias | Estudiar la mano. Ninguna jugada habilitada |
 | Turno | «Te toca», extremos grandes y fichas válidas distinguibles por contorno | Tocar una ficha para seleccionarla |
 | Selección | Ficha levantada y lado compatible | «Poner a la izquierda · 3» o «Poner a la derecha · 6». Si encaja por ambos lados, ofrecer los dos. Permitir cancelar |
