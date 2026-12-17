@@ -8,7 +8,7 @@ Base: rama `claude/desarrollo-completo`. Manda [ENCARGO.md](ENCARGO.md); este pl
 1. **El juego se ve en la tele y el móvil hace de mando.** El móvil solo muestra algo propio cuando el juego tiene información privada (una mano de cartas, una palabra secreta). Si todo es público, el móvil es cubilete o botonera y nada más.
 2. **Siempre se puede jugar con el mando** cuando el juego no tiene información privada. Los juegos con mano oculta van con un móvil por persona, igual que El Mentiroso.
 3. **Sin IA.** Los rivales de la máquina (Doña Remedios, Don Anselmo, la prima Lola) juegan con algoritmos clásicos y en tres niveles cuando tenga sentido. Los juegos sociales se juegan solo entre personas.
-4. **Catálogo corto: 15 juegos como máximo** contando los actuales, para que el menú de la tele siga sin scroll y por grupos. Más juegos solo si Javi decide quitar o agrupar alguno.
+4. **Catálogo corto: 16 juegos como máximo** contando los actuales, para que el menú de la tele siga sin scroll y por grupos. La rejilla del inicio se adapta sola, pero con 16 portadas hay que comprobar en la Fase 0 que se leen bien a 3 m. Más juegos solo si Javi decide quitar o agrupar alguno.
 5. **Sin marcas ni formatos ajenos.** Nombres genéricos («Póker de dados», no Yahtzee ni Generala), baraja española dibujada por nosotros (no la de Fournier), contenidos escritos por nosotros. Nada de formatos de concursos de televisión.
 6. **Límites de la caja** de ENCARGO §2: 16 ms por fotograma, ningún filtro en vivo, texturas horneadas, animaciones de 250 a 900 ms, nada en bucle en reposo. Se mide en la Xiaomi con cada juego.
 7. **Instalar solo cuando Javi diga «instala»** y nunca con una partida en curso. Las partidas guardadas se conservan entre versiones.
@@ -19,8 +19,8 @@ Base: rama `claude/desarrollo-completo`. Manda [ENCARGO.md](ENCARGO.md); este pl
 |---|---|---|
 | 0 · Consolidar | Los 8 juegos actuales, con mando y con móvil | Javi da por buenos en la Xiaomi los 8 juegos |
 | 1 · Primera tanda | Póker de dados, Escoba, Cinquillo, Chinchón, El Impostor | Cada juego, probado con Javi en la Xiaomi |
-| 2 · Completar el catálogo | Tute (con Brisca como variante) y Damas chinas | Catálogo de 15 juegos cerrado |
-| 3 · Reserva | ¿De qué año es?, Palabras prohibidas, Hundir la flota | Solo si Javi quiere cambiar algún juego del catálogo |
+| 2 · Completar el catálogo | Hundir la flota, Tute (con Brisca como variante) y Damas chinas | Catálogo de 16 juegos cerrado |
+| 3 · Reserva | ¿De qué año es?, Palabras prohibidas | Solo si Javi quiere cambiar algún juego del catálogo |
 | 4 · La tarde de juegos | Sesión con varios juegos y clasificación común | Opcional, al final |
 
 Descartados: La Ruleta de las Letras, El Rosco y Cifras y Letras (copian formatos de televisión), Dibuja y adivina (Pictionary, y trazos en directo a la caja), La Gran Pregunta (miles de preguntas a mano), Mus y Siete y media (necesitan señas o apuestas).
@@ -33,6 +33,7 @@ Nada nuevo entra en el menú hasta cerrar esta fase. Sigue el orden del issue #1
 - Revisión UX de los juegos que aún no tienen: Cuatro en raya, Parchís, Damas, El Mentiroso y Sopa de letras.
 - Prueba en la Xiaomi con Javi: los 8 juegos con mando y, donde aplique, con móvil (Android e iPhone), sin salida a Internet, con reconexión y con el guardado de seis mesas.
 - Medir en la caja la memoria con el juego más pesado abierto. Ese dato marca cuánto margen queda para la baraja de la fase 1.
+- Maqueta del inicio con 16 portadas (8 de relleno) en la Xiaomi: sin scroll y legible a 3 m. Si no cabe bien, Damas chinas pasa a la reserva y el tope queda en 15.
 
 **Hecho cuando:** Javi confirma por escrito, en el #10, que los 8 juegos funcionan en su tele.
 
@@ -85,7 +86,21 @@ El orden va de menos a más trabajo nuevo. Cada juego es una PR propia contra `c
 
 **Hecho cuando:** los cinco juegos han pasado `npm test` y `npm run build` y Javi los ha probado en la Xiaomi.
 
-## 5. Fase 2 · Completar el catálogo (13 → 15)
+## 5. Fase 2 · Completar el catálogo (13 → 16)
+
+### 2.1 Hundir la flota (petición de Javi)
+
+- **Va primero en la fase** porque no necesita la baraja ni motores nuevos: es una rejilla y reglas sencillas.
+- **Jugadores:** 2, o dos equipos que comparten flota. Contra la máquina se puede jugar solo.
+- **Móvil (privado):** tu flota. Colocar los barcos tocando una casilla y el botón «Girar», con «Colocar al azar» para quien no quiera pensarlo. Durante la partida, tu flota con los disparos recibidos y una rejilla para elegir dónde disparar.
+- **Tele:** las dos rejillas de disparos, con agua, tocado y hundido, el turno y los barcos que le quedan a cada uno. Nunca muestra dónde están los barcos hasta el final. Al acabar, enseña las dos flotas.
+- **Con mando:** solo contra la máquina, porque la máquina no mira la pantalla. Entre personas, un móvil por jugador o por equipo.
+- **Máquina:** sí, con el algoritmo clásico de buscar y rematar en tres niveles (al azar, rematar los tocados, y rematar más cuadrícula alterna).
+- **Variantes:** si los barcos se pueden tocar o no, y si se repite turno al acertar.
+- **Grupo del menú:** «De tablero».
+- **Riesgo:** el nombre es genérico. No usar «Battleship» ni copiar el aspecto de ninguna edición comercial.
+
+### 2.2 y 2.3
 
 - **Tute, con la Brisca como variante:** un solo juego con dos modalidades, sobre el mismo motor de bazas. 2 o 4 jugadores, por parejas en 4. Máquina: sí.
 - **Damas chinas:** tablero en estrella, todo público, móvil de mando opcional. 2, 3, 4 o 6 jugadores. Máquina: sí, con búsqueda limitada en tiempo para no bloquear la caja.
@@ -96,7 +111,6 @@ El orden va de menos a más trabajo nuevo. Cada juego es una PR propia contra `c
 |---|---|
 | ¿De qué año es? | Le encanta a este público, pero pide cientos de tarjetas con fechas comprobadas a mano |
 | Palabras prohibidas | Es el mecanismo de Tabú: necesita nombre y tarjetas propios |
-| Hundir la flota | Solo dos jugadores |
 
 ## 7. Fase 4 · La tarde de juegos (opcional)
 
