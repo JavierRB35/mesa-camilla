@@ -1,7 +1,10 @@
 import { goose } from '../../ui/materials';
 /** La Oca en pantalla: espiral de 63 casillas, dichos de siempre y festejos de plumas. */
 import type { App } from '../../app';
-import { IDENTITIES, seatName } from '../../core/players';
+import { IDENTITIES, seatName, type Seat } from '../../core/players';
+import type { RemoteGame } from '../../remote/hub';
+import { PhoneTable } from '../../remote/phones';
+import type { Command, CommandReply, OcaPhoneView } from '../../remote/protocol';
 import type { SavedTable } from '../../core/save';
 import { bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
@@ -9,17 +12,55 @@ import { bubble, cloud, feathers, hop, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
 import { arc, GameView, walk, type GameDef } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
-import { create, DEFAULT_VARIANTS, OCAS, QUICK_VARIANTS, roll, SPECIAL, spiral, type OcaVariants, type OState, type OStep } from './rules';
+import { create, DEFAULT_VARIANTS, OCAS, QUICK_VARIANTS, roll, SPECIAL, type OcaVariants, type OState, type OStep } from './rules';
 
 const BX = 96;
 const BY = 54;
-/** Tablero ancho (1100 × 972): la espiral de 9 × 7 casillas ocupa todo lo posible. */
+/**
+ * Tablero ancho (1100 × 972): un circuito en espiral redondeada que entra hacia el jardín de la
+ * oca, en el centro. Las casillas son losas a lo largo del camino, todas a la misma distancia.
+ */
 const BW = 1100;
-const CELL = 120;
-const TOP = 12;
-const X0 = (BW - 9 * CELL) / 2;
 const PS = 52;
-const SP = spiral();
+const CX = BW / 2;
+const CY = 486;
+/** Medio ancho y medio alto de la vuelta exterior, cuánto se estrecha cada vuelta y cuántas vueltas. */
+const RX = 492;
+const RY = 432;
+const LANE = 124;
+const TURNS = 2.5;
+/** Curvatura de las esquinas (1 = elipse; menos de 1 = más cuadrada). */
+const ROUND = 0.62;
+const STONE = 76;
+
+function spiralAt(t: number): { x: number; y: number } {
+  const shrink = (LANE * t) / (2 * Math.PI);
+  const c = Math.cos(t);
+  const s = Math.sin(t);
+  const f = (v: number) => Math.sign(v) * Math.abs(v) ** ROUND;
+  return { x: CX + (RX - shrink) * f(c), y: CY + (RY - shrink) * f(s) };
+}
+
+/** Puntos del camino (muy juntos) y las 63 casillas repartidas por igual; la 63 en el centro. */
+const ROAD: { x: number; y: number }[] = [];
+const SQ: { x: number; y: number }[] = [];
+(() => {
+  const T = TURNS * 2 * Math.PI;
+  const N = 3000;
+  const len: number[] = [0];
+  for (let i = 0; i <= N; i++) {
+    ROAD.push(spiralAt((T * i) / N));
+    if (i) len.push(len[i - 1] + Math.hypot(ROAD[i].x - ROAD[i - 1].x, ROAD[i].y - ROAD[i - 1].y));
+  }
+  const step = len[N] / 62;
+  let j = 0;
+  for (let n = 0; n <= 62; n++) {
+    const want = n * step;
+    while (j < N && len[j + 1] < want) j++;
+    SQ.push({ x: ROAD[j].x, y: ROAD[j].y });
+  }
+  SQ.push({ x: CX + 8, y: CY });
+})();
 
 const INK = '#2B211B';
 
@@ -45,9 +86,7 @@ function sidesOf(cfg: TableConfig): number[][] {
 }
 
 function center(n: number): { x: number; y: number } {
-  if (n <= 0) return { x: X0 + CELL * 0.5, y: TOP + 7 * CELL + 30 };
-  const [r, c] = SP[n - 1];
-  return { x: X0 + c * CELL + CELL / 2, y: TOP + r * CELL + CELL / 2 };
+  return SQ[Math.max(0, Math.min(63, n))];
 }
 
 const COLORS: Record<string, string> = {
@@ -81,19 +120,33 @@ function icon(kind: string, x: number, y: number): string {
 
 function boardSvg(): string {
   const parts: string[] = [`<rect x="0" y="0" width="${BW}" height="972" rx="30" fill="#2E6B47"/>`];
-  parts.push(`<rect x="0" y="${TOP - 10}" width="${BW}" height="${7 * CELL + 20}" rx="18" fill="#8B5A2B" stroke="${INK}" stroke-width="5"/>`);
-  for (let n = 1; n <= 63; n++) {
-    const [r, c] = SP[n - 1];
-    const x = X0 + c * CELL;
-    const y = TOP + r * CELL;
+  // Hierba moteada y el camino de tierra con su borde.
+  for (let i = 0; i < 70; i++) {
+    const x = (i * 157) % BW;
+    const y = (i * 263) % 972;
+    parts.push(`<path d="M${x} ${y}q4 -12 8 0M${x + 6} ${y}q4 -9 8 0" fill="none" stroke="#3f8a5d" stroke-width="3" stroke-linecap="round"/>`);
+  }
+  const d = ROAD.filter((_, i) => i % 6 === 0 || i === ROAD.length - 1).map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('');
+  parts.push(`<path d="${d}" fill="none" stroke="${INK}" stroke-width="${STONE + 26}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  parts.push(`<path d="${d}" fill="none" stroke="#B9874F" stroke-width="${STONE + 18}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  parts.push(`<path d="${d}" fill="none" stroke="#D2A66B" stroke-width="${STONE - 6}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`);
+  // El jardín del centro.
+  const g = SQ[63];
+  parts.push(`<circle cx="${g.x}" cy="${g.y}" r="92" fill="${INK}"/><circle cx="${g.x}" cy="${g.y}" r="86" fill="#7CCB8F"/><circle cx="${g.x}" cy="${g.y}" r="70" fill="#F7D046" stroke="${INK}" stroke-width="3"/>`);
+  for (let n = 1; n <= 62; n++) {
+    const { x, y } = SQ[n];
     const k = SPECIAL[n];
     const fill = k ? COLORS[k] : n % 2 ? '#FFF8E7' : '#F3E6C8';
-    parts.push(`<rect x="${x + 3}" y="${y + 3}" width="${CELL - 6}" height="${CELL - 6}" rx="15" fill="${fill}" stroke="${INK}" stroke-width="3"/>
-<path d="M${x + 62} ${y + 11}h${CELL - 85}q12 0 12 12" fill="none" stroke="white" opacity=".55" stroke-width="5" stroke-linecap="round"/>`);
-    parts.push(`<text x="${x + 12}" y="${y + 38}" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="36" fill="${k === 'muerte' ? '#FFF8E7' : INK}">${n}</text>`);
-    if (k) parts.push(icon(k, x + CELL / 2 + 12, y + CELL / 2 + 14));
+    const r = STONE / 2;
+    parts.push(`<rect x="${x - r}" y="${y - r + 4}" width="${STONE}" height="${STONE}" rx="22" fill="#6b4524"/><rect x="${x - r}" y="${y - r}" width="${STONE}" height="${STONE}" rx="22" fill="${fill}" stroke="${INK}" stroke-width="3"/><path d="M${x - r + 16} ${y - r + 8}h${STONE - 40}" stroke="white" opacity=".55" stroke-width="5" stroke-linecap="round"/>`);
+    if (k) {
+      parts.push(`<g transform="translate(${x} ${y + 10}) scale(.62)">${icon(k, 0, 0)}</g>`);
+      parts.push(`<text x="${x}" y="${y - 14}" text-anchor="middle" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="26" fill="${k === 'muerte' ? '#FFF8E7' : INK}">${n}</text>`);
+    } else parts.push(`<text x="${x}" y="${y + 13}" text-anchor="middle" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="34" fill="${INK}">${n}</text>`);
   }
-  parts.push(`<text x="16" y="${TOP + 7 * CELL + 46}" font-family="Lora, serif" font-weight="700" font-size="40" fill="#FFF8E7">Salida</text>`);
+  parts.push(`<g transform="translate(${g.x} ${g.y - 12}) scale(1.25)">${icon('jardin', 0, 0)}</g><text x="${g.x}" y="${g.y + 48}" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="34" fill="${INK}">63</text>`);
+  const s0 = SQ[0];
+  parts.push(`<text x="${s0.x}" y="${s0.y - 62}" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="34" fill="#FFF8E7" stroke="${INK}" stroke-width="2" paint-order="stroke">Salida</text>`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${parts.join('')}</svg>`;
 }
 
@@ -141,7 +194,6 @@ class OcaView extends GameView<OState> {
     const here = s.pos.map((p, i) => (p === sq ? i : -1)).filter((i) => i >= 0);
     const k = Math.max(0, here.indexOf(side));
     const n = Math.max(1, here.length);
-    if (sq <= 0) return { x: 20 + side * (PS + 8), y: TOP + 7 * CELL + 56 };
     const cols = n <= 2 ? n : 3;
     const rows = Math.ceil(n / cols);
     const dx = (k % cols) - (cols - 1) / 2;
@@ -284,6 +336,157 @@ class OcaView extends GameView<OState> {
   }
 }
 
+/**
+ * La Oca «Cada uno con su móvil»: el móvil es el cubilete. Quien tiene el turno pulsa «¡Tirar!» en
+ * su móvil y la ficha avanza sola en la tele. Desde la tele también se puede tirar por alguien.
+ */
+class OcaRemoteView extends OcaView implements RemoteGame {
+  phones: PhoneTable;
+  flowing = false;
+  lastText = '';
+
+  constructor(app: App, table: SavedTable) {
+    super(app, table);
+    this.phones = new PhoneTable(this);
+    this.undoState = null;
+  }
+
+  live(): boolean {
+    return this.alive;
+  }
+
+  phonesChanged(): void {
+    if (this.alive && !this.busy) this.showTurn();
+  }
+
+  commit(state: OState): void {
+    super.commit(state);
+    this.phones?.hub.publish();
+  }
+
+  standardActions(extra: PanelButton[], focus?: string): void {
+    this.undoState = null;
+    super.standardActions(extra, focus);
+  }
+
+  say(text: string, saying = '', voice = true): void {
+    super.say(text, saying, voice);
+    if (!text.startsWith('Le toca a')) this.lastText = saying ? `${text} «${saying}»` : text;
+    this.phones?.hub.publish();
+  }
+
+  pause(): void {
+    this.phones.pause(this.pauseExtras(), () => this.resume());
+  }
+
+  swapSeat(i: number, seat: Seat): void {
+    this.phones.swapSeat(i, seat);
+    super.swapSeat(i, seat);
+  }
+
+  key(): string {
+    const s = this.state;
+    return `${s.stats.reduce((a, x) => a + x.tiradas, 0)}.${s.turn}.${s.pos.join('-')}`;
+  }
+
+  showTurn(): void {
+    const s = this.state;
+    if (s.phase === 'over') return;
+    const m = this.member(s.turn);
+    if (this.isMachine(m)) return;
+    const st = this.phones.status(m);
+    this.setTurn(m, st === 'Con su móvil' ? 'Tira desde su móvil' : st);
+  }
+
+  resume(): void {
+    if (!this.alive) return;
+    void this.flow();
+  }
+
+  async flow(): Promise<void> {
+    if (this.flowing || !this.alive) return;
+    this.flowing = true;
+    let ok = false;
+    try {
+      this.busy = false;
+      this.render();
+      ok = await this.phones.ensure();
+    } finally {
+      this.flowing = false;
+    }
+    if (!this.alive) return;
+    if (!ok) {
+      this.pause();
+      return;
+    }
+    const s = this.state;
+    if (s.phase === 'over') {
+      void this.end();
+      return;
+    }
+    const m = this.member(s.turn);
+    if (this.isMachine(m)) {
+      super.resume();
+      return;
+    }
+    this.busy = false;
+    this.turnTick(s.pos.some((p) => p >= 50));
+    this.showTurn();
+    this.say(`Le toca a ${this.name(m)}.`, '¡A tirar desde el móvil!', false);
+    // Por si el móvil se queda sin batería: también se puede tirar desde la tele.
+    this.standardActions([{ label: 'Tirar desde la tele', key: 'roll', onClick: () => void this.doRoll() }]);
+  }
+
+  onCommand(seat: number, cmd: Command): CommandReply {
+    if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
+    if (cmd.t !== 'roll') return { ok: false };
+    const s = this.state;
+    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (s.phase !== 'roll') return { ok: false, msg: 'La partida ha terminado.' };
+    if (this.member(s.turn) !== seat) return { ok: false, msg: `Ahora le toca a ${this.name(this.member(s.turn))}.` };
+    if (this.busy || this.flowing) return { ok: false, retry: true, msg: 'Un momento, que la ficha aún va andando.' };
+    if (cmd.key !== this.key()) return { ok: false, msg: 'Esa tirada ya pasó.' };
+    void this.doRoll();
+    return { ok: true };
+  }
+
+  viewFor(seat: number): OcaPhoneView {
+    const s = this.state;
+    const m = this.member(s.turn);
+    const myTurn = s.phase === 'roll' && m === seat && !this.busy;
+    const winner = s.winner >= 0 ? this.sideName(s.winner) : '';
+    return {
+      game: 'oca',
+      key: this.key(),
+      phase: s.phase === 'over' ? 'over' : 'play',
+      myTurn,
+      turnName: this.name(m),
+      rolled: [...s.rolled],
+      dice: s.v.dados ?? 2,
+      sides: this.sides.map((mm, i) => ({
+        name: this.sideName(i),
+        pos: s.pos[i],
+        me: mm.includes(seat),
+        turn: i === s.turn && s.phase === 'roll',
+        color: IDENTITIES[this.seat(mm[0]).identity].color,
+        wait: s.wait[i] < 0 ? (s.trap[i] === 'pozo' ? 'En el pozo' : 'En la cárcel') : s.wait[i] > 0 ? `${s.wait[i]} sin tirar` : '',
+      })),
+      last: this.lastText,
+      result: s.phase === 'over' ? `¡${winner} llega al jardín de la oca!` : '',
+    };
+  }
+
+  destroy(): void {
+    super.destroy();
+    this.phones.destroy();
+  }
+}
+
+/** La mesa con mando o la de móviles, según la variante elegida al preparar la partida. */
+const OcaAnyView = function (this: unknown, app: App, table: SavedTable) {
+  return table.cfg.variants.movil === 'si' ? new OcaRemoteView(app, table) : new OcaView(app, table);
+} as unknown as new (app: App, table: SavedTable) => GameView<OState>;
+
 function summary(cfg: TableConfig, s: OState): Summary {
   const sides = sidesOf(cfg);
   const nm = (i: number) => sides[i].map((k) => seatName(cfg.seats[k], cfg.seats)).join(' y ');
@@ -313,5 +516,5 @@ export const OCA: GameDef<OState> = {
   create: (cfg, seed) => create(sidesOf(cfg).length, variantsOf(cfg), seed),
   summary,
   thumb,
-  view: OcaView,
+  view: OcaAnyView,
 };

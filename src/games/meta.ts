@@ -50,6 +50,7 @@ export const GAMES: GameMeta[] = [
     start: 3,
     blurb: 'De oca a oca. Pura suerte.',
     variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil es el cubilete: cada uno tira desde el suyo y la ficha avanza en la tele. Sin instalar nada.', options: SI_NO, def: 'no' },
       { key: 'equipos', label: 'Equipos', help: 'Varios comparten ficha y tiran por turnos.', options: [{ value: 'no', label: 'Cada uno la suya' }, { value: '2', label: 'Equipos de 2' }, { value: '3', label: 'Equipos de 3' }], def: 'no', when: (n) => n >= 4 },
       { key: 'dados', label: 'Dados', help: 'Se avanza la suma de los dados.', options: [{ value: '2', label: 'Dos' }, { value: '1', label: 'Uno' }], def: '2' },
       { key: 'primera', label: 'Primera tirada', help: 'Con 6 + 3 a la 26 y con 5 + 4 a la 53.', options: [{ value: 'no', label: 'Normal' }, { value: 'si', label: '6+3 y 5+4' }], def: 'no' },

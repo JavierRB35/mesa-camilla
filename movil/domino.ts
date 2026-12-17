@@ -3,20 +3,10 @@
  * que brille y eliges por qué lado ponerla; la tele lo comprueba y la coloca. Todo cabe en la
  * pantalla sin desplazarse.
  */
-import type { CommandReply, DominoPhoneMove, DominoPhoneView, SeatInfo } from '../src/remote/protocol';
+import type { DominoPhoneMove, DominoPhoneView } from '../src/remote/protocol';
+import type { GameCtx } from './ctx';
 
-type Kids = (Node | string | null | undefined | false)[];
-export interface DominoCtx {
-  el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Record<string, unknown>, ...kids: Kids): HTMLElementTagNameMap[K];
-  screen(...kids: Kids): void;
-  header(s: SeatInfo, right?: Node): HTMLElement;
-  send(cmd: Record<string, unknown> & { t: string }): Promise<CommandReply>;
-  toast(text: string, kind?: 'info' | 'bad' | 'good'): void;
-  buzz(ms?: number): void;
-  seat: SeatInfo;
-  paused: boolean;
-  rerender(): void;
-}
+type DominoCtx = GameCtx;
 
 const INK = '#2B211B';
 const PIPS: Record<number, [number, number][]> = {
@@ -121,7 +111,7 @@ export function renderDomino(g: DominoPhoneView, c: DominoCtx): void {
   const people = el(
     'div',
     { class: 'dom-people' },
-    ...g.players.map((p) => el('span', { class: `dom-p${p.turn ? ' turn' : ''}${p.me ? ' me' : ''}`, style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.tiles}`)),
+    ...g.players.map((p) => el('span', { class: `dom-p${p.turn ? ' is-turn' : ''}${p.me ? ' me' : ''}`, style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.tiles}`)),
   );
 
   c.screen(c.header(c.seat, el('div', { class: 'bar-right' }, pts)), status, table, hand, act, people);

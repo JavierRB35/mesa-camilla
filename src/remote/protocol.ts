@@ -143,3 +143,21 @@ export interface DominoPhoneView {
   /** Lo último que ha pasado en la mesa («Carmen pone el 3-6»). */
   last: string;
 }
+
+// ---------- La Oca ----------
+
+export interface OcaPhoneView {
+  game: 'oca';
+  key: string;
+  phase: 'play' | 'over';
+  myTurn: boolean;
+  /** Quién tira ahora (nombre de la persona). */
+  turnName: string;
+  /** Último resultado de los dados en la tele. */
+  rolled: number[];
+  dice: number;
+  /** Fichas en el tablero: nombre del lado, casilla y si es la mía. */
+  sides: { name: string; pos: number; me: boolean; turn: boolean; color: string; wait: string }[];
+  last: string;
+  result: string;
+}
