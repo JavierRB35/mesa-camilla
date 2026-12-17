@@ -30,6 +30,7 @@ export const GAMES: GameMeta[] = [
     start: 4,
     blurb: 'De 4 o de 6. El juego estrella.',
     variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno tira el dado desde su móvil y elige allí qué ficha mueve. Sin instalar nada.', options: SI_NO, def: 'no' },
       { key: 'tablero', label: 'Tablero', help: 'El de 6 es un hexágono para 5 o 6 jugadores.', options: [{ value: '4', label: 'De 4' }, { value: '6', label: 'De 6' }], def: '4', when: (n) => n <= 4 },
       { key: 'parejas', label: 'Por parejas', help: 'Colores enfrentados juegan juntos; al acabar, mueves las del compañero.', options: SI_NO, def: 'no', when: (n) => n === 4 || n === 6 },
       { key: 'dados', label: 'Dados', help: 'Con dos: se mueven dos fichas o una con la suma; se sale con un 5 o sumando 5.', options: [{ value: '1', label: 'Uno' }, { value: '2', label: 'Dos' }], def: '1' },

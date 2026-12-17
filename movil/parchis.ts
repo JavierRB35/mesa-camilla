@@ -1,0 +1,89 @@
+/**
+ * Parchís en el móvil: en tu turno, tiras el dado aquí; luego salen las fichas que puedes mover,
+ * cada una con lo que hace («Sale de casa», «Cuenta 5», «¡Come!»). Al tocar una, la tele la
+ * señala; con «Mover» echa a andar.
+ */
+import type { ParchisPhoneView } from '../src/remote/protocol';
+import { sendRetry, type GameCtx } from './ctx';
+import { dieSvg } from './oca';
+
+let selected: number | null = null;
+let selKey = '';
+let sending = false;
+
+export function renderParchis(g: ParchisPhoneView, c: GameCtx): void {
+  const { el } = c;
+  if (selKey !== g.key || g.phase !== 'move') selected = null;
+  selKey = g.key;
+  const can = g.myTurn && !c.paused && !sending;
+  const me = g.players.find((p) => p.me);
+
+  let title: string;
+  let sub = g.last;
+  if (c.paused) {
+    title = 'Mesa en pausa';
+    sub = 'Esperad a que la tele siga.';
+  } else if (g.phase === 'over') {
+    title = 'Fin de la partida';
+    sub = g.result;
+  } else if (g.phase === 'roll') title = '¡Te toca tirar!';
+  else if (g.phase === 'move') title = g.moves.length ? '¿Qué ficha mueves?' : 'No puedes mover';
+  else title = `Le toca a ${g.turnName}`;
+  const status = el('div', { class: `dom-status${g.myTurn && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
+
+  const dice = el('div', { class: `oca-dice${g.phase === 'move' ? ' small' : ''}` }, ...(g.rolled.length ? g.rolled : Array(g.dice).fill(5)).map((n) => el('span', { class: `oca-die${g.rolled.length ? '' : ' off'}`, html: dieSvg(n) })));
+
+  const parts: HTMLElement[] = [status, dice];
+  if (g.phase === 'move' && g.moves.length) {
+    const list = el('div', { class: 'par-moves' });
+    for (const m of g.moves) {
+      const b = el(
+        'button',
+        { type: 'button', class: `par-move${selected === m.i ? ' sel' : ''}`, style: `--c:${m.color}`, disabled: !can },
+        el('i', {}, String(m.piece)),
+        el('span', {}, el('strong', {}, m.what), el('small', {}, `${m.owner}, ${m.where}`)),
+        m.capture ? el('em', { class: 'par-tag bad' }, '¡Come!') : m.meta ? el('em', { class: 'par-tag' }, 'A meta') : null,
+      );
+      b.addEventListener('click', () => {
+        c.buzz();
+        selected = m.i;
+        c.rerender();
+        // La tele señala la ficha para que se vea cuál es.
+        void c.send({ t: 'look', key: g.key, i: m.i });
+      });
+      list.append(b);
+    }
+    parts.push(list);
+    const go = el('button', { type: 'button', class: 'btn claim gold par-go', disabled: !can || selected === null }, selected === null ? 'Toca una ficha' : 'Mover');
+    go.addEventListener('click', () => void send(c, { t: 'move', key: g.key, i: selected! }));
+    parts.push(go);
+  } else {
+    const rollBtn = el('button', { type: 'button', class: 'btn claim gold oca-roll', disabled: !(can && g.phase === 'roll') }, can && g.phase === 'roll' ? '¡Tirar el dado!' : sending ? 'Un momento…' : g.phase === 'over' ? '¡Se acabó!' : 'Espera tu turno');
+    rollBtn.addEventListener('click', () => void send(c, { t: 'roll', key: g.key }));
+    parts.push(rollBtn);
+  }
+  parts.push(
+    el(
+      'div',
+      { class: 'oca-track' },
+      ...g.players.map((p) => el('div', { class: `oca-row${p.turn ? ' is-turn' : ''}${p.me ? ' oca-me' : ''}`, style: `--c:${p.color}` }, el('i'), el('span', { class: 'oca-name' }, p.me ? 'Tú' : p.name), el('span', { class: 'par-count' }, `En casa ${p.home}`), el('strong', {}, `Meta ${p.meta}`))),
+    ),
+  );
+  c.screen(c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `Meta ${me.meta}`)) : undefined), ...parts);
+  document.getElementById('app')!.className = 'oca';
+}
+
+async function send(c: GameCtx, cmd: Record<string, unknown> & { t: string }): Promise<void> {
+  if (sending) return;
+  sending = true;
+  selected = null;
+  c.buzz(30);
+  c.rerender();
+  try {
+    const r = await sendRetry(c, cmd);
+    if (!r.ok && r.msg) c.toast(r.msg, 'bad');
+  } finally {
+    sending = false;
+    c.rerender();
+  }
+}

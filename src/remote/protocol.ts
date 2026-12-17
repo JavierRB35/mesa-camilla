@@ -188,3 +188,35 @@ export interface RayaPhoneView {
   result: string;
   score: string;
 }
+
+// ---------- Parchís ----------
+
+export interface ParchisPhoneMove {
+  /** Índice dentro de las jugadas posibles (la tele lo comprueba con `key`). */
+  i: number;
+  /** Ficha que se mueve: de quién y cuál (1 a 4). */
+  owner: string;
+  color: string;
+  piece: number;
+  /** Dónde está ahora: «en casa», «a 12 pasos de la salida», «en el pasillo». */
+  where: string;
+  /** Qué hace: «sale de casa», «cuenta 5». */
+  what: string;
+  capture: boolean;
+  meta: boolean;
+}
+
+export interface ParchisPhoneView {
+  game: 'parchis';
+  key: string;
+  phase: 'roll' | 'move' | 'wait' | 'over';
+  myTurn: boolean;
+  turnName: string;
+  rolled: number[];
+  dice: number;
+  moves: ParchisPhoneMove[];
+  /** Cómo va cada uno: fichas en meta y en casa. */
+  players: { name: string; color: string; home: number; meta: number; me: boolean; turn: boolean }[];
+  last: string;
+  result: string;
+}

@@ -1,13 +1,16 @@
 /** Parchís en pantalla: tablero horneado, fichas que caminan casilla a casilla, premios y humor. */
 import type { App } from '../../app';
-import { IDENTITIES, MACHINE, seatName } from '../../core/players';
+import { IDENTITIES, MACHINE, seatName, type Seat } from '../../core/players';
+import type { RemoteGame } from '../../remote/hub';
+import { PhoneTable } from '../../remote/phones';
+import type { Command, CommandReply, ParchisPhoneMove, ParchisPhoneView } from '../../remote/protocol';
 import type { SavedTable } from '../../core/save';
 import { bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { bubble, hop, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
 import { arc, GameView, walk, type GameDef } from '../base';
-import type { Diploma, Summary, TableConfig } from '../types';
+import type { Diploma, PanelButton, Summary, TableConfig } from '../types';
 import { chooseMove } from './ai';
 import { boardSvg, geom, type Geom, type Pt } from './board';
 import { apply, create, inMeta, atHome, legalMoves, locOf, metaOf, pass, piecesPerSeat, progressScore, roll, tickBarriers, type Move, type ParchisVariants, type PEvent, type PState } from './rules';
@@ -409,6 +412,181 @@ class ParchisView extends GameView<PState> {
   }
 }
 
+/**
+ * Parchís «Cada uno con su móvil»: el dado se tira desde el móvil y el móvil enseña qué fichas se
+ * pueden mover y cuánto; al tocar una, la tele la señala, y con «Mover» echa a andar. El mando
+ * sigue sirviendo de reserva (por si un móvil se queda sin batería).
+ */
+class ParchisRemoteView extends ParchisView implements RemoteGame {
+  phones: PhoneTable;
+  flowing = false;
+  lastText = '';
+
+  constructor(app: App, table: SavedTable) {
+    super(app, table);
+    this.phones = new PhoneTable(this);
+    this.undoState = null;
+  }
+
+  live(): boolean {
+    return this.alive;
+  }
+
+  phonesChanged(): void {
+    if (this.alive && !this.busy) this.showTurn();
+  }
+
+  commit(state: PState): void {
+    super.commit(state);
+    this.phones?.hub.publish();
+  }
+
+  standardActions(extra: PanelButton[], focus?: string): void {
+    this.undoState = null;
+    super.standardActions(extra, focus);
+  }
+
+  say(text: string, saying = '', voice = true): void {
+    super.say(text, saying, voice);
+    if (!/^(Le toca a|Cada uno escanea)/.test(text) && !/: (Elige|Cuenta|¡Un 5)/.test(text) && !text.endsWith(', tira.')) this.lastText = saying ? `${text} «${saying}»` : text;
+    this.phones?.hub.publish();
+  }
+
+  pause(): void {
+    this.phones.pause([], () => this.resume());
+  }
+
+  swapSeat(i: number, seat: Seat): void {
+    this.phones.swapSeat(i, seat);
+    super.swapSeat(i, seat);
+  }
+
+  key(): string {
+    const s = this.state;
+    return `${s.turn}.${s.phase}.${s.dice.join('')}.${s.bonus}.${s.pieces.map((p) => p.join(',')).join('/')}`;
+  }
+
+  showTurn(): void {
+    const s = this.state;
+    if (s.phase === 'over' || this.isMachine(s.turn)) return;
+    const st = this.phones.status(s.turn);
+    this.setTurn(s.turn, st === 'Con su móvil' ? (s.phase === 'roll' ? 'Tira desde su móvil' : 'Elige en su móvil') : st);
+  }
+
+  resume(): void {
+    if (!this.alive) return;
+    void this.flow();
+  }
+
+  async flow(): Promise<void> {
+    if (this.flowing || !this.alive) return;
+    this.flowing = true;
+    let ok = false;
+    try {
+      this.busy = false;
+      ok = await this.phones.ensure();
+    } finally {
+      this.flowing = false;
+    }
+    if (!this.alive) return;
+    if (!ok) {
+      this.pause();
+      return;
+    }
+    const s = this.state;
+    if (s.phase === 'over' || this.isMachine(s.turn)) {
+      super.resume();
+      return;
+    }
+    if (s.phase === 'roll') {
+      this.busy = false;
+      this.turnTick(s.arms.some((_, i) => inMeta(s, i) >= piecesPerSeat(s.v) - 1));
+      this.showTurn();
+      this.say(`Le toca a ${this.name(s.turn)}.`, '¡A tirar desde el móvil!', false);
+      this.standardActions([{ label: 'Tirar desde la tele', key: 'roll', onClick: () => void this.doRoll() }]);
+      return;
+    }
+    super.resume();
+    if (s.phase === 'move' && legalMoves(s).length) this.showTurn();
+  }
+
+  humanChoose(moves: Move[]): void {
+    super.humanChoose(moves);
+    // Sin quitar el foco del mando: se puede elegir aquí o en el móvil.
+    this.say(`Le toca a ${this.name(this.state.turn)}.`, 'Elige ficha en el móvil.', false);
+    this.phones.hub.publish();
+  }
+
+  onCommand(seat: number, cmd: Command): CommandReply {
+    if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
+    const s = this.state;
+    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (s.phase === 'over') return { ok: false, msg: 'La partida ha terminado.' };
+    if (s.turn !== seat) return { ok: false, msg: `Ahora le toca a ${this.name(s.turn)}.` };
+    if (this.busy || this.flowing) return { ok: false, retry: true, msg: 'Un momento, que la ficha aún va andando.' };
+    if (cmd.key !== this.key()) return { ok: false, msg: 'Eso ya pasó: mira el tablero.' };
+    if (cmd.t === 'roll') {
+      if (s.phase !== 'roll') return { ok: false, msg: 'Ahora toca mover.' };
+      void this.doRoll();
+      return { ok: true };
+    }
+    const m = legalMoves(s)[Number(cmd.i)];
+    if (s.phase !== 'move' || !m) return { ok: false, msg: 'Esa ficha ya no se puede mover.' };
+    if (cmd.t === 'look') {
+      // Señala en la tele la ficha que se está mirando en el móvil.
+      this.preview(m);
+      return { ok: true };
+    }
+    if (cmd.t !== 'move') return { ok: false };
+    void this.doMove(m);
+    return { ok: true };
+  }
+
+  viewFor(seat: number): ParchisPhoneView {
+    const s = this.state;
+    const myTurn = s.turn === seat && s.phase !== 'over' && !this.busy;
+    const meta = metaOf(s);
+    const moves = myTurn && s.phase === 'move' ? legalMoves(s) : [];
+    const describe = (m: Move, i: number): ParchisPhoneMove => {
+      const where = m.from < 0 ? 'en casa' : m.from >= meta - 7 ? 'en el pasillo de meta' : `a ${m.from} pasos de la salida`;
+      return {
+        i,
+        owner: m.owner === seat ? 'Tuya' : `De ${this.name(m.owner)}`,
+        color: IDENTITIES[this.seat(m.owner).identity].color,
+        piece: m.piece + 1,
+        where,
+        what: m.exit ? 'Sale de casa' : `Cuenta ${m.steps}${m.use.length === 2 ? ' (los dos dados)' : ''}`,
+        capture: !!m.capture,
+        meta: m.meta,
+      };
+    };
+    const winners = s.winners.map((w) => this.name(w)).join(' y ');
+    return {
+      game: 'parchis',
+      key: this.key(),
+      phase: s.phase === 'over' ? 'over' : !myTurn ? 'wait' : s.phase,
+      myTurn,
+      turnName: this.name(s.turn),
+      rolled: [...s.rolled],
+      dice: s.v.dados,
+      moves: moves.map(describe),
+      players: s.arms.map((_, i) => ({ name: this.name(i), color: IDENTITIES[this.seat(i).identity].color, home: s.pieces[i].filter((p) => p < 0).length, meta: inMeta(s, i), me: i === seat, turn: i === s.turn && s.phase !== 'over' })),
+      last: this.lastText,
+      result: s.phase === 'over' ? `¡Gana ${winners}!` : '',
+    };
+  }
+
+  destroy(): void {
+    super.destroy();
+    this.phones.destroy();
+  }
+}
+
+/** La mesa con mando o la de móviles, según la variante elegida al preparar la partida. */
+const ParchisAnyView = function (this: unknown, app: App, table: SavedTable) {
+  return table.cfg.variants.movil === 'si' ? new ParchisRemoteView(app, table) : new ParchisView(app, table);
+} as unknown as new (app: App, table: SavedTable) => GameView<PState>;
+
 function summary(cfg: TableConfig, s: PState): Summary {
   const k = piecesPerSeat(s.v);
   const line = s.arms.map((_, i) => `${seatName(cfg.seats[i], cfg.seats)} ${inMeta(s, i)}/${k}`).join(', ');
@@ -435,5 +613,5 @@ export const PARCHIS: GameDef<PState> = {
   create: (cfg, seed) => create(cfg.seats.length, variantsOf(cfg), seed),
   summary,
   thumb,
-  view: ParchisView,
+  view: ParchisAnyView,
 };
