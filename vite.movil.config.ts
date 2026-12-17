@@ -7,6 +7,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   root: 'movil',
   base: './',
-  publicDir: false,
+  // Icono y manifiesto para abrir la mesa desde la pantalla de inicio del móvil.
+  publicDir: 'pub',
   build: { target: 'es2020', outDir: '../dist/movil', emptyOutDir: true, assetsInlineLimit: 0, modulePreload: false },
 });

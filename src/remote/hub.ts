@@ -20,6 +20,8 @@ export interface JoinRequest {
   requestId: string;
   seat: number;
   digits: string;
+  /** Nombre con el que la tele recuerda este móvil (si ya jugó antes), o null. */
+  known: string | null;
 }
 
 export interface HubListener {
@@ -69,6 +71,22 @@ interface Pending {
   digits: string;
   state: 'wait' | 'ok' | 'no';
   session?: string;
+  device: string;
+}
+
+/** Fallos seguidos al escribir el número de la tele antes de anular los números (contra tanteos). */
+const CODE_TRIES = 8;
+const DEVICES_MAX = 40;
+const DEVICES = 'mc.devices';
+/** Móviles que ya han jugado aquí: su identificador (que guarda el propio móvil) y su nombre. */
+function loadDevices(): Map<string, { name: string; t: number }> {
+  try {
+    const raw = globalThis.localStorage?.getItem(DEVICES);
+    const o = raw ? (JSON.parse(raw) as Record<string, { name: string; t: number }>) : {};
+    return new Map(Object.entries(o).filter(([k, v]) => /^[0-9a-f]{16,64}$/.test(k) && v && typeof v.name === 'string'));
+  } catch {
+    return new Map();
+  }
 }
 
 interface Poll {
@@ -117,7 +135,14 @@ export class RemoteHub {
   needName = new Set<number>();
   listeners = new Set<HubListener>();
 
-  private invites = new Map<string, { seat: number; t: number }>();
+  private invites = new Map<string, { seat: number; t: number; code: string }>();
+  /** Número de cuatro cifras de cada invitación, para entrar sin cámara (por ejemplo desde el icono). */
+  private codes = new Map<string, string>();
+  private codeFails = 0;
+  private devices = loadDevices();
+  private seatDevice = new Map<number, string>();
+  /** Móviles rechazados hace poco: no pueden volver a pedir sitio enseguida. */
+  private refused = new Map<string, number>();
   private pending = new Map<string, Pending>();
   private sessions = new Map<string, number>();
   private seatSession = new Map<number, string>();
@@ -168,7 +193,9 @@ export class RemoteHub {
     }
     this.polls = [];
     this.invites.clear();
+    this.codes.clear();
     this.pending.clear();
+    this.seatDevice.clear();
     this.sessions.clear();
     this.seatSession.clear();
     this.acks.clear();
@@ -179,15 +206,47 @@ export class RemoteHub {
 
   /** Invitación nueva para un asiento (anula las anteriores de ese asiento). Devuelve el código. */
   invite(seat: number): string {
-    for (const [k, v] of this.invites) if (v.seat === seat) this.invites.delete(k);
+    for (const [k, v] of this.invites)
+      if (v.seat === seat) {
+        this.invites.delete(k);
+        this.codes.delete(v.code);
+      }
     const t = token();
-    this.invites.set(t, { seat, t: this.now() });
+    let code = digits();
+    while (this.codes.has(code)) code = digits();
+    this.invites.set(t, { seat, t: this.now(), code });
+    this.codes.set(code, t);
+    this.codeFails = 0;
     return t;
+  }
+
+  /** Número de cuatro cifras que vale lo mismo que el QR de este asiento ('' si no hay). */
+  codeFor(seat: number): string {
+    for (const v of this.invites.values()) if (v.seat === seat) return v.code;
+    return '';
+  }
+
+  /** Nombre con el que la tele recuerda un móvil. */
+  deviceName(device: string): string | null {
+    return this.devices.get(device)?.name || null;
+  }
+
+  private rememberDevice(device: string, name: string): void {
+    if (!device) return;
+    this.devices.set(device, { name, t: this.now() });
+    const list = [...this.devices].sort((a, b) => b[1].t - a[1].t).slice(0, DEVICES_MAX);
+    this.devices = new Map(list);
+    try {
+      globalThis.localStorage?.setItem(DEVICES, JSON.stringify(Object.fromEntries(list)));
+    } catch {
+      /* sin almacenamiento: el móvil tendrá que escribir su nombre otra vez */
+    }
   }
 
   /** Retira las invitaciones sin usar (al quitar el QR de la pantalla). */
   dropInvites(): void {
     this.invites.clear();
+    this.codes.clear();
   }
 
   /** La tele acepta o rechaza una solicitud tras comparar las cuatro cifras. */
@@ -196,6 +255,7 @@ export class RemoteHub {
     if (!p) return false;
     if (!approve) {
       p.state = 'no';
+      if (p.device) this.refused.set(p.device, this.now());
       return true;
     }
     this.revoke(p.seat);
@@ -205,9 +265,22 @@ export class RemoteHub {
     this.sessions.set(s, p.seat);
     this.seatSession.set(p.seat, s);
     this.needName.add(p.seat);
+    if (p.device) {
+      this.seatDevice.set(p.seat, p.device);
+      // Se recuerda aunque aún no tenga nombre: así puede volver con «Sentarme».
+      this.rememberDevice(p.device, this.deviceName(p.device) ?? '');
+    }
+    else this.seatDevice.delete(p.seat);
     this.persist();
     this.touch(p.seat);
     for (const l of this.listeners) l.linked?.(p.seat);
+    // Un móvil conocido no tiene que volver a escribir su nombre.
+    const known = p.device ? this.deviceName(p.device) : null;
+    if (known && this.needName.has(p.seat)) {
+      this.needName.delete(p.seat);
+      for (const l of this.listeners) l.named?.(p.seat, known);
+      this.publish();
+    }
     return true;
   }
 
@@ -217,6 +290,7 @@ export class RemoteHub {
     if (!old) return;
     this.sessions.delete(old);
     this.seatSession.delete(seat);
+    this.seatDevice.delete(seat);
     this.persist();
     for (const p of this.polls.filter((x) => x.seat === seat)) this.endPoll(p, { status: 401, body: { error: 'revocada' } });
     this.setOnline(seat, false);
@@ -272,6 +346,8 @@ export class RemoteHub {
     switch (route) {
       case 'POST /v1/join':
         return this.join(req);
+      case 'POST /v1/hello':
+        return this.hello(req);
       case 'POST /v1/claim':
         return this.claim(req);
       case 'GET /v1/view':
@@ -308,17 +384,48 @@ export class RemoteHub {
     return seat;
   }
 
+  private deviceOf(b: Record<string, unknown>): string {
+    return typeof b.device === 'string' && /^[0-9a-f]{16,64}$/.test(b.device) ? b.device : '';
+  }
+
   private join(req: RemoteReq): RemoteRes {
-    const inv = this.body(req).invite;
+    const b = this.body(req);
+    let inv = b.invite;
+    if (typeof b.code === 'string') {
+      // El número de la tele: pocos intentos, y si se tantea demasiado se anulan los números.
+      if (this.codeFails >= CODE_TRIES) return { status: 429, body: { error: 'Demasiados intentos. En la tele, pulsa «Otro código».' } };
+      inv = this.codes.get(b.code.trim());
+      if (!inv) {
+        this.codeFails++;
+        return { status: 410, body: { error: 'Ese número no es el de la tele. Míralo otra vez.' } };
+      }
+    }
+    return this.start(inv, this.deviceOf(b));
+  }
+
+  /** Un móvil que ya jugó aquí pide sitio con un toque: ocupa el asiento que la tele está llamando. */
+  private hello(req: RemoteReq): RemoteRes {
+    const device = this.deviceOf(this.body(req));
+    if (!device || !this.devices.has(device)) return { status: 404, body: { error: 'La tele no conoce este móvil todavía: escribe el número que sale en la tele.' } };
+    if (this.now() - (this.refused.get(device) ?? 0) < 60_000) return { status: 403, body: { error: 'La tele ha rechazado este móvil. Espera un momento.' } };
+    let best: [string, { seat: number; t: number }] | null = null;
+    for (const e of this.invites) if (this.now() - e[1].t <= INVITE_MS && (!best || e[1].t > best[1].t)) best = e;
+    if (!best) return { status: 409, body: { error: 'La tele no está llamando a nadie ahora. Espera a que enseñe un código.' } };
+    return this.start(best[0], device);
+  }
+
+  private start(inv: unknown, device: string): RemoteRes {
     const v = typeof inv === 'string' ? this.invites.get(inv) : undefined;
     if (!v || this.now() - v.t > INVITE_MS) return { status: 410, body: { error: 'Este código ya no vale. Pide otro en la tele.' } };
     // Un solo uso: un segundo escaneo del mismo QR ya no puede apropiarse del asiento.
     this.invites.delete(inv as string);
+    this.codes.delete(v.code);
     for (const [k, p] of this.pending) if (p.seat === v.seat && p.state === 'wait') this.pending.delete(k);
-    const pend: Pending = { seat: v.seat, requestId: token(8), digits: digits(), state: 'wait' };
+    const pend: Pending = { seat: v.seat, requestId: token(8), digits: digits(), state: 'wait', device };
     const key = token();
     this.pending.set(key, pend);
-    for (const l of this.listeners) l.joinRequested?.({ requestId: pend.requestId, seat: pend.seat, digits: pend.digits });
+    const known = device ? this.deviceName(device) : null;
+    for (const l of this.listeners) l.joinRequested?.({ requestId: pend.requestId, seat: pend.seat, digits: pend.digits, known });
     const reply: JoinReply = { pending: key, digits: pend.digits, seat: this.seatInfo(v.seat) };
     return { status: 200, body: reply };
   }
@@ -381,6 +488,8 @@ export class RemoteHub {
     const name = raw === null ? '' : cleanName(raw);
     if (name === null) return { status: 200, body: { ok: false, msg: `Escribe un nombre de 1 a ${NAME_MAX} letras.` } satisfies CommandReply };
     this.needName.delete(seat);
+    const dev = this.seatDevice.get(seat);
+    if (dev && name) this.rememberDevice(dev, name);
     for (const l of this.listeners) l.named?.(seat, name);
     this.publish();
     return { status: 200, body: { ok: true } satisfies CommandReply };

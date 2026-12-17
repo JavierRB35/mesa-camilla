@@ -54,15 +54,16 @@ export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbyS
         if (req) {
           const s = info(req.seat);
           left.replaceChildren(
-            h('div', { class: 'lobby-ask' }, `¿Ves el mismo número en el móvil de ${s.label}?`),
+            h('div', { class: 'lobby-ask' }, req.known ? `Es el móvil de ${req.known}. ¿Sale el mismo número? Se sentará como ${s.label}.` : `¿Ves el mismo número en el móvil de ${s.label}?`),
             h('div', { class: 'lobby-digits', 'aria-label': `Número ${req.digits.split('').join(' ')}` }, ...req.digits.split('').map((d) => h('span', {}, d))),
           );
         } else if (cur >= 0) {
           const s = info(cur);
           left.replaceChildren(
             h('div', { class: 'lobby-who' }, h('span', { html: tokenSvg(seats.find((x) => x.seat === cur)!.identity, 72) }), h('span', {}, `${s.label}, escanea tu código`)),
-            bakeImg(qrSvg(url, 540), 'lobby-qr', `Código QR para ${s.label}`),
+            bakeImg(qrSvg(url, 480), 'lobby-qr', `Código QR para ${s.label}`),
             h('div', { class: 'lobby-hint' }, 'Abre la cámara del móvil y apunta al código.'),
+            ...(hub.codeFor(cur) ? [h('div', { class: 'lobby-code' }, 'Desde el icono de la mesa: toca «Sentarme» o escribe ', h('b', {}, hub.codeFor(cur)))] : []),
           );
         } else {
           left.replaceChildren(h('div', { class: 'lobby-done' }, h('div', { class: 'big' }, '¡Todos conectados!'), h('div', {}, 'Cada uno ya tiene su cartón en el móvil.')));

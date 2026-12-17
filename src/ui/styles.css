@@ -291,7 +291,7 @@ button, .btn {
 .lobby { display: flex; gap: 48px; align-items: stretch; }
 .lobby-left { width: 600px; min-height: 700px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
 .lobby-who { display: flex; align-items: center; gap: 16px; font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.1; }
-.lobby-qr { width: 540px; height: 540px; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 6px 0 rgba(0, 0, 0, .25); }
+.lobby-qr { width: 480px; height: 480px; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 6px 0 rgba(0, 0, 0, .25); }
 .lobby-hint { font-size: 30px; color: #5a4a3c; }
 .lobby-ask { font-family: var(--serif); font-size: 46px; font-weight: 700; line-height: 1.15; max-width: 560px; }
 .lobby-digits { display: flex; gap: 18px; }
@@ -377,3 +377,5 @@ button, .btn {
 .sopa-words { columns: 2; column-gap: 24px; font-size: 32px; line-height: 1.35; font-weight: 700; margin-top: 12px; }
 .sopa-words span { display: block; }
 .sopa-words .got { text-decoration: line-through; text-decoration-thickness: 4px; text-decoration-color: var(--c); opacity: .55; }
+.lobby-code { font-size: 32px; margin-top: 6px; }
+.lobby-code b { font-size: 46px; letter-spacing: 8px; margin-left: 6px; color: var(--cereza); }

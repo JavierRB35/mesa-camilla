@@ -478,3 +478,13 @@ main.sopa .dom-status strong { font-size: 22px; }
 .fs-btn.corner { position: fixed; z-index: 30; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); background: var(--walnut); }
 /* Sin barra arriba, se deja sitio para el botón de la esquina. */
 main:not(:has(> header.bar)) { padding-top: calc(56px + env(safe-area-inset-top)); }
+
+/* ---------- Entrar sin cámara y ayuda de iPhone ---------- */
+.home-seat { display: grid; gap: 8px; margin: 6px 0 14px; }
+.code-row { display: flex; gap: 10px; justify-content: center; align-items: stretch; }
+.code-in { width: 9ch; font-size: 34px; letter-spacing: 8px; text-align: center; padding: 6px 8px; border: 3px solid #2B211B; border-radius: 12px; background: #fff; color: #2B211B; font-weight: 700; }
+.lead.warn { color: #9a2a1a; }
+.sheet { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55); }
+.sheet .paper { max-width: 420px; display: grid; gap: 10px; }
+.sheet .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 8px; font-size: 19px; }
+.sheet .ico { display: inline-grid; vertical-align: middle; color: #1565C0; }

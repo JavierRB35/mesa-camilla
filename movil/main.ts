@@ -19,6 +19,19 @@ import type { GameCtx } from './ctx';
 const app = document.getElementById('app')!;
 const KEY_SESSION = 'mc.session';
 const KEY_CMD = 'mc.cmd';
+/** Identidad de este móvil: la tele lo recuerda (y su nombre) para sentarlo sin escanear otra vez. */
+const KEY_DEVICE = 'mc.device';
+const KEY_KNOWN = 'mc.known';
+const device = (() => {
+  let d = localStorage.getItem(KEY_DEVICE) ?? '';
+  if (!/^[0-9a-f]{32}$/.test(d)) {
+    const a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    d = Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+    localStorage.setItem(KEY_DEVICE, d);
+  }
+  return d;
+})();
 
 let session = localStorage.getItem(KEY_SESSION) ?? '';
 let view: PhoneView | null = null;
@@ -103,6 +116,27 @@ const FS_ON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true
 const FS_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 let fsBtn: HTMLButtonElement | null = null;
 
+const SHARE = '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M7 11H5v10h14V11h-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+/** Cómo tener la mesa a pantalla completa en iPhone: un icono en la pantalla de inicio, una sola vez. */
+function iosHelp(): void {
+  document.getElementById('ios-help')?.remove();
+  const box = el(
+    'div',
+    { id: 'ios-help', class: 'sheet', role: 'dialog', 'aria-label': 'Pantalla completa en iPhone' },
+    el(
+      'section',
+      { class: 'paper' },
+      el('h2', {}, 'Pantalla completa en iPhone'),
+      el('p', {}, 'Se hace una sola vez y sirve para todas las partidas:'),
+      el('ol', { class: 'steps' }, el('li', {}, 'Toca ', el('span', { class: 'ico', html: SHARE }), ' «Compartir», abajo en Safari.'), el('li', {}, 'Elige «Añadir a pantalla de inicio» y pulsa «Añadir».')),
+      el('p', {}, 'Desde entonces, abre la mesa con ese icono: sale a pantalla completa y, cuando la tele llame a tu asiento, tocas «Sentarme».'),
+      el('button', { class: 'btn big', type: 'button', onclick: () => box.remove() }, 'Entendido'),
+    ),
+  );
+  document.body.append(box);
+}
+
 function fsLabel(): void {
   if (!fsBtn) return;
   const on = !!document.fullscreenElement;
@@ -113,7 +147,13 @@ function fsLabel(): void {
 
 /** En la barra de arriba si la hay; si no, en la esquina. Solo donde el navegador lo permite. */
 function placeFullscreen(): void {
-  if (!document.fullscreenEnabled) return;
+  // iPhone: Safari no deja poner pantalla completa; se consigue abriendo la mesa desde su icono.
+  const ios = (navigator as Navigator & { standalone?: boolean }).standalone === false;
+  if (!document.fullscreenEnabled && !ios) return;
+  if (!fsBtn && !document.fullscreenEnabled) {
+    fsBtn = el('button', { class: 'fs-btn', type: 'button', 'aria-label': 'Pantalla completa en iPhone', title: 'Pantalla completa', html: FS_ON }) as HTMLButtonElement;
+    fsBtn.addEventListener('click', iosHelp);
+  }
   if (!fsBtn) {
     fsBtn = el('button', { class: 'fs-btn', type: 'button' }) as HTMLButtonElement;
     fsBtn.addEventListener('click', () => {
@@ -189,16 +229,26 @@ function send(cmd: Record<string, unknown> & { t: string }): Promise<CommandRepl
 // ---------- Vinculación ----------
 
 async function join(invite: string): Promise<void> {
+  await joinWith('/v1/join', { invite, device });
+}
+
+/** Entrar con el número de la tele o, si la tele ya conoce este móvil, con un toque. */
+async function joinWith(path: string, body: Record<string, unknown>, back = false): Promise<void> {
   const my = gen;
   screen(el('section', { class: 'paper center' }, el('h1', {}, 'Conectando con la tele…')));
   let r: { status: number; data: unknown };
   try {
-    r = await api('POST', '/v1/join', { invite }, '');
+    r = await api('POST', path, body, '');
   } catch {
     if (my === gen) noNetwork();
     return;
   }
   if (my !== gen) return;
+  if (back && r.status !== 200) {
+    if (r.status === 404) localStorage.removeItem(KEY_KNOWN);
+    home((r.data as { error?: string })?.error ?? 'No ha funcionado. Prueba otra vez.');
+    return;
+  }
   if (r.status === 504 || r.status === 503) {
     problem('La tele no contesta. Comprueba que la partida está abierta en la tele y vuelve a escanear.');
     return;
@@ -232,6 +282,7 @@ async function join(invite: string): Promise<void> {
     if (c.status === 200) {
       session = (c.data as { session: string }).session;
       localStorage.setItem(KEY_SESSION, session);
+      localStorage.setItem(KEY_KNOWN, '1');
       buzz(40);
       rev = 0;
       void loop();
@@ -244,6 +295,42 @@ async function join(invite: string): Promise<void> {
 
 function problem(text: string): void {
   screen(el('section', { class: 'paper center' }, el('h1', {}, '¡Vaya!'), el('p', { class: 'lead' }, text), el('p', { class: 'muted' }, 'En la tele: Menú → «Conectar un móvil».')));
+}
+
+/**
+ * Sin partida unida (por ejemplo, al abrir el icono de la pantalla de inicio): un toque para
+ * sentarse si la tele ya conoce este móvil, o el número de cuatro cifras que enseña la tele.
+ */
+function home(msg = ''): void {
+  gen++;
+  polling?.abort();
+  const known = localStorage.getItem(KEY_KNOWN) === '1';
+  const input = el('input', { class: 'code-in', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: 4, autocomplete: 'off', 'aria-label': 'Número de la tele', placeholder: '····' }) as HTMLInputElement;
+  const go = () => {
+    const code = input.value.replace(/\D/g, '');
+    if (code.length !== 4) {
+      toast('Son cuatro cifras.', 'bad');
+      return;
+    }
+    void joinWith('/v1/join', { code, device }, true);
+  };
+  input.addEventListener('input', () => {
+    if (input.value.replace(/\D/g, '').length === 4) go();
+  });
+  screen(
+    el(
+      'section',
+      { class: 'paper center' },
+      el('h1', {}, 'La Mesa Camilla'),
+      msg ? el('p', { class: 'lead warn' }, msg) : null,
+      known
+        ? el('div', { class: 'home-seat' }, el('p', { class: 'lead' }, 'Cuando la tele llame a tu asiento, toca:'), el('button', { class: 'btn big', type: 'button', onclick: () => void joinWith('/v1/hello', { device }, true) }, 'Sentarme en la mesa'))
+        : null,
+      el('p', { class: known ? 'muted' : 'lead' }, known ? 'O escribe el número que sale en la tele:' : 'Escribe el número de cuatro cifras que sale en la tele, debajo del código:'),
+      el('div', { class: 'code-row' }, input, el('button', { class: 'btn', type: 'button', onclick: go }, 'Entrar')),
+      el('p', { class: 'muted' }, 'También puedes escanear el código con la cámara.'),
+    ),
+  );
 }
 
 function noNetwork(): void {
@@ -261,9 +348,7 @@ function lost(): void {
   session = '';
   localStorage.removeItem(KEY_SESSION);
   view = null;
-  gen++;
-  polling?.abort();
-  problem('Este móvil ya no está unido a la partida. Pide en la tele un código nuevo para tu asiento: no perderás tu cartón.');
+  home('Este móvil ya no está unido a la partida. Cuando la tele te llame, vuelve a entrar: no perderás lo tuyo.');
 }
 
 // ---------- Escuchar a la tele ----------
@@ -581,5 +666,5 @@ if (fromHash()) {
 } else if (session) {
   void loop();
 } else {
-  problem('Para jugar, escanea con la cámara el código que enseña la tele.');
+  home();
 }

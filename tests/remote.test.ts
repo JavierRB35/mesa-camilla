@@ -211,3 +211,67 @@ describe('bingo con móviles', () => {
     expect(s.cards[1].marked[s.cards[1].nums.indexOf(lastBall(s))]).toBe(true);
   });
 });
+
+describe('entrar sin cámara y móviles conocidos', () => {
+  const dev = 'ab'.repeat(16);
+  async function linkByCode(hub: RemoteHub, seat: number, device: string): Promise<{ session: string; known: string | null }> {
+    let jr: JoinRequest | null = null;
+    const l = { joinRequested: (r: JoinRequest) => (jr = r) };
+    hub.listeners.add(l);
+    hub.invite(seat);
+    const j = await hub.handle(req('POST', '/v1/join', { code: hub.codeFor(seat), device }));
+    expect(j.status).toBe(200);
+    const pending = (j.body as { pending: string }).pending;
+    const got = jr as JoinRequest | null;
+    hub.decide(got!.requestId, true);
+    const c = await hub.handle(req('POST', '/v1/claim', {}, pending));
+    hub.listeners.delete(l);
+    return { session: (c.body as { session: string }).session, known: got!.known };
+  }
+
+  it('el número de cuatro cifras vale como el QR, una sola vez', async () => {
+    const hub = new RemoteHub();
+    hub.open('t1');
+    const { session, known } = await linkByCode(hub, 0, dev);
+    expect(session).toMatch(/^[0-9a-f]+$/);
+    expect(known).toBeNull();
+    expect(hub.codeFor(0)).toBe('');
+  });
+
+  it('un número equivocado no entra y tantear mucho bloquea', async () => {
+    const hub = new RemoteHub();
+    hub.open('t2');
+    hub.invite(0);
+    const good = hub.codeFor(0);
+    const bad = good === '0000' ? '0001' : '0000';
+    for (let i = 0; i < 8; i++) expect((await hub.handle(req('POST', '/v1/join', { code: bad }))).status).toBe(410);
+    expect((await hub.handle(req('POST', '/v1/join', { code: good }))).status).toBe(429);
+  });
+
+  it('la tele recuerda el nombre del móvil y lo sienta con un toque', async () => {
+    globalThis.localStorage?.clear?.();
+    const hub = new RemoteHub();
+    hub.open('t3');
+    const named: string[] = [];
+    hub.listeners.add({ named: (_s, n) => named.push(n) });
+    const { session } = await linkByCode(hub, 0, dev);
+    // Sin conocer el móvil, «Sentarme» no vale.
+    expect((await hub.handle(req('POST', '/v1/hello', { device: 'cd'.repeat(16) }))).status).toBe(404);
+    await hub.handle(req('POST', '/v1/cmd', { commandId: 'n1', cmd: { t: 'name', name: 'Javi' } }, session));
+    // Otra mesa: el mismo móvil pide sitio sin código y la tele ya sabe quién es.
+    hub.close();
+    hub.open('t4');
+    expect((await hub.handle(req('POST', '/v1/hello', { device: dev }))).status).toBe(409);
+    let jr: JoinRequest | null = null;
+    hub.listeners.add({ joinRequested: (r) => (jr = r) });
+    hub.invite(1);
+    const r = await hub.handle(req('POST', '/v1/hello', { device: dev }));
+    expect(r.status).toBe(200);
+    const got = jr as JoinRequest | null;
+    expect(got!.known).toBe('Javi');
+    expect(got!.seat).toBe(1);
+    hub.decide(got!.requestId, true);
+    expect(hub.needName.has(1)).toBe(false);
+    expect(named.at(-1)).toBe('Javi');
+  });
+});
