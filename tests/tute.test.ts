@@ -67,6 +67,39 @@ describe('Tute y Brisca', () => {
     expect(after.hands[0]).toContain(s0.trump * 10 + 9);
   });
 
+  it('una baza completa no admite otra carta ni un cambio de triunfo antes de recogerla', () => {
+    for (const mode of ['tute', 'brisca'] as const) {
+      for (const n of [2, 4]) {
+        let s = create(mode, n, 2, 42);
+        for (let i = 0; i < n; i++) s = ok(play(s, s.turn, legal(s, s.turn)[0]));
+        expect(s.trick).toHaveLength(n);
+        const snapshot = JSON.stringify(s);
+        expect(play(s, s.turn, s.hands[s.turn][0])).toBeTypeOf('string');
+        expect(swap(s, s.turn)).toBeTypeOf('string');
+        expect(JSON.stringify(s)).toBe(snapshot);
+        const collected = ok(collect(s));
+        expect(collected.trick).toHaveLength(0);
+        expect(collected.won.flat()).toHaveLength(n);
+        expect(collect(collected)).toBeTypeOf('string');
+        expect(collected.hands.flat().length + collected.deck.length +
+          (collected.trumpCard === null ? 0 : 1) + collected.won.flat().length).toBe(40);
+      }
+    }
+  });
+
+  it('rechaza el cambio del siete aunque se tenga en mano si la baza está completa', () => {
+    const s = create('tute', 2, 2, 7);
+    const seven = s.trump * 10 + 6;
+    const complete: TState = {
+      ...s, turn: 0, trumpCard: s.trump * 10 + 9,
+      hands: [[seven], s.hands[1]],
+      trick: [{ seat: 0, card: 10 }, { seat: 1, card: 11 }],
+    };
+    expect(swap(complete, 0)).toBeTypeOf('string');
+    expect(swap({ ...complete, trick: [] }, 0)).not.toBeTypeOf('string');
+    expect(collect({ ...complete, phase: 'round' })).toBeTypeOf('string');
+  });
+
   it('partidas enteras terminan sin perder cartas', () => {
     for (let seed = 1; seed <= 6; seed++)
       for (const [mode, n] of [['brisca', 2], ['brisca', 4], ['tute', 2], ['tute', 4]] as [Mode, number][]) {
