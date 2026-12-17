@@ -16,7 +16,20 @@ export interface GameMeta {
   check?: (n: number, v: Record<string, string>) => string | null;
   /** Solo personas (se juega con el móvil de cada uno). */
   humansOnly?: boolean;
+  /** Grupo en el que sale en el inicio. */
+  family: FamilyId;
 }
+
+/**
+ * Grupos del inicio, en orden. Para un juego nuevo basta con ponerle su `family`; si no encaja en
+ * ninguno, se añade aquí otro grupo. Todos caben a la vista: la rejilla se adapta al número de juegos.
+ */
+export type FamilyId = 'tablero' | 'fichas' | 'salon';
+export const FAMILIES: { id: FamilyId; name: string }[] = [
+  { id: 'tablero', name: 'De tablero' },
+  { id: 'fichas', name: 'Fichas y dados' },
+  { id: 'salon', name: 'Bingo y palabras' },
+];
 
 const SI_NO = [
   { value: 'si', label: 'Sí' },
@@ -26,6 +39,7 @@ const SI_NO = [
 export const GAMES: GameMeta[] = [
   {
     id: 'parchis',
+    family: 'tablero',
     name: 'Parchís',
     min: 2,
     max: 6,
@@ -47,6 +61,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'oca',
+    family: 'tablero',
     name: 'La Oca',
     min: 2,
     max: 6,
@@ -74,6 +89,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'damas',
+    family: 'tablero',
     name: 'Damas',
     min: 2,
     max: 6,
@@ -90,6 +106,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'domino',
+    family: 'fichas',
     name: 'Dominó',
     min: 2,
     max: 6,
@@ -118,6 +135,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'raya',
+    family: 'tablero',
     name: 'Cuatro en raya',
     min: 2,
     max: 6,
@@ -131,6 +149,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'bingo',
+    family: 'salon',
     name: 'Bingo',
     min: 2,
     max: 6,
@@ -148,6 +167,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'mentiroso',
+    family: 'fichas',
     name: 'El Mentiroso',
     min: 2,
     max: 6,
@@ -158,6 +178,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'sopa',
+    family: 'salon',
     name: 'Sopa de letras',
     min: 1,
     max: 6,

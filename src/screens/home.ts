@@ -1,10 +1,10 @@
-/** Pantalla de inicio: Seguir jugando, las seis tarjetas de juego, Ajustes y Salir. */
+/** Pantalla de inicio: Seguir jugando, todos los juegos por grupos, Ajustes y Salir. */
 import type { App, Screen } from '../app';
 import { play, stopAmbient } from '../core/audio';
 import { seatName } from '../core/players';
 import { relativeDate, type SavedTable } from '../core/save';
 import { availableUpdate, checkForUpdate, INSTALLED_VERSION } from '../core/updates';
-import { GAMES, meta } from '../games/meta';
+import { FAMILIES, GAMES, meta, type GameMeta } from '../games/meta';
 import { REGISTRY } from '../games/registry';
 import { bakeImg } from '../ui/bake';
 import { cardArt } from '../ui/cards';
@@ -24,10 +24,7 @@ export function homeScreen(app: App): Screen {
   );
   // Cada tarjeta ya da la misma descripción a los lectores de pantalla.
   const tip = tables.length ? null : h('div', { class: 'game-tip', 'aria-hidden': 'true' });
-  const games = h(
-    'div',
-    { class: 'games-row' },
-    ...GAMES.map((g) =>
+  const card = (g: GameMeta) =>
       h(
         'button',
         {
@@ -43,7 +40,21 @@ export function homeScreen(app: App): Screen {
           },
         },
         h('span', { class: 'art' }, bakeImg(cardArt(g.id, tables.length > 0))),
-        h('span', { class: 'name' }, g.name),
+        // Una palabra larga («Mentiroso») baja un poco la letra para caber sin cortarse.
+        h('span', { class: `name${g.name.split(' ').some((w) => w.length > 8) ? ' long' : ''}` }, g.name),
+      );
+  // Todos los juegos a la vista, por grupos. Dos filas; con muchos juegos, tres y tarjetas más pequeñas.
+  const groups = FAMILIES.map((f) => ({ f, list: GAMES.filter((g) => g.family === f.id) })).filter((x) => x.list.length);
+  const rows = GAMES.length > 10 ? 3 : 2;
+  const games = h(
+    'div',
+    { class: `games-grid rows-${rows}`, style: `--rows:${rows}` },
+    ...groups.map(({ f, list }) =>
+      h(
+        'section',
+        { class: 'game-family', style: `--cols:${Math.ceil(list.length / rows)}`, 'aria-label': f.name },
+        h('div', { class: 'fam-label' }, f.name),
+        h('div', { class: 'fam-cards' }, ...list.map(card)),
       ),
     ),
   );
