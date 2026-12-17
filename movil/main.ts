@@ -329,8 +329,37 @@ function home(msg = ''): void {
       el('p', { class: known ? 'muted' : 'lead' }, known ? 'O escribe el número que sale en la tele:' : 'Escribe el número de cuatro cifras que sale en la tele, debajo del código:'),
       el('div', { class: 'code-row' }, input, el('button', { class: 'btn', type: 'button', onclick: go }, 'Entrar')),
       el('p', { class: 'muted' }, 'También puedes escanear el código con la cámara.'),
+      standalone() ? null : el('button', { class: 'btn sec', type: 'button', onclick: iconHelp }, 'Poner la mesa en la pantalla de inicio'),
     ),
   );
+}
+
+function standalone(): boolean {
+  return window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}
+
+/** Un icono fijo en el móvil (iPhone o Android): siempre abre la misma mesa, sin escanear. */
+function iconHelp(): void {
+  const ios = (navigator as Navigator & { standalone?: boolean }).standalone === false;
+  if (ios) {
+    iosHelp();
+    return;
+  }
+  document.getElementById('ios-help')?.remove();
+  const box = el(
+    'div',
+    { id: 'ios-help', class: 'sheet', role: 'dialog', 'aria-label': 'Icono en la pantalla de inicio' },
+    el(
+      'section',
+      { class: 'paper' },
+      el('h2', {}, 'La mesa en tu pantalla de inicio'),
+      el('p', {}, 'Se hace una sola vez y sirve para todas las partidas:'),
+      el('ol', { class: 'steps' }, el('li', {}, 'Toca el menú ⋮ de Chrome, arriba a la derecha.'), el('li', {}, 'Elige «Añadir a pantalla de inicio» y pulsa «Añadir».')),
+      el('p', {}, 'Desde entonces, abre la mesa con ese icono y, cuando la tele llame a tu asiento, toca «Sentarme». Para verla a pantalla completa, usa el botón de arriba a la derecha.'),
+      el('button', { class: 'btn big', type: 'button', onclick: () => box.remove() }, 'Entendido'),
+    ),
+  );
+  document.body.append(box);
 }
 
 function noNetwork(): void {
@@ -431,7 +460,7 @@ function render(): void {
   if (view.phase === 'lobby' || !view.game) {
     screen(
       header(view.seat),
-      el('section', { class: 'paper center' }, el('h1', {}, `¡Hola, ${view.seat.name || view.seat.label}!`), el('p', { class: 'lead' }, view.paused ? 'La tele está en pausa.' : 'Ya estás en la mesa. En cuanto estén todos, empieza la partida.')),
+      el('section', { class: 'paper center' }, el('h1', {}, `¡Hola, ${view.seat.name || view.seat.label}!`), el('p', { class: 'lead' }, view.paused ? 'La tele está en pausa.' : 'Ya estás en la mesa. En cuanto estén todos, empieza la partida.'), standalone() ? null : el('button', { class: 'btn sec', type: 'button', onclick: iconHelp }, 'Poner la mesa en la pantalla de inicio')),
     );
     return;
   }
