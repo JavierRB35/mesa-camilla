@@ -200,6 +200,17 @@ main.bingo .cell { aspect-ratio: auto; height: 100%; min-height: 0; container-ty
 main.bingo .cell span { font-size: min(64cqh, 64cqw); line-height: 1; letter-spacing: -0.04em; }
 main.bingo .grid { gap: 2px; padding: 4px; }
 main.bingo .cell { border-radius: 6px; display: grid; place-items: center; overflow: hidden; }
+/*
+ * Aro de rotulador siempre redondo y algo mayor que la cifra. En casillas estrechas (vertical) el
+ * óvalo estirado cruzaba los números; así la cifra tachada se sigue leyendo entera.
+ */
+main.bingo .cell.marked::after {
+  box-sizing: border-box; inset: auto; left: 50%; top: 50%; width: min(92cqw, 92cqh); aspect-ratio: 1;
+  border-width: max(3px, min(5cqw, 5cqh));
+  transform: translate(-50%, -50%) rotate(-8deg);
+}
+/* La cifra tachada encoge un poco para quedar dentro del aro, sin que el trazo la corte. */
+main.bingo .cell.marked span { font-size: min(54cqh, 54cqw); }
 main.bingo .cards > .muted-box { flex: none; padding: 6px 10px; font-size: 15px; }
 main.bingo .prizes { flex: none; flex-wrap: nowrap; overflow: hidden; }
 main.bingo .prizes span { font-size: 14px; padding: 3px 10px; white-space: nowrap; }
