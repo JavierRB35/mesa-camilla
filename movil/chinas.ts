@@ -6,7 +6,7 @@
 import type { ChinasPhoneView } from '../src/remote/protocol';
 import { centerOf, starSvg, W } from '../src/games/chinas/board';
 import { sendRetry, type GameCtx } from './ctx';
-import { cycle, pad } from './pad';
+import { cycle, mapShown, mapToggle, pad } from './pad';
 
 let selFrom: number | null = null;
 let selMove: number | null = null;
@@ -72,7 +72,7 @@ export function renderChinas(g: ChinasPhoneView, c: GameCtx): void {
   const mine = selFrom !== null ? g.legal.map((m, i) => ({ m, i })).filter((x) => x.m.from === selFrom) : [];
   const chosen = selMove !== null ? g.legal[selMove] : null;
   const route = chosen ? chosen.path : mine.map((x) => x.m.to);
-  const map = el('div', { class: 'cn-map', html: mapSvg(g, selFrom, route, chosen ? chosen.to : null) });
+  const map = mapShown() ? el('div', { class: 'cn-map', html: mapSvg(g, selFrom, route, chosen ? chosen.to : null) }) : null;
 
   let ctl: HTMLElement;
   let hint: string;
@@ -123,7 +123,8 @@ export function renderChinas(g: ChinasPhoneView, c: GameCtx): void {
     can && selMove !== null && froms.length > 1
       ? el('button', { type: 'button', class: 'btn sec damas-back', onclick: () => { c.buzz(); selMove = null; void c.send({ t: 'look', key: g.key, i: -1, from: selFrom }); c.rerender(); } }, 'Otra ficha')
       : null;
-  const top = el('div', { class: 'damas-top' }, map, el('div', { class: 'damas-side' }, hint ? el('p', { class: 'dom-hint' }, hint) : null, back));
+  const showMap = mapShown();
+  const top = el('div', { class: `damas-top${showMap ? '' : ' no-map'}` }, showMap ? map : null, el('div', { class: 'damas-side' }, hint ? el('p', { class: 'dom-hint' }, hint) : null, back, mapToggle(c)));
   const right = el('div', { class: 'bar-right' }, el('span', { class: 'cn-me', style: `background:${g.colors[g.me]}` }));
   c.screen(c.header(c.seat, right), status, top, ctl);
   document.getElementById('app')!.className = 'raya mando chinas';
