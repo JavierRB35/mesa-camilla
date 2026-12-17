@@ -419,7 +419,7 @@ class DominoView extends GameView<MState> {
       return;
     }
     if (r.hangingDouble) text += ` El doble ${s.top} se ha quedado colgado.`;
-    await this.app.notice(title, `${text} ${pipsText}. Marcador: ${Array.from({ length: s.teams }, (_, t) => `${this.teamName(t)} ${s.scores[t]}`).join(', ')}.`, 'Siguiente mano');
+    await this.app.notice(title, `${text} ${pipsText}. Marcador: ${Array.from({ length: s.teams }, (_, t) => `${this.teamName(t)} ${s.scores[t]}`).join(', ')}.`, 'Siguiente mano', { aside: true });
     this.sfx('shuffle');
     this.undoState = null;
     this.commit(nextHand(this.state));

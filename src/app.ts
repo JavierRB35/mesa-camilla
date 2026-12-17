@@ -119,11 +119,13 @@ export class App {
   }
 
   /** Diálogo genérico: contenido + botones. Devuelve lo que se elija (null con Atrás). */
-  dialog<T>(build: (close: (v: T | null) => void) => HTMLElement, opts: { cls?: string } = {}): Promise<T | null> {
+  dialog<T>(build: (close: (v: T | null) => void) => HTMLElement, opts: { cls?: string; aside?: boolean } = {}): Promise<T | null> {
     return new Promise((resolve) => {
       const prevFocus = document.activeElement as HTMLElement | null;
-      const back = h('div', { class: 'dialog-back' });
-      const box = h('div', { class: `dialog paper pop ${opts.cls ?? ''}`, role: 'dialog', 'aria-modal': 'true' });
+      // «aside»: el aviso va sobre el panel de la derecha y el velo es ligero, para que el
+      // tablero (la raya, la última jugada) se siga viendo mientras se comenta.
+      const back = h('div', { class: `dialog-back${opts.aside ? ' aside' : ''}` });
+      const box = h('div', { class: `dialog paper pop${opts.aside ? ' aside' : ''} ${opts.cls ?? ''}`, role: 'dialog', 'aria-modal': 'true' });
       let done = false;
       const close = (v: T | null) => {
         if (done) return;
@@ -204,7 +206,7 @@ export class App {
   }
 
   /** Aviso con un solo botón. */
-  notice(title: string, text: string, ok = 'De acuerdo'): Promise<void> {
+  notice(title: string, text: string, ok = 'De acuerdo', opts: { aside?: boolean } = {}): Promise<void> {
     return this.dialog<boolean>((close) =>
       h(
         'div',
@@ -214,6 +216,7 @@ export class App {
         text.includes('\n') ? h('div', { style: 'text-align:left;display:flex;flex-direction:column;gap:14px' }, ...text.split('\n').map((l) => h('p', { style: 'margin:0' }, l))) : h('p', {}, text),
         h('div', { class: 'actions' }, h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: () => close(true) }, ok)),
       ),
+      opts,
     ).then(() => undefined);
   }
 

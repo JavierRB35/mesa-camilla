@@ -392,7 +392,7 @@ class DamasView extends GameView<DamasState> {
     }
     confetti(undefined, undefined, false, 10);
     const next = `Siguiente partida: ${m2.sides.map((s) => s.map((i) => this.name(i)).join(' y ')).join(' contra ')}.`;
-    await this.app.notice(g.result === 2 ? 'Tablas' : '¡Partida!', `${text} ${next}`, 'Seguir');
+    await this.app.notice(g.result === 2 ? 'Tablas' : '¡Partida!', `${text} ${next}`, 'Seguir', { aside: true });
     this.render();
     this.resume();
   }
