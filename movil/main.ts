@@ -2,6 +2,7 @@
  * La Mesa Camilla en el móvil: se abre al escanear el QR de la tele. Sin instalar nada, sin cuentas.
  * La tele decide todo; aquí solo se enseña lo de cada uno y se mandan sus toques en orden.
  */
+import './compat';
 import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lora/700.css';
@@ -715,3 +716,5 @@ if (fromHash()) {
 } else {
   home();
 }
+// La página ha arrancado: boot.js ya no tiene que avisar de un navegador demasiado antiguo.
+(window as unknown as { __mcOk?: boolean }).__mcOk = true;

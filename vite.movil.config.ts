@@ -9,5 +9,6 @@ export default defineConfig({
   base: './',
   // Icono y manifiesto para abrir la mesa desde la pantalla de inicio del móvil.
   publicDir: 'pub',
-  build: { target: 'es2020', outDir: '../dist/movil', emptyOutDir: true, assetsInlineLimit: 0, modulePreload: false },
+  // Objetivo bajo: tabletas y móviles viejos (iPad con iOS 12, Chrome 66) también abren la mesa.
+  build: { target: ['es2017', 'chrome66', 'safari12'], cssTarget: ['chrome66', 'safari12'], outDir: '../dist/movil', emptyOutDir: true, assetsInlineLimit: 0, modulePreload: false },
 });
