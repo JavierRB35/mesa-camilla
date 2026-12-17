@@ -439,7 +439,7 @@ class RayaRemoteView extends RayaView implements RemoteGame {
 
   onCommand(seat: number, cmd: Command): CommandReply {
     if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
-    if (cmd.t !== 'move') return { ok: false };
+    if (cmd.t !== 'move' && cmd.t !== 'aim') return { ok: false };
     const g = this.g;
     if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
     if (this.state.m.over || g.winner !== -1) return { ok: false, msg: 'Esta partida ha terminado.' };
@@ -448,6 +448,12 @@ class RayaRemoteView extends RayaView implements RemoteGame {
     if (cmd.key !== this.key()) return { ok: false, msg: 'Esa jugada ya no vale: mira el tablero.' };
     const m = Number(cmd.at);
     if (!legalMoves(g).includes(m)) return { ok: false, msg: g.gravity ? 'Esa columna está llena.' : 'Esa casilla está ocupada.' };
+    // El móvil como mando: mueve la ficha por encima del tablero de la tele, sin echarla.
+    if (cmd.t === 'aim') {
+      this.sfx('click');
+      this.preview(m);
+      return { ok: true };
+    }
     void this.doMove(m);
     return { ok: true };
   }
