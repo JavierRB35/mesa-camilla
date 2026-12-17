@@ -31,12 +31,7 @@ export function homeScreen(app: App): Screen {
       {
         class: 'gcard focusable',
         type: 'button',
-        onfocus: (e: Event) => {
-          setText(tip, g.blurb);
-          // En el último grupo se baja del todo, para que se vea también la línea final.
-          const sc = (e.currentTarget as HTMLElement).closest('.lobby-scroll');
-          if (sc && (e.currentTarget as HTMLElement).closest('.gsec') === sc.querySelector('.gsec:last-of-type')) sc.scrollTop = sc.scrollHeight;
-        },
+        onfocus: () => setText(tip, g.blurb),
         'data-focus-key': `game-${g.id}`,
         'aria-label': `${g.name}. ${g.blurb}`,
         'data-autofocus': !tables.length && g.id === 'parchis' ? true : undefined,
@@ -80,6 +75,7 @@ export function homeScreen(app: App): Screen {
     app.save.data.tarde ? `La tarde · ronda ${Math.min(app.save.data.tarde.round + 1, app.save.data.tarde.games.length)} de ${app.save.data.tarde.games.length}` : 'La tarde de juegos',
   );
   tardeBtn.addEventListener('focus', () => setText(tip, 'Varios juegos seguidos, con clasificación y diploma.'));
+  const rail = makeRail(cont, ...sections, h('div', { class: 'lobby-end' }, `La Mesa Camilla · versión ${INSTALLED_VERSION} · ${AUTHOR}`));
   const el = h(
     'div',
     { class: 'screen lobby' },
@@ -95,13 +91,7 @@ export function homeScreen(app: App): Screen {
         h('button', { class: 'btn sec', type: 'button', onclick: () => void askExit(app) }, 'Salir'),
       ),
     ),
-    h(
-      'div',
-      { class: 'lobby-scroll' },
-      cont,
-      ...sections,
-      h('div', { class: 'lobby-end' }, `La Mesa Camilla · versión ${INSTALLED_VERSION} · ${AUTHOR}`),
-    ),
+    rail.view,
     h('footer', { class: 'lobby-foot' }, tip),
   );
   // Comprobación diaria de actualizaciones: solo enciende el punto en Ajustes.
@@ -109,6 +99,57 @@ export function homeScreen(app: App): Screen {
     if (r.latest && !settingsBtn.querySelector('.dot')) settingsBtn.prepend(h('span', { class: 'dot', 'aria-label': 'Hay una versión nueva' }));
   });
   return { el, back: () => void askExit(app) };
+}
+
+/**
+ * La lista de juegos baja moviendo una capa con transform, no con scroll: en la Xiaomi el scroll
+ * repintaba la pantalla entera en cada paso (110-150 ms), y así solo se recoloca la capa (como el
+ * resto de animaciones: solo transform). Las flechas (nav.ts avisa con «rail-show»), la rueda del
+ * ratón y el último grupo, que baja del todo para que se vea la línea final.
+ */
+function makeRail(...kids: (HTMLElement | null)[]): { view: HTMLElement } {
+  const rail = h('div', { class: 'lobby-rail' }, ...kids);
+  const view = h('div', { class: 'lobby-scroll', 'data-rail': '' }, rail);
+  const TOP = 128;
+  const BOTTOM = 150;
+  let y = 0;
+  const max = () => Math.max(0, rail.offsetHeight - view.clientHeight);
+  const set = (v: number) => {
+    y = Math.round(Math.min(max(), Math.max(0, v)));
+    rail.style.transform = `translate3d(0, ${-y}px, 0)`;
+  };
+  view.addEventListener('rail-show', (e) => {
+    const target = (e as CustomEvent<HTMLElement>).detail;
+    // «Seguir jugando» con más de tres partidas: esa fila sí corre de lado.
+    const row = target.closest<HTMLElement>('.cont-row');
+    if (row) {
+      const k0 = row.getBoundingClientRect().width / row.clientWidth || 1;
+      const left = (target.getBoundingClientRect().left - row.getBoundingClientRect().left) / k0;
+      const right = left + target.offsetWidth;
+      if (left < 32) row.scrollLeft += left - 32;
+      else if (right > row.clientWidth - 32) row.scrollLeft += right - (row.clientWidth - 32);
+    }
+    const sec = target.closest('.gsec');
+    if (sec && sec === rail.querySelector('.gsec:last-of-type')) return set(max());
+    // Posición dentro de la capa (no en pantalla: la capa puede estar a mitad de su transición).
+    // El escenario de 1920 puede ir escalado: se pasa a píxeles de CSS.
+    const r = target.getBoundingClientRect();
+    const g = rail.getBoundingClientRect();
+    const k = g.height / rail.offsetHeight || 1;
+    const top = (r.top - g.top) / k - y;
+    const bottom = (r.bottom - g.top) / k - y;
+    if (top < TOP) set(y + top - TOP);
+    else if (bottom > view.clientHeight - BOTTOM) set(y + bottom - (view.clientHeight - BOTTOM));
+  });
+  view.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    set(y + e.deltaY);
+  }, { passive: false });
+  // Nada debe desplazar la vista de verdad (un focus sin preventScroll, por ejemplo).
+  view.addEventListener('scroll', () => {
+    if (view.scrollTop) view.scrollTop = 0;
+  });
+  return { view };
 }
 
 async function askExit(app: App): Promise<void> {

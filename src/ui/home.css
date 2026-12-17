@@ -70,10 +70,11 @@
 
 .lobby-scroll {
   position: absolute; left: 0; right: 0; top: 176px; bottom: 0; z-index: 1;
-  overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
-  padding: 24px 96px 150px; scroll-padding: 128px 0 150px;
+  overflow: hidden; overflow: clip;
 }
-.lobby-scroll::-webkit-scrollbar { display: none; }
+/* La lista se mueve con transform (ver makeRail en home.ts), en su propia capa. */
+.lobby-rail { padding: 24px 96px 150px; will-change: transform; transition: transform 240ms cubic-bezier(.2, .8, .2, 1); }
+.reduce .lobby-rail { transition: none; }
 
 
 .gsec-h {
@@ -88,7 +89,9 @@
   display: flex; flex-direction: column; padding: 0; overflow: hidden; text-align: center;
   border-radius: 30px; background: #f6ecd6; color: var(--tinta);
   border: 4px solid #e0bd78;
-  box-shadow: 0 0 0 3px #2b1e17, 0 18px 34px rgba(0, 0, 0, .5);
+  /* Sombra sin desenfoque y tarjeta en su capa: el foco (scale) no repinta nada. */
+  box-shadow: 0 0 0 3px #2b1e17, 0 12px 0 rgba(0, 0, 0, .35);
+  will-change: transform;
 }
 .gcard .art { position: relative; display: block; aspect-ratio: 300 / 250; overflow: hidden; }
 .gcard .art img { width: 100%; height: 100%; display: block; object-fit: cover; }

@@ -60,7 +60,10 @@ export function pickNext(from: Box, d: [number, number], cands: { box: Box; id: 
 
 export function show(el: HTMLElement): void {
   el.focus({ preventScroll: true });
-  el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  // Listas que se mueven con transform (el inicio): ellas deciden cómo enseñar el elemento.
+  const rail = el.closest<HTMLElement>('[data-rail]');
+  if (rail) rail.dispatchEvent(new CustomEvent('rail-show', { detail: el }));
+  else el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 }
 
 /** Dónde poner el foco si no lo tiene nadie: lo marcado con data-autofocus, si no lo primero que no sea salir. */
