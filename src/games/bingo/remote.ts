@@ -20,7 +20,7 @@ import { openPause } from '../../screens/pause';
 import { GameView } from '../base';
 import type { PanelButton } from '../types';
 import { BALL_COLORS, ballSvg, STAGE_NAME } from './art';
-import { allReady, CALLS, drawnBalls, finalWinners, FORFEITS, lastBall, machineHasPrize, fakeMarks, missedMarks, remoteClaim, remoteDraw, remoteMark, remoteReady, type BState, type Prize, type Stage } from './rules';
+import { allReady, CALLS, drawnBalls, finalWinners, FORFEITS, lastBall, machineHasPrize, fakeMarks, forgottenMarks, missedMarks, remoteClaim, remoteDraw, remoteMark, remoteReady, type BState, type Prize, type Stage } from './rules';
 
 const BW = 1100;
 const INK = '#2B211B';
@@ -554,7 +554,8 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
       readyTotal: s.seats,
       muted: q.muted.includes(seat),
       ducks: s.ducks?.[seat] ?? 0,
-      missed: missedMarks(s, seat).length,
+      // Solo bolas anteriores: el aviso no puede delatar si la bola de ahora está en el cartón.
+      missed: forgottenMarks(s, seat).length,
       prizes: s.prizes.map((p) => {
         const owners = [...new Set(p.cards.map((i) => s.cards[i].owner))];
         return { stage: p.stage, names: owners.map((o) => this.name(o)).join(' y '), mine: owners.includes(seat) };
