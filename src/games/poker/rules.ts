@@ -11,8 +11,8 @@ import { Rng } from '../../core/rng';
 
 /** Caras de menor a mayor: 9, 10, J, Q, K, A (0…5). Las mismas que El Mentiroso. */
 export const FACES = ['9', '10', 'J', 'Q', 'K', 'A'] as const;
-const ONE = ['nueve', 'diez', 'jota', 'dama', 'rey', 'as'];
-const MANY = ['nueves', 'dieces', 'jotas', 'damas', 'reyes', 'ases'];
+const ONE = ['negro', 'rojo', 'jota', 'dama', 'rey', 'as'];
+const MANY = ['negros', 'rojos', 'jotas', 'damas', 'reyes', 'ases'];
 
 /** 0 nada, 1 pareja, 2 doble pareja, 3 trío, 4 escalera, 5 full, 6 póquer, 7 repóquer. */
 export const KIND_NAMES = ['Nada', 'Pareja', 'Doble pareja', 'Trío', 'Escalera', 'Full', 'Póquer', 'Repóquer'];

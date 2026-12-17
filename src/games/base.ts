@@ -315,7 +315,8 @@ export abstract class GameView<S> implements Screen {
       showDiploma(this.app, this.cfg, this.table.game, d, { next: { label: 'Ver la clasificación', go: () => void import('../screens/tarde').then((m) => this.app.show(m.hubScreen(this.app))) } });
       return;
     }
-    showDiploma(this.app, this.cfg, this.table.game, d);
+    const cfg = this.cfg;
+    showDiploma(this.app, cfg, this.table.game, d, { again: { label: 'Otra partida', go: () => void import('../screens/setup').then((m) => m.playAgain(this.app, cfg)) } });
   }
 
   destroy(): void {

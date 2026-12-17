@@ -716,3 +716,4 @@ button.fl-cell:hover { background: #3C85BA; }
 .tarde-hub { grid-template-columns: 640px 1fr; }
 .tarde-th, .tarde-tr { grid-template-columns: 70px 1fr 150px 130px; }
 .tarde-tr .who { font-size: 40px; }
+.diploma-btns { display: flex; gap: 40px; justify-content: center; }

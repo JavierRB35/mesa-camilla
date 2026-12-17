@@ -36,13 +36,17 @@ export interface DiplomaOpts {
   title?: string;
   /** Lo que hace el botón (por defecto, volver al inicio). */
   next?: { label: string; go: () => void };
+  /** Segundo botón, el primero en el foco: «Otra partida» con los mismos jugadores. */
+  again?: { label: string; go: () => void };
 }
 
 export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diploma, opts: DiplomaOpts = {}): void {
   const d = { ...d0, winner: names(d0.winner) };
   const date = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const go = opts.next?.go ?? (() => app.goHome());
-  const ok = h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: go }, opts.next?.label ?? 'Volver a la mesa');
+  const back = h('button', { class: opts.again ? 'btn sec' : 'btn big', type: 'button', 'data-autofocus': !opts.again, onclick: go }, opts.next?.label ?? 'Volver a la mesa');
+  const again = opts.again ? h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: opts.again.go }, opts.again.label) : null;
+  const ok = again ? h('div', { class: 'diploma-btns' }, back, again) : back;
   const forfeits = d.forfeits?.length
     ? h(
         'div',

@@ -11,8 +11,8 @@ import { Rng } from '../../core/rng';
 
 /** Caras de menor a mayor: 9, 10, J, Q, K, A (0…5). */
 export const FACES = ['9', '10', 'J', 'Q', 'K', 'A'] as const;
-const ONE = ['nueve', 'diez', 'jota', 'dama', 'rey', 'as'];
-const MANY = ['nueves', 'dieces', 'jotas', 'damas', 'reyes', 'ases'];
+const ONE = ['negro', 'rojo', 'jota', 'dama', 'rey', 'as'];
+const MANY = ['negros', 'rojos', 'jotas', 'damas', 'reyes', 'ases'];
 export const ACE = 5;
 export const WORD = 'MENTIROSO';
 export const MAX_LETTERS = WORD.length;

@@ -126,6 +126,38 @@ function saveSessions(tableId: string, list: [string, number][]): void {
   }
 }
 
+/**
+ * Sobremesa: los móviles de la mesa anterior siguen unidos a la tele, esperando. Al abrir otra mesa
+ * (otra partida, la siguiente ronda de la tarde, otro juego), cada uno se sienta solo en el asiento
+ * con su mismo nombre, sin escanear ni aceptar nada. Pasado este tiempo sin mesa, se sueltan.
+ */
+export const CARRY_MS = 3 * 60 * 60_000;
+const CARRY = 'mc.hub.carry';
+interface Carry {
+  name: string;
+  device: string;
+  info: SeatInfo;
+  t: number;
+  /** Ya se le ha dicho al móvil que espera la siguiente partida. */
+  told?: boolean;
+  /** Última vez que preguntó desde la sobremesa. */
+  seen?: number;
+}
+function loadCarry(now: number): Map<string, Carry> {
+  try {
+    const raw = globalThis.localStorage?.getItem(CARRY);
+    const o = raw ? (JSON.parse(raw) as Record<string, Carry>) : {};
+    return new Map(Object.entries(o).filter(([k, v]) => /^[0-9a-f]{16,64}$/.test(k) && v && typeof v.name === 'string' && v.info && now - v.t < CARRY_MS).map(([k, v]) => [k, { ...v, told: false }]));
+  } catch {
+    return new Map();
+  }
+}
+/** Nombres comparables: sin mayúsculas, tildes ni espacios de más. */
+export function sameName(a: string, b: string): boolean {
+  const n = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return !!n(a) && n(a) === n(b);
+}
+
 export class RemoteHub {
   rev = 1;
   /** Mesa a la que pertenecen las sesiones (al cambiar de mesa se revocan todas). */
@@ -154,9 +186,101 @@ export class RemoteHub {
   private seen = new Map<number, number>();
   private online = new Set<number>();
   private now: () => number;
+  private carry: Map<string, Carry>;
+  private carryPolls: { tok: string; resolve: (r: RemoteRes) => void; timer: ReturnType<typeof setTimeout> }[] = [];
 
   constructor(now: () => number = Date.now) {
     this.now = now;
+    this.carry = loadCarry(now());
+  }
+
+  private saveCarry(): void {
+    try {
+      const ls = globalThis.localStorage;
+      if (!ls) return;
+      if (this.carry.size) ls.setItem(CARRY, JSON.stringify(Object.fromEntries(this.carry)));
+      else ls.removeItem(CARRY);
+    } catch {
+      /* sin almacenamiento: tras cerrar la app habrá que escanear otra vez */
+    }
+  }
+
+  /** Los móviles de la mesa que se deja pasan a la sobremesa (siguen unidos, esperando). */
+  private stash(): void {
+    for (const [tok, seat] of this.sessions) {
+      const info = this.seatInfo(seat);
+      this.carry.set(tok, { name: info.name || info.label, device: this.seatDevice.get(seat) ?? '', info, t: this.now() });
+    }
+    // Sus esperas se contestan «sin cambios»: vuelven a preguntar y ven la sobremesa.
+    for (const p of [...this.polls]) this.endPoll(p, { status: 204 });
+    this.saveCarry();
+  }
+
+  /** ¿Hay móviles esperando la siguiente partida? */
+  hasCarry(): boolean {
+    for (const [k, c] of this.carry) if (this.now() - c.t >= CARRY_MS) this.carry.delete(k);
+    return this.carry.size > 0;
+  }
+
+  /**
+   * Sienta solos a los móviles de la sobremesa en los asientos libres con su mismo nombre (el de la
+   * mesa anterior o el que la tele recuerda de ese móvil). Devuelve los asientos ocupados así.
+   */
+  adopt(seats: { seat: number; name: string }[]): number[] {
+    const done: number[] = [];
+    if (!this.hasCarry()) return done;
+    for (const { seat, name } of seats) {
+      if (this.seatSession.has(seat) || !name) continue;
+      let best: [string, Carry] | null = null;
+      for (const e of this.carry) if ((sameName(e[1].name, name) || sameName(this.deviceName(e[1].device) ?? '', name)) && (!best || e[1].t > best[1].t)) best = e;
+      if (!best) continue;
+      const [tok, c] = best;
+      this.carry.delete(tok);
+      this.sessions.set(tok, seat);
+      this.seatSession.set(seat, tok);
+      if (c.device) this.seatDevice.set(seat, c.device);
+      this.touch(seat);
+      // Venía preguntando hasta ahora mismo: se le da por conectado (no hace falta la sala).
+      if (this.now() - (c.seen ?? c.t) < POLL_MS * 2) this.online.add(seat);
+      done.push(seat);
+      for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 204 });
+    }
+    if (done.length) {
+      this.saveCarry();
+      this.persist();
+      for (const s of done) for (const l of this.listeners) l.linked?.(s, true);
+    }
+    return done;
+  }
+
+  private endCarryPoll(p: { tok: string; resolve: (r: RemoteRes) => void; timer: ReturnType<typeof setTimeout> }, res: RemoteRes): void {
+    const i = this.carryPolls.indexOf(p);
+    if (i < 0) return;
+    this.carryPolls.splice(i, 1);
+    clearTimeout(p.timer);
+    p.resolve(res);
+  }
+
+  /** Espera de un móvil en la sobremesa: «esperando la siguiente partida». */
+  private carryPoll(tok: string): RemoteRes | Promise<RemoteRes> | null {
+    const c = this.carry.get(tok);
+    if (!c) return null;
+    if (this.now() - c.t >= CARRY_MS) {
+      this.carry.delete(tok);
+      this.saveCarry();
+      return null;
+    }
+    c.seen = this.now();
+    if (!c.told) {
+      c.told = true;
+      const v: PhoneView = { rev: this.rev, seat: c.info, phase: 'lobby', askName: false, paused: false, game: null, waiting: true };
+      return { status: 200, body: v };
+    }
+    for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 204 });
+    return new Promise<RemoteRes>((resolve) => {
+      const p = { tok, resolve, timer: setTimeout(() => this.endCarryPoll(p, { status: 204 }), POLL_MS) };
+      this.carryPolls.push(p);
+    });
   }
 
   // ---------- Desde la tele ----------
@@ -164,6 +288,7 @@ export class RemoteHub {
   /** Prepara el centro para una mesa. Si es otra mesa, revoca todo lo anterior. */
   open(tableId: string): void {
     if (this.tableId !== tableId) {
+      this.stash();
       this.reset();
       this.tableId = tableId;
       // Si la app se cerró a mitad de partida, los móviles siguen valiendo al volver.
@@ -180,9 +305,8 @@ export class RemoteHub {
 
   /** Cierra la mesa: los móviles ven «la mesa se ha cerrado» y sus sesiones dejan de valer. */
   close(): void {
-    this.phase = 'closed';
     this.game = null;
-    this.publish();
+    this.stash();
     this.reset();
     if (this.tableId) saveSessions(this.tableId, []);
     this.tableId = '';
@@ -448,7 +572,7 @@ export class RemoteHub {
 
   private poll(req: RemoteReq): RemoteRes | Promise<RemoteRes> {
     const seat = this.auth(req);
-    if (seat === null) return { status: 401, body: { error: 'sesión' } };
+    if (seat === null) return this.carryPoll(this.bearer(req)) ?? { status: 401, body: { error: 'sesión' } };
     const after = Number(new URLSearchParams(req.query).get('after') ?? 0) || 0;
     this.setOnline(seat, true);
     // Si el móvil trae un número mayor, la tele se ha reiniciado (la cuenta empieza otra vez):

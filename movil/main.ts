@@ -469,7 +469,7 @@ function render(): void {
   if (view.phase === 'lobby' || !view.game) {
     screen(
       header(view.seat),
-      el('section', { class: 'paper center' }, el('h1', {}, `¡Hola, ${view.seat.name || view.seat.label}!`), el('p', { class: 'lead' }, view.paused ? 'La tele está en pausa.' : 'Ya estás en la mesa. En cuanto estén todos, empieza la partida.'), standalone() ? null : el('button', { class: 'btn sec', type: 'button', onclick: iconHelp }, 'Poner la mesa en la pantalla de inicio')),
+      el('section', { class: 'paper center' }, el('h1', {}, `¡Hola, ${view.seat.name || view.seat.label}!`), el('p', { class: 'lead' }, view.waiting ? 'La partida ha terminado. Cuando empiece otra en la tele con tu nombre, entrarás solo, sin escanear nada.' : view.paused ? 'La tele está en pausa.' : 'Ya estás en la mesa. En cuanto estén todos, empieza la partida.'), standalone() ? null : el('button', { class: 'btn sec', type: 'button', onclick: iconHelp }, 'Poner la mesa en la pantalla de inicio')),
     );
     return;
   }

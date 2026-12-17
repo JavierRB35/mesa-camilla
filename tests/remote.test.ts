@@ -108,12 +108,27 @@ describe('centro de móviles', () => {
     expect(cleanName(42)).toBeNull();
   });
 
-  it('cerrar la mesa revoca todo', async () => {
+  it('al cerrar la mesa el móvil espera la siguiente y se sienta solo en el asiento con su nombre', async () => {
     const hub = new RemoteHub();
+    hub.seatInfo = (seat) => ({ seat, label: ['Javier', 'Mar', 'Abuela'][seat], name: '', color: '#888', dark: '#444', colorName: '', shape: '', shapeName: '' });
     hub.open('mesa');
-    const s = await link(hub, 0);
+    const s = await link(hub, 1);
     hub.close();
-    expect((await hub.handle(req('GET', '/v1/view', undefined, s, 'after=0'))).status).toBe(401);
+    // No puede jugar en la mesa cerrada, pero sigue unido: ve que espera la siguiente partida.
+    expect((await hub.handle(req('POST', '/v1/cmd', { commandId: 'a', cmd: { t: 'x' } }, s))).status).toBe(401);
+    const w = await hub.handle(req('GET', '/v1/view', undefined, s, 'after=0'));
+    expect(w.status).toBe(200);
+    expect((w.body as { waiting?: boolean }).waiting).toBe(true);
+    // Otra mesa en la que «Mar» se sienta en el asiento 2: entra sola, con el mismo móvil.
+    hub.seatInfo = (seat) => ({ seat, label: ['Abuela', 'Javier', 'mar'][seat], name: '', color: '#888', dark: '#444', colorName: '', shape: '', shapeName: '' });
+    hub.open('otra');
+    expect(hub.adopt([0, 1, 2].map((seat) => ({ seat, name: hub.seatInfo(seat).label })))).toEqual([2]);
+    expect(hub.isLinked(2)).toBe(true);
+    const v = await hub.handle(req('GET', '/v1/view', undefined, s, 'after=0'));
+    expect(v.status).toBe(200);
+    expect((v.body as { seat: { seat: number } }).seat.seat).toBe(2);
+    // Un nombre que no estaba no se lleva a nadie.
+    expect(hub.adopt([{ seat: 0, name: 'Tío' }])).toEqual([]);
   });
 });
 

@@ -21,7 +21,7 @@ describe('Póker de dados', () => {
     expect(compare(evaluate([1, 2, 3, 4, 5]), evaluate([0, 1, 2, 3, 4]))).toBeGreaterThan(0);
     expect(compare(evaluate([5, 5, 0, 1, 2]), evaluate([5, 5, 0, 1, 3]))).toBeLessThan(0);
     expect(compare(evaluate([5, 5, 0, 1, 2]), evaluate([2, 1, 0, 5, 5]))).toBe(0);
-    expect(handText([4, 4, 4, 0, 0])).toBe('Full de reyes y nueves');
+    expect(handText([4, 4, 4, 0, 0])).toBe('Full de reyes y negros');
     expect(handText([1, 2, 3, 4, 5])).toBe('Escalera mayor');
   });
 

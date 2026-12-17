@@ -111,7 +111,7 @@ class PokerView extends GameView<PState> implements RemoteGame {
     else
       this.diceRow.replaceChildren(
         ...s.dice.map((f, i) => {
-          const label = `Dado ${i + 1}: ${['nueve', 'diez', 'jota', 'dama', 'rey', 'as'][f]}${s.held[i] ? ', apartado' : ''}`;
+          const label = `Dado ${i + 1}: ${['negro', 'rojo', 'jota', 'dama', 'rey', 'as'][f]}${s.held[i] ? ', apartado' : ''}`;
           if (!canHold) return h('span', { class: `pk-die${s.held[i] ? ' held' : ''}`, html: pokerDie(f), 'aria-label': label });
           return h('button', { class: `pk-die focusable${s.held[i] ? ' held' : ''}`, type: 'button', html: pokerDie(f), 'aria-label': label, 'data-i': String(i), onclick: () => this.flip(i) });
         }),

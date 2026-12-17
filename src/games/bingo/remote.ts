@@ -263,6 +263,8 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
           return;
         }
       }
+      // Los móviles de la partida anterior se sientan solos en el asiento con su nombre.
+      if (this.hub.adopt(this.humans().map((seat) => ({ seat, name: this.info(seat).label }))).length) this.hub.publish();
       const unlinked = this.humans().filter((i) => !this.hub.isLinked(i));
       // Regla de Javi: un móvil inactivo sigue vinculado, pero su asiento libre lo puede ocupar otro.
       const idle = this.idleOnce ? [] : this.humans().filter((i) => this.hub.isLinked(i) && !this.hub.isOnline(i));
@@ -598,7 +600,8 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
     setTimeout(() => {
       if (this.hub.tableId !== id) return;
       this.hub.close();
-      void stopServer();
+      // Con móviles en la sobremesa el servidor sigue: así se sientan solos en la siguiente partida.
+      if (!this.hub.hasCarry()) void stopServer();
     }, 60_000);
   }
 }

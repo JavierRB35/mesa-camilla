@@ -237,7 +237,7 @@ function pickerUi(g: MentirosoPhoneView, c: GameCtx, prev: Claim | null): HTMLEl
     const second = p.a !== undefined;
     for (let f = 0; f < 6; f++) {
       const ok = second ? f !== p.a && !!build(p.fam, p.a!, f) && beats(build(p.fam, p.a!, f)!, prev) : reachable(prev, p.fam, f);
-      const b = el('button', { type: 'button', class: 'ment-opt', disabled: !ok, 'aria-label': name1(f) }, el('span', { class: 'ment-face', html: pokerDie(f) }), el('em', {}, FACES[f] === '10' ? 'diez' : name1(f)));
+      const b = el('button', { type: 'button', class: 'ment-opt', disabled: !ok, 'aria-label': name1(f) }, el('span', { class: 'ment-face', html: pokerDie(f) }), el('em', {}, name1(f)));
       b.addEventListener('click', () => {
         c.buzz(15);
         if (second) p.b = f;

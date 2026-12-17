@@ -247,6 +247,14 @@ export function pickName(app: App, current: string): Promise<string | null> {
 }
 
 /** Se confirma al pulsar «¡A jugar!». Salir de la preparación nunca borra una partida. */
+/** «Otra partida»: misma mesa (juego, jugadores, reglas) con todo a cero. Los móviles se sientan solos. */
+export async function playAgain(app: App, cfg0: TableConfig): Promise<void> {
+  const cfg = JSON.parse(JSON.stringify(cfg0)) as TableConfig;
+  const t: SavedTable = { id: `t${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`, game: cfg.game, cfg, state: REGISTRY[cfg.game].create(cfg, newSeed()), created: Date.now(), updated: Date.now() };
+  if (await saveNewTable(app, t)) openTable(app, t);
+  else app.goHome();
+}
+
 export async function saveNewTable(app: Pick<App, 'save' | 'confirm'>, table: SavedTable): Promise<boolean> {
   const { tables } = app.save.data;
   if (tables.length >= MAX_TABLES) {

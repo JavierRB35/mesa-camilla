@@ -91,6 +91,8 @@ export class PhoneTable {
       }
     }
     if (!this.g.live()) return false;
+    // Los móviles de la partida anterior se sientan solos en el asiento con su nombre.
+    if (this.hub.adopt(this.humans().map((seat) => ({ seat, name: this.info(seat).label }))).length) this.hub.publish();
     const unlinked = this.humans().filter((i) => !this.hub.isLinked(i));
     // Móviles vinculados pero sin conexión: siguen siendo suyos, pero otro puede sentarse.
     const idle = this.humans().filter((i) => this.hub.isLinked(i) && !this.hub.isOnline(i));
@@ -170,7 +172,8 @@ export class PhoneTable {
     setTimeout(() => {
       if (this.hub.tableId !== id) return;
       this.hub.close();
-      void stopServer();
+      // Con móviles en la sobremesa el servidor sigue: así se sientan solos en la siguiente partida.
+      if (!this.hub.hasCarry()) void stopServer();
     }, 60_000);
   }
 }
