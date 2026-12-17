@@ -79,6 +79,8 @@ class DamasView extends GameView<DamasState> {
   pieces: HTMLElement;
   hits: HTMLElement;
   marks: HTMLElement;
+  /** Encima de las fichas: las cruces de las que se comen (debajo no se veían). */
+  over: HTMLElement;
   selected: number | null = null;
   imgCache = new Map<string, string>();
 
@@ -90,8 +92,9 @@ class DamasView extends GameView<DamasState> {
     this.board.append(bakeImg(boardSvg(this.n), 'board-img', 'Tablero de damas'));
     this.marks = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.pieces = h('div', { class: 'layer', style: 'pointer-events:none' });
+    this.over = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.hits = h('div', { class: 'layer' });
-    this.board.append(this.marks, this.pieces, this.hits);
+    this.board.append(this.marks, this.pieces, this.over, this.hits);
   }
 
   get g(): DState {
@@ -151,6 +154,7 @@ class DamasView extends GameView<DamasState> {
     });
     this.pieces.replaceChildren(...els);
     this.marks.replaceChildren();
+    this.over.replaceChildren();
     this.hits.replaceChildren();
     const light = count(g, 0);
     const dark = count(g, 1);
@@ -244,6 +248,7 @@ class DamasView extends GameView<DamasState> {
   }
 
   showTargets(ms: DMove[]): void {
+    this.over.replaceChildren();
     this.marks.replaceChildren(
       ...ms.map((m) => {
         const c = this.center(m.path[m.path.length - 1]);
@@ -275,24 +280,32 @@ class DamasView extends GameView<DamasState> {
       });
     });
     const back = this.center(sq);
-    const sel = h('div', { class: 'ghost', style: `left:${back.x - size / 2}px;top:${back.y - size / 2}px;width:${size}px;height:${size}px;border:6px solid var(--oro);border-radius:14px;opacity:1` });
     this.hits.replaceChildren(...btns);
-    this.marks.replaceChildren(sel);
+    this.over.replaceChildren();
+    this.marks.replaceChildren(this.selBox(sq));
     this.say('¿Adónde? Atrás para elegir otra ficha.', '', false);
     setTimeout(() => btns[0]?.isConnected && btns[0].focus({ preventScroll: true }), 30);
+  }
+
+  /** Marco dorado en la casilla de la ficha elegida (con el mando o desde el móvil). */
+  selBox(sq: number): HTMLElement {
+    const c = this.center(sq);
+    const size = this.cell;
+    return h('div', { class: 'ghost', style: `left:${c.x - size / 2}px;top:${c.y - size / 2}px;width:${size}px;height:${size}px;border:6px solid var(--oro);border-radius:14px;opacity:1` });
   }
 
   showRoute(m: DMove): void {
     const keep = this.marks.firstElementChild;
     const dots = [m.from, ...m.path].slice(1).map((sq) => {
       const c = this.center(sq);
-      return h('div', { class: 'pathdot', style: `transform:translate(${c.x}px, ${c.y}px)` });
+      return h('div', { class: 'pathdot', style: `transform:translate(${c.x}px, ${c.y}px) scale(1.6)` });
     });
     const caps = m.caps.map((sq) => {
       const c = this.center(sq);
       return h('div', { class: 'badge', style: `transform:translate(${c.x}px, ${c.y}px)`, html: '<svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="26" fill="#D7322B" stroke="#2B211B" stroke-width="4"/><path d="M20 20 L44 44 M44 20 L20 44" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>' });
     });
-    this.marks.replaceChildren(...(keep ? [keep] : []), ...dots, ...caps);
+    this.marks.replaceChildren(...(keep ? [keep] : []), ...dots);
+    this.over.replaceChildren(...caps);
   }
 
   async chooseRoute(list: DMove[]): Promise<void> {
@@ -316,6 +329,7 @@ class DamasView extends GameView<DamasState> {
     this.selected = null;
     this.hits.replaceChildren();
     this.marks.replaceChildren();
+    this.over.replaceChildren();
     const g = this.g;
     const side = this.matchSide(g.turn);
     const seat = this.seatOf(g.turn);
@@ -490,6 +504,7 @@ class DamasRemoteView extends DamasView implements RemoteGame {
     this.turnTick(count(g, 0).men + count(g, 0).kings <= 3 || count(g, 1).men + count(g, 1).kings <= 3);
     this.hits.replaceChildren();
     this.marks.replaceChildren();
+    this.over.replaceChildren();
     this.showTurn();
     const mustEat = legalMoves(g).some((m) => m.caps.length);
     this.say(`Le toca a ${this.name(seat)}.`, mustEat ? 'Hay que comer. Elige en el móvil.' : 'Elige en el móvil.', false);
@@ -524,8 +539,14 @@ class DamasRemoteView extends DamasView implements RemoteGame {
     const m = moves[Number(cmd.i)];
     if (cmd.t === 'look') {
       // Señala en la tele la ficha (y el camino) que se está mirando en el móvil.
-      if (m) this.showRoute(m);
-      else if (moves.some((x) => x.from === Number(cmd.from))) this.showTargets(moves.filter((x) => x.from === Number(cmd.from)));
+      // El marco dorado dice desde el sofá qué ficha es; los puntos, adónde va; la cruz, cuál se come.
+      if (m) {
+        this.marks.replaceChildren(this.selBox(m.from));
+        this.showRoute(m);
+      } else if (moves.some((x) => x.from === Number(cmd.from))) {
+        this.showTargets(moves.filter((x) => x.from === Number(cmd.from)));
+        this.marks.prepend(this.selBox(Number(cmd.from)));
+      }
       return { ok: true };
     }
     if (cmd.t !== 'move' || !m) return { ok: false, msg: 'Esa jugada ya no vale.' };
