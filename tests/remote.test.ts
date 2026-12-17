@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allReady, create, fakeMarks, missedMarks, DEFAULT_VARIANTS, lastBall, remoteClaim, remoteDraw, remoteMark, remoteReady, type BState } from '../src/games/bingo/rules';
+import { allReady, create, fakeMarks, forgottenMarks, missedMarks, DEFAULT_VARIANTS, lastBall, remoteClaim, remoteDraw, remoteMark, remoteReady, type BState } from '../src/games/bingo/rules';
 import { cleanName, RemoteHub, type JoinRequest, type RemoteGame } from '../src/remote/hub';
 import type { RemoteReq, RemoteRes } from '../src/remote/protocol';
 
@@ -136,6 +136,19 @@ describe('bingo con móviles', () => {
     const off = remoteMark(r.state, 0, card, row[0], false);
     expect(off.res).toBe('ok');
     expect(off.state.cards[card].marked[row[0]]).toBe(false);
+  });
+
+  it('el aviso «Revisa el cartón» no delata la bola que acaba de salir', () => {
+    let s = remoteDraw(fresh(), []);
+    const card = s.cards.findIndex((c) => c.owner === 0);
+    s = drawUntilIn(s, card);
+    const now = lastBall(s);
+    // Recién salida y sin tachar: cuenta como pendiente, pero no como olvidada.
+    expect(missedMarks(s, 0)).toContain(now);
+    expect(forgottenMarks(s, 0)).not.toContain(now);
+    // En cuanto sale otra bola, la que no tachó ya sí se avisa.
+    s = remoteDraw(s, []);
+    expect(forgottenMarks(s, 0)).toContain(now);
   });
 
   it('la bola siguiente espera al OK de todos', () => {

@@ -269,6 +269,15 @@ export function missedMarks(s: BState, seat: number): number[] {
   return s.cards.filter((c) => c.owner === seat).flatMap((c) => c.nums.filter((x, i) => x && !c.marked[i] && out.has(x)));
 }
 
+/**
+ * Números de bolas anteriores que este asiento se dejó sin tachar. La bola que acaba de salir no
+ * cuenta: avisar de ella en cuanto sale diría a cada uno si la tiene, y la gracia es buscarla.
+ */
+export function forgottenMarks(s: BState, seat: number): number[] {
+  const now = lastBall(s);
+  return missedMarks(s, seat).filter((x) => x !== now);
+}
+
 /** ¿Le queda a este asiento la bola actual por tachar en alguno de sus cartones? */
 export function seatPending(s: BState, seat: number): boolean {
   return pendingMarks(s).some((i) => s.cards[i].owner === seat);
