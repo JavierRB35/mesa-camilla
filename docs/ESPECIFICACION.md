@@ -2,6 +2,8 @@
 
 Esta especificación describe la app tal como está construida. El encargo (`docs/ENCARGO.md`) manda; aquí se cuenta **cómo** se ha resuelto, para que cualquier desarrollador pueda seguirla.
 
+**Propuesta para después de los seis juegos QR.** [El Mentiroso · reglas familiares, interacción, arte, audio y pruebas](./MENTIROSO.md). Incluye una maqueta independiente de la aplicación.
+
 ## 1. Pila y estructura
 
 - **Web:** Vite + TypeScript estricto, sin frameworks (DOM, CSS y SVG). Lienzo fijo de 1920 × 1080 (`#stage`) escalado con `zoom` a la pantalla.

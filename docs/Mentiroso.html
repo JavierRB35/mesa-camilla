@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El Mentiroso · Estudio de mesa y sonido</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#140f0f;color:#fff4da;font:17px system-ui;max-width:1700px;padding:1.4vw 2vw 3vw}h1{font: bold clamp(26px,3vw,44px) Georgia;margin:0}header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:16px}button{font:inherit;color:#ffe9c2;background:#372823;border:1px solid #876442;border-radius:12px;padding:12px 17px;cursor:pointer}button[aria-pressed=true]{background:#ffd991;color:#241810}button:focus-visible{outline:4px solid #ffce58;outline-offset:3px}
+main{display:grid;grid-template-columns: minmax(0,1fr) 25%;gap:2%;align-items:center}.screen{container-type:inline-size}
+.tv{position:relative;font-size:1cqw;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:1.4em;background:repeating-linear-gradient(3deg,#fff1ad08 0 1px,transparent 1px 5px),linear-gradient(100deg,#33180f,#84482a 36%,#402011);box-shadow:inset 0 0 0 .25em #b37b44}
+.inlay{position:absolute;inset:1.3em;border-radius:2.2em;background:radial-gradient(ellipse at 38% 30%,#246754,#104339 55%,#062922);border:.22em solid #cb9557;box-shadow:0 0 0 .4em #402111,inset 0 0 2em #021711}
+.inlay:before{content:'';position:absolute;inset:.7em;border:.1em dashed #deb87794;border-radius:1.4em;background:repeating-linear-gradient(48deg,#fff9be05 0 1px,transparent 1px 4px)}
+.brand,.status,.claim,.info,.tray,.score,.cup{position:absolute}
+.brand{top:3.85em;left:5.5em;color:#ffe3a3}.brand b{font: bold 3.6em Georgia}.brand span{font-size:2em;margin-left:.7em}
+.status{right:5.6em;top:4.7em}.status span{font-size:2.2em;font-weight:650}
+.claim{top:11em;left:5.5em;width:56em;text-align:center}.claim small,.score small{font-size:1.95em;letter-spacing:.07em;color:#ffde9a}.claim strong{display:block;font: bold 3.4em Georgia;margin-top:.18em}
+.tray{display:flex;gap:1em;top:24em;left:5.5em;width:56em;height:19em;align-items:center;justify-content:center}
+.cup{width:20em;position:relative;flex-shrink:0}.die{display:inline-grid;place-items:center;flex-shrink:0;position:relative;width:9.75em;height:9.75em;color:#392115;border-radius:1.65em;background:linear-gradient(140deg,#fffef0,#fdf0cd 66%,#cda872);border:.14em solid #482515;box-shadow:inset .2em .22em .28em #fff,inset -.2em -.26em .4em #b28a58,0 .57em #b08754,0 .72em #29160e,0 1em .55em #04171196}
+.die:before{content:'';position:absolute;inset:.74em;border:.12em solid #b68b53;border-radius:1em}
+.die b{font:900 6em Georgia;text-shadow:0 .035em #fff}.red{color:#91271e}
+.cover{background:#522618;color:#ffdf92;box-shadow:inset 0 0 0 .26em #815636,0 .4em #28170e}.cover b{text-shadow:none}
+.info{bottom:4.3em;left:5.5em;width:56em;text-align:center}.info span{font-size:2.2em}
+.score{top:11em;right:5.6em;width:30em;height:40.9em;background:#092d27;border:.12em solid #be9559;border-radius:1.45em;padding:1.65em}
+.player{height:5.74em;display:flex;justify-content:space-between;align-items:center;border-bottom:.1em solid #ffe4ab38}.player b{font-size:2.05em}.player span{letter-spacing:.025em;font:bold 1.94em monospace;color:#ffe1a0}.player i{font-style:normal;color:#a9bcab}.active{color:#ffd172}
+.phone{margin:auto;max-width:385px;border-radius:34px;background:#082f28;box-shadow:inset 0 0 0 2px #947647;border:6px solid #070605;padding:23px 15px 20px;text-align:center}
+.phone h2{font: bold 27px Georgia;margin:10px 0}.phone small{color:#ffd98f;letter-spacing:.04em;font-size:15px}.phone p{margin:12px 0}.hand{display:flex;justify-content:center;flex-wrap:wrap;gap:12px 9px;margin:17px auto;max-width:272px}.hand section{width:29%;font-weight:600}.hand .die{font-size:clamp(5.5px,.51vw,7.6px);margin-bottom:10px}.hand label{display:block;font-size:14px}.action{font-size:18px;font-weight:bold;color:#251b12;background:linear-gradient(#ffebae,#e8b663);margin:9px auto;padding:13px 4px;border-radius:14px;box-shadow:0 3px #ab713b}.other{background:#17493f;color:#fff0d6;border:1px solid #aa9564;box-shadow:none}
+footer{padding-top:16px}#note{line-height:1.45;color:#ecd5b6;max-width:90ch}#sound{color:#ffc86b}
+@media(max-width:1050px){main{grid-template-columns:1fr;gap:20px}.phone{width: min(100%,360px)}.hand .die{font-size:7px}body{padding:14px}button{padding:11px}}
+dialog{background:#103e34;color:#fff4da;border:2px solid #dcb271;border-radius:20px;max-width:min(800px,94vw);padding:clamp(16px,3vw,40px);font-size:clamp(18px,2vw,24px);line-height:1.35}dialog::backdrop{background:#100904e8}dialog h2{color:#ffdc91;margin:0;font: bold 1.55em Georgia}dialog li{margin:.5em 0}dialog ol{padding-left:1.4em}dialog button{background:#ffdf95;color:#35180d;font-weight:700}summary{cursor:pointer;color:#ffe5a0}details{margin:1em 0}</style>
+<dialog id="intro" aria-labelledby="how"><h2 id="how">El Mentiroso · Cómo jugar</h2>
+<ol><li><b>Antes de mirar</b>, acusa o acepta. También puedes pasar a ciegas.</li>
+<li><b>Si miras, aceptas.</b> Puedes tirar cada dado una vez y dejar de uno a cinco ocultos.</li>
+<li><b>Di una jugada superior en voz alta.</b> Pulsa Pasar. Puedes mentir.</li>
+<li><b>Si hay reto, registrad lo dicho antes de destapar.</b> Si era cierta, pierde quien acusó. Si era falsa, quien habló.</li>
+<li><b>Cada fallo añade una letra.</b> Pierde quien complete MENTIROSO.</li></ol>
+<form method="dialog"><button autofocus>Entendido</button></form>
+<details><summary>Ver jugadas</summary><p>De menor a mayor · Pareja → doble pareja → trío con apoyo → full menor → full mayor → póquer con apoyo → repóquer.</p><p>9 &lt; 10 &lt; J &lt; Q &lt; K &lt; A. El apoyo es el dado restante más alto. Todo full mayor (K K K J J) supera a cualquier full menor (K K K A A). El repóquer de ases se descubre automáticamente.</p></details></dialog>
+<header><button onclick="document.getElementById('intro').showModal()">Cómo jugar</button><h1>El Mentiroso</h1><nav aria-label="Escenas"></nav></header>
+<main><div class="screen"><div class="tv" role="group" aria-label="Televisión">
+<div class="inlay"></div><div class="brand"><b>El Mentiroso</b><span>◆ Ronda 8</span></div>
+<div class="status"><span id="status"></span></div>
+<div class="claim"><small id="who"></small><strong id="claim"></strong></div>
+<div class="tray" id="tray"></div><div class="info"><span id="info"></span></div>
+<div class="score" id="score"></div></div></div>
+<div class="phone" aria-label="Ejemplo de móvil" id="phone"></div></main>
+<p id="note" aria-live="polite"></p>
+<footer><strong>Escuchar muestras</strong><button data-s="roll">Dados</button><button data-s="pass">Cuero</button><button data-s="show">Destape</button><button data-s="letter">Sello</button><button data-s="all">Secuencia</button><button data-s="stop">Silencio</button><span id="sound" role="status"></span></footer><style>
+#demo{background:#173932;padding:20px;border-radius:20px;margin-top:22px;border:1px solid #b88e56}
+#demo h2{margin:0 0 12px;font: bold 28px Georgia}#demo button{margin:4px;min-height:56px;min-width:56px}#demo button:disabled{opacity:.55;cursor:default}
+#public{padding:18px;background:#08241f;color:#ffe0a2;font:bold 24px Georgia;border-radius:14px}
+#draft{font-weight:bold;font-size:21px}
+</style>
+<section id="demo">
+<h2>Prueba el selector de jugadas</h2>
+<p>Ejemplo independiente de apertura. Eres Paco. Tienes K K K J 9. Di lo que quieras en voz alta y registra la jugada, aunque sea imposible. Esta página no escucha.</p>
+<div id="public" role="status"></div>
+<h3>Móvil de Paco</h3>
+<div id="controls"></div><p id="draft"></p><div id="actions"></div>
+</section>
+<script>
+const ranks=['9','10','J','Q','K','A'],pl=['nueves','dieces','jotas','damas','reyes','ases'],one=['nueve','diez','jota','dama','rey','as'];
+const kinds=['Pareja','Doble pareja','Trío','Full menor','Full mayor','Póquer','Repóquer'];
+let family=-1,first=-1,second=-1,step='draft';
+function options(f,a){
+ return ranks.map((_,i)=>i).filter(i=>f===1||f===4?i<a:f===3?i>a:i!==a);
+}
+function label(){
+ if(family<0||first<0||(![0,6].includes(family)&&second<0))return '';
+ let a=pl[first],b=pl[second];if(family===1&&second>first)[a,b]=[b,a];
+ return ['Pareja de '+a,'Doble pareja de '+a+' y '+b,'Trío de '+a+' con '+one[second],'Full menor de '+a+' y '+b,'Full mayor de '+a+' y '+b,'Póquer de '+a+' con '+one[second],'Repóquer de '+a][family];
+}
+function key(parent,title,fn,chosen=false){
+ const el=document.createElement('button');el.textContent=title;el.onclick=fn;if(chosen)el.setAttribute('aria-pressed','true');$(parent).append(el);return el
+}
+function line(t){let p=document.createElement('p');p.textContent=t;$('controls').append(p)}
+function redraw(){
+ const claim=label(),max=family===6&&first===5;
+ $('controls').replaceChildren();$('actions').replaceChildren();$('draft').textContent='';
+ $('public').textContent='TV · Paco prepara la jugada. Dos reyes a la vista y tres dados ocultos.';
+ if(step==='draft'){
+ kinds.forEach((f,i)=>{if(i!==4)key('controls',i===3?'Full':f,()=>{family=i;first=second=-1;redraw()},family===i||(i===3&&family===4))});
+ if(family>=0){
+ line(family===1?'Primera pareja':family===3||family===4?'Valor del trío':'Valor principal');
+ ranks.forEach((face,i)=>{
+ key('controls',face,()=>{first=i;second=-1;redraw()},first===i)});
+ }
+ if(first>=0&&![0,6].includes(family)){
+ line(family===1?'Otra pareja':family===3||family===4?'Pareja':'Apoyo');
+ ranks.forEach((face,i)=>{if(i!==first)key('controls',face,()=>{
+ if(family===3||family===4)family=first>i?4:3;
+ second=i;redraw()
+ },second===i)});
+ }
+ $('draft').textContent=claim?'Solo tú ves el borrador · '+claim:'Elige la jugada que has dicho.';
+ key('actions','Mostrar anuncio',()=>{step='proposal';redraw()}).disabled=!claim;
+ }else if(step==='proposal'){
+ $('public').textContent='TV · Paco propone · '+claim;
+ $('draft').textContent='¿Es lo que has dicho? Que todos lo comprueben antes de seguir.';
+ key('actions','Corregir',()=>{step='draft';redraw()});
+ key('actions',max?'Confirmar y destapar':'Confirmar y pasar',()=>{step=max?'show':'locked';redraw()});
+ }else if(step==='locked'){
+ $('public').textContent='TV · Paco ha dicho · '+claim+' · Le toca a Carmen.';
+ $('draft').textContent='Paco ya no puede cambiar la declaración. Prueba la acusación de Carmen.';
+ key('actions','Carmen dice «¡Mentiroso!»',()=>{step='show';redraw()});
+ }else{
+ $('public').textContent='TV · '+claim+' · K K K J 9 · Trío de reyes con jota. '+(family===2&&first===4&&second===2?'Era verdad. Carmen recibe la M.':'Era un farol. Paco recibe la M.');
+ $('draft').textContent=max?'El máximo se destapa automáticamente.':'Se ha comprobado el anuncio confirmado.';
+ }
+ if(step==='locked'||step==='show')key('actions','Reiniciar ejemplo',()=>{family=first=second=-1;step='draft';redraw()});
+}
+window.addEventListener('DOMContentLoaded',redraw)
+</script>
+
+<p>Maqueta de dirección artística · Usa los botones superiores para cambiar de escena. Las escenas superiores son ilustraciones. El registro de abajo es interactivo. Sonidos sintéticos de referencia. Sin conexión al juego ni a la red.</p>
+<template id="leather">
+<svg viewBox="0 0 360 360" xmlns="http://www.w3.org/2000/svg" aria-label="Cubilete de cuero">
+<defs>
+<linearGradient id="hide"><stop stop-color="#431912"/><stop offset=".18" stop-color="#a44d28"/><stop offset=".36" stop-color="#bd6834"/><stop offset=".72" stop-color="#77321d"/><stop offset="1" stop-color="#34120f"/></linearGradient>
+<linearGradient id="gold"><stop stop-color="#804019"/><stop offset=".28" stop-color="#ffdf91"/><stop offset=".7" stop-color="#cd8d41"/><stop offset="1" stop-color="#864120"/></linearGradient>
+<pattern id="hidegrain" width="21" height="19" patternUnits="userSpaceOnUse"><path d="M1 3l6 1m5 7 6-2M3 16l2-2" stroke="#351910" stroke-width="2" opacity=".19"/></pattern>
+</defs>
+<ellipse cx="187" cy="309" rx="168" ry="38" fill="#041812" opacity=".53"/>
+<path id="shell" d="M69 51L28 292C27 343 333 343 332 292L291 51Z" fill="url(#hide)" stroke="#34160e" stroke-width="6"/>
+<use href="#shell" style="fill:url(#hidegrain)" fill="url(#hidegrain)" opacity=".15" transform="translate(1 1)"/>
+<path d="M69 51L28 292C27 343 333 343 332 292L291 51Z" fill="url(#hidegrain)"/>
+<path d="M67 71C78 116 282 116 293 71M34 269C49 314 311 314 326 269" fill="none" stroke="#4a1b10" stroke-width="20"/>
+<path d="M67 71C78 116 282 116 293 71M34 269C49 314 311 314 326 269" fill="none" stroke="url(#gold)" stroke-width="9"/>
+<path d="M62 88C80 137 280 137 298 88M39 248C55 291 305 291 321 248" stroke="#f6bd78" stroke-dasharray="8 6" stroke-width="3" fill="none"/>
+<ellipse cx="180" cy="50" rx="112" ry="32" fill="#5b2317" stroke="#30130f" stroke-width="5"/>
+<ellipse cx="180" cy="48" rx="100" ry="24" fill="url(#hide)" stroke="#f4ba65" stroke-width="3"/>
+<path d="M180 129l76 63-76 66-76-66Z" stroke="#532012" stroke-width="10" fill="#622716"/>
+<path d="M180 129l76 63-76 66-76-66Z" stroke="#eab466" stroke-width="4" fill="none"/>
+<text x="180" y="214" font-size="63" font-family="Georgia,serif" text-anchor="middle" fill="#ffe1a2">M</text></svg>
+</template>
+<script>
+const $=id=>document.getElementById(id);
+const faces=['K','K','K','J','9'];
+const die=f=>'<div class="die '+(f==='?'?'cover':f==='K'?'red':'')+'"><b>'+f+'</b></div>';
+const scenes=['1 · Preparar','2 · Recibir','3 · Mirar','4 · Acusar'];
+const captions=[
+'Paco ha mirado. Tiene un trío con apoyo de jota y prepara un farol. En la televisión sigue la declaración anterior hasta que confirme.',
+'Carmen recibe el cubilete. Antes de mirar puede acusar o pasar a ciegas. Elige la escena 3 o la 4 como desenlaces alternativos.',
+'Si mira, Carmen acepta. Solo su móvil descubre los tres dados ocultos. Puede volver a tirar los cinco dentro y mostrar hasta cuatro. Ya no puede acusar a Paco. Para ver la otra opción, vuelve a Recibir.',
+'Si acusa sin mirar, se revelan los cinco dados. Paco recibe la N de MENTIROSO y abrirá la ronda siguiente.'
+];
+function scene(i){
+ document.querySelector('.brand span').textContent='◆ Ronda 8';
+ $('opening').setAttribute('aria-pressed','false');
+ const reveal=i===3, see=i!==1;
+ $('who').textContent=i===0?'ANA DIJO':reveal?'PACO DIJO «PÓQUER DE REYES CON AS»':'PACO DIJO';
+ $('claim').textContent=i===0?'Doble pareja de damas y jotas':reveal?'Trío de reyes con jota':'Póquer de reyes con as';
+ $('status').textContent=reveal?'Paco recibe la N':i===0?'Turno de Paco':'Turno de Carmen';
+ $('info').textContent=reveal?'Era un farol. Paco abre la próxima ronda.':'Dos dados a la vista · Tres bajo el cubilete';
+ $('tray').innerHTML=reveal?faces.map(die).join(''):die('K')+'<div class="cup">'+$('leather').innerHTML+'</div>'+die('K');
+ $('score').innerHTML='<small>LETRAS DE LA MESA</small>'+['Ana','Paco','Carmen','Luis','Rosa','Pepe'].map((name,k)=>{
+ const n=[1,reveal?3:2,1,0,2,1][k];
+ return '<div class="player '+(k===(reveal||!i?1:2)?'active':'')+'"><b>'+name+'</b><span>'+'MENTIROSO'.slice(0,n)+'<i>'+'·'.repeat(9-n)+'</i></span></div>'}).join('');
+ $('phone').innerHTML='<small>MÓVIL DE '+(i?'CARMEN':'PACO')+'</small><h2>'+['Tu declaración','¿Te lo crees?','Has aceptado','¡Era un farol!'][i]+'</h2><div class="hand">'+faces.map((f,k)=>'<section>'+die(see||k<2?f:'?')+'<label>'+(reveal?'Visto':k<2?'Visible':'Oculto')+'</label></section>').join('')+'</div><p>'+['Póquer de reyes con as','Paco dice póquer de reyes con as','Supera el póquer de reyes con as','Paco recibe la N'][i]+'</p>'+[['Mostrar anuncio','Volver a los dados'],['Me lo creo','¡Mentiroso!','Pasar a ciegas'],['Tirar los cinco dentro','Elegir declaración'],['Esperando a Paco']][i].map((x,k)=>'<div class="action '+(k?'other':'')+'">'+x+'</div>').join('');
+ $('note').textContent=captions[i];
+ document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-pressed',String(i+1===k)));
+}
+scenes.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>scene(i);document.querySelector('nav').append(b)});
+const opening=document.createElement('button');
+opening.id='opening'; opening.textContent='0 · Abrir';
+document.querySelector('nav').prepend(opening);
+opening.onclick=()=>{
+ scene(0);
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b===opening)));
+ document.querySelector('.brand span').textContent='◆ Ronda 1';
+ $('who').textContent='ABRE PACO';$('claim').textContent='Cinco bajo el cubilete';
+ $('tray').innerHTML='<div class="cup">'+$('leather').innerHTML+'</div>';
+ $('info').textContent='Paco prepara su primera declaración';
+ document.querySelectorAll('.player span').forEach(el=>el.textContent='·········');
+ $('phone').querySelector('h2').textContent='Tus cinco dados';
+ $('phone').querySelectorAll('label').forEach(el=>el.textContent='Oculto');
+ $('phone').querySelector('p').textContent='Puedes mostrar hasta cuatro sin volver a tirar.';
+ $('phone').querySelector('.action').textContent='Elegir qué mostrar';
+ $('phone').querySelector('.other').textContent='Declarar con los cinco dentro';
+ $('note').textContent='Apertura habitual. Paco ha tirado los cinco dentro. Puede mostrar de cero a cuatro y pasar. Las escenas 1 a 4 ilustran otra ronda.';
+};
+opening.click();$('intro').showModal();
+</script>
+<script>
+let ac,master,stopTimer;
+function silence(){
+ clearTimeout(stopTimer);
+ if(master){master.gain.cancelScheduledValues(ac.currentTime);master.gain.setTargetAtTime(0,ac.currentTime,.006)}
+ $('sound').textContent='';
+}
+async function audition(key){
+ silence();if(key==='stop')return;
+ ac??=new AudioContext();await ac.resume();
+ master=ac.createGain();master.gain.value=.55;master.connect(ac.destination);
+ const t=ac.currentTime+.035;
+ function hit(offset,hz,length,vol,noise=false){
+  const start=t+offset,env=ac.createGain();
+  let src;
+  if(noise){
+   src=ac.createBufferSource();const b=ac.createBuffer(1,Math.ceil(ac.sampleRate*length),ac.sampleRate),data=b.getChannelData(0);
+   for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+   src.buffer=b;const eq=ac.createBiquadFilter();eq.type='bandpass';eq.frequency.value=hz;eq.Q.value=.85;src.connect(eq);eq.connect(env);
+  }else{
+   src=ac.createOscillator();src.frequency.setValueAtTime(hz,start);src.frequency.exponentialRampToValueAtTime(hz*.65,start+length);src.connect(env);
+  }
+  env.gain.setValueAtTime(0,start);env.gain.linearRampToValueAtTime(vol,start+(noise?.009:.002));env.gain.exponentialRampToValueAtTime(.0001,start+length);
+  env.connect(master);src.start(start);src.stop(start+length+.01);
+ }
+ const cues={
+ roll:o=>[0,.045,.099,.156,.232,.336,.466].forEach((dt,i)=>{hit(o+dt,830+(i*179)%560,.07,.29-i*.024);hit(o+dt,2850,.059,.37-i*.032,true);hit(o+dt,305,.1,.20-i*.015)}),
+ pass:o=>{hit(o,650,.32,.5,true);hit(o+.16,885,.29,.34,true);hit(o+.32,212,.12,.19)},
+ show:o=>{hit(o,380,.24,.46,true);hit(o+.09,146,.24,.33);hit(o+.39,920,.12,.18);hit(o+.41,1630,.1,.105)},
+ letter:o=>{hit(o,165,.22,.46);hit(o,1150,.14,.56,true);hit(o+.085,442,.12,.14)}
+ };
+ if(key==='all'){cues.roll(0);cues.pass(.77);cues.show(1.48);cues.letter(2.27)}else cues[key](0);
+ $('sound').textContent='Reproduciendo…';stopTimer=setTimeout(()=>{$('sound').textContent=''},key==='all'?2600:650);
+}
+document.querySelectorAll('footer button').forEach(b=>b.onclick=()=>audition(b.dataset.s).catch(()=>{$('sound').textContent='Audio no disponible'}));
+</script></html>
