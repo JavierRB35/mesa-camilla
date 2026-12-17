@@ -4,13 +4,14 @@
  * flechas o tocando la carta, y se tira o se cierra.
  */
 import type { ChinchonPhoneView } from '../src/remote/protocol';
-import { cardSvg } from '../src/cards/baraja';
+import { cardName, cardSvg } from '../src/cards/baraja';
 import { cycle, pad } from './pad';
 import { sendRetry, type GameCtx } from './ctx';
 
 let sel: number | null = null;
 let selKey = '';
 let sending = false;
+let closing: number | null = null;
 
 const url = (c: number | null) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardSvg(c))}`;
 
@@ -22,6 +23,7 @@ export function renderChinchon(g: ChinchonPhoneView, c: GameCtx): void {
     const pick = [...opts].filter((o) => o.card !== g.took).sort((a, b) => a.left - b.left)[0];
     sel = pick?.card ?? null;
   }
+  if (selKey !== g.key || !g.myTurn || c.paused || g.phase !== 'discard' || !opts.some(o => o.card === closing && o.close)) closing = null;
   selKey = g.key;
   const can = g.myTurn && !c.paused && !sending;
 
@@ -44,23 +46,24 @@ export function renderChinchon(g: ChinchonPhoneView, c: GameCtx): void {
   const hand = el(
     'div',
     { class: 'ch-mano' },
-    ...g.groups
-      .filter((gr) => gr.length)
-      .map((gr, k, all) =>
-        el(
-          'div',
-          { class: `ch-grupo${k === all.length - 1 && g.loose > 0 ? ' suelto' : ''}` },
-          ...gr.map((x) => {
-            const b = el('button', { type: 'button', class: `ch-mcard${sel === x && g.phase === 'discard' && g.myTurn ? ' sel' : ''}${g.took === x ? ' nueva' : ''}`, disabled: !can || g.phase !== 'discard', 'aria-label': opts.find((o) => o.card === x)?.name ?? '' }, el('img', { src: url(x), alt: '' }));
-            b.addEventListener('click', () => {
-              c.buzz(15);
-              sel = x;
-              c.rerender();
-            });
-            return b;
-          }),
-        ),
-      ),
+    ...g.groups.map((group, i) => group.map(x => {
+      const loose = i === g.groups.length - 1 && g.loose > 0;
+      const chosen = sel === x && g.phase === 'discard' && g.myTurn;
+      const label = loose ? 'suelta' : `jugada ${i + 1}`;
+      const b = el('button', {
+        type: 'button', class: `ch-mcard${chosen ? ' sel' : ''}${g.took === x ? ' nueva' : ''}`,
+        disabled: !can || g.phase !== 'discard', 'aria-pressed': String(chosen),
+        'aria-label': `${cardName(x)}, ${label}${g.took === x ? ', recién robada' : ''}`,
+      }, el('img', { src: url(x), alt: '' }),
+      loose ? null : el('span', { class: 'ch-set' }, String(i + 1)));
+      b.addEventListener('click', () => {
+        c.buzz(15);
+        closing = null;
+        sel = x;
+        c.rerender();
+      });
+      return b;
+    })).flat(),
   );
   const info = el('div', { class: 'ch-info' }, `Suelto: ${g.loose} puntos`);
 
@@ -77,28 +80,40 @@ export function renderChinchon(g: ChinchonPhoneView, c: GameCtx): void {
     parts.push(row);
   }
   if (g.myTurn && g.phase === 'discard' && cur) {
-    const order = g.groups.flat();
-    parts.push(
-      pad(c, {
-        can,
-        count: order.length,
-        prevLabel: 'Carta anterior',
-        nextLabel: 'Carta siguiente',
-        onStep: (d) => {
-          sel = order[cycle(order.indexOf(sel!), d, order.length)];
-          c.rerender();
-        },
-        action: `Tirar ${cur.name}`,
-        onAction: () => void send(c, { t: 'discard', key: g.key, card: cur.card, close: false }),
-      }),
-    );
-    if (cur.close) {
-      const cl = el('button', { type: 'button', class: 'btn claim ch-close', disabled: !can }, `Tirar y cerrar (quedan ${cur.left})`);
-      cl.addEventListener('click', () => void send(c, { t: 'discard', key: g.key, card: cur.card, close: true }));
-      parts.push(cl);
-    } else parts.push(el('div', { class: 'ch-hint' }, `Tirando esta te quedan ${cur.left} sueltos. Para cerrar, 5 o menos.`));
+    if (closing === cur.card && cur.close) {
+      const yes = el('button', { type: 'button', class: 'btn claim ch-close', disabled: !can }, 'Confirmar cierre');
+      const no = el('button', { type: 'button', class: 'btn sec ch-close' }, 'Seguir jugando');
+      yes.addEventListener('click', () => {
+        closing = null;
+        void send(c, { t: 'discard', key: g.key, card: cur.card, close: true });
+      });
+      no.addEventListener('click', () => { closing = null; c.rerender(); });
+      parts.push(el('div', { class: 'ch-confirm' },
+        el('strong', { role: 'alert' }, `Termina la ronda. Tiras ${cardName(cur.card)} y te quedan ${cur.left} puntos sueltos.`),
+        yes, no));
+    } else {
+      const order = g.groups.flat();
+      parts.push(
+        pad(c, {
+          can,
+          count: order.length,
+          prevLabel: 'Carta anterior',
+          nextLabel: 'Carta siguiente',
+          onStep: (d) => {
+            sel = order[cycle(order.indexOf(sel!), d, order.length)];
+            c.rerender();
+          },
+          action: `Tirar ${cur.name}`,
+          onAction: () => void send(c, { t: 'discard', key: g.key, card: cur.card, close: false }),
+        }),
+      );
+      if (cur.close) {
+        const cl = el('button', { type: 'button', class: 'btn claim ch-close', disabled: !can }, `Tirar y cerrar (quedan ${cur.left})`);
+        cl.addEventListener('click', () => { closing = cur.card; c.rerender(); });
+        parts.push(cl);
+      } else parts.push(el('div', { class: 'ch-hint' }, `Tirando esta te quedan ${cur.left} sueltos. Para cerrar, 5 o menos.`));
+    }
   }
-  parts.push(el('div', { class: 'dom-people' }, ...g.players.map((p) => el('span', { class: `dom-p${p.turn ? ' is-turn' : ''}`, style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.out ? 'fuera' : p.score}`))));
   const me = g.players.find((p) => p.me);
   c.screen(c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, me.out ? 'Fuera' : `${me.score}/${g.limit}`)) : undefined), ...parts);
   document.getElementById('app')!.className = 'oca chinchon';
