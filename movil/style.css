@@ -831,3 +831,12 @@ main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
 .game-guide-dialog::backdrop { background: rgba(0, 0, 0, .65); }
 .game-guide-dialog .paper { display: grid; gap: 14px; }
 .game-guide-dialog .steps { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; font-size: 19px; line-height: 1.4; }
+
+/* ---------- Cuatro (y tres, cinco) en raya, móvil tumbado (Claude, revisión UX) ----------
+   La tira de columnas ocupaba todo el ancho (círculos de 90 px) y dejaba al mando 65 px de alto,
+   con las flechas saliéndose del botón. La tira es solo una ayuda: pequeña y centrada; el mando,
+   grande (directriz de Javi). */
+.raya-pad .pad svg { max-height: 80%; }
+@media (orientation: landscape) {
+  main.raya.mando > .raya-strip:not(.map) { width: min(100%, calc(var(--cols) * 46px)); align-self: center; }
+}
