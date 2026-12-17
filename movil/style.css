@@ -573,6 +573,7 @@ main.poker .pk-stand { flex: none; font-size: 26px; padding: 16px; }
 main.escoba .raya-pad .drop { font-size: 20px; line-height: 1.15; }
 @media (orientation: landscape) {
   main.escoba .es-mcard { flex-basis: 22%; }
+}
 
 /* ---------- El Mentiroso con el móvil tumbado ----------
    En una sola columna no cabían los dados ni el selector de jugada: «Volver» tapaba
@@ -611,4 +612,22 @@ main.escoba .raya-pad .drop { font-size: 20px; line-height: 1.15; }
 main.cinquillo .raya-pad .drop { font-size: 21px; line-height: 1.15; }
 @media (orientation: landscape) {
   main.cinquillo .ci-mano { grid-template-columns: repeat(7, 1fr); }
+}
+
+/* ---------- Póker de dados con el móvil tumbado ----------
+   En una columna, «Me planto» quedaba fuera de la pantalla (no había forma de plantarse) y no se
+   veía cómo iba cada uno. A la izquierda lo que se mira (jugada, dados, marcador); a la derecha
+   los dos botones. */
+@media (orientation: landscape) {
+  main.oca.poker {
+    max-width: none; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 16px; row-gap: 8px;
+  }
+  main.oca.poker > .bar { grid-column: 1 / -1; }
+  main.oca.poker > .dom-status { grid-column: 1; grid-row: 2; }
+  main.oca.poker > .pk-phone-dice { grid-column: 1; grid-row: 3; align-self: center; max-width: none; padding-top: 14px; }
+  main.oca.poker > .dom-people { grid-column: 1; grid-row: 4; align-self: center; align-items: center; align-content: center; }
+  main.oca.poker > .pk-roll { grid-column: 2; grid-row: 2 / 4; min-height: 0; font-size: 28px; }
+  main.oca.poker > .pk-roll:last-of-type:not(:has(~ .pk-stand)) { grid-row: 2 / 5; }
+  main.oca.poker > .pk-stand { grid-column: 2; grid-row: 4; font-size: 22px; padding: 12px; }
 }
