@@ -39,7 +39,7 @@ export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diplom
     'div',
     { class: 'diploma paper' },
     h('div', { style: 'font-family:var(--serif);font-size:44px;letter-spacing:4px' }, `DIPLOMA · ${GAME_NAMES[game].toUpperCase()}`),
-    d.identity >= 0 ? h('span', { html: tokenSvg(d.identity, 150) }) : null,
+    d.identity >= 0 ? h('span', { html: tokenSvg(d.identity, 112) }) : null,
     h('div', { class: 'big' }, d.winner),
     d.motto ? h('div', { style: 'font-family:var(--serif);font-size:52px;font-style:italic' }, d.motto) : null,
     h('div', { class: 'facts' }, ...d.facts.slice(0, 3).map((f) => h('div', {}, f))),
