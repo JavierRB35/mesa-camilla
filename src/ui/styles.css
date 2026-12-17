@@ -308,3 +308,5 @@ button, .btn {
 .lobby-state { color: #5a4a3c; font-size: 30px; }
 .lobby-state.ok { color: #1f6b31; font-weight: 700; }
 .lobby-right .actions { display: flex; gap: 20px; flex-wrap: wrap; }
+/* Dominó con móviles: aviso en el hueco de la mano mientras alguien elige en su móvil. */
+.domino-wait { position: absolute; left: 40px; top: 760px; width: 1020px; height: 190px; display: flex; align-items: center; justify-content: center; gap: 24px; font-family: Lora, serif; font-size: 48px; font-weight: 700; color: var(--crema); }

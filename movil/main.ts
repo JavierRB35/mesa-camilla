@@ -6,7 +6,8 @@ import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lora/700.css';
 import './style.css';
-import type { BingoPhoneView, BingoStage, CommandReply, JoinReply, PhoneView, SeatInfo } from '../src/remote/protocol';
+import type { BingoPhoneView, BingoStage, CommandReply, DominoPhoneView, JoinReply, PhoneView, SeatInfo } from '../src/remote/protocol';
+import { renderDomino } from './domino';
 
 const app = document.getElementById('app')!;
 const KEY_SESSION = 'mc.session';
@@ -34,6 +35,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
     if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v as EventListener);
     else if (k === 'class') e.className = String(v);
     else if (k === 'style') e.setAttribute('style', String(v));
+    // Solo para SVG generado aquí mismo (nunca texto que venga de la red).
+    else if (k === 'html') e.innerHTML = String(v);
     else if (v === true) e.setAttribute(k, '');
     else e.setAttribute(k, String(v));
   }
@@ -305,6 +308,7 @@ function render(): void {
   }
   const g = view.game as { game: string };
   if (g.game === 'bingo') renderBingo(view.game as BingoPhoneView);
+  else if (g.game === 'domino') renderDomino(view.game as DominoPhoneView, { el, screen, header, send, toast, buzz, seat: view.seat, paused: view.paused, rerender: render });
 }
 
 function header(s: SeatInfo, right?: Node): HTMLElement {

@@ -1,7 +1,10 @@
 import { finish } from '../../ui/materials';
 /** Dominó en pantalla: la fila crece desde la primera ficha, la mano abajo, pasar y robar. */
 import type { App } from '../../app';
-import { IDENTITIES, seatName } from '../../core/players';
+import { IDENTITIES, seatName, type Seat } from '../../core/players';
+import type { RemoteGame } from '../../remote/hub';
+import { PhoneTable } from '../../remote/phones';
+import type { Command, CommandReply, DominoPhoneView } from '../../remote/protocol';
 import type { SavedTable } from '../../core/save';
 import { bakeImg, svgUrl } from '../../ui/bake';
 import { h } from '../../ui/dom';
@@ -420,6 +423,194 @@ class DominoView extends GameView<MState> {
   }
 }
 
+/**
+ * Dominó «Cada uno con su móvil»: la tele enseña la mesa y el marcador; cada persona ve sus fichas
+ * solo en su móvil y juega desde ahí. La tele valida la jugada con las mismas reglas y nunca
+ * enseña una mano. Sin deshacer (alguien podría haber visto ya una ficha robada).
+ */
+class DominoRemoteView extends DominoView implements RemoteGame {
+  phones: PhoneTable;
+  flowing = false;
+  lastText = '';
+
+  constructor(app: App, table: SavedTable) {
+    super(app, table);
+    this.phones = new PhoneTable(this);
+  }
+
+  live(): boolean {
+    return this.alive;
+  }
+
+  phonesChanged(): void {
+    if (this.alive) this.render();
+  }
+
+  commit(state: MState): void {
+    super.commit(state);
+    this.phones?.hub.publish();
+  }
+
+  standardActions(extra: PanelButton[], focus?: string): void {
+    this.undoState = null;
+    super.standardActions(extra, focus);
+  }
+
+  say(text: string, saying = '', voice = true): void {
+    super.say(text, saying, voice);
+    if (/ pone el | pasa\.| roba del pozo/.test(text)) this.lastText = text;
+  }
+
+  render(): void {
+    super.render();
+    const s = this.state;
+    if (!this.phones || s.phase !== 'play') return;
+    const who = s.turn;
+    const st = this.phones.status(who);
+    this.setTurn(who, this.isMachine(who) ? '' : st === 'Con su móvil' ? 'Elige en su móvil' : st);
+    // El hueco de la mano nunca enseña fichas: solo quién está eligiendo.
+    if (!this.isMachine(who) && !this.busy) this.hand.replaceChildren(h('div', { class: 'domino-wait' }, h('span', { html: tokenSvg(this.seat(who).identity, 72) }), h('span', {}, st === 'Con su móvil' ? `${this.name(who)} está eligiendo en su móvil…` : `${this.name(who)}: ${st.toLowerCase()}. Menú → «Conectar un móvil».`)));
+  }
+
+  pauseExtras(): PanelButton[] {
+    return [];
+  }
+
+  pause(): void {
+    this.phones.pause([], () => this.resume());
+  }
+
+  swapSeat(i: number, seat: Seat): void {
+    this.phones.swapSeat(i, seat);
+    super.swapSeat(i, seat);
+  }
+
+  resume(): void {
+    if (!this.alive) return;
+    void this.flow();
+  }
+
+  async flow(): Promise<void> {
+    if (this.flowing || !this.alive) return;
+    this.flowing = true;
+    let ok = false;
+    try {
+      this.busy = false;
+      this.render();
+      ok = await this.phones.ensure();
+    } finally {
+      this.flowing = false;
+    }
+    if (!this.alive) return;
+    if (!ok) {
+      this.pause();
+      return;
+    }
+    this.render();
+    const s = this.state;
+    if (s.phase === 'over') {
+      void this.end();
+      return;
+    }
+    if (s.phase === 'hand') {
+      void this.handOver();
+      return;
+    }
+    this.turnTick(s.scores.some((x) => x >= s.v.meta * 0.8) || s.hands.some((hh) => hh.length === 1));
+    this.standardActions([]);
+    if (this.isMachine(s.turn)) {
+      this.hand.replaceChildren();
+      this.say(`${this.name(s.turn)} piensa…`, '', false);
+      const key = this.moveKey();
+      this.later(this.thinkTime(), () => {
+        if (this.moveKey() !== key || this.busy) return;
+        void this.doMove(chooseMove(this.state, this.seat(this.state.turn).level ?? 'tertulia', Date.now()));
+      });
+      return;
+    }
+    const name = this.name(s.turn);
+    const moves = legalMoves(s);
+    const hint = moves[0].t === 'draw' ? 'No tiene ficha: le toca robar.' : moves[0].t === 'pass' ? 'No puede poner: le toca pasar.' : s.line.length ? '' : 'Sale.';
+    this.say(`Le toca a ${name}.`, hint, false);
+    this.phones.hub.publish();
+  }
+
+  /** Identifica el momento exacto de la mano: una jugada pensada para otro momento no vale. */
+  moveKey(): string {
+    const s = this.state;
+    return `${s.handNo}.${s.line.length}.${s.pool.length}.${s.passCount.reduce((a, b) => a + b, 0)}.${s.turn}`;
+  }
+
+  async handOver(): Promise<void> {
+    this.phones.hub.publish();
+    await super.handOver();
+  }
+
+  // ---------- Órdenes de los móviles ----------
+
+  onCommand(seat: number, cmd: Command): CommandReply {
+    if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
+    if (cmd.t !== 'move') return { ok: false };
+    const s = this.state;
+    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (s.phase !== 'play') return { ok: false, msg: 'La mano ha terminado.' };
+    if (s.turn !== seat) return { ok: false, msg: `Ahora le toca a ${this.name(s.turn)}.` };
+    if (this.busy || this.flowing) return { ok: false, retry: true, msg: 'Un momento, que la tele va colocando.' };
+    if (cmd.key !== this.moveKey()) return { ok: false, stale: true, msg: 'Esa jugada ya no vale: mira la mesa.' };
+    const want = cmd.move as DomMove | undefined;
+    const m = legalMoves(s).find((x) => want && x.t === want.t && (x.t !== 'play' || (want.t === 'play' && x.tile === want.tile && x.end === want.end)));
+    if (!m) return { ok: false, stale: true, msg: 'Esa ficha ya no se puede poner.' };
+    let msg = '';
+    if (m.t === 'draw' && s.pool.length) msg = `Has robado el ${tileA(s.pool[0])}-${tileB(s.pool[0])}.`;
+    void this.doMove(m);
+    return { ok: true, msg };
+  }
+
+  viewFor(seat: number): DominoPhoneView {
+    const s = this.state;
+    const e = ends(s);
+    const myTurn = s.phase === 'play' && s.turn === seat && !this.busy;
+    const last = s.last;
+    let result = '';
+    if (s.phase !== 'play' && last) {
+      const who = this.name(last.by);
+      result = last.reason === 'domino' ? `¡Dominó de ${who}! ${last.points} puntos para ${this.teamName(last.team)}.` : last.team >= 0 ? `Cierre: gana ${this.teamName(last.team)} (${last.points} puntos).` : 'Cierre con empate: no se apunta nadie.';
+      if (s.phase === 'over') result += ` Gana la partida ${this.teamName(winnerTeam(s))}.`;
+    }
+    const first = s.line[0];
+    const lastT = s.line[s.line.length - 1];
+    return {
+      game: 'domino',
+      key: this.moveKey(),
+      phase: s.phase,
+      hand: [...(s.hands[seat] ?? [])],
+      legal: myTurn ? legalMoves(s) : [],
+      myTurn,
+      turnName: this.name(s.turn),
+      ends: e,
+      endTiles: first && lastT ? [[first.a, first.b], [lastT.a, lastT.b]] : null,
+      onTable: s.line.length,
+      pool: s.pool.length,
+      players: this.cfg.seats.map((_, i) => ({ name: this.name(i), tiles: s.hands[i].length, turn: s.phase === 'play' && s.turn === i, me: i === seat, color: IDENTITIES[this.seat(i).identity].color })),
+      scores: Array.from({ length: s.teams }, (_, t) => ({ label: this.teamName(t), points: s.scores[t], mine: s.teamOf[seat] === t })),
+      meta: s.v.meta,
+      handNo: s.handNo,
+      result,
+      last: this.lastText,
+    };
+  }
+
+  destroy(): void {
+    super.destroy();
+    this.phones.destroy();
+  }
+}
+
+/** La mesa con mando o la de móviles, según la variante elegida al preparar la partida. */
+const DominoAnyView = function (this: unknown, app: App, table: SavedTable) {
+  return table.cfg.variants.movil === 'si' ? new DominoRemoteView(app, table) : new DominoView(app, table);
+} as unknown as new (app: App, table: SavedTable) => GameView<MState>;
+
 function summary(cfg: TableConfig, s: MState): Summary {
   const name = (i: number) => seatName(cfg.seats[i], cfg.seats);
   const tn = (t: number) => cfg.seats.map((_, i) => i).filter((i) => s.teamOf[i] === t).map(name).join(' y ');
@@ -448,5 +639,5 @@ export const DOMINO: GameDef<MState> = {
   },
   summary,
   thumb,
-  view: DominoView,
+  view: DominoAnyView,
 };

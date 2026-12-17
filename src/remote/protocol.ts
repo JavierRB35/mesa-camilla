@@ -110,3 +110,36 @@ export interface BingoPhoneView {
   result: string;
   points: number;
 }
+
+// ---------- Dominó ----------
+
+export type DominoPhoneMove = { t: 'play'; tile: number; end: 'L' | 'R' } | { t: 'draw' } | { t: 'pass' };
+
+export interface DominoPhoneView {
+  game: 'domino';
+  /** Identifica el momento de la mano: una jugada con otro `key` ya no vale. */
+  key: string;
+  /** play: en juego; hand: mano terminada (espera a la tele); over: fin de partida. */
+  phase: 'play' | 'hand' | 'over';
+  /** Fichas propias (a·10 + b, con a ≤ b). Solo las de este asiento. */
+  hand: number[];
+  /** Jugadas posibles ahora mismo; vacío si no es su turno. */
+  legal: DominoPhoneMove[];
+  myTurn: boolean;
+  turnName: string;
+  /** Números abiertos a izquierda y derecha; null con la mesa vacía. */
+  ends: [number, number] | null;
+  /** Fichas de los extremos tal como están en la mesa (izquierda, derecha). */
+  endTiles: [[number, number], [number, number]] | null;
+  onTable: number;
+  pool: number;
+  /** Fichas de cada jugador (público) y de quién es el turno. */
+  players: { name: string; tiles: number; turn: boolean; me: boolean; color: string }[];
+  scores: { label: string; points: number; mine: boolean }[];
+  meta: number;
+  handNo: number;
+  /** Resultado de la mano o de la partida. */
+  result: string;
+  /** Lo último que ha pasado en la mesa («Carmen pone el 3-6»). */
+  last: string;
+}
