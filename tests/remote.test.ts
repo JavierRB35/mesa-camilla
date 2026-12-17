@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'vitest';
+import { allReady, create, DEFAULT_VARIANTS, lastBall, remoteClaim, remoteDraw, remoteMark, remoteReady, type BState } from '../src/games/bingo/rules';
+import { cleanName, RemoteHub, type JoinRequest, type RemoteGame } from '../src/remote/hub';
+import type { RemoteReq, RemoteRes } from '../src/remote/protocol';
+
+let n = 0;
+function req(method: string, path: string, body?: unknown, auth = '', query = ''): RemoteReq {
+  return { id: String(++n), method, path, query, auth: auth ? `Bearer ${auth}` : '', body: body === undefined ? '' : JSON.stringify(body) };
+}
+
+/** Vincula un móvil al asiento y devuelve su sesión. */
+async function link(hub: RemoteHub, seat: number): Promise<string> {
+  let jr: JoinRequest | null = null;
+  hub.listeners.add({ joinRequested: (r) => (jr = r) });
+  const inv = hub.invite(seat);
+  const j = (await hub.handle(req('POST', '/v1/join', { invite: inv }))).body as { pending: string; digits: string };
+  expect(jr!.digits).toBe(j.digits);
+  expect((await hub.handle(req('POST', '/v1/claim', {}, j.pending))).status).toBe(202);
+  hub.decide(jr!.requestId, true);
+  const c = await hub.handle(req('POST', '/v1/claim', {}, j.pending));
+  expect(c.status).toBe(200);
+  return (c.body as { session: string }).session;
+}
+
+describe('centro de móviles', () => {
+  it('una invitación vale una sola vez y la tele confirma con las cuatro cifras', async () => {
+    const hub = new RemoteHub();
+    hub.open('mesa');
+    const inv = hub.invite(0);
+    const a = await hub.handle(req('POST', '/v1/join', { invite: inv }));
+    expect(a.status).toBe(200);
+    expect((a.body as { digits: string }).digits).toMatch(/^\d{4}$/);
+    // El mismo QR escaneado por otro móvil ya no vale.
+    expect((await hub.handle(req('POST', '/v1/join', { invite: inv }))).status).toBe(410);
+    // Una credencial pendiente no puede leer la vista.
+    const pending = (a.body as { pending: string }).pending;
+    expect((await hub.handle(req('GET', '/v1/view', undefined, pending))).status).toBe(401);
+  });
+
+  it('rechazar obliga a pedir otro código', async () => {
+    const hub = new RemoteHub();
+    hub.open('mesa');
+    let jr: JoinRequest | null = null;
+    hub.listeners.add({ joinRequested: (r) => (jr = r) });
+    const j = (await hub.handle(req('POST', '/v1/join', { invite: hub.invite(1) }))).body as { pending: string };
+    hub.decide(jr!.requestId, false);
+    expect((await hub.handle(req('POST', '/v1/claim', {}, j.pending))).status).toBe(410);
+    expect(hub.isLinked(1)).toBe(false);
+  });
+
+  it('cada móvil recibe solo su vista y un móvil nuevo revoca al anterior', async () => {
+    const hub = new RemoteHub();
+    hub.open('mesa');
+    const game: RemoteGame = { onCommand: () => ({ ok: true }), viewFor: (seat) => ({ mine: seat }) };
+    hub.game = game;
+    hub.phase = 'game';
+    const s0 = await link(hub, 0);
+    const s1 = await link(hub, 1);
+    const v0 = (await hub.handle(req('GET', '/v1/view', undefined, s0, 'after=0'))).body as { game: { mine: number } };
+    const v1 = (await hub.handle(req('GET', '/v1/view', undefined, s1, 'after=0'))).body as { game: { mine: number } };
+    expect(v0.game.mine).toBe(0);
+    expect(v1.game.mine).toBe(1);
+    const again = await link(hub, 0);
+    expect((await hub.handle(req('GET', '/v1/view', undefined, s0, 'after=0'))).status).toBe(401);
+    expect((await hub.handle(req('GET', '/v1/view', undefined, again, 'after=0'))).status).toBe(200);
+  });
+
+  it('la espera larga se despierta al publicar', async () => {
+    const hub = new RemoteHub();
+    hub.open('mesa');
+    const s = await link(hub, 0);
+    const rev = hub.rev;
+    const p = hub.handle(req('GET', '/v1/view', undefined, s, `after=${rev}`));
+    hub.publish();
+    const r = (await p) as RemoteRes;
+    expect(r.status).toBe(200);
+    expect((r.body as { rev: number }).rev).toBeGreaterThan(rev);
+  });
+
+  it('una orden repetida devuelve el mismo acuse sin aplicarse dos veces', async () => {
+    const hub = new RemoteHub();
+    hub.open('mesa');
+    let count = 0;
+    hub.game = { onCommand: () => ({ ok: true, n: ++count }), viewFor: () => null };
+    hub.phase = 'game';
+    const s = await link(hub, 2);
+    const a = await hub.handle(req('POST', '/v1/cmd', { commandId: 'x1', cmd: { t: 'ready', drawId: 3 } }, s));
+    const b = await hub.handle(req('POST', '/v1/cmd', { commandId: 'x1', cmd: { t: 'ready', drawId: 3 } }, s));
+    expect(count).toBe(1);
+    expect(b).toEqual(a);
+    expect((await hub.handle(req('POST', '/v1/cmd', { commandId: 'x1', cmd: { t: 'ready', drawId: 4 } }, s))).status).toBe(409);
+  });
+
+  it('el nombre se limpia y se limita a 16 letras', () => {
+    expect(cleanName('  María   José ')).toBe('María José');
+    expect(cleanName('José')).toBe('José');
+    expect(cleanName('')).toBeNull();
+    expect(cleanName('a'.repeat(17))).toBeNull();
+    expect(cleanName('Ana\u0000')).toBe('Ana');
+    expect(cleanName(42)).toBeNull();
+  });
+
+  it('cerrar la mesa revoca todo', async () => {
+    const hub = new RemoteHub();
+    hub.open('mesa');
+    const s = await link(hub, 0);
+    hub.close();
+    expect((await hub.handle(req('GET', '/v1/view', undefined, s, 'after=0'))).status).toBe(401);
+  });
+});
+
+function fresh(seats = 2, cartones: 1 | 2 = 1): BState {
+  return create(seats, { ...DEFAULT_VARIANTS, marcar: 'ok', movil: true, cartones }, 1234);
+}
+
+/** Saca bolas hasta que salga un número del cartón `card`. */
+function drawUntilIn(s: BState, card: number): BState {
+  while (!s.cards[card].nums.includes(lastBall(s))) s = remoteDraw(s, []);
+  return s;
+}
+
+describe('bingo con móviles', () => {
+  it('solo se tacha lo que ya ha salido y en el cartón propio', () => {
+    let s = remoteDraw(fresh(), []);
+    const c = s.cards[0];
+    const notOut = c.nums.findIndex((x) => x && !s.order.slice(0, s.drawn).includes(x));
+    expect(remoteMark(s, 0, 0, notOut).res).toBe('notyet');
+    s = drawUntilIn(s, 0);
+    const cell = s.cards[0].nums.indexOf(lastBall(s));
+    expect(remoteMark(s, 1, 0, cell).res).toBe('bad');
+    const r = remoteMark(s, 0, 0, cell);
+    expect(r.res).toBe('ok');
+    expect(remoteMark(r.state, 0, 0, cell).res).toBe('dup');
+  });
+
+  it('la bola siguiente espera al OK de todos', () => {
+    let s = remoteDraw(fresh(3), []);
+    for (const seat of [0, 1, 2]) {
+      // Si tiene el número, primero hay que tacharlo.
+      for (const [i, c] of s.cards.entries())
+        if (c.owner === seat && c.nums.includes(lastBall(s))) {
+          expect(remoteReady(s, seat, s.drawn).res).toBe('pending');
+          s = remoteMark(s, seat, i, c.nums.indexOf(lastBall(s))).state;
+        }
+      expect(allReady(s)).toBe(false);
+      const r = remoteReady(s, seat, s.drawn);
+      expect(r.res).toBe('ok');
+      s = r.state;
+    }
+    expect(allReady(s)).toBe(true);
+    // Un OK atrasado no vale para la bola nueva.
+    const before = s.drawn;
+    s = remoteDraw(s, []);
+    expect(remoteReady(s, 0, before).res).toBe('old');
+    expect(allReady(s)).toBe(false);
+  });
+
+  it('canto mal: pato y silencio hasta la próxima bola; adelantado: sin castigo', () => {
+    let s = remoteDraw(fresh(), []);
+    const bad = remoteClaim(s, 0, 'linea');
+    expect(bad.res).toBe('wrong');
+    s = bad.state;
+    expect(remoteClaim(s, 0, 'linea').res).toBe('muted');
+    expect(remoteClaim(s, 0, 'bingo').res).toBe('early');
+    s = remoteDraw(s, []);
+    expect(s.q!.muted).toEqual([]);
+    // Jugador 1 completa una fila y canta: gana; el 0 llega tarde sin castigo.
+    const card = s.cards.findIndex((c) => c.owner === 1);
+    const row = s.cards[card].nums.slice(0, 9).filter(Boolean);
+    while (!row.every((x) => s.order.slice(0, s.drawn).includes(x))) s = remoteDraw(s, []);
+    for (const x of row) s = remoteMark(s, 1, card, s.cards[card].nums.indexOf(x)).state;
+    const win = remoteClaim(s, 1, 'linea');
+    expect(win.res).toBe('won');
+    expect(win.state.points[1]).toBe(1);
+    expect(win.state.stages[win.state.stage]).toBe('bingo');
+    const late = remoteClaim(win.state, 0, 'linea');
+    expect(late.res).toBe('late');
+    expect(late.state.q!.muted).not.toContain(0);
+  });
+
+  it('no se suman aciertos de dos cartones distintos', () => {
+    let s = fresh(2, 2);
+    const mine = s.cards.map((c, i) => (c.owner === 0 ? i : -1)).filter((i) => i >= 0);
+    // Cuatro números de la primera fila de cada cartón, nunca cinco del mismo.
+    const pickRow = (i: number) => s.cards[i].nums.slice(0, 9).filter(Boolean).slice(0, 4);
+    const want = [...pickRow(mine[0]), ...pickRow(mine[1])];
+    while (!want.every((x) => s.order.slice(0, s.drawn).includes(x))) s = remoteDraw(s, []);
+    for (const i of mine) for (const x of pickRow(i)) s = remoteMark(s, 0, i, s.cards[i].nums.indexOf(x)).state;
+    expect(remoteClaim(s, 0, 'linea').res).toBe('wrong');
+  });
+
+  it('la máquina tacha sola al sacar bola', () => {
+    let s = fresh();
+    s = remoteDraw(s, [1]);
+    while (!s.cards[1].nums.includes(lastBall(s))) s = remoteDraw(s, [1]);
+    expect(s.cards[1].marked[s.cards[1].nums.indexOf(lastBall(s))]).toBe(true);
+  });
+});

@@ -1,0 +1,185 @@
+/* La Mesa Camilla en el móvil: nogal, tapete de fieltro y cartón de papel crema. Sin animaciones
+   continuas: solo la pulsación de los botones y la marca al tachar. */
+:root {
+  --ink: #2b211b;
+  --cream: #fff8e7;
+  --paper: #fbf1dc;
+  --walnut: #4a3122;
+  --walnut-2: #6b4630;
+  --felt: #2e6b47;
+  --felt-2: #275c3d;
+  --gold: #f7d046;
+  --red: #d7322b;
+  --green: #2f9a45;
+  --seat: #f2be22;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  color: var(--ink);
+  background-color: var(--felt);
+  /* Fieltro: dos tramas fijas muy suaves, sin filtros. */
+  background-image:
+    radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.07), transparent 55%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.035) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px);
+  -webkit-tap-highlight-color: transparent;
+}
+
+main { max-width: 620px; margin: 0 auto; padding: 0 12px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.boot { color: var(--cream); text-align: center; font-family: Lora, serif; font-size: 28px; margin-top: 40vh; }
+
+h1 { font-family: Lora, Georgia, serif; font-weight: 700; font-size: 30px; margin: 0; line-height: 1.15; }
+.lead { font-size: 21px; line-height: 1.35; margin: 0; }
+.muted { font-size: 17px; color: #5e4a3c; margin: 0; min-height: 1.2em; }
+
+/* Barra de nogal con el asiento. */
+.bar {
+  margin: 0 -12px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  background: linear-gradient(180deg, var(--walnut-2), var(--walnut));
+  border-bottom: 3px solid #2a1b12;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  color: var(--cream);
+  position: sticky; top: 0; z-index: 5;
+}
+.pts { font-weight: 700; font-size: 18px; background: rgba(0, 0, 0, 0.25); padding: 6px 12px; border-radius: 999px; }
+
+.chip { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.chip svg { flex: none; filter: none; }
+.chip-txt { display: flex; flex-direction: column; min-width: 0; }
+.chip-txt strong { font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip-txt span { font-size: 14px; opacity: 0.8; }
+.chip.big { flex-direction: column; text-align: center; }
+.chip.big strong { font-size: 26px; }
+.chip.big span { font-size: 17px; }
+
+.paper {
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  padding: 22px 18px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.28), 0 12px 24px rgba(0, 0, 0, 0.25);
+}
+.center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; margin-top: 22px; }
+
+.digits { display: flex; gap: 10px; }
+.digits span {
+  width: 64px; height: 84px; display: grid; place-items: center;
+  font-family: Lora, serif; font-size: 56px; font-weight: 700;
+  background: var(--cream); border: 3px solid var(--ink); border-radius: 14px;
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.08);
+}
+
+input[type='text'] {
+  width: 100%; font: inherit; font-size: 26px; font-weight: 700; text-align: center;
+  padding: 14px 12px; border-radius: 14px; border: 3px solid var(--ink); background: #fff; color: var(--ink);
+}
+input[type='text']:focus { outline: 4px solid var(--gold); outline-offset: 2px; }
+
+/* Botones con sensación de pulsación física. */
+.btn {
+  font: inherit; font-weight: 700; font-size: 22px; color: var(--ink);
+  min-height: 64px; width: 100%; padding: 12px 16px;
+  border: 3px solid var(--ink); border-radius: 18px;
+  background: linear-gradient(180deg, #fffdf6, #f1e4c6);
+  box-shadow: 0 6px 0 var(--ink);
+  transform: translateY(0);
+  transition: transform 60ms ease-out, box-shadow 60ms ease-out;
+  touch-action: manipulation;
+}
+.btn:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+.btn:disabled { opacity: 0.45; }
+.btn.ok { background: linear-gradient(180deg, #4fbf68, var(--green)); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+.btn.ok.done { background: linear-gradient(180deg, #8fa497, #6d8578); opacity: 1; }
+.btn.plain { background: transparent; box-shadow: none; border-color: transparent; font-size: 18px; text-decoration: underline; min-height: 48px; }
+.btn.claim { background: linear-gradient(180deg, #f2665e, var(--red)); color: #fff; font-family: Lora, serif; font-size: 25px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+.btn.claim.gold { background: linear-gradient(180deg, #ffe27a, var(--gold)); color: var(--ink); text-shadow: none; }
+
+/* Bombo: bola grande y las anteriores. */
+.drum { display: flex; gap: 14px; align-items: center; color: var(--cream); padding-top: 6px; }
+.drum-txt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.now { font-family: Lora, serif; font-weight: 700; font-size: 30px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4); }
+.stage { font-size: 18px; font-weight: 700; background: rgba(0, 0, 0, 0.25); border-radius: 999px; padding: 4px 12px; align-self: flex-start; }
+.recent { display: flex; gap: 6px; min-height: 36px; }
+.ball {
+  --c: #26a69a;
+  flex: none; width: 52px; height: 52px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.85), transparent 30%), var(--c);
+  border: 3px solid var(--ink);
+  box-shadow: inset -4px -6px 0 rgba(0, 0, 0, 0.18), 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+.ball span {
+  width: 64%; height: 64%; border-radius: 50%; background: #fffdf6; border: 2px solid var(--ink);
+  display: grid; place-items: center; font-weight: 700; font-size: 17px; color: var(--ink);
+}
+.ball.big { width: 112px; height: 112px; }
+.ball.big span { font-size: 40px; border-width: 3px; }
+.ball.small { width: 36px; height: 36px; border-width: 2px; box-shadow: none; }
+.ball.small span { font-size: 12px; border-width: 1px; }
+.ball.empty { --c: #7b6a5b; }
+
+/* Cartón crema con aro de rotulador al tachar. */
+.card {
+  background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.3), 0 12px 22px rgba(0, 0, 0, 0.25);
+}
+.card-top {
+  display: flex; justify-content: space-between; align-items: center; padding: 6px 12px;
+  background: #ffedc5; border-bottom: 3px solid var(--ink); font-weight: 700; font-size: 18px;
+  border-left: 14px solid var(--seat);
+}
+.aun { background: var(--red); color: #fff; border-radius: 999px; padding: 2px 12px; font-size: 17px; }
+.grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; padding: 6px; }
+.cell {
+  position: relative; aspect-ratio: 0.82; min-height: 44px; padding: 0;
+  font: inherit; font-weight: 700; font-size: clamp(18px, 5.6vw, 30px); color: var(--ink);
+  background: #fff; border: 1.5px solid rgba(43, 33, 27, 0.35); border-radius: 7px;
+  touch-action: manipulation;
+}
+.cell.hole { background: #e9ddc4; border-color: transparent; }
+.cell:active:not(.marked) { background: #fff3c4; }
+.cell span { position: relative; z-index: 1; }
+.cell.marked::after {
+  content: ''; position: absolute; inset: 9%; border-radius: 50%;
+  border: 4px solid var(--seat); background: color-mix(in srgb, var(--seat) 26%, transparent);
+  transform: rotate(-8deg);
+}
+
+.buttons { display: flex; flex-direction: column; gap: 18px; margin-top: 4px; }
+.buttons .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.muted-box { background: var(--paper); border: 3px dashed var(--ink); border-radius: 14px; padding: 12px; font-size: 18px; font-weight: 700; text-align: center; }
+.prizes { display: flex; flex-wrap: wrap; gap: 8px; }
+.prizes span { background: rgba(0, 0, 0, 0.3); color: var(--cream); border-radius: 999px; padding: 6px 12px; font-size: 16px; font-weight: 700; }
+.prizes span.mine { background: var(--gold); color: var(--ink); }
+
+.toast {
+  /* Arriba, bajo la barra: abajo taparía los botones de cantar y OK. */
+  position: fixed; left: 0; right: 0; margin-inline: auto; width: fit-content; top: calc(84px + env(safe-area-inset-top)); z-index: 20;
+  max-width: min(92vw, 520px); padding: 14px 20px; border-radius: 16px;
+  background: var(--ink); color: var(--cream); font-size: 19px; font-weight: 700; text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  opacity: 0; transform: translateY(-16px); pointer-events: none;
+  transition: opacity 160ms ease-out, transform 160ms ease-out;
+}
+.toast.show { opacity: 1; transform: none; }
+.toast.bad { background: #7c1d18; }
+.toast.good { background: #1f6b31; }
+
+.net { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: var(--gold); color: var(--ink); text-align: center; font-weight: 700; padding: 8px; }
+
+@media (orientation: landscape) and (min-width: 700px) {
+  main { max-width: 900px; }
+  .cell { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn, .toast { transition: none; }
+}

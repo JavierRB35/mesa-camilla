@@ -40,6 +40,8 @@ export interface Seat {
   /** 0–5: índice en IDENTITIES. */
   identity: number;
   level?: Level;
+  /** El nombre lo escribió esta persona en su móvil («Cada uno con su móvil»). */
+  fromPhone?: boolean;
 }
 
 /** Unos 120 nombres comunes y de familia, en orden alfabético (sin escribir nunca). */

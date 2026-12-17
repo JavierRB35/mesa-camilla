@@ -1,4 +1,6 @@
-import { bingoBall, felt } from '../../ui/materials';
+import { felt } from '../../ui/materials';
+import { ballSvg, STAGE_NAME } from './art';
+import { BingoRemoteView } from './remote';
 /** Bingo de salón en pantalla: cartones, bola grande con su canto, «¡a una!» y premios compartidos. */
 import type { App } from '../../app';
 import { IDENTITIES, seatName } from '../../core/players';
@@ -15,24 +17,22 @@ const BY = 54;
 /** Mesa ancha (1100 × 972): los cartones crecen todo lo que caben. */
 const BW = 1100;
 const INK = '#2B211B';
-const BALL_COLORS = ['#26A69A', '#F26B5B', '#F7D046', '#4FA3E0', '#E2557C', '#7CCB8F', '#F27A1F', '#8A3FC2', '#2F9A45'];
 
 function variantsOf(cfg: TableConfig): BingoVariants {
   const v = cfg.variants;
+  const movil = v.movil === 'si';
   return {
     cartones: v.cartones === '2' ? 2 : 1,
     premios: v.premios === 'linea-dos-bingo' && !cfg.quick ? 'linea-dos-bingo' : 'linea-bingo',
-    marcar: v.marcar === 'ok' ? 'ok' : 'auto',
+    // Con móviles cada persona tacha a mano: nada se marca solo (las máquinas, sí).
+    marcar: movil || v.marcar === 'ok' ? 'ok' : 'auto',
+    movil,
     cantos: v.cantos !== 'no',
     prendas: v.prendas !== 'no',
     rondas: 1,
   };
 }
 
-function ballSvg(n: number, size: number): string {
-  const col = BALL_COLORS[Math.min(8, Math.floor(n / 10))];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">${bingoBall(n, col)}</svg>`;
-}
 
 function cardSvg(c: Card, cell: number, color: string, label: string, aUna: boolean, highlight: number): string {
   const W = cell * 9;
@@ -57,7 +57,6 @@ function cardSvg(c: Card, cell: number, color: string, label: string, aUna: bool
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${p.join('')}</svg>`;
 }
 
-const STAGE_NAME: Record<string, string> = { linea: 'Línea', dos: 'Dos líneas', bingo: '¡Bingo!' };
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 
 class BingoView extends GameView<BState> {
@@ -359,6 +358,11 @@ function thumb(_cfg: TableConfig, s: BState): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect width="200" height="200" rx="16" fill="#2E6B47"/><image href="${svgUrl(ballSvg(b, 160))}" x="20" y="20" width="160" height="160"/></svg>`;
 }
 
+/** La mesa con mando o la de móviles, según la variante elegida al preparar la partida. */
+const BingoAnyView = function (this: unknown, app: App, table: SavedTable) {
+  return table.cfg.variants.movil === 'si' ? new BingoRemoteView(app, table) : new BingoView(app, table);
+} as unknown as new (app: App, table: SavedTable) => GameView<BState>;
+
 export const BINGO: GameDef<BState> = {
   id: 'bingo',
   name: 'Bingo',
@@ -367,5 +371,5 @@ export const BINGO: GameDef<BState> = {
   create: (cfg, seed) => create(cfg.seats.length, variantsOf(cfg), seed),
   summary,
   thumb,
-  view: BingoView,
+  view: BingoAnyView,
 };

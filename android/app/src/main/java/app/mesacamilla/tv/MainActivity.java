@@ -16,6 +16,7 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this);
         registerPlugin(ApkUpdaterPlugin.class);
         registerPlugin(VozPlugin.class);
+        registerPlugin(MesaLocalPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         hideSystemBars();

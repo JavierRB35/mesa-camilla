@@ -1,0 +1,474 @@
+/**
+ * La Mesa Camilla en el móvil: se abre al escanear el QR de la tele. Sin instalar nada, sin cuentas.
+ * La tele decide todo; aquí solo se enseña lo de cada uno y se mandan sus toques en orden.
+ */
+import '@fontsource/atkinson-hyperlegible/400.css';
+import '@fontsource/atkinson-hyperlegible/700.css';
+import '@fontsource/lora/700.css';
+import './style.css';
+import type { BingoPhoneView, BingoStage, CommandReply, JoinReply, PhoneView, SeatInfo } from '../src/remote/protocol';
+
+const app = document.getElementById('app')!;
+const KEY_SESSION = 'mc.session';
+const KEY_CMD = 'mc.cmd';
+
+let session = localStorage.getItem(KEY_SESSION) ?? '';
+let view: PhoneView | null = null;
+let rev = 0;
+let polling: AbortController | null = null;
+/** Cada vinculación nueva o pérdida de sesión cambia la generación: lo que quede de la anterior se calla. */
+let gen = 0;
+let loopGen = -1;
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
+/** Casillas tocadas que la tele aún no ha confirmado (se ven tachadas ya). */
+const optimistic = new Set<string>();
+
+// ---------- Utilidades ----------
+
+type Kids = (Node | string | null | undefined | false)[];
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, unknown> = {}, ...kids: Kids): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on') && typeof v === 'function') e.addEventListener(k.slice(2), v as EventListener);
+    else if (k === 'class') e.className = String(v);
+    else if (k === 'style') e.setAttribute('style', String(v));
+    else if (v === true) e.setAttribute(k, '');
+    else e.setAttribute(k, String(v));
+  }
+  for (const c of kids) if (c !== null && c !== undefined && c !== false) e.append(c);
+  return e;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function api(method: string, path: string, body?: unknown, tok = session, signal?: AbortSignal): Promise<{ status: number; data: unknown }> {
+  const r = await fetch(path, {
+    method,
+    headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(tok ? { Authorization: `Bearer ${tok}` } : {}) },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    cache: 'no-store',
+    signal,
+  });
+  const text = r.status === 204 ? '' : await r.text();
+  let data: unknown = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
+  return { status: r.status, data };
+}
+
+function shapeSvg(shape: string, color: string, dark: string, size = 44): string {
+  const c = 50;
+  const pts: Record<string, string> = {
+    cuadrado: '<rect x="16" y="16" width="68" height="68" rx="10"/>',
+    triangulo: '<polygon points="50,12 90,84 10,84"/>',
+    rombo: '<polygon points="50,8 92,50 50,92 8,50"/>',
+    hexagono: '<polygon points="28,12 72,12 94,50 72,88 28,88 6,50"/>',
+    estrella: '<polygon points="50,6 61,38 95,38 67,58 78,92 50,71 22,92 33,58 5,38 39,38"/>',
+  };
+  const inner = pts[shape] ?? `<circle cx="${c}" cy="${c}" r="40"/>`;
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><g fill="${color}" stroke="${dark}" stroke-width="6" stroke-linejoin="round">${inner}</g></svg>`;
+}
+
+function seatChip(s: SeatInfo, big = false): HTMLElement {
+  const chip = el('div', { class: big ? 'chip big' : 'chip' });
+  chip.innerHTML = shapeSvg(s.shape, s.color, s.dark, big ? 72 : 40);
+  chip.append(el('div', { class: 'chip-txt' }, el('strong', {}, s.name || s.label), el('span', {}, `${s.colorName} · ${s.shapeName}`)));
+  return chip;
+}
+
+function screen(...kids: Kids): void {
+  app.replaceChildren(...(kids.filter(Boolean) as Node[]));
+}
+
+function toast(text: string, kind: 'info' | 'bad' | 'good' = 'info'): void {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = el('div', { id: 'toast', role: 'status' });
+    document.body.append(t);
+  }
+  t.className = `toast show ${kind}`;
+  t.textContent = text;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t!.classList.remove('show'), 3200);
+}
+
+function buzz(ms = 15): void {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {
+    /* sin vibración */
+  }
+}
+
+// ---------- Órdenes en fila (marcas, OK y cantos llegan en el orden en que se tocan) ----------
+
+let queue: Promise<unknown> = Promise.resolve();
+function nextCommandId(): string {
+  const n = (Number(localStorage.getItem(KEY_CMD)) || 0) + 1;
+  localStorage.setItem(KEY_CMD, String(n));
+  return `${Date.now().toString(36)}-${n}`;
+}
+
+function send(cmd: Record<string, unknown> & { t: string }): Promise<CommandReply> {
+  const commandId = nextCommandId();
+  const run = async (): Promise<CommandReply> => {
+    for (let i = 0; i < 4; i++) {
+      try {
+        const r = await api('POST', '/v1/cmd', { commandId, cmd });
+        if (r.status === 401) {
+          lost();
+          return { ok: false };
+        }
+        return (r.data as CommandReply) ?? { ok: false };
+      } catch {
+        // Sin respuesta: se repite con el mismo identificador (la tele no lo aplica dos veces).
+        await sleep(600 * (i + 1));
+      }
+    }
+    toast('No llega a la tele. Comprueba la wifi.', 'bad');
+    return { ok: false };
+  };
+  const p = queue.then(run, run);
+  queue = p.catch(() => undefined);
+  return p;
+}
+
+// ---------- Vinculación ----------
+
+async function join(invite: string): Promise<void> {
+  const my = gen;
+  screen(el('section', { class: 'paper center' }, el('h1', {}, 'Conectando con la tele…')));
+  let r: { status: number; data: unknown };
+  try {
+    r = await api('POST', '/v1/join', { invite }, '');
+  } catch {
+    if (my === gen) noNetwork();
+    return;
+  }
+  if (my !== gen) return;
+  if (r.status === 504 || r.status === 503) {
+    problem('La tele no contesta. Comprueba que la partida está abierta en la tele y vuelve a escanear.');
+    return;
+  }
+  if (r.status !== 200) {
+    problem((r.data as { error?: string })?.error ?? 'Este código ya no vale. Pide otro en la tele.');
+    return;
+  }
+  const j = r.data as JoinReply;
+  screen(
+    el(
+      'section',
+      { class: 'paper center' },
+      seatChip(j.seat, true),
+      el('p', { class: 'lead' }, 'Comprueba que la tele enseña el mismo número'),
+      el('div', { class: 'digits', 'aria-label': `Número ${j.digits.split('').join(' ')}` }, ...j.digits.split('').map((d) => el('span', {}, d))),
+      el('p', { class: 'muted' }, 'Y pulsa OK en el mando para aceptar este móvil.'),
+    ),
+  );
+  for (;;) {
+    await sleep(1200);
+    if (my !== gen) return;
+    let c: { status: number; data: unknown };
+    try {
+      c = await api('POST', '/v1/claim', {}, j.pending);
+    } catch {
+      continue;
+    }
+    if (my !== gen) return;
+    if (c.status === 202 || c.status >= 500) continue;
+    if (c.status === 200) {
+      session = (c.data as { session: string }).session;
+      localStorage.setItem(KEY_SESSION, session);
+      buzz(40);
+      rev = 0;
+      void loop();
+      return;
+    }
+    problem((c.data as { error?: string })?.error ?? 'La tele no ha aceptado este móvil. Pide otro código.');
+    return;
+  }
+}
+
+function problem(text: string): void {
+  screen(el('section', { class: 'paper center' }, el('h1', {}, '¡Vaya!'), el('p', { class: 'lead' }, text), el('p', { class: 'muted' }, 'En la tele: Menú → «Conectar un móvil».')));
+}
+
+function noNetwork(): void {
+  screen(
+    el(
+      'section',
+      { class: 'paper center' },
+      el('h1', {}, 'No encuentro la tele'),
+      el('p', { class: 'lead' }, 'Comprueba que el móvil está en la wifi de casa (no en la de invitados) y vuelve a escanear el código.'),
+    ),
+  );
+}
+
+function lost(): void {
+  session = '';
+  localStorage.removeItem(KEY_SESSION);
+  view = null;
+  gen++;
+  polling?.abort();
+  problem('Este móvil ya no está unido a la partida. Pide en la tele un código nuevo para tu asiento: no perderás tu cartón.');
+}
+
+// ---------- Escuchar a la tele ----------
+
+async function loop(): Promise<void> {
+  if (loopGen === gen) return;
+  const my = gen;
+  loopGen = my;
+  let fails = 0;
+  while (my === gen && session) {
+    polling = new AbortController();
+    let r: { status: number; data: unknown };
+    try {
+      r = await api('GET', `/v1/view?after=${rev}`, undefined, session, polling.signal);
+    } catch {
+      if (my !== gen) return;
+      // Cortada a propósito (el móvil se despertó): se pide otra vez al momento.
+      if (polling.signal.aborted) continue;
+      fails++;
+      if (fails >= 2) reconnecting();
+      await sleep(Math.min(10_000, 1000 * 2 ** Math.min(fails, 4)) + Math.random() * 400);
+      continue;
+    }
+    if (my !== gen) return;
+    fails = 0;
+    if (r.status === 401) {
+      lost();
+      return;
+    }
+    if (r.status === 200) {
+      view = r.data as PhoneView;
+      rev = view.rev;
+      render();
+      if (view.phase === 'closed') {
+        gen++;
+        session = '';
+        localStorage.removeItem(KEY_SESSION);
+        return;
+      }
+    } else if (r.status !== 204) await sleep(1500);
+  }
+  if (loopGen === my) loopGen = -1;
+}
+
+function reconnecting(): void {
+  const bar = document.getElementById('net') ?? el('div', { id: 'net', class: 'net' }, 'Reconectando con la tele…');
+  if (!bar.isConnected) document.body.append(bar);
+}
+
+function online(): void {
+  document.getElementById('net')?.remove();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !session) return;
+  // Al desbloquear: pedir el estado completo, por si algo cambió mientras dormía.
+  rev = 0;
+  polling?.abort();
+  if (loopGen !== gen) void loop();
+});
+
+// ---------- Pantallas ----------
+
+function render(): void {
+  online();
+  if (!view) return;
+  if (view.phase === 'closed') {
+    screen(el('section', { class: 'paper center' }, el('h1', {}, '¡Hasta la próxima!'), el('p', { class: 'lead' }, 'La partida ha terminado en la tele.')));
+    return;
+  }
+  if (view.askName) {
+    renderName(view.seat);
+    return;
+  }
+  if (view.phase === 'lobby' || !view.game) {
+    screen(
+      header(view.seat),
+      el('section', { class: 'paper center' }, el('h1', {}, `¡Hola, ${view.seat.name || view.seat.label}!`), el('p', { class: 'lead' }, view.paused ? 'La tele está en pausa.' : 'Ya estás en la mesa. En cuanto estén todos, empieza la partida.')),
+    );
+    return;
+  }
+  const g = view.game as { game: string };
+  if (g.game === 'bingo') renderBingo(view.game as BingoPhoneView);
+}
+
+function header(s: SeatInfo, right?: Node): HTMLElement {
+  return el('header', { class: 'bar' }, seatChip(s), right ?? null);
+}
+
+function renderName(s: SeatInfo): void {
+  if (document.getElementById('name-in')) return;
+  const input = el('input', { id: 'name-in', type: 'text', maxlength: 24, autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done', spellcheck: 'false', 'aria-label': 'Tu nombre', placeholder: 'Tu nombre' }) as HTMLInputElement;
+  const msg = el('p', { class: 'muted', role: 'alert' });
+  const submit = async (name: string | null) => {
+    if (name !== null && !name.trim()) {
+      msg.textContent = 'Escribe tu nombre o apodo.';
+      return;
+    }
+    const r = await send({ t: 'name', name });
+    if (!r.ok) msg.textContent = r.msg ?? 'No ha llegado. Prueba otra vez.';
+    else input.blur();
+  };
+  const form = el(
+    'form',
+    { class: 'paper center', onsubmit: (e: Event) => { e.preventDefault(); void submit(input.value); } },
+    seatChip(s, true),
+    el('h1', {}, '¿Cómo te llamas?'),
+    input,
+    msg,
+    el('button', { class: 'btn ok', type: 'submit' }, 'Listo'),
+    el('button', { class: 'btn plain', type: 'button', onclick: () => void submit(null) }, `Usar «${s.label}»`),
+  );
+  screen(form);
+  setTimeout(() => input.focus(), 50);
+}
+
+// ---------- Bingo ----------
+
+const BALL = ['#26A69A', '#F26B5B', '#F7D046', '#4FA3E0', '#E2557C', '#7CCB8F', '#F27A1F', '#8A3FC2', '#2F9A45'];
+const STAGE_TXT: Record<BingoStage, string> = { linea: 'Línea', dos: 'Dos líneas', bingo: 'Bingo' };
+
+function ball(n: number, cls = ''): HTMLElement {
+  return el('div', { class: `ball ${cls}`, style: `--c:${BALL[Math.min(8, Math.floor(n / 10))]}` }, el('span', {}, n ? String(n) : '·'));
+}
+
+function missing(nums: number[], marked: boolean[], st: BingoStage): number {
+  const rows = [0, 1, 2].map((r) => [...Array(9).keys()].filter((c) => nums[r * 9 + c] && !marked[r * 9 + c]).length).sort((a, b) => a - b);
+  return st === 'bingo' ? rows[0] + rows[1] + rows[2] : st === 'linea' ? rows[0] : rows[0] + rows[1];
+}
+
+function renderBingo(g: BingoPhoneView): void {
+  const s = view!.seat;
+  const drawnSet = new Set(g.drawn);
+  // Las casillas tachadas a la espera de la tele se dan por buenas hasta que conteste.
+  const cards = g.cards.map((c) => ({ ...c, marked: c.marked.map((m, i) => m || optimistic.has(`${c.idx}:${i}`)) }));
+  for (const k of [...optimistic]) {
+    const [ci, cell] = k.split(':').map(Number);
+    if (g.cards.find((c) => c.idx === ci)?.marked[cell]) optimistic.delete(k);
+  }
+
+  const top = el(
+    'section',
+    { class: 'drum' },
+    g.ball ? ball(g.ball, 'big') : el('div', { class: 'ball big empty' }, el('span', {}, '?')),
+    el(
+      'div',
+      { class: 'drum-txt' },
+      el('div', { class: 'now' }, g.phase === 'wait' ? 'El bombo está listo' : g.phase === 'over' ? 'Fin de la partida' : `¡El ${g.ball}!`),
+      el('div', { class: 'recent' }, ...g.recent.slice(0, 5).map((n) => ball(n, 'small'))),
+      el('div', { class: 'stage' }, g.phase === 'over' ? g.result : `Se juega: ${STAGE_TXT[g.stage]}`),
+    ),
+  );
+
+  const cardEls = cards.map((c, k) => {
+    const left = missing(c.nums, c.marked, g.stage);
+    const grid = el('div', { class: 'grid' });
+    c.nums.forEach((n, i) => {
+      if (!n) {
+        grid.append(el('div', { class: 'cell hole', 'aria-hidden': 'true' }));
+        return;
+      }
+      const marked = c.marked[i];
+      const b = el('button', { class: `cell${marked ? ' marked' : ''}`, type: 'button', 'aria-pressed': marked ? 'true' : 'false', 'aria-label': `${n}${marked ? ', tachado' : ''}` }, el('span', {}, String(n)));
+      b.addEventListener('click', () => void tap(c.idx, i, n, drawnSet.has(n), marked, g.drawId));
+      grid.append(b);
+    });
+    return el(
+      'section',
+      { class: 'card', style: `--seat:${s.color}` },
+      el('div', { class: 'card-top' }, el('span', {}, cards.length > 1 ? `Cartón ${k + 1}` : 'Tu cartón'), g.phase === 'play' && left === 1 ? el('span', { class: 'aun' }, '¡A una!') : null),
+      grid,
+    );
+  });
+
+  const stageOpen = g.phase === 'play' && g.drawId > 0;
+  const lineStage: BingoStage = g.stages.includes('dos') && g.stage !== 'linea' ? 'dos' : 'linea';
+  const lineBtn = el('button', { class: 'btn claim', type: 'button', disabled: !stageOpen || g.stage === 'bingo' || g.muted }, lineStage === 'dos' ? '¡Dos líneas!' : '¡Línea!');
+  const bingoBtn = el('button', { class: 'btn claim gold', type: 'button', disabled: !stageOpen || g.stage !== 'bingo' || g.muted }, '¡Bingo!');
+  lineBtn.addEventListener('click', () => void claim(g.stage === 'bingo' ? lineStage : g.stage));
+  bingoBtn.addEventListener('click', () => void claim('bingo'));
+  const okBtn = el(
+    'button',
+    { class: `btn ok${g.ready ? ' done' : ''}`, type: 'button', disabled: !stageOpen || g.ready },
+    g.ready ? `✓ Listo · esperando al resto (${g.readyCount} de ${g.readyTotal})` : `OK · Listo (${g.readyCount} de ${g.readyTotal})`,
+  );
+  okBtn.addEventListener('click', () => void ready(g.drawId, okBtn));
+
+  const prizes = g.prizes.length ? el('div', { class: 'prizes' }, ...g.prizes.map((p) => el('span', { class: p.mine ? 'mine' : '' }, `${STAGE_TXT[p.stage]}: ${p.names}`))) : null;
+  const muted = g.muted ? el('div', { class: 'muted-box' }, '🦆 Te toca guardar silencio hasta la próxima bola. Puedes seguir tachando.') : null;
+  const paused = view!.paused ? el('div', { class: 'muted-box' }, 'La tele está en pausa.') : null;
+
+  screen(
+    header(s, el('div', { class: 'pts' }, `${g.points} ${g.points === 1 ? 'punto' : 'puntos'}`)),
+    top,
+    paused,
+    ...cardEls,
+    muted,
+    g.phase === 'over' ? el('section', { class: 'paper center' }, el('h1', {}, g.result)) : el('section', { class: 'buttons' }, el('div', { class: 'row' }, lineBtn, bingoBtn), okBtn),
+    prizes,
+  );
+}
+
+async function tap(card: number, cell: number, n: number, out: boolean, marked: boolean, drawId: number): Promise<void> {
+  if (marked) return;
+  if (!out) {
+    toast(`El ${n} aún no ha salido.`);
+    return;
+  }
+  buzz();
+  optimistic.add(`${card}:${cell}`);
+  if (view?.game) renderBingo(view.game as BingoPhoneView);
+  const r = await send({ t: 'mark', card, cell, drawId });
+  if (!r.ok) {
+    optimistic.delete(`${card}:${cell}`);
+    if (r.msg) toast(r.msg);
+    if (view?.game) renderBingo(view.game as BingoPhoneView);
+  }
+}
+
+async function ready(drawId: number, btn: HTMLButtonElement): Promise<void> {
+  btn.disabled = true;
+  const r = await send({ t: 'ready', drawId });
+  if (!r.ok) {
+    btn.disabled = false;
+    if (r.msg) toast(r.msg, 'bad');
+  } else buzz(25);
+}
+
+async function claim(stage: BingoStage): Promise<void> {
+  buzz(30);
+  const r = await send({ t: 'claim', stage });
+  if (r.msg) toast(r.msg, r.ok ? 'good' : 'bad');
+}
+
+// ---------- Arranque ----------
+
+function fromHash(): boolean {
+  const m = /[#&]i=([0-9a-f]{16,64})/.exec(location.hash);
+  if (!m) return false;
+  // El código de invitación sale de la barra y del historial: no se comparte por error.
+  history.replaceState(null, '', location.pathname + location.search);
+  // Un código nuevo sustituye a la sesión anterior de este móvil.
+  gen++;
+  polling?.abort();
+  void join(m[1]);
+  return true;
+}
+// Si la página ya estaba abierta y se escanea otro código, el navegador solo cambia el «#».
+window.addEventListener('hashchange', () => void fromHash());
+
+if (fromHash()) {
+  /* vinculando */
+} else if (session) {
+  void loop();
+} else {
+  problem('Para jugar, escanea con la cámara el código que enseña la tele.');
+}

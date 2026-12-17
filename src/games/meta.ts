@@ -130,10 +130,11 @@ export const GAMES: GameMeta[] = [
     start: 4,
     blurb: 'Línea y bingo, con cantos de la abuela.',
     variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada persona tiene su cartón en el móvil: escanea su código, tacha y canta. Sin instalar nada.', options: SI_NO, def: 'no' },
       { key: 'cartones', label: 'Cartones por jugador', help: 'Uno o dos cartones cada uno.', options: [{ value: '1', label: 'Uno' }, { value: '2', label: 'Dos' }], def: '1' },
       { key: 'premios', label: 'Premios', help: 'Primero línea y al final bingo (cartón completo).', options: [{ value: 'linea-bingo', label: 'Línea y bingo' }, { value: 'linea-dos-bingo', label: 'Línea, dos líneas y bingo' }], def: 'linea-bingo' },
-      { key: 'marcar', label: 'Marcar', help: 'Con OK, el foco salta a cada cartón que tiene el número.', options: [{ value: 'auto', label: 'Automático' }, { value: 'ok', label: 'Con OK' }], def: 'auto' },
-      { key: 'cantor', label: 'Cantor', help: 'Automático: saca una bola cada 8 s (OK lo pausa).', options: [{ value: 'manual', label: 'Por turnos' }, { value: 'auto', label: 'Automático' }], def: 'manual' },
+      { key: 'marcar', label: 'Marcar', help: 'Con OK, el foco salta a cada cartón que tiene el número.', options: [{ value: 'auto', label: 'Automático' }, { value: 'ok', label: 'Con OK' }], def: 'auto', when: (_n, v) => v.movil !== 'si' },
+      { key: 'cantor', label: 'Cantor', help: 'Automático: saca una bola cada 8 s (OK lo pausa).', options: [{ value: 'manual', label: 'Por turnos' }, { value: 'auto', label: 'Automático' }], def: 'manual', when: (_n, v) => v.movil !== 'si' },
       { key: 'cantos', label: 'Cantos de la abuela', help: '«La niña bonita», «los dos patitos»…', options: SI_NO, def: 'si' },
       { key: 'prendas', label: 'Prendas de sobremesa', help: 'Quien no gane, friega los platos… o canta.', options: SI_NO, def: 'si' },
     ],
