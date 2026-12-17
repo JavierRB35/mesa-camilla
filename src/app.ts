@@ -213,12 +213,13 @@ export class App {
     ).then(() => undefined);
   }
 
+  /** Solo actualiza partidas existentes. Una jugada tardía no puede recrear una mesa abandonada. */
   saveTable(t: SavedTable): void {
+    const i = this.save.data.tables.findIndex((x) => x.id === t.id);
+    if (i < 0) return;
     t.updated = Date.now();
     this.save.update((d) => {
-      const i = d.tables.findIndex((x) => x.id === t.id);
-      if (i >= 0) d.tables[i] = t;
-      else d.tables.unshift(t);
+      d.tables[i] = t;
     });
   }
 
