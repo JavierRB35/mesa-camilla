@@ -14,6 +14,8 @@ export interface RemoteGame {
   onCommand(seat: number, cmd: Command): CommandReply;
   /** Vista privada del asiento: solo lo suyo y lo público. */
   viewFor(seat: number): unknown;
+  /** ¿Se ve mejor en apaisado? El móvil lo pide al poner el nombre, que es un toque del usuario. */
+  prefersLandscape?(seat: number): boolean;
 }
 
 export interface JoinRequest {
@@ -254,6 +256,7 @@ export class RemoteHub {
       askName: this.needName.has(seat),
       paused: this.paused,
       game: this.phase === 'game' && this.game ? this.game.viewFor(seat) : null,
+      landscape: this.game?.prefersLandscape?.(seat) ?? false,
     };
   }
 
