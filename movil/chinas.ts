@@ -33,7 +33,7 @@ function mapSvg(g: ChinasPhoneView, sel: number | null, route: number[], dest: n
   });
   for (const i of route) {
     const { x, y } = centerOf(i);
-    dots.push(`<circle cx="${x}" cy="${y}" r="${i === dest ? 24 : 14}" fill="#F7D046" stroke="#2B211B" stroke-width="6"/>`);
+    dots.push(`<circle cx="${x}" cy="${y}" r="${i === dest ? 26 : 15}" fill="#FFF5D9" stroke="#2B211B" stroke-width="6"/>`);
   }
   if (sel !== null) {
     const { x, y } = centerOf(sel);

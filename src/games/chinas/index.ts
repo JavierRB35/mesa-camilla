@@ -36,6 +36,7 @@ class ChinasView extends GameView<CState> implements RemoteGame {
 
   constructor(app: App, table: SavedTable) {
     super(app, table, 'chinas');
+    this.panel.classList.add('cn-panel');
     const tint: (string | null)[] = [null, null, null, null, null, null];
     this.s.homes.forEach((p, seat) => (tint[p] = IDENTITIES[this.seat(seat).identity].color));
     this.board.append(bakeImg(starSvg(tint), 'board-img', 'Tablero de damas chinas'));
