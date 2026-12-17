@@ -1,7 +1,10 @@
 import { checker, finish, grain } from '../../ui/materials';
 /** Damas en pantalla: tablero de madera, elegir ficha y luego destino, «hay que comer». */
 import type { App } from '../../app';
-import { IDENTITIES, seatName } from '../../core/players';
+import { IDENTITIES, seatName, type Seat } from '../../core/players';
+import type { RemoteGame } from '../../remote/hub';
+import { PhoneTable } from '../../remote/phones';
+import type { Command, CommandReply, DamasPhoneView } from '../../remote/protocol';
 import type { SavedTable } from '../../core/save';
 import { bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
@@ -393,6 +396,181 @@ class DamasView extends GameView<DamasState> {
   }
 }
 
+/**
+ * Damas «Cada uno con su móvil»: el móvil enseña el tablero girado para que tus fichas queden
+ * abajo. Tocas ficha, luego destino, y «Mover». Si hay que comer, solo brillan las que comen.
+ */
+class DamasRemoteView extends DamasView implements RemoteGame {
+  phones: PhoneTable;
+  flowing = false;
+  lastText = '';
+  between = false;
+  lastMove: number[] = [];
+
+  constructor(app: App, table: SavedTable) {
+    super(app, table);
+    this.phones = new PhoneTable(this);
+    this.undoState = null;
+  }
+
+  live(): boolean {
+    return this.alive;
+  }
+
+  phonesChanged(): void {
+    if (this.alive && !this.busy) this.showTurn();
+  }
+
+  commit(state: DamasState): void {
+    super.commit(state);
+    this.phones?.hub.publish();
+  }
+
+  standardActions(extra: PanelButton[], focus?: string): void {
+    this.undoState = null;
+    super.standardActions(extra, focus);
+  }
+
+  say(text: string, saying = '', voice = true): void {
+    super.say(text, saying, voice);
+    if (!/^(Le toca a|Cada uno escanea|Hay que comer|¿Adónde)/.test(text) && !text.endsWith('piensa…') && !text.endsWith('pulsa OK.')) this.lastText = text;
+    this.phones?.hub.publish();
+  }
+
+  pause(): void {
+    this.phones.pause(this.pauseExtras(), () => this.resume());
+  }
+
+  swapSeat(i: number, seat: Seat): void {
+    this.phones.swapSeat(i, seat);
+    super.swapSeat(i, seat);
+  }
+
+  key(): string {
+    return `${this.state.m.gameNo}.${this.g.plies}.${this.g.turn}`;
+  }
+
+  showTurn(): void {
+    const g = this.g;
+    if (g.result !== -1 || this.state.m.over) return;
+    const seat = this.seatOf(g.turn);
+    if (this.isMachine(seat)) return;
+    const st = this.phones.status(seat);
+    this.setTurn(seat, st === 'Con su móvil' ? 'Elige en su móvil' : st);
+  }
+
+  resume(): void {
+    if (!this.alive) return;
+    void this.flow();
+  }
+
+  async flow(): Promise<void> {
+    if (this.flowing || !this.alive) return;
+    this.flowing = true;
+    let ok = false;
+    try {
+      this.busy = false;
+      ok = await this.phones.ensure();
+    } finally {
+      this.flowing = false;
+    }
+    if (!this.alive) return;
+    if (!ok) {
+      this.pause();
+      return;
+    }
+    const g = this.g;
+    const seat = this.seatOf(g.turn);
+    if (this.state.m.over || g.result !== -1 || this.isMachine(seat)) {
+      super.resume();
+      return;
+    }
+    this.busy = false;
+    this.selected = null;
+    this.turnTick(count(g, 0).men + count(g, 0).kings <= 3 || count(g, 1).men + count(g, 1).kings <= 3);
+    this.hits.replaceChildren();
+    this.marks.replaceChildren();
+    this.showTurn();
+    const mustEat = legalMoves(g).some((m) => m.caps.length);
+    this.say(`Le toca a ${this.name(seat)}.`, mustEat ? 'Hay que comer. Elige en el móvil.' : 'Elige en el móvil.', false);
+    this.standardActions([]);
+  }
+
+  async doMove(mv: DMove): Promise<void> {
+    this.lastMove = [mv.from, ...mv.path];
+    await super.doMove(mv);
+  }
+
+  async gameOver(g: DState): Promise<void> {
+    this.between = true;
+    this.phones.hub.publish();
+    try {
+      await super.gameOver(g);
+    } finally {
+      this.between = false;
+      this.lastMove = [];
+    }
+  }
+
+  onCommand(seat: number, cmd: Command): CommandReply {
+    if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
+    const g = this.g;
+    if (this.phones.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (this.state.m.over || g.result !== -1) return { ok: false, msg: 'Esta partida ha terminado.' };
+    if (this.seatOf(g.turn) !== seat) return { ok: false, msg: `Ahora le toca a ${this.name(this.seatOf(g.turn))}.` };
+    if (this.busy || this.flowing) return { ok: false, retry: true, msg: 'Un momento, que la ficha aún se mueve.' };
+    if (cmd.key !== this.key()) return { ok: false, msg: 'Esa jugada ya no vale: mira el tablero.' };
+    const moves = legalMoves(g);
+    const m = moves[Number(cmd.i)];
+    if (cmd.t === 'look') {
+      // Señala en la tele la ficha (y el camino) que se está mirando en el móvil.
+      if (m) this.showRoute(m);
+      else if (moves.some((x) => x.from === Number(cmd.from))) this.showTargets(moves.filter((x) => x.from === Number(cmd.from)));
+      return { ok: true };
+    }
+    if (cmd.t !== 'move' || !m) return { ok: false, msg: 'Esa jugada ya no vale.' };
+    void this.doMove(m);
+    return { ok: true };
+  }
+
+  viewFor(seat: number): DamasPhoneView {
+    const g = this.g;
+    const st = this.state;
+    const colorOf = (c: 0 | 1) => st.m.sides[this.matchSide(c)].includes(seat);
+    const me: -1 | 0 | 1 = colorOf(0) ? 0 : colorOf(1) ? 1 : -1;
+    const myTurn = !st.m.over && g.result === -1 && this.seatOf(g.turn) === seat && !this.busy;
+    const legal = myTurn ? legalMoves(g) : [];
+    const r = st.m.over ? matchResultText(st.m, (i) => this.name(i)) : null;
+    return {
+      game: 'damas',
+      key: this.key(),
+      phase: st.m.over ? 'over' : this.between ? 'between' : 'play',
+      n: g.n,
+      board: [...g.board],
+      me,
+      turn: g.turn,
+      myTurn,
+      legal: legal.map((m) => ({ from: m.from, path: [...m.path], caps: [...m.caps] })),
+      mustEat: legal.some((m) => m.caps.length > 0),
+      names: [this.sideName(0), this.sideName(1)],
+      lastMove: this.lastMove,
+      last: this.lastText,
+      result: r ? (r.winners.length ? `Gana ${r.winner}` : 'Tablas') : '',
+      score: matchLine(st.m, (i) => this.name(i)) ?? '',
+    };
+  }
+
+  destroy(): void {
+    super.destroy();
+    this.phones.destroy();
+  }
+}
+
+/** La mesa con mando o la de móviles, según la variante elegida al preparar la partida. */
+const DamasAnyView = function (this: unknown, app: App, table: SavedTable) {
+  return table.cfg.variants.movil === 'si' ? new DamasRemoteView(app, table) : new DamasView(app, table);
+} as unknown as new (app: App, table: SavedTable) => GameView<DamasState>;
+
 function summary(cfg: TableConfig, s: DamasState): Summary {
   const name = (i: number) => seatName(cfg.seats[i], cfg.seats);
   const light = count(s.g, 0);
@@ -431,5 +609,5 @@ export const DAMAS: GameDef<DamasState> = {
   },
   summary,
   thumb,
-  view: DamasView,
+  view: DamasAnyView,
 };

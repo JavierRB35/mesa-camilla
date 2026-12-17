@@ -220,3 +220,27 @@ export interface ParchisPhoneView {
   last: string;
   result: string;
 }
+
+// ---------- Damas ----------
+
+export interface DamasPhoneView {
+  game: 'damas';
+  key: string;
+  phase: 'play' | 'between' | 'over';
+  n: number;
+  /** Tablero tal cual (1 peón claro, 2 dama clara, −1 y −2 las oscuras). */
+  board: number[];
+  /** Mi color: 0 claras (abajo), 1 oscuras (el móvil gira el tablero); −1 si esta partida la miro. */
+  me: -1 | 0 | 1;
+  turn: 0 | 1;
+  myTurn: boolean;
+  /** Jugadas posibles: desde, camino y fichas que caen. */
+  legal: { from: number; path: number[]; caps: number[] }[];
+  mustEat: boolean;
+  names: [string, string];
+  /** Última jugada (para señalarla). */
+  lastMove: number[];
+  last: string;
+  result: string;
+  score: string;
+}

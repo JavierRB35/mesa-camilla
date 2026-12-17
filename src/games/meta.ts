@@ -79,6 +79,7 @@ export const GAMES: GameMeta[] = [
     blurb: 'Damas españolas, con dama larga.',
     variants: [
       { key: 'modo', label: 'Con más de dos', help: 'Equipos que se turnan cada jugada, o el ganador sigue y el que pierde cede el sitio.', options: [{ value: 'rey', label: 'Rey de la mesa' }, { value: 'equipos', label: 'Dos equipos' }], def: 'rey', when: (n) => n > 2 },
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno ve el tablero en su móvil, con sus fichas abajo, y mueve desde ahí. Sin instalar nada.', options: SI_NO, def: 'no' },
       { key: 'dama', label: 'Dama', help: 'La larga corre toda la diagonal; la corta, de una en una.', options: [{ value: 'larga', label: 'Larga' }, { value: 'corta', label: 'Corta' }], def: 'larga' },
       { key: 'tablero', label: 'Tablero', help: 'Internacional: 10 × 10, 20 fichas, el peón también come hacia atrás.', options: [{ value: '8', label: '8 × 8' }, { value: '10', label: 'Internacional' }], def: '8' },
       { key: 'captura', label: 'Captura', help: 'Hay que comer siempre; libre: no hace falta la que más come (para niños).', options: [{ value: 'maxima', label: 'La que más come' }, { value: 'libre', label: 'Libre' }], def: 'maxima' },
