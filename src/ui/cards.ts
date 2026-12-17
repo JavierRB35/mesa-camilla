@@ -5,6 +5,7 @@ import { dieSvg, tokenSvg } from './shapes';
 import { PARTY_COLOR } from './scenes';
 import { finish, checker, goose, bingoBall, grain } from './materials';
 import { cupSvg, pokerDie } from '../games/mentiroso/art';
+import { maskSvg } from '../games/impostor';
 import { cardSvg } from '../cards/baraja';
 
 const ink = '#30201a';
@@ -110,6 +111,12 @@ ${[11, 12, 13, 14, 15].map((c, k) => `<g transform="translate(${30 + k * 50} ${5
 <g transform="translate(192 42) rotate(9 45 45) scale(.9)">${inner(pokerDie(5))}</g>
 <g transform="translate(62 136) rotate(6 45 45) scale(.9)">${inner(pokerDie(4))}</g>
 <g transform="translate(152 138) rotate(-7 45 45) scale(.9)">${inner(pokerDie(4))}</g>`;
+    }
+    case 'impostor': {
+      const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');
+      return `<rect width="300" height="260" fill="#5E3D8F"/><circle cx="150" cy="130" r="112" fill="#7A55B0"/>
+<g transform="translate(40 70) scale(1.1)">${inner(maskSvg())}</g>
+<text x="150" y="232" text-anchor="middle" font-family="Georgia, serif" font-size="46" font-weight="700" fill="#F7D046">?</text>`;
     }
     case 'mentiroso': {
       const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');

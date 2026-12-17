@@ -373,3 +373,29 @@ export interface ChinchonPhoneView {
   last: string;
   result: string;
 }
+
+// ---------- El Impostor ----------
+
+export interface ImpostorPhoneView {
+  game: 'impostor';
+  key: string;
+  phase: 'see' | 'clues' | 'vote' | 'guess' | 'reveal' | 'over';
+  round: number;
+  rounds: number;
+  cat: string;
+  /** La palabra: nunca llega al impostor hasta el final. */
+  word: string | null;
+  impostor: boolean;
+  seen: boolean;
+  speakerName: string;
+  mySpeak: boolean;
+  myVote: number | null;
+  busy: boolean;
+  players: { seat: number; name: string; color: string; me: boolean; speaking: boolean; score: number }[];
+  /** Solo para el impostor pillado: seis palabras para adivinar. */
+  options: { word: number; name: string }[];
+  impostorName: string;
+  result: { caught: boolean; guessed: boolean; accusedName: string; gained: number; votes: number } | null;
+  last: string;
+  final: string;
+}

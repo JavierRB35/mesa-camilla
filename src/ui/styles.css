@@ -552,3 +552,26 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .ch-group:empty { display: none; }
 .ch-mini { width: 66px; height: 99px; display: block; border-radius: 5px; }
 .ch-note { font-size: 32px; color: #6b4a2a; text-align: center; }
+
+/* ---------- El Impostor ---------- */
+.im-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 22px; padding: 26px 40px 30px; }
+.im-head { flex: none; padding: 18px 32px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.im-round { font-size: 30px; color: #6b4a2a; }
+.im-cat { display: flex; align-items: baseline; gap: 18px; }
+.im-cat span { font-size: 36px; }
+.im-cat strong { font: 700 64px/1.1 Lora, serif; color: #5E3D8F; }
+.im-phase { font-size: 36px; }
+.im-ring { flex: 1; min-height: 0; display: grid; align-content: center; justify-content: center; gap: 22px 30px; }
+.im-p { width: 300px; height: 190px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 24px; background: rgba(255, 245, 217, .92); box-shadow: inset 0 0 0 5px var(--c), 0 6px 0 rgba(0, 0, 0, .2); }
+.im-p.done { background: #FFF5D9; }
+.im-p.speaking { background: #F7D046; transform: scale(1.06); }
+.im-p.impostor { background: #2B211B; color: #FFF5D9; }
+.im-name { font: 700 38px/1.1 Lora, serif; max-width: 270px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.im-state { font-size: 30px; min-height: 36px; }
+.im-badge { position: absolute; top: -16px; padding: 2px 16px; border-radius: 12px; background: #B3261E; color: #fff; font-size: 26px; font-weight: 700; }
+.im-foot { flex: none; display: flex; justify-content: center; }
+.im-foot:empty { display: none; }
+.im-word { padding: 16px 36px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; text-align: center; }
+.im-word span { font-size: 32px; }
+.im-word strong { font: 700 64px/1.05 Lora, serif; color: #8E1C24; }
+.im-lines { font-size: 34px; }

@@ -238,6 +238,20 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'impostor',
+    family: 'salon',
+    name: 'El Impostor',
+    min: 3,
+    max: 6,
+    start: 4,
+    blurb: 'Todos saben la palabra menos uno. ¿Quién disimula?',
+    humansOnly: true,
+    variants: [
+      { key: 'rondas', label: 'Rondas', help: 'Gana quien tenga más puntos al acabar.', options: [{ value: '5', label: '5' }, { value: '3', label: '3' }, { value: '8', label: '8' }], def: '5' },
+      { key: 'vueltas', label: 'Vueltas de pistas', help: 'Cuántas pistas dice cada uno antes de votar.', options: [{ value: '1', label: 'Una' }, { value: '2', label: 'Dos' }], def: '1' },
+    ],
+  },
+  {
     id: 'sopa',
     family: 'salon',
     name: 'Sopa de letras',
