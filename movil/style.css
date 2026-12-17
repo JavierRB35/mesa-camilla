@@ -747,3 +747,13 @@ main.flota { gap: 8px; }
 .tu-x { flex: 1 1 140px; min-height: 46px; font-size: 16px; line-height: 1.1; }
 main.tute > .raya-pad { flex: none; height: 110px; }
 main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
+/* ---------- Hundir la flota en el móvil tumbado ----------
+   Sin reglas propias, el tablero de 10×10 tapaba el título y se salía por abajo, y el botón
+   «Disparar» quedaba fuera (y encima de las casillas). Tablero a la izquierda, del alto de la
+   pantalla; a la derecha el estado, las pestañas, los barcos que quedan y el botón. */
+@media (orientation: landscape) {
+  main.oca.flota { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; column-gap: 18px; row-gap: 8px; }
+  main.oca.flota > .fl-m { grid-column: 1; grid-row: 2 / -1; align-self: center; width: min(52vw, calc(100dvh - 92px)); }
+  main.oca.flota > .dom-status, main.oca.flota > .fl-tabs, main.oca.flota > .fl-row, main.oca.flota > .fl-left-m { grid-column: 2; grid-row: auto; }
+  main.oca.flota > .fl-go { grid-column: 2; grid-row: 6; }
+}
