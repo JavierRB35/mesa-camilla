@@ -192,7 +192,7 @@ button, .btn {
 .msg { font-size: 40px; line-height: 1.2; min-height: 120px; font-weight: 700; }
 .msg .say { display: block; font-size: 38px; font-weight: 400; font-style: italic; color: #5b2a14; margin-top: 8px; }
 .panel .actions { margin-top: auto; display: flex; gap: 22px; flex-wrap: wrap; }
-.panel .actions .btn { flex: 1 1 auto; }
+.panel .actions .btn { flex: 1 1 auto; min-width: min-content; } /* nunca más estrecho que su palabra más larga (antes «Repetir» se salía) */
 .side-in { font-size: 34px; display: flex; flex-direction: column; gap: 4px; }
 .side-in.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; row-gap: 2px; font-size: 32px; }
 .side-in.two > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -245,10 +245,10 @@ button, .btn {
 .bubble { position: absolute; z-index: 41; pointer-events: none; padding: 14px 30px; background: #fff; border: 5px solid var(--tinta); border-radius: 40px; font-family: var(--serif); font-weight: 700; font-size: 64px; color: var(--cereza); }
 
 /* ---------- Diploma ---------- */
-.diploma { position: absolute; left: 260px; top: 50px; width: 1400px; min-height: 800px; max-height: 980px; padding: 44px 90px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 22px; background: #f6ecd2; border: 10px double #8a6a3a; }
+.diploma { position: absolute; left: 260px; top: 30px; width: 1400px; min-height: 800px; max-height: 1020px; padding: 30px 90px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; background: #f6ecd2; border: 10px double #8a6a3a; }
 .diploma > * { flex-shrink: 0; }
-.diploma .big { font-family: var(--serif); font-size: 88px; font-weight: 700; color: var(--cereza); line-height: 1.05; }
-.diploma .facts { font-size: 40px; line-height: 1.5; }
+.diploma .big:not(.btn) { font-family: var(--serif); font-size: 88px; font-weight: 700; color: var(--cereza); line-height: 1.05; }
+.diploma .facts { font-size: 40px; line-height: 1.3; }
 
 /* ---------- Ajustes ---------- */
 .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 36px; margin-top: 8px; padding: 10px; }
