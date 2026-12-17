@@ -123,9 +123,9 @@ Los de la sección 9 del encargo. Estado actual:
 - Guardado tras cada jugada: si se corta la luz, se reanuda en el mismo turno.
 - Rendimiento medido en la caja Xiaomi en cada versión (cifras en la PR).
 
-## 9. Próximo juego: sopa de letras (pedido por Javi, pendiente de desarrollar)
+## 9. Sopa de letras (hecha en la versión 1.3.0)
 
-Javi pidió el 16-12-2026 añadir **sopas de letras con varias dificultades, generadas al azar para que nunca se repitan**. Está aprobado para el diseño; el desarrollo queda **parado hasta que Javi avise**.
+Javi pidió el 16-12-2026 añadir **sopas de letras con varias dificultades, generadas al azar para que nunca se repitan**. Javi la reactivó el 17-12-2026 dentro del plan «todos los juegos con el móvil». Con móviles se juega todos a la vez (ver docs/MOVILES-QR.md).
 
 - **Generación al azar:** en cada partida se eligen palabras de listas temáticas en español (comida, animales, casa, pueblos, oficios…) y se colocan en la rejilla con el generador con semilla (`mulberry32`). Las casillas sobrantes se rellenan con letras al azar, evitando formar por casualidad otra palabra de la lista. La semilla se guarda con la mesa, así que una sopa a medias se reanuda igual, pero cada partida nueva es distinta.
 - **Dificultades:**

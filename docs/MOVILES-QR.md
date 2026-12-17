@@ -48,3 +48,20 @@ Primera entrega: el **bingo**. El resto de juegos seguirá el mismo esquema cuan
 ## Probar en el ordenador
 
 Arranca `npm run dev -- --host`. Abre la tele en `http://localhost:5173/` y los móviles en `http://<ip-del-pc>:5173/movil/#i=<código>`.
+
+## Cada juego con el móvil (versión 1.3.0)
+
+Se activa con «Cada uno con su móvil» al preparar la partida. El Mentiroso es siempre con móvil y solo para personas.
+
+| Juego | Qué hace el móvil |
+|---|---|
+| Bingo | Cartones propios; se tacha libre y se canta línea o bingo. |
+| Dominó | Fichas privadas. Se toca una ficha y, si encaja por los dos lados, se elige la punta **Roja** o **Azul** (mismos colores y nombres que en la tele). En horizontal, dos columnas. |
+| La Oca | Es el cubilete: botón para tirar. Por HTTP el navegador no deja leer el movimiento, así que no se agita. |
+| Cuatro / tres en raya | Se toca la columna o la casilla. |
+| Parchís | Tirar el dado y elegir la ficha de una lista con lo que hará cada movimiento. |
+| Damas | Tablero girado hacia el jugador; ficha y destino; las capturas obligatorias se marcan. |
+| El Mentiroso | Cubilete privado. Para anunciar: se dice en voz alta, se marca en el móvil con el selector, la tele lo enseña y quien lo dijo confirma o corrige. Quien recibe ve ¡Mentiroso!, Mirar y aceptar o Pasar a ciegas. |
+| Sopa de letras | Todos a la vez, cada uno con la misma sopa en su móvil; se marca arrastrando el dedo (o tocando primera y última letra). Quien la encuentra antes se la lleva. En vertical la sopa se gira para que las letras se vean más grandes. |
+
+Los juegos de turnos comparten `src/remote/phones.ts` (`PhoneTable`): asegura que cada asiento con persona tiene móvil, pausa si alguien se cae y deja cambiar de asiento.
