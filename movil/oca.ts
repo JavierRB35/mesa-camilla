@@ -44,7 +44,7 @@ export function renderOca(g: OcaPhoneView, c: OcaCtx): void {
   const dice = el('div', { class: 'oca-dice', 'aria-label': g.rolled.length ? `Última tirada: ${g.rolled.join(' y ')}` : 'Aún no ha tirado nadie' }, ...(g.rolled.length ? g.rolled : Array(g.dice).fill(6)).map((n) => el('span', { class: `oca-die${g.rolled.length ? '' : ' off'}`, html: dieSvg(n) })));
 
   const can = g.myTurn && !c.paused && !sending && g.phase === 'play';
-  const cup = el('button', { type: 'button', class: 'btn claim gold oca-roll', disabled: !can }, can ? '¡Tirar los dados!' : sending ? 'Tirando…' : g.phase === 'over' ? '¡Se acabó!' : 'Espera tu turno');
+  const cup = el('button', { type: 'button', class: 'btn claim gold oca-roll', disabled: !can }, can ? (g.again ? '¡Y tiro porque me toca!' : '¡Tirar los dados!') : sending ? 'Tirando…' : g.phase === 'over' ? '¡Se acabó!' : 'Espera tu turno');
   cup.addEventListener('click', () => void roll(c, g));
 
   const track = el(

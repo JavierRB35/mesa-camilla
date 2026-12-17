@@ -156,6 +156,8 @@ export interface OcaPhoneView {
   /** Último resultado de los dados en la tele. */
   rolled: number[];
   dice: number;
+  /** Le toca otra vez por caer en una oca: «¡Y tiro porque me toca!». */
+  again?: boolean;
   /** Fichas en el tablero: nombre del lado, casilla y si es la mía. */
   sides: { name: string; pos: number; me: boolean; turn: boolean; color: string; wait: string }[];
   last: string;
