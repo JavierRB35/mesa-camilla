@@ -533,6 +533,11 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
 
   // ---------- Vista de cada móvil ----------
 
+  /** Con un cartón, el móvil en apaisado lo enseña más grande; con dos, mejor en vertical. */
+  prefersLandscape(seat: number): boolean {
+    return this.state.cards.filter((c) => c.owner === seat).length === 1;
+  }
+
   viewFor(seat: number): BingoPhoneView {
     const s = this.state;
     const q = s.q ?? { ready: [], muted: [] };

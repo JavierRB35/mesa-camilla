@@ -467,9 +467,9 @@ function renderName(s: SeatInfo): void {
     if (!r.ok) msg.textContent = r.msg ?? 'No ha llegado. Prueba otra vez.';
     else {
       input.blur();
-      // El cartón se ve mejor en apaisado: se aprovecha que acaba de tocar un botón.
-      // Con un cartón se ve mejor en apaisado; con dos, mejor en vertical.
-      if (portrait() && ((view?.game as BingoPhoneView | null)?.cards?.length ?? 1) === 1) void landscape();
+      // Bingo con un cartón: se ve mejor en apaisado y se aprovecha que acaba de tocar un botón.
+      // Lo decide la tele (en la sala aún no hay vista de juego): los demás juegos no giran.
+      if (portrait() && view?.landscape) void landscape();
     }
   };
   const form = el(

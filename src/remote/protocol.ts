@@ -49,6 +49,8 @@ export interface PhoneView<G = unknown> {
   /** La tele tiene un menú abierto: no se hacen extracciones ni jugadas. */
   paused: boolean;
   game: G | null;
+  /** El juego de este asiento se ve mejor en apaisado (bingo con un cartón). */
+  landscape?: boolean;
 }
 
 /** Orden que manda el móvil. `t` dice qué es; el resto depende del juego. */
