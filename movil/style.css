@@ -630,4 +630,21 @@ main.cinquillo .raya-pad .drop { font-size: 21px; line-height: 1.15; }
   main.oca.poker > .pk-roll { grid-column: 2; grid-row: 2 / 4; min-height: 0; font-size: 28px; }
   main.oca.poker > .pk-roll:last-of-type:not(:has(~ .pk-stand)) { grid-row: 2 / 5; }
   main.oca.poker > .pk-stand { grid-column: 2; grid-row: 4; font-size: 22px; padding: 12px; }
+
+/* ---------- Cinquillo en el móvil ----------
+   En vertical, con dos filas de cartas el mando se quedaba en ~110 px y «Poner 3 oros» se cortaba
+   por abajo. Con el móvil tumbado, la rejilla general de .oca no sabía dónde poner la mano ni el
+   mando: las cartas salían cortadas y el marcador ocupaba media pantalla. */
+main.cinquillo > .raya-pad { flex: none; height: 132px; }
+@media (orientation: landscape) {
+  main.oca.cinquillo {
+    max-width: none; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 14px; row-gap: 8px;
+  }
+  main.oca.cinquillo > .bar { grid-column: 1 / -1; }
+  main.oca.cinquillo > .dom-status { grid-column: 1; grid-row: 2; }
+  main.oca.cinquillo > .ci-mano { grid-column: 1; grid-row: 3 / 5; padding-top: 12px; }
+  main.oca.cinquillo > .ci-mini { grid-column: 2; grid-row: 2; }
+  main.oca.cinquillo > .raya-pad { grid-column: 2; grid-row: 3; height: auto; min-height: 0; }
+  main.oca.cinquillo > .dom-people { grid-column: 2; grid-row: 4; }
 }
