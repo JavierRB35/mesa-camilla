@@ -1,0 +1,364 @@
+/**
+ * Sopa de letras en la tele. Con mando: por turnos, OK en la primera letra y OK en la última (o
+ * clic y clic con el ratón); si no es una palabra de la lista, pasa el turno. Con móviles: todos a
+ * la vez, cada uno en su móvil marcando con el dedo; quien la encuentra primero se la lleva.
+ */
+import type { App } from '../../app';
+import { IDENTITIES, type Seat } from '../../core/players';
+import type { SavedTable } from '../../core/save';
+import type { RemoteGame } from '../../remote/hub';
+import { PhoneTable } from '../../remote/phones';
+import type { Command, CommandReply, SopaPhoneView } from '../../remote/protocol';
+import { h } from '../../ui/dom';
+import { stars } from '../../ui/fx';
+import { tokenSvg } from '../../ui/shapes';
+import { GameView, type GameDef } from '../base';
+import type { Summary, TableConfig } from '../types';
+import { claim, create, finished, line, remaining, type Level, type SState } from './rules';
+import { THEMES } from './words';
+
+const BW = 1100;
+const BX = 96;
+const BY = 54;
+const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
+const MISS = ['Ahí no pone nada… o eso dice el diccionario.', 'Casi, casi. Pero no.', 'Esa palabra no está en la lista.', 'Las letras bailan, ¿verdad?'];
+const FOUND = ['¡Bien visto!', '¡Qué vista!', 'Ni con gafas se encuentra tan rápido.', '¡Esa estaba escondida!'];
+
+class SopaView extends GameView<SState> implements RemoteGame {
+  phones: PhoneTable | null = null;
+  grid: HTMLElement;
+  marks: SVGSVGElement;
+  cells: HTMLElement[] = [];
+  cell = 60;
+  ox = 0;
+  oy = 0;
+  start: number | null = null;
+  lastText = '';
+  flowing = false;
+  cooldown = new Map<number, number>();
+  botTimer = 0;
+
+  constructor(app: App, table: SavedTable) {
+    super(app, table, 'sopa', BW);
+    const s = this.state;
+    this.cell = Math.floor(Math.min((BW - 40) / s.cols, (972 - 40) / s.rows));
+    this.ox = Math.round((BW - this.cell * s.cols) / 2);
+    this.oy = Math.round((972 - this.cell * s.rows) / 2);
+    this.marks = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    this.marks.setAttribute('class', 'sopa-marks');
+    this.marks.setAttribute('width', String(BW));
+    this.marks.setAttribute('height', '972');
+    this.grid = h('div', { class: 'sopa-grid' });
+    this.board.append(h('div', { class: 'sopa-paper', style: `left:${this.ox - 14}px;top:${this.oy - 14}px;width:${this.cell * s.cols + 28}px;height:${this.cell * s.rows + 28}px` }), this.marks, this.grid);
+    this.panel.classList.add('sopa-panel');
+    if (this.remote) this.phones = new PhoneTable(this);
+    this.buildCells();
+    this.render();
+  }
+
+  get remote(): boolean {
+    return this.cfg.variants.movil === 'si';
+  }
+
+  live(): boolean {
+    return this.alive;
+  }
+
+  phonesChanged(): void {
+    if (this.alive) this.phones?.hub.publish();
+  }
+
+  commit(state: SState): void {
+    super.commit(state);
+    this.phones?.hub.publish();
+  }
+
+  say(text: string, saying = '', voice = true): void {
+    super.say(text, saying, voice);
+    if (!/^(Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
+    this.phones?.hub.publish();
+  }
+
+  center(i: number): { x: number; y: number } {
+    const s = this.state;
+    return { x: this.ox + (i % s.cols) * this.cell + this.cell / 2, y: this.oy + Math.floor(i / s.cols) * this.cell + this.cell / 2 };
+  }
+
+  buildCells(): void {
+    const s = this.state;
+    const fs = Math.round(this.cell * 0.72);
+    this.cells = s.grid.map((ch, i) => {
+      const c = this.center(i);
+      const style = `left:${c.x - this.cell / 2}px;top:${c.y - this.cell / 2}px;width:${this.cell}px;height:${this.cell}px;font-size:${fs}px`;
+      if (this.remote) return h('div', { class: 'sopa-cell', style }, ch);
+      return h('button', { class: 'sopa-cell focusable', type: 'button', style, 'data-focus-key': `s-${i}`, 'aria-label': `Letra ${ch}`, onclick: () => this.pickCell(i) }, ch);
+    });
+    this.grid.replaceChildren(...this.cells);
+  }
+
+  color(seat: number): string {
+    return IDENTITIES[this.seat(seat).identity].color;
+  }
+
+  render(): void {
+    const s = this.state;
+    const r = this.cell * 0.42;
+    const caps = s.words
+      .filter((w) => w.by !== null)
+      .map((w) => {
+        const a = this.center(w.cells[0]);
+        const b = this.center(w.cells[w.cells.length - 1]);
+        return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${this.color(w.by!)}" stroke-opacity=".55" stroke-width="${r * 2}" stroke-linecap="round"/>`;
+      })
+      .join('');
+    this.marks.innerHTML = caps;
+    for (const w of s.words) if (w.by !== null) for (const i of w.cells) this.cells[i]?.classList.add('done');
+    // Panel: quién va ganando y la lista de palabras.
+    const order = this.cfg.seats.map((_, i) => i);
+    const scores = h('div', { class: 'sopa-scores' }, ...order.map((i) => h('span', { class: `sopa-score${!this.remote && i === s.turn ? ' on' : ''}` }, h('span', { html: tokenSvg(this.seat(i).identity, 36) }), `${this.name(i)} ${s.found[i]}`)));
+    const words = h('div', { class: 'sopa-words' }, ...s.words.map((w) => h('span', { class: w.by !== null ? 'got' : '', style: w.by !== null ? `--c:${this.color(w.by)}` : '' }, w.w)));
+    this.setSide(scores, words);
+    this.side.classList.remove('two');
+  }
+
+  cancelSelection(): boolean {
+    if (this.start === null) return false;
+    this.cells[this.start]?.classList.remove('sel');
+    this.start = null;
+    this.say(`${this.name(this.state.turn)}: OK en la primera letra.`, '', false);
+    return true;
+  }
+
+  // ---------- Flujo ----------
+
+  resume(): void {
+    if (!this.alive) return;
+    void this.flow();
+  }
+
+  async flow(): Promise<void> {
+    if (this.flowing) return;
+    if (finished(this.state)) {
+      void this.end();
+      return;
+    }
+    if (this.phones) {
+      this.flowing = true;
+      let ok = false;
+      try {
+        ok = await this.phones.ensure();
+      } finally {
+        this.flowing = false;
+      }
+      if (!this.alive) return;
+      if (!ok) {
+        this.pause();
+        return;
+      }
+      this.setTurn(null);
+      this.turnBox.replaceChildren(h('div', {}, h('div', { class: 'who' }, 'Todos a la vez'), h('div', { class: 'sub' }, (remaining(this.state) === 1 ? "Queda 1 palabra" : `Quedan ${remaining(this.state)} palabras`))));
+      this.say('¡A buscar! Cada uno en su móvil: se marca con el dedo de la primera a la última letra.', '', false);
+      this.standardActions([]);
+      this.scheduleBots();
+      return;
+    }
+    const s = this.state;
+    this.turnTick(remaining(s) <= 2);
+    this.setTurn(s.turn, (remaining(s) === 1 ? "Queda 1 palabra" : `Quedan ${remaining(s)} palabras`));
+    if (this.isMachine(s.turn)) {
+      this.standardActions([]);
+      this.say(`${this.name(s.turn)} busca…`, '', false);
+      this.later(this.thinkTime() + 1500, () => this.machineTry());
+      return;
+    }
+    this.start = null;
+    this.say(`${this.name(s.turn)}: OK en la primera letra de una palabra y OK en la última.`, '', false);
+    this.standardActions([]);
+    const first = this.cells.find((c) => !c.classList.contains('done')) ?? this.cells[0];
+    setTimeout(() => first?.isConnected && first.focus({ preventScroll: true }), 30);
+  }
+
+  pickCell(i: number): void {
+    if (this.busy || this.remote || this.isMachine(this.state.turn)) return;
+    if (this.start === null) {
+      this.start = i;
+      this.cells[i].classList.add('sel');
+      this.sfx('click');
+      this.say('Ahora OK en la última letra. Atrás para cambiar la primera.', '', false);
+      return;
+    }
+    const a = this.start;
+    this.cells[a].classList.remove('sel');
+    this.start = null;
+    if (a === i) {
+      this.say('Esa es la misma letra: elige otra vez la primera.', '', false);
+      return;
+    }
+    this.tryClaim(this.state.turn, a, i, true);
+  }
+
+  /** Comprueba una línea; con turnos, si falla pasa al siguiente. */
+  tryClaim(seat: number, a: number, b: number, turns: boolean): CommandReply {
+    const r = claim(this.state, seat, a, b);
+    if (r.kind === 'found') {
+      const w = r.state.words[r.index];
+      this.commit(r.state);
+      this.render();
+      this.sfx('xylo');
+      const c = this.center(w.cells[Math.floor(w.cells.length / 2)]);
+      stars(BX + c.x, BY + c.y);
+      this.say(`${this.name(seat)} encuentra ${w.w}.`, pick(FOUND));
+      if (finished(r.state)) void this.end();
+      else if (turns) this.later(this.dur(700) || 100, () => this.flow());
+      else this.turnBox.querySelector('.sub')?.replaceChildren((remaining(r.state) === 1 ? "Queda 1 palabra" : `Quedan ${remaining(r.state)} palabras`));
+      return { ok: true, found: true, word: w.w };
+    }
+    if (r.kind === 'taken') {
+      const w = this.state.words[r.index];
+      if (turns) this.say(`${w.w} ya la encontró ${this.name(w.by!)}.`, 'Busca otra.', false);
+      return { ok: false, msg: `${w.w} ya la encontró ${this.name(w.by!)}.` };
+    }
+    if (turns) {
+      this.sfx('nope');
+      const s = { ...this.state, turn: (this.state.turn + 1) % this.cfg.seats.length, misses: this.state.misses + 1, rev: this.state.rev + 1 };
+      this.commit(s);
+      this.render();
+      this.say(`No es ninguna palabra de la lista.`, pick(MISS));
+      this.later(this.dur(1200) || 200, () => this.flow());
+    }
+    return { ok: false, msg: pick(MISS) };
+  }
+
+  /** La máquina: elige una palabra pendiente; en Paseo a veces se equivoca. */
+  machineTry(): void {
+    if (!this.alive || this.busy) return;
+    const s = this.state;
+    const seat = s.turn;
+    const lvl = this.seat(seat).level ?? 'tertulia';
+    const open = s.words.filter((w) => w.by === null);
+    if (!open.length) return;
+    const w = pick(open);
+    const miss = Math.random() < (lvl === 'paseo' ? 0.35 : lvl === 'tertulia' ? 0.15 : 0.05);
+    const end = miss ? w.cells[Math.max(1, w.cells.length - 2)] : w.cells[w.cells.length - 1];
+    this.cells[w.cells[0]]?.classList.add('sel');
+    this.later(this.dur(500) || 50, () => {
+      this.cells[w.cells[0]]?.classList.remove('sel');
+      this.tryClaim(seat, w.cells[0], end, true);
+    });
+  }
+
+  /** Con móviles, las máquinas también buscan: cada cierto tiempo encuentran una. */
+  scheduleBots(): void {
+    const bots = this.cfg.seats.map((x, i) => (x.kind === 'maquina' ? i : -1)).filter((i) => i >= 0);
+    if (!bots.length || this.botTimer) return;
+    const tick = () => {
+      this.botTimer = 0;
+      if (!this.alive || finished(this.state)) return;
+      if (this.phones?.hub.paused) {
+        this.botTimer = 1;
+        this.later(2000, tick);
+        return;
+      }
+      const seat = pick(bots);
+      const open = this.state.words.filter((w) => w.by === null);
+      if (open.length) {
+        const w = pick(open);
+        this.tryClaim(seat, w.cells[0], w.cells[w.cells.length - 1], false);
+      }
+      const lvl = this.seat(seat).level ?? 'tertulia';
+      this.botTimer = 1;
+      this.later((lvl === 'paseo' ? 50000 : lvl === 'tertulia' ? 35000 : 22000) * (0.7 + Math.random() * 0.6), tick);
+    };
+    this.botTimer = 1;
+    this.later(30000, tick);
+  }
+
+  pause(): void {
+    if (this.phones) this.phones.pause([], () => this.resume());
+    else super.pause();
+  }
+
+  swapSeat(i: number, seat: Seat): void {
+    this.phones?.swapSeat(i, seat);
+    super.swapSeat(i, seat);
+  }
+
+  async end(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const s = this.state;
+    this.phones?.hub.publish();
+    await this.wait(this.dur(1500) || 300);
+    const best = Math.max(...s.scores);
+    const winners = this.cfg.seats.map((_, i) => i).filter((i) => s.scores[i] === best);
+    const facts = this.cfg.seats.map((_, i) => `${this.name(i)}: ${s.found[i]} ${s.found[i] === 1 ? 'palabra' : 'palabras'} (${s.scores[i]} letras)`);
+    await this.finish({ winner: winners.map((i) => this.name(i)).join(' y '), identity: winners.length === 1 ? this.seat(winners[0]).identity : -1, motto: winners.length > 1 ? 'Empate de lince' : 'Vista de lince', facts, winners });
+  }
+
+  // ---------- Móviles ----------
+
+  onCommand(seat: number, cmd: Command): CommandReply {
+    if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
+    if (this.phones?.hub.paused || this.app.hasDialog()) return { ok: false, msg: 'La mesa está en pausa.' };
+    if (this.busy || finished(this.state)) return { ok: false, msg: 'La sopa ya está terminada.' };
+    if (cmd.t !== 'claim') return { ok: false, msg: 'Orden desconocida.' };
+    const now = Date.now();
+    if ((this.cooldown.get(seat) ?? 0) > now) return { ok: false, msg: 'Despacio, que no se escapan.' };
+    const a = Number(cmd.a);
+    const b = Number(cmd.b);
+    if (!line(this.state, a, b)) return { ok: false, msg: 'Tiene que ser en línea recta.' };
+    const r = this.tryClaim(seat, a, b, false);
+    if (!r.ok) this.cooldown.set(seat, now + 1200);
+    return r;
+  }
+
+  viewFor(seat: number): SopaPhoneView {
+    const s = this.state;
+    const over = finished(s);
+    const best = Math.max(...s.scores);
+    return {
+      game: 'sopa',
+      cols: s.cols,
+      rows: s.rows,
+      grid: s.grid,
+      words: s.words.map((w) => ({ w: w.w, cells: w.by !== null ? w.cells : null, color: w.by !== null ? this.color(w.by) : null, name: w.by !== null ? this.name(w.by) : '', mine: w.by === seat })),
+      players: this.cfg.seats.map((_, i) => ({ name: this.name(i), color: this.color(i), score: s.scores[i], found: s.found[i], me: i === seat })),
+      last: this.lastText,
+      over,
+      result: over ? `Gana ${this.cfg.seats.map((_, i) => i).filter((i) => s.scores[i] === best).map((i) => this.name(i)).join(' y ')}` : '',
+    };
+  }
+
+  destroy(): void {
+    super.destroy();
+    this.phones?.destroy();
+  }
+}
+
+function summary(cfg: TableConfig, s: SState): Summary {
+  const names = cfg.seats.map((x, i) => x.name.trim() || `Jugador ${i + 1}`);
+  const best = Math.max(...s.scores);
+  return {
+    line: names.map((n, i) => `${n} ${s.found[i]}`).join(', '),
+    leader: best > 0 ? `Va primero ${names[s.scores.indexOf(best)]}` : null,
+    facts: [`${THEMES[s.theme]?.name ?? 'Variado'} · ${({ facil: 'Fácil', media: 'Media', dificil: 'Difícil' } as Record<Level, string>)[s.level]}`, (remaining(s) === 1 ? "Queda 1 palabra" : `Quedan ${remaining(s)} palabras`)],
+  };
+}
+
+function thumb(_cfg: TableConfig, s: SState): string {
+  const c = 200 / Math.max(s.cols, s.rows);
+  const txt = s.grid.map((ch, i) => `<text x="${(i % s.cols) * c + c / 2}" y="${Math.floor(i / s.cols) * c + c * 0.75}" font-size="${c * 0.7}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#2B211B">${ch}</text>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#FFF8E7"/>${txt}</svg>`;
+}
+
+export const SOPA: GameDef<SState> = {
+  id: 'sopa',
+  name: 'Sopa de letras',
+  min: 1,
+  max: 6,
+  create: (cfg, seed) => create(cfg.seats.length, (['facil', 'media', 'dificil'].includes(cfg.variants.nivel) ? cfg.variants.nivel : 'facil') as Level, cfg.variants.tema ?? 'variado', seed),
+  summary,
+  thumb,
+  view: SopaView,
+};
+

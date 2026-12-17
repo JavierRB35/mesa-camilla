@@ -14,6 +14,7 @@ const GAME_NAMES: Record<GameId, string> = {
   raya: 'Cuatro en raya',
   bingo: 'Bingo',
   mentiroso: 'El Mentiroso',
+  sopa: 'Sopa de letras',
 };
 
 /** «Ana y Luis y Pepe» → «Ana, Luis y Pepe». */

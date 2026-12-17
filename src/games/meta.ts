@@ -156,6 +156,19 @@ export const GAMES: GameMeta[] = [
     variants: [],
     humansOnly: true,
   },
+  {
+    id: 'sopa',
+    name: 'Sopa de letras',
+    min: 1,
+    max: 6,
+    start: 2,
+    blurb: 'Palabras escondidas, nunca la misma sopa.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez, cada uno busca en su móvil y marca con el dedo. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Dificultad', help: 'Fácil: 10 × 8 y en horizontal o vertical. Difícil: 16 × 12 y también al revés.', options: [{ value: 'facil', label: 'Fácil' }, { value: 'media', label: 'Media' }, { value: 'dificil', label: 'Difícil' }], def: 'facil' },
+      { key: 'tema', label: 'Tema', help: 'De qué son las palabras escondidas.', options: [{ value: 'variado', label: 'Variado' }, { value: 'comida', label: 'Comida' }, { value: 'animales', label: 'Animales' }, { value: 'casa', label: 'La casa' }, { value: 'pueblos', label: 'Fiestas y pueblo' }, { value: 'oficios', label: 'Oficios' }], def: 'variado' },
+    ],
+  },
 ];
 
 export function meta(id: GameId): GameMeta {

@@ -439,3 +439,25 @@ main.ment > .bar { flex: none; padding-block: calc(6px + env(safe-area-inset-top
 }
 .dom-end-lbl { white-space: nowrap; } @media (orientation: landscape) { .dom-end-lbl { font-size: 12px; } main.domino .dom-mid { font-size: 12px; } }
 .ment-d em { white-space: nowrap; font-size: 12px; } .ment-dice { gap: 6px; }
+
+/* ---------- Sopa de letras: la rejilla lo más grande posible ---------- */
+main.sopa { height: 100vh; height: 100dvh; max-width: 760px; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+main.sopa > .bar { flex: none; padding-block: calc(6px + env(safe-area-inset-top)) 6px; }
+main.sopa .dom-status strong { font-size: 22px; }
+.sopa-wrap { flex: 1 1 0; min-height: 0; container-type: size; display: grid; place-items: center; }
+.sopa-frame { position: relative; width: min(100cqw, calc(100cqh * var(--c) / var(--r))); aspect-ratio: var(--c) / var(--r); background: #FFF8E7; border: 3px solid #2B211B; border-radius: 12px; container-type: size; }
+.sopa-board { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--c), 1fr); grid-template-rows: repeat(var(--r), 1fr); touch-action: none; user-select: none; -webkit-user-select: none; z-index: 1; }
+.sopa-c { display: grid; place-items: center; font-weight: 700; color: #2B211B; font-size: min(calc(100cqh / var(--r) * .66), calc(100cqw / var(--c) * .66)); line-height: 1; }
+.sopa-c.sel { background: #F7D046; border-radius: 50%; }
+.sopa-ov { position: absolute; inset: 0; pointer-events: none; }
+.sopa-ov svg { width: 100%; height: 100%; display: block; }
+.sopa-list { flex: none; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; color: #FFF8E7; font-weight: 700; font-size: 15px; max-height: 30vh; overflow: auto; }
+.sopa-list .got { text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: var(--c); opacity: .6; }
+.sopa-list .mine { opacity: .8; }
+@media (orientation: landscape) {
+  main.sopa { max-width: none; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 10px; }
+  main.sopa > .bar { grid-column: 1 / -1; }
+  main.sopa .sopa-wrap { grid-column: 1; grid-row: 2 / -1; }
+  main.sopa .dom-status, main.sopa .sopa-list, main.sopa .dom-people { grid-column: 2; }
+  main.sopa .sopa-list { max-height: none; align-content: start; }
+}

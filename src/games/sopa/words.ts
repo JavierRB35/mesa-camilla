@@ -1,0 +1,23 @@
+/** Listas de palabras por tema (sin tildes en la rejilla; la Ñ se conserva). */
+export const THEMES: Record<string, { name: string; words: string[] }> = {
+  comida: {
+    name: 'Comida',
+    words: ['PAN', 'SOPA', 'ARROZ', 'QUESO', 'TORTILLA', 'PAELLA', 'COCIDO', 'JAMON', 'CHORIZO', 'MIGAS', 'GAZPACHO', 'LENTEJAS', 'FLAN', 'NATILLAS', 'CHURROS', 'ACEITE', 'AJO', 'CEBOLLA', 'PIMIENTO', 'TOMATE', 'PATATA', 'MELON', 'SANDIA', 'NARANJA', 'MANZANA', 'UVAS', 'TURRON', 'ROSCON', 'BACALAO', 'SARDINA', 'POLLO', 'CORDERO', 'GARBANZO', 'CROQUETA', 'EMPANADA', 'MAGDALENA', 'ALMENDRA', 'HUEVO', 'LECHE', 'MIEL'],
+  },
+  animales: {
+    name: 'Animales',
+    words: ['OCA', 'GATO', 'PERRO', 'VACA', 'CABRA', 'OVEJA', 'BURRO', 'CABALLO', 'GALLINA', 'GALLO', 'PATO', 'CERDO', 'CONEJO', 'LIEBRE', 'ZORRO', 'LOBO', 'OSO', 'CIERVO', 'JABALI', 'AGUILA', 'PALOMA', 'GORRION', 'CIGUEÑA', 'LECHUZA', 'RANA', 'SAPO', 'TORTUGA', 'LAGARTO', 'ABEJA', 'HORMIGA', 'MARIPOSA', 'GRILLO', 'CARACOL', 'TRUCHA', 'DELFIN', 'BALLENA', 'PULPO', 'ERIZO', 'TEJON', 'MULA'],
+  },
+  casa: {
+    name: 'La casa',
+    words: ['MESA', 'SILLA', 'CAMA', 'SOFA', 'PUERTA', 'VENTANA', 'COCINA', 'BAÑO', 'PATIO', 'TEJADO', 'ESCALERA', 'ARMARIO', 'ESPEJO', 'LAMPARA', 'ALFOMBRA', 'CORTINA', 'BRASERO', 'CAMILLA', 'MANTA', 'COJIN', 'RELOJ', 'NEVERA', 'HORNO', 'PUCHERO', 'SARTEN', 'CAZO', 'PLATO', 'VASO', 'TAZA', 'CUCHARA', 'TENEDOR', 'CUCHILLO', 'JARRA', 'BOTIJO', 'ESCOBA', 'TOALLA', 'PERCHA', 'LLAVE', 'BALCON', 'MACETA'],
+  },
+  pueblos: {
+    name: 'Fiestas y pueblo',
+    words: ['PLAZA', 'IGLESIA', 'CAMPANA', 'FUENTE', 'ERMITA', 'VERBENA', 'FERIA', 'BANDA', 'CHARANGA', 'GIGANTES', 'ROMERIA', 'TOMBOLA', 'COHETE', 'TRACA', 'PASODOBLE', 'JOTA', 'BAILE', 'ORQUESTA', 'TOROS', 'PEÑA', 'MERCADO', 'BAR', 'CASINO', 'FRONTON', 'MOLINO', 'ERA', 'TRILLA', 'VENDIMIA', 'OLIVO', 'VIÑA', 'HUERTA', 'POZO', 'ACEQUIA', 'PUENTE', 'CASTILLO', 'MURALLA', 'ALCALDE', 'CURA', 'MAESTRO', 'BOTICA'],
+  },
+  oficios: {
+    name: 'Oficios',
+    words: ['PANADERO', 'PASTOR', 'HERRERO', 'SASTRE', 'MEDICO', 'ENFERMERA', 'MAESTRA', 'CARTERO', 'BARBERO', 'ZAPATERO', 'CARPINTERO', 'ALBAÑIL', 'PINTOR', 'MINERO', 'PESCADOR', 'MARINERO', 'COCINERO', 'CAMARERO', 'TENDERO', 'LECHERO', 'BOTICARIO', 'ALFARERO', 'MOLINERO', 'LABRADOR', 'JARDINERO', 'POLICIA', 'BOMBERO', 'JUEZ', 'NOTARIO', 'CHOFER', 'MODISTA', 'PELUQUERA', 'RELOJERO', 'TAXISTA', 'ACTOR', 'CANTANTE', 'MUSICO', 'FRUTERO', 'CARNICERO', 'PESCADERO'],
+  },
+};

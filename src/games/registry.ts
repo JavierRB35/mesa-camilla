@@ -7,6 +7,7 @@ import { OCA } from './oca';
 import { PARCHIS } from './parchis';
 import { RAYA } from './raya';
 import { MENTIROSO } from './mentiroso';
+import { SOPA } from './sopa';
 import type { GameId } from './types';
 
 export const REGISTRY: Record<GameId, GameDef<any>> = {
@@ -16,5 +17,6 @@ export const REGISTRY: Record<GameId, GameDef<any>> = {
   domino: DOMINO,
   raya: RAYA,
   mentiroso: MENTIROSO,
+  sopa: SOPA,
   bingo: BINGO,
 };

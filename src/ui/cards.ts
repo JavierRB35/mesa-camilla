@@ -76,6 +76,13 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
 <g transform="translate(24 115)">${bingoBall(7,'#c93023')}</g>
 <g transform="translate(177 104)">${bingoBall(90,'#1862b8')}</g>
 <g transform="translate(93 126) scale(1.14)">${bingoBall(24,'#efa116')}</g>`;
+    case 'sopa': {
+      const L = ['S', 'O', 'P', 'A', 'M', 'E', 'L', 'R', 'T', 'A', 'C', 'I', 'L', 'E', 'T', 'R', 'A', 'S', 'B', 'N'];
+      return `<rect width="300" height="260" fill="#7E57C2"/><g transform="rotate(-6 150 130)"><rect x="40" y="36" width="220" height="190" rx="12" fill="#FFF8E7" stroke="${ink}" stroke-width="5"/>
+<rect x="56" y="58" width="190" height="34" rx="17" fill="#F7D046" opacity=".8"/>
+${series(20, i => `<text x="${74 + 38 * (i % 5)}" y="${86 + 38 * Math.floor(i / 5)}" font-size="28" text-anchor="middle" font-family="sans-serif" font-weight="bold" fill="${ink}">${L[i]}</text>`)}</g>
+<path d="M232 200l40 -60l14 10l-40 60l-18 8z" fill="#F26B5B" stroke="${ink}" stroke-width="4"/>`;
+    }
     case 'mentiroso': {
       const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');
       return `<rect width="300" height="260" fill="#104339"/><ellipse cx="110" cy="80" rx="190" ry="110" fill="#246754" opacity=".5"/>

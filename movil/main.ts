@@ -6,13 +6,14 @@ import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lora/700.css';
 import './style.css';
-import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
+import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
 import { renderDomino } from './domino';
 import { renderOca } from './oca';
 import { renderRaya } from './raya';
 import { renderParchis } from './parchis';
 import { renderDamas } from './damas';
 import { renderMentiroso } from './mentiroso';
+import { renderSopa } from './sopa';
 import type { GameCtx } from './ctx';
 
 const app = document.getElementById('app')!;
@@ -324,6 +325,7 @@ function render(): void {
   else if (g.game === 'parchis') renderParchis(view.game as ParchisPhoneView, ctx);
   else if (g.game === 'damas') renderDamas(view.game as DamasPhoneView, ctx);
   else if (g.game === 'mentiroso') renderMentiroso(view.game as MentirosoPhoneView, ctx);
+  else if (g.game === 'sopa') renderSopa(view.game as SopaPhoneView, ctx);
 }
 
 function header(s: SeatInfo, right?: Node): HTMLElement {

@@ -362,3 +362,18 @@ button, .btn {
 .dom-endtag { position: absolute; left: 0; top: 0; padding: 4px 16px; border-radius: 999px; background: var(--c); color: #fff; font: 700 32px/1.1 var(--sans, sans-serif); border: 3px solid #2B211B; white-space: nowrap; }
 .dom-endtag.inline { position: static; display: inline-block; font-size: 40px; }
 .dom-ends { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+
+/* ---------- Sopa de letras ---------- */
+.sopa-paper { position: absolute; background: #FFF8E7; border: 5px solid #2B211B; border-radius: 22px; box-shadow: 0 10px 0 rgba(0, 0, 0, .25); }
+.sopa-marks { position: absolute; left: 0; top: 0; pointer-events: none; }
+.sopa-grid { position: absolute; inset: 0; }
+.sopa-cell { position: absolute; display: grid; place-items: center; padding: 0; margin: 0; border: 0; background: transparent; color: #2B211B; font-family: var(--sans, sans-serif); font-weight: 700; line-height: 1; border-radius: 50%; }
+.sopa-cell.sel { background: #F7D046; box-shadow: 0 0 0 5px #2B211B; }
+.sopa-cell:focus { outline: 6px solid #E2557C; outline-offset: -3px; }
+.sopa-panel .sopa-scores { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 32px; }
+.sopa-score { display: inline-flex; align-items: center; gap: 8px; padding: 2px 10px; border-radius: 999px; }
+.sopa-score svg { display: block; }
+.sopa-score.on { background: #F7D046; }
+.sopa-words { columns: 2; column-gap: 24px; font-size: 32px; line-height: 1.35; font-weight: 700; margin-top: 12px; }
+.sopa-words span { display: block; }
+.sopa-words .got { text-decoration: line-through; text-decoration-thickness: 4px; text-decoration-color: var(--c); opacity: .55; }

@@ -270,3 +270,18 @@ export interface MentirosoPhoneView {
   last: string;
   result: string;
 }
+
+// ---------- Sopa de letras ----------
+
+export interface SopaPhoneView {
+  game: 'sopa';
+  cols: number;
+  rows: number;
+  grid: string[];
+  /** Las casillas solo van con las palabras ya encontradas. */
+  words: { w: string; cells: number[] | null; color: string | null; name: string; mine: boolean }[];
+  players: { name: string; color: string; score: number; found: number; me: boolean }[];
+  last: string;
+  over: boolean;
+  result: string;
+}
