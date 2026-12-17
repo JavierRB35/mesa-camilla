@@ -636,7 +636,9 @@ main.cinquillo .raya-pad .drop { font-size: 21px; line-height: 1.15; }
    En vertical, con dos filas de cartas el mando se quedaba en ~110 px y «Poner 3 oros» se cortaba
    por abajo. Con el móvil tumbado, la rejilla general de .oca no sabía dónde poner la mano ni el
    mando: las cartas salían cortadas y el marcador ocupaba media pantalla. */
-main.cinquillo > .raya-pad { flex: none; height: 132px; }
+main.cinquillo > .raya-pad { flex: none; height: 118px; }
+/* Sitio arriba para que la carta elegida (que sube 12 px) no se corte. */
+main.cinquillo > .ci-mano { padding: 14px 2px 0; gap: 4px; }
 @media (orientation: landscape) {
   main.oca.cinquillo {
     max-width: none; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
