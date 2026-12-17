@@ -94,6 +94,43 @@ function seatChip(s: SeatInfo, big = false): HTMLElement {
 function screen(...kids: Kids): void {
   app.className = '';
   app.replaceChildren(...(kids.filter(Boolean) as Node[]));
+  placeFullscreen();
+}
+
+// ---------- Botón de pantalla completa, en todas las pantallas ----------
+
+const FS_ON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const FS_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let fsBtn: HTMLButtonElement | null = null;
+
+function fsLabel(): void {
+  if (!fsBtn) return;
+  const on = !!document.fullscreenElement;
+  fsBtn.innerHTML = on ? FS_OFF : FS_ON;
+  fsBtn.setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Pantalla completa');
+  fsBtn.title = on ? 'Salir de pantalla completa' : 'Pantalla completa';
+}
+
+/** En la barra de arriba si la hay; si no, en la esquina. Solo donde el navegador lo permite. */
+function placeFullscreen(): void {
+  if (!document.fullscreenEnabled) return;
+  if (!fsBtn) {
+    fsBtn = el('button', { class: 'fs-btn', type: 'button' }) as HTMLButtonElement;
+    fsBtn.addEventListener('click', () => {
+      const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      p.catch(() => toast('Este móvil no deja poner la pantalla completa.'));
+    });
+    document.addEventListener('fullscreenchange', fsLabel);
+    fsLabel();
+  }
+  const bar = app.querySelector('header.bar');
+  if (bar) {
+    fsBtn.classList.remove('corner');
+    bar.append(fsBtn);
+  } else {
+    fsBtn.classList.add('corner');
+    document.body.append(fsBtn);
+  }
 }
 
 function toast(text: string, kind: 'info' | 'bad' | 'good' = 'info'): void {

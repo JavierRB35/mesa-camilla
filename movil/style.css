@@ -472,3 +472,9 @@ main.sopa .dom-status strong { font-size: 22px; }
   main.sopa .dom-status, main.sopa .sopa-list, main.sopa .dom-people { grid-column: 2; }
   main.sopa .sopa-list { max-height: none; align-content: start; }
 }
+
+/* ---------- Pantalla completa: botón pequeño en todas las pantallas ---------- */
+.fs-btn { flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 10px; border: 2px solid rgba(255, 248, 231, .5); background: rgba(0, 0, 0, .25); color: var(--cream); box-shadow: none; }
+.fs-btn.corner { position: fixed; z-index: 30; top: calc(8px + env(safe-area-inset-top)); right: calc(8px + env(safe-area-inset-right)); background: var(--walnut); }
+/* Sin barra arriba, se deja sitio para el botón de la esquina. */
+main:not(:has(> header.bar)) { padding-top: calc(56px + env(safe-area-inset-top)); }
