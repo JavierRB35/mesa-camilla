@@ -193,7 +193,7 @@ export function sing(s: TState, seat: number, what: number | 'tute'): Result {
 }
 
 /** Cambiar el 7 del triunfo por la carta de muestra. */
-export const canSwap = (s: TState, seat: number) => s.phase === 'play' && s.turn === seat && s.trumpCard !== null && s.deck.length > 0 && s.hands[seat].includes(s.trump * 10 + SEVEN) && idx(s.trumpCard) !== SEVEN;
+export const canSwap = (s: TState, seat: number) => s.phase === 'play' && s.trick.length < s.n && s.turn === seat && s.trumpCard !== null && s.deck.length > 0 && s.hands[seat].includes(s.trump * 10 + SEVEN) && idx(s.trumpCard) !== SEVEN;
 
 export function swap(s: TState, seat: number): Result {
   if (!canSwap(s, seat)) return 'Ahora no se puede cambiar el siete.';
@@ -205,6 +205,7 @@ export function swap(s: TState, seat: number): Result {
 
 export function play(s: TState, seat: number, c: Card): Result {
   if (s.phase !== 'play') return 'La mano ha terminado.';
+  if (s.trick.length >= s.n) return 'La baza está completa: hay que recogerla.';
   if (s.turn !== seat) return 'No es tu turno.';
   if (!s.hands[seat].includes(c)) return 'Esa carta no la tienes.';
   if (!legal(s, seat).includes(c)) return strict(s) ? 'Hay que asistir al palo y ganar si se puede; si no, fallar con triunfo.' : 'Esa carta no vale.';
@@ -217,7 +218,7 @@ export function play(s: TState, seat: number, c: Card): Result {
 
 /** Recoger la baza completa: la tele la deja ver un momento antes de llamar a esto. */
 export function collect(s: TState): Result {
-  if (s.trick.length < s.n) return 'La baza no está completa.';
+  if (s.phase !== 'play' || s.trick.length !== s.n) return 'La baza no está completa o la mano ha terminado.';
   const winner = trickWinner(s.trick, s.trump);
   const t = teamOf(s, winner);
   const won = s.won.map((w, i) => (i === t ? [...w, ...s.trick.map((p) => p.card)] : w));
