@@ -14,6 +14,24 @@ Primera entrega: el **bingo**. El resto de juegos seguirá el mismo esquema cuan
    - Si alguien canta bien pero otro se adelantó, no hay castigo.
 7. Para cambiar de móvil o volver a unir uno, en la tele: Menú → «Conectar un móvil». El cartón se conserva.
 
+## Directriz: el móvil como mando
+
+**Siempre que se pueda, el móvil es un mando y el juego se ve en la tele** (petición de Javi, 17-12-2026).
+
+- El móvil enseña pocos botones y muy grandes: ◀, la acción en dorado y ▶ (`movil/pad.ts`). Cada pulsación de flecha manda una orden que no juega (`aim` o `look`) y la tele señala en su tablero lo elegido. La acción en el centro es la jugada.
+- En el móvil solo queda una referencia pequeña (una tira, un mapa en miniatura o una tarjeta) para no perderse.
+- **Excepciones**, donde el móvil sigue enseñando el juego:
+  - Información privada: dominó (tus fichas) y El Mentiroso (tus dados).
+  - Cada uno juega a la vez en su móvil: sopa de letras y bingo (cartones propios).
+- Todo juego nuevo con móvil empieza por el mando, salvo que caiga en una excepción.
+
+## Icono fijo, «Sentarme» y pantalla completa (1.3.2 a 1.4.2)
+
+- La tele tiene la IP fija 192.168.0.12, reservada en el router. Cada móvil (iPhone o Android) guarda un solo icono en la pantalla de inicio a `http://192.168.0.12:8787/`.
+- El móvil tiene una identidad propia (`mc.device`) y la tele la recuerda con su nombre (`mc.devices`). Al abrir el icono: «Sentarme en la mesa» o las cuatro cifras que enseña la tele.
+- El botón «Poner la mesa en la pantalla de inicio» explica los pasos según el móvil (Compartir en iPhone, menú ⋮ de Chrome en Android).
+- Pantalla completa: botón pequeño arriba a la derecha en todas las pantallas. En iPhone se consigue abriendo desde el icono.
+
 ## Decisiones
 
 - **Sin Internet ni servicios externos.** La tele sirve la página del móvil por la wifi de casa, en `http://<ip-de-la-tele>:8787/`.
@@ -49,7 +67,7 @@ Primera entrega: el **bingo**. El resto de juegos seguirá el mismo esquema cuan
 
 Arranca `npm run dev -- --host`. Abre la tele en `http://localhost:5173/` y los móviles en `http://<ip-del-pc>:5173/movil/#i=<código>`.
 
-## Cada juego con el móvil (versión 1.3.0)
+## Cada juego con el móvil (versión 1.5.0)
 
 Se activa con «Cada uno con su móvil» al preparar la partida. El Mentiroso es siempre con móvil y solo para personas.
 
@@ -57,10 +75,10 @@ Se activa con «Cada uno con su móvil» al preparar la partida. El Mentiroso es
 |---|---|
 | Bingo | Cartones propios; se tacha libre y se canta línea o bingo. |
 | Dominó | Fichas privadas. Se toca una ficha y, si encaja por los dos lados, se elige la punta **Roja** o **Azul** (mismos colores y nombres que en la tele). En horizontal, dos columnas. |
-| La Oca | Es el cubilete: botón para tirar. Por HTTP el navegador no deja leer el movimiento, así que no se agita. |
-| Cuatro / tres en raya | Se toca la columna o la casilla. |
-| Parchís | Tirar el dado y elegir la ficha de una lista con lo que hará cada movimiento. |
-| Damas | Tablero girado hacia el jugador; ficha y destino; las capturas obligatorias se marcan. |
+| La Oca | Es el cubilete: un botón grande para tirar. Por HTTP el navegador no deja leer el movimiento, así que no se agita. |
+| Cuatro / cinco / tres en raya | **Mando**: ◀ y ▶ mueven la ficha en la tele; «Echar ficha» o «Poner ficha». Una tira (o un mapa de 3×3) dice dónde está. |
+| Parchís | **Mando**: botón enorme para tirar; luego ◀ y ▶ pasan por las fichas que se pueden mover (la tele la señala) y una tarjeta dice qué hará; «Mover». |
+| Damas | **Mando** en dos pasos: ◀ ▶ eligen ficha (la tele marca adónde puede ir), «Elegir esta»; ◀ ▶ eligen camino (la tele lo dibuja), «Mover». Mapa pequeño girado hacia el jugador. |
 | El Mentiroso | Cubilete privado. Para anunciar: se dice en voz alta, se marca en el móvil con el selector, la tele lo enseña y quien lo dijo confirma o corrige. Quien recibe ve ¡Mentiroso!, Mirar y aceptar o Pasar a ciegas. |
 | Sopa de letras | Todos a la vez, cada uno con la misma sopa en su móvil; se marca arrastrando el dedo (o tocando primera y última letra). Quien la encuentra antes se la lleva. En vertical la sopa se gira para que las letras se vean más grandes. |
 

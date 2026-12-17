@@ -1,9 +1,11 @@
 /**
- * Damas en el móvil: el tablero girado para que tus fichas queden abajo. Tocas una ficha que
- * brille, luego la casilla adonde va (se ve el camino y las que caen) y pulsas «Mover».
+ * Damas en el móvil, como mando: con las flechas eliges ficha (la tele la señala), «Elegir esta»,
+ * con las flechas eliges camino (la tele lo dibuja) y «Mover». Un mapa pequeño, girado para que
+ * tus fichas queden abajo, ayuda a no perderse.
  */
 import type { DamasPhoneView } from '../src/remote/protocol';
 import { sendRetry, type GameCtx } from './ctx';
+import { cycle, pad } from './pad';
 
 const INK = '#2B211B';
 let selFrom: number | null = null;
@@ -45,60 +47,88 @@ export function renderDamas(g: DamasPhoneView, c: GameCtx): void {
   else title = `Le toca a ${g.names[g.turn]}`;
   const status = el('div', { class: `dom-status${g.myTurn && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
 
-  const froms = new Set(g.legal.map((m) => m.from));
-  const mine = selFrom !== null ? g.legal.map((m, i) => ({ m, i })).filter((x) => x.m.from === selFrom) : [];
-  const chosen = selMove !== null ? g.legal[selMove] : null;
-  const dests = new Map<number, number[]>();
-  for (const x of mine) {
-    const d = x.m.path[x.m.path.length - 1];
-    dests.set(d, [...(dests.get(d) ?? []), x.i]);
+  // Mando (directriz: si se puede, el juego se ve en la tele). Primero las flechas pasan por las
+  // fichas que pueden mover; «Elegir esta» y luego pasan por los caminos de esa ficha; «Mover».
+  const froms = [...new Set(g.legal.map((m) => m.from))];
+  if (can && froms.length && (selFrom === null || !froms.includes(selFrom))) {
+    selFrom = froms[0];
+    selMove = null;
+    void c.send({ t: 'look', key: g.key, i: -1, from: selFrom });
   }
+  const mine = selFrom !== null ? g.legal.map((m, i) => ({ m, i })).filter((x) => x.m.from === selFrom) : [];
+  // Con un solo camino posible no hace falta el segundo paso.
+  if (can && selMove === null && froms.length === 1 && mine.length === 1) {
+    selMove = mine[0].i;
+    void c.send({ t: 'look', key: g.key, i: selMove });
+  }
+  const chosen = selMove !== null ? g.legal[selMove] : null;
   const route = new Set(chosen ? chosen.path : []);
   const caps = new Set(chosen ? chosen.caps : []);
   const lastM = new Set(g.lastMove);
 
-  const board = el('div', { class: 'damas-board', style: `--n:${N}` });
+  // Mapa pequeño del tablero: lo grande está en la tele.
+  const board = el('div', { class: 'damas-board mini', style: `--n:${N}` });
   for (let k = 0; k < N * N; k++) {
     const sq = flip ? N * N - 1 - k : k;
-    const r = Math.floor(sq / N);
-    const col = sq % N;
-    const dark = (r + col) % 2 === 1;
+    const dark = (Math.floor(sq / N) + (sq % N)) % 2 === 1;
     const p = g.board[sq];
-    const isFrom = can && froms.has(sq);
-    const isDest = can && dests.has(sq);
-    const cls = ['damas-sq', dark ? 'dark' : 'light', isFrom ? 'ok' : '', selFrom === sq ? 'sel' : '', isDest ? 'dest' : '', route.has(sq) ? 'route' : '', caps.has(sq) ? 'cap' : '', lastM.has(sq) ? 'lastm' : ''].filter(Boolean).join(' ');
-    const b = el('button', { type: 'button', class: cls, disabled: !(isFrom || isDest), html: p ? pieceSvg(p) : isDest ? '<i></i>' : '' });
-    b.addEventListener('click', () => {
-      c.buzz();
-      if (isDest) {
-        const list = dests.get(sq)!;
-        // Si hay varios caminos al mismo sitio, cada toque enseña el siguiente.
-        selMove = selMove !== null && list.includes(selMove) ? list[(list.indexOf(selMove) + 1) % list.length] : list[0];
-        void c.send({ t: 'look', key: g.key, i: selMove });
-      } else {
-        selFrom = sq;
-        selMove = null;
-        void c.send({ t: 'look', key: g.key, i: -1, from: sq });
-      }
-      c.rerender();
-    });
-    board.append(b);
+    const cls = ['damas-sq', dark ? 'dark' : 'light', selFrom === sq ? 'sel' : '', route.has(sq) ? 'route' : '', caps.has(sq) ? 'cap' : '', lastM.has(sq) ? 'lastm' : ''].filter(Boolean).join(' ');
+    board.append(el('span', { class: cls, html: p ? pieceSvg(p) : '' }));
   }
-  const wrap = el('div', { class: 'raya-wrap' }, board);
 
-  const act = el('div', { class: 'dom-act' });
-  if (can && chosen) {
-    const n = chosen.caps.length;
-    const go = el('button', { type: 'button', class: 'btn claim gold' }, n ? `Mover y comer ${n === 1 ? 'una' : n}` : 'Mover');
-    go.addEventListener('click', () => void move(c, g, selMove!));
-    act.append(go);
-    if ((dests.get(chosen.path[chosen.path.length - 1]) ?? []).length > 1) act.append(el('p', { class: 'dom-hint' }, 'Hay otro camino: vuelve a tocar el destino.'));
-  } else if (can) act.append(el('p', { class: 'dom-hint' }, selFrom === null ? (g.mustEat ? 'Hay que comer: toca una ficha que brille.' : 'Toca una ficha que brille.') : 'Ahora toca adónde va.'));
-  else if (g.score) act.append(el('p', { class: 'dom-hint' }, g.score));
+  let ctl: HTMLElement;
+  let hint: string;
+  if (!can) {
+    ctl = pad(c, { can: false, count: 0, onStep: () => {}, action: g.myTurn ? 'Un momento…' : 'Espera tu turno', onAction: () => {} });
+    hint = g.score;
+  } else if (selMove === null) {
+    const k = froms.indexOf(selFrom!);
+    hint = g.mustEat ? `Hay que comer. Ficha ${k + 1} de ${froms.length}: mírala en la tele.` : `Ficha ${k + 1} de ${froms.length}: mírala en la tele.`;
+    ctl = pad(c, {
+      can,
+      count: froms.length,
+      prevLabel: 'Ficha anterior',
+      nextLabel: 'Ficha siguiente',
+      onStep: (d) => {
+        selFrom = froms[cycle(k, d, froms.length)];
+        void c.send({ t: 'look', key: g.key, i: -1, from: selFrom });
+        c.rerender();
+      },
+      action: 'Elegir esta',
+      onAction: () => {
+        c.buzz();
+        selMove = mine[0].i;
+        void c.send({ t: 'look', key: g.key, i: selMove });
+        c.rerender();
+      },
+    });
+  } else {
+    const k = Math.max(0, mine.findIndex((x) => x.i === selMove));
+    const n = chosen!.caps.length;
+    hint = mine.length > 1 ? `Camino ${k + 1} de ${mine.length}: cámbialo con las flechas.` : 'Mira en la tele adónde va.';
+    ctl = pad(c, {
+      can,
+      count: mine.length,
+      prevLabel: 'Camino anterior',
+      nextLabel: 'Camino siguiente',
+      onStep: (d) => {
+        selMove = mine[cycle(k, d, mine.length)].i;
+        void c.send({ t: 'look', key: g.key, i: selMove });
+        c.rerender();
+      },
+      action: n ? `Mover y comer ${n === 1 ? 'una' : n}` : 'Mover',
+      onAction: () => void move(c, g, selMove!),
+    });
+  }
+  const back =
+    can && selMove !== null && froms.length > 1
+      ? el('button', { type: 'button', class: 'btn sec damas-back', onclick: () => { c.buzz(); selMove = null; void c.send({ t: 'look', key: g.key, i: -1, from: selFrom }); c.rerender(); } }, 'Otra ficha')
+      : null;
+  const top = el('div', { class: 'damas-top' }, board, el('div', { class: 'damas-side' }, hint ? el('p', { class: 'dom-hint' }, hint) : null, back));
 
   const right = g.me >= 0 ? el('div', { class: 'bar-right' }, el('span', { class: 'raya-mine', html: pieceSvg(g.me === 0 ? 1 : -1) })) : undefined;
-  c.screen(c.header(c.seat, right), status, wrap, act);
-  document.getElementById('app')!.className = 'raya';
+  c.screen(c.header(c.seat, right), status, top, ctl);
+  document.getElementById('app')!.className = 'raya mando';
 }
 
 async function move(c: GameCtx, g: DamasPhoneView, i: number): Promise<void> {
