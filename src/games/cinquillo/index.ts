@@ -26,7 +26,7 @@ const HOW = [
   '4. Gana la ronda quien se queda antes sin cartas.',
 ].join('\n');
 
-class CinquilloView extends GameView<CState> implements RemoteGame {
+export class CinquilloView extends GameView<CState> implements RemoteGame {
   phones: PhoneTable | null = null;
   flowing = false;
   lastText = '';
@@ -326,10 +326,8 @@ class CinquilloView extends GameView<CState> implements RemoteGame {
     if (cmd.key !== this.key()) return { ok: false, msg: 'Eso ya pasó: mira la tele.' };
     const c = Number(cmd.card);
     if (!legal(s, seat).includes(c)) return { ok: false, msg: 'Esa carta no se puede poner ahora.' };
-    if (cmd.t === 'look') {
-      this.setGhost(c);
-      return { ok: true };
-    }
+    // Los mandos antiguos aún envían «look». No proyectar una elección privada.
+    if (cmd.t === 'look') return { ok: true };
     if (cmd.t === 'play') {
       void this.doPlay(c);
       return { ok: true };

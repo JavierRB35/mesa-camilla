@@ -25,7 +25,7 @@ const HOW = [
   '4. Al final de cada ronda: 1 punto por escoba, por más cartas, por más oros, por el siete de oros y, si se pacta, por más sietes.',
 ].join('\n');
 
-class EscobaView extends GameView<EState> implements RemoteGame {
+export class EscobaView extends GameView<EState> implements RemoteGame {
   phones: PhoneTable | null = null;
   flowing = false;
   lastText = '';
@@ -381,12 +381,8 @@ class EscobaView extends GameView<EState> implements RemoteGame {
     if (cmd.key !== this.key()) return { ok: false, msg: 'Eso ya pasó: mira la tele.' };
     const c = Number(cmd.card);
     if (!s.hands[seat].includes(c)) return { ok: false, msg: 'Esa carta ya no está en tu mano.' };
-    if (cmd.t === 'look') {
-      const opts = captures(s.table, c);
-      const k = Number(cmd.opt ?? 0);
-      this.setGlow(k >= 0 ? opts[k] ?? [] : []);
-      return { ok: true };
-    }
+    // Los mandos antiguos aún envían «look». No proyectar una elección privada.
+    if (cmd.t === 'look') return { ok: true };
     if (cmd.t === 'play') {
       const take = Array.isArray(cmd.take) ? (cmd.take as unknown[]).map(Number) : [];
       const r = play(s, seat, c, take);
