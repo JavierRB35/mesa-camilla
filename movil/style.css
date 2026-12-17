@@ -914,6 +914,8 @@ main.chinchon .raya-pad { grid-template-columns: 1fr 1.7fr 1fr; }
 }
 @media (orientation: portrait) and (max-height: 660px) {
   main.chinchon > .raya-pad { height: 74px; }
+}
+
 /* ---------- Damas y Damas chinas: mapa opcional (Claude, revisión UX) ----------
    Directriz de Javi: si el móvil solo hace de mando, botones lo más grandes posible. El mapa
    pequeño va oculto salvo que se pida con «Ver mapa»; sin él, el mando ocupa el resto. */
@@ -926,6 +928,8 @@ main.chinchon .raya-pad { grid-template-columns: 1fr 1.7fr 1fr; }
   main.raya.mando:has(> .damas-top.no-map) .damas-side { grid-column: 1; grid-row: 3 / 5; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   main.raya.mando:has(> .damas-top.no-map) > .raya-pad { grid-column: 2; grid-row: 2 / 5; height: auto; }
   main.raya.mando .damas-top.no-map .damas-back { flex: none; }
+}
+
 /* ---------- Oca en el móvil (Claude, revisión UX) ----------
    Directriz de Javi: si el móvil solo hace de mando, botones lo más grandes posible. Sin la carrera
    de todos (va en la tele), el botón de tirar comparte el alto con los dados. */
