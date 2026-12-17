@@ -103,6 +103,8 @@ export class PhoneTable {
         this.g.say('Cada uno escanea su código con el móvil.', '', false);
         const ok = await linkPhones(this.g.app, this.hub, this.base, this.humans().map((seat) => ({ seat, identity: this.g.seat(seat).identity })), (i) => this.info(i), idle);
         if (!ok || !this.g.live()) return false;
+        // Si no, «Cada uno escanea su código» se quedaba en la tele y en los móviles ya en partida.
+        this.g.say('¡Todos conectados! A jugar.', '', false);
       } finally {
         this.linking = false;
       }
