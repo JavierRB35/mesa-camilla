@@ -1,3 +1,4 @@
+import { finish, grain } from '../../ui/materials';
 /**
  * Geometría del tablero de parchís para N brazos (4 o 6) en un cuadro de 972 × 972.
  * Centro: polígono de N lados de 3 casillas de ancho; cada brazo, 3 columnas × 8 filas.
@@ -111,7 +112,9 @@ export function boardSvg(n: number, colors: (string | null)[]): string {
   const g = geom(n);
   const parts: string[] = [];
   parts.push(`<rect x="6" y="6" width="${SIZE - 12}" height="${SIZE - 12}" rx="34" fill="#8B5A2B" stroke="${INK}" stroke-width="6"/>`);
-  parts.push(`<rect x="22" y="22" width="${SIZE - 44}" height="${SIZE - 44}" rx="22" fill="#F3E6C8"/>`);
+  parts.push(finish('maple', '#fff4d6', '#efd09b', '#d2a062'), grain());
+  parts.push(`<rect x="22"  y="22" width="${SIZE - 44}" height="${SIZE - 44}" rx="22" fill="url(#maple)"/>
+<rect x="22" y="22" width="${SIZE - 44}" height="${SIZE - 44}" rx="22" fill="url(#grain)"/>`);
   // Casas.
   for (let a = 0; a < n; a++) {
     const col = colors[a] ?? NEUTRAL;
@@ -124,6 +127,11 @@ export function boardSvg(n: number, colors: (string | null)[]): string {
       parts.push(`<circle cx="${h.x}" cy="${h.y}" r="${2.35 * g.c}" fill="${col}" stroke="${INK}" stroke-width="4"/>`);
       parts.push(`<circle cx="${h.x}" cy="${h.y}" r="${1.55 * g.c}" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>`);
     }
+    const rim = (n === 4 ? 2.58 : 1.94) * g.c;
+    parts.push(`<g transform="translate(${h.x} ${h.y})" fill="none">
+<circle r="${rim}" stroke="#422313" stroke-opacity=".38" stroke-width="9"/>
+<circle r="${rim}" stroke="#ffe8a3" stroke-width="4" stroke-dasharray="14 5"/>
+<path d="M${-rim} 0a${rim} ${rim} 0 0 1 ${rim} ${-rim}" stroke="#fff9dc" stroke-width="5"/></g>`);
   }
   // Brazos.
   for (let a = 0; a < n; a++) {
