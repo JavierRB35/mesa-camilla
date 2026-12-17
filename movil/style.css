@@ -570,6 +570,25 @@ main.poker .pk-stand { flex: none; font-size: 26px; padding: 16px; }
 main.escoba .raya-pad .drop { font-size: 20px; line-height: 1.15; }
 @media (orientation: landscape) {
   main.escoba .es-mcard { flex-basis: 22%; }
+
+/* ---------- El Mentiroso con el móvil tumbado ----------
+   En una sola columna no cabían los dados ni el selector de jugada: «Volver» tapaba
+   «Pareja», «Trío»… A la izquierda lo que se lee (qué pasa, qué se dijo, cómo va cada uno);
+   a la derecha los dados o las opciones, con los botones debajo. */
+@media (orientation: landscape) {
+  main.ment {
+    max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto; column-gap: 14px; row-gap: 8px;
+  }
+  main.ment > .bar { grid-column: 1 / -1; }
+  main.ment > .dom-status { grid-column: 1; grid-row: 2; }
+  main.ment > .ment-said { grid-column: 1; grid-row: 3; }
+  main.ment > .ment-pick-head { grid-column: 1; grid-row: 4; align-self: start; }
+  main.ment > .dom-people { grid-column: 1; grid-row: 5; align-self: end; }
+  main.ment > .ment-dice, main.ment > .ment-pick { grid-column: 2; grid-row: 2 / 5; }
+  main.ment > .dom-act { grid-column: 2; grid-row: 5; }
+  main.ment .ment-act .btn { min-height: 48px; font-size: 18px; }
+  main.ment .ment-act .btn.wide { min-height: 52px; font-size: 21px; }
 }
 
 /* ---------- Cinquillo: la mano en el móvil ---------- */
