@@ -1,6 +1,6 @@
 /**
  * Cinquillo en el móvil: la mano propia, con las cartas que se pueden poner levantadas. Las flechas
- * recorren solo esas (la tele las señala en su fila) y el botón grande la pone. Si no hay jugada, la
+ * recorren solo esas y el botón grande la pone. Si no hay jugada, la
  * tele pasa sola.
  */
 import type { CinquilloPhoneView } from '../src/remote/protocol';
@@ -40,7 +40,6 @@ export function renderCinquillo(g: CinquilloPhoneView, c: GameCtx): void {
     ...g.rows.map((r, suit) => el('div', { class: 'ci-mrow' }, ...Array.from({ length: 10 }, (_, p) => el('i', { class: r && p >= r[0] && p <= r[1] ? 'on' : '', style: `--c:${SUIT_COLOR[suit]}` })))),
   );
 
-  const look = (card: number) => void c.send({ t: 'look', key: g.key, card });
   const hand = el(
     'div',
     { class: `ci-mano${g.hand.length > 10 ? ' many' : ''}` },
@@ -50,7 +49,6 @@ export function renderCinquillo(g: CinquilloPhoneView, c: GameCtx): void {
         c.buzz(15);
         sel = x.card;
         c.rerender();
-        look(x.card);
       });
       return b;
     }),
@@ -68,14 +66,12 @@ export function renderCinquillo(g: CinquilloPhoneView, c: GameCtx): void {
         onStep: (d) => {
           sel = playable[cycle(playable.indexOf(sel!), d, playable.length)];
           c.rerender();
-          look(sel);
         },
         action: `Poner ${cur.name}`,
-        onAction: () => void send(c, { t: 'play', key: g.key, card: sel }),
+        onAction: () => void send(c, { t: 'play', key: g.key, card: cur.card }),
       }),
     );
   }
-  parts.push(el('div', { class: 'dom-people' }, ...g.players.map((p) => el('span', { class: `dom-p${p.turn ? ' is-turn' : ''}`, style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.cards} cartas`))));
   const me = g.players.find((p) => p.me);
   c.screen(c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.wins}/${g.target}`)) : undefined), ...parts);
   document.getElementById('app')!.className = 'oca cinquillo';

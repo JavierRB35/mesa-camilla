@@ -1,6 +1,6 @@
 /**
  * Escoba en el móvil: la mano propia (solo aquí). Se toca una carta; si suma 15 con la mesa salen
- * las maneras de llevársela (la tele resalta cada una) y se confirma, o se deja en la mesa.
+ * las maneras de llevársela y se confirma, o se deja en la mesa.
  */
 import type { EscobaPhoneView } from '../src/remote/protocol';
 import { cardSvg } from '../src/cards/baraja';
@@ -24,7 +24,7 @@ export function renderEscoba(g: EscobaPhoneView, c: GameCtx): void {
   const can = g.myTurn && !c.paused && !sending;
   const cur = g.hand.find((x) => x.card === sel) ?? null;
   // Opciones de la carta elegida: cada manera de sumar 15 y, al final, dejarla en la mesa.
-  const opts = cur ? [...cur.takes.map((t) => ({ text: `Llevarse ${t.text}`, take: t.cards })), { text: 'Dejarla en la mesa', take: [] as number[] }] : [];
+  const opts = cur ? [...cur.takes.map((t) => ({ text: `Recoger ${t.text}`, take: t.cards })), { text: 'Dejar en mesa', take: [] as number[] }] : [];
   if (opt >= opts.length) opt = 0;
 
   let title: string;
@@ -59,7 +59,6 @@ export function renderEscoba(g: EscobaPhoneView, c: GameCtx): void {
         sel = sel === x.card ? null : x.card;
         opt = 0;
         c.rerender();
-        if (sel !== null) void c.send({ t: 'look', key: g.key, card: sel, opt: x.takes.length ? 0 : -1 });
       });
       return b;
     }),
@@ -76,14 +75,12 @@ export function renderEscoba(g: EscobaPhoneView, c: GameCtx): void {
         onStep: (d) => {
           opt = cycle(opt, d, opts.length);
           c.rerender();
-          void c.send({ t: 'look', key: g.key, card: cur.card, opt: opt < cur.takes.length ? opt : -1 });
         },
         action: opts[opt].text,
         onAction: () => void send(c, { t: 'play', key: g.key, card: cur.card, take: opts[opt].take }),
       }),
     );
   }
-  parts.push(el('div', { class: 'dom-people' }, ...g.players.map((p) => el('span', { class: `dom-p${p.turn ? ' is-turn' : ''}`, style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.score}/${g.target}`))));
   const me = g.players.find((p) => p.me);
   c.screen(c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.score}/${g.target}`)) : undefined), ...parts.filter(Boolean));
   document.getElementById('app')!.className = 'oca escoba';
