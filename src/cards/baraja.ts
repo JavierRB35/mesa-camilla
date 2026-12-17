@@ -20,11 +20,16 @@ export const card = (suit: Suit, rank: Rank): Card => suit * 10 + RANKS.indexOf(
 export const DECK: Card[] = Array.from({ length: 40 }, (_, i) => i);
 
 const RANK_NAME: Record<number, string> = { 1: 'as', 2: 'dos', 3: 'tres', 4: 'cuatro', 5: 'cinco', 6: 'seis', 7: 'siete', 10: 'sota', 11: 'caballo', 12: 'rey' };
+/** Comodines (solo en los juegos que los usan): las cartas 40 y 41. */
+export const isJokerCard = (c: Card) => c >= 40;
+
 export function cardName(c: Card): string {
+  if (isJokerCard(c)) return 'comodín';
   return `${RANK_NAME[rankOf(c)]} de ${SUITS[suitOf(c)]}`;
 }
 /** Nombre corto para botones: «7 oros», «Sota copas». */
 export function cardShort(c: Card): string {
+  if (isJokerCard(c)) return 'Comodín';
   const r = rankOf(c);
   const n = r === 10 ? 'Sota' : r === 11 ? 'Caballo' : r === 12 ? 'Rey' : String(r);
   return `${n} ${SUITS[suitOf(c)]}`;
@@ -112,6 +117,23 @@ export function cardSvg(c: Card | null): string {
   const hit = cache.get(k);
   if (hit) return hit;
   let inner: string;
+  if (c !== null && isJokerCard(c)) {
+    // Comodín propio: un sol sonriente con estrellas, en los cuatro colores de los palos.
+    const stars = [[46, 62, 0], [154, 62, 1], [46, 238, 2], [154, 238, 3]].map(([x, y, k]) => `<path d="M${x} ${y - 14} L${x + 4} ${y - 4} L${x + 14} ${y - 4} L${x + 6} ${y + 3} L${x + 9} ${y + 13} L${x} ${y + 7} L${x - 9} ${y + 13} L${x - 6} ${y + 3} L${x - 14} ${y - 4} L${x - 4} ${y - 4}Z" fill="${SUIT_COLOR[k]}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`).join('');
+    const rays = Array.from({ length: 12 }, (_, i) => {
+      const a = (i * Math.PI) / 6;
+      return `<path d="M${100 + Math.cos(a) * 44} ${150 + Math.sin(a) * 44} L${100 + Math.cos(a + 0.13) * 62} ${150 + Math.sin(a + 0.13) * 62} L${100 + Math.cos(a - 0.13) * 62} ${150 + Math.sin(a - 0.13) * 62}Z" fill="${SUIT_COLOR[i % 4]}"/>`;
+    }).join('');
+    inner = `<rect x="4" y="4" width="192" height="292" rx="18" fill="#FFFBF0" stroke="${INK}" stroke-width="5"/>
+<rect x="12" y="12" width="176" height="276" rx="12" fill="none" stroke="#8E1C24" stroke-width="3" stroke-dasharray="8 6"/>
+${rays}<circle cx="100" cy="150" r="42" fill="#F2C94C" stroke="${INK}" stroke-width="4"/>
+<circle cx="86" cy="140" r="5" fill="${INK}"/><circle cx="114" cy="140" r="5" fill="${INK}"/>
+<path d="M80 160 Q100 180 120 160" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round"/>${stars}
+<text x="100" y="276" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="24" fill="#8E1C24">COMODÍN</text>`;
+    const svgJ = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">${inner}</svg>`;
+    cache.set(k, svgJ);
+    return svgJ;
+  }
   if (c === null) {
     // Dorso propio: rombo de mesa camilla en granate con greca crema.
     const dots = Array.from({ length: 5 }, (_, i) => `<circle cx="100" cy="${70 + i * 40}" r="7" fill="#F2C94C"/>`).join('');
