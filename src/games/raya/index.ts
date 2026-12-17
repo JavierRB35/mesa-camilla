@@ -313,7 +313,7 @@ class RayaView extends GameView<RayaState> {
     }
     confetti(undefined, undefined, false, 10);
     const next = `Siguiente: ${m2.sides.map((s) => s.map((i) => this.name(i)).join(' y ')).join(' contra ')}.`;
-    await this.app.notice(g.winner >= 0 ? '¡Raya!' : 'Empate', `${text} ${next}`, 'Seguir');
+    await this.app.notice(g.winner >= 0 ? '¡Raya!' : 'Empate', `${text} ${next}`, 'Seguir', { aside: true });
     this.build();
     this.render();
     this.resume();

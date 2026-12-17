@@ -143,6 +143,9 @@ button, .btn {
 
 /* ---------- Diálogos ---------- */
 .dialog-back { position: absolute; inset: 0; background: rgba(20, 12, 8, .72); display: flex; align-items: center; justify-content: center; z-index: 50; }
+/* Aviso de resultado sobre el panel derecho: el tablero sigue a la vista para comentar la jugada. */
+.dialog-back.aside { background: rgba(20, 12, 8, .28); justify-content: flex-end; padding-right: 100px; }
+.dialog.aside { min-width: 0; width: 650px; max-width: 650px; padding: 40px 40px; }
 .dialog { padding: 44px 56px; min-width: 900px; max-width: 1600px; max-height: 960px; display: flex; flex-direction: column; gap: 26px; }
 .dialog .actions { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; }
 .dialog .opts { display: flex; flex-direction: column; gap: 18px; overflow: hidden; padding: 12px 14px; }
