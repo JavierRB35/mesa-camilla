@@ -552,3 +552,11 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .ch-group:empty { display: none; }
 .ch-mini { width: 66px; height: 99px; display: block; border-radius: 5px; }
 .ch-note { font-size: 32px; color: #6b4a2a; text-align: center; }
+
+/* ---------- Chinchón en la tele: legible desde el sofá ----------
+   Puntos, límite y notas a 36 px (el encargo no baja de ahí). La mano cabe casi sin solapar:
+   con 40 px de solape las cartas solo enseñaban una franja y costaba ver el palo. */
+.ch-pts { min-width: 70px; height: 56px; font-size: 36px; line-height: 56px; }
+.ch-limit { font-size: 36px; }
+.ch-note { font-size: 36px; }
+.ch-hcard { margin-left: -10px; }
