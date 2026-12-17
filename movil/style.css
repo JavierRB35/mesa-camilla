@@ -707,3 +707,23 @@ main.cinquillo > .ci-mano { padding: 14px 2px 0; gap: 4px; }
   main.oca.impostor > .im-act { grid-column: 1; grid-row: 3; align-self: end; }
   main.oca.impostor > .dom-people { grid-column: 1; grid-row: 4; }
 }
+/* ---------- Hundir la flota ---------- */
+.fl-m { flex: none; align-self: center; display: grid; grid-template-columns: 18px repeat(10, 1fr); gap: 2px; width: min(100%, 306px); }
+.fl-m.small { width: min(100%, 220px); }
+.fl-l { display: flex; align-items: center; justify-content: center; color: #FFF5D9; font-size: 13px; font-weight: 700; }
+.fl-c { aspect-ratio: 1; padding: 0; border: 0; border-radius: 3px; background: #2E6E9E; display: flex; align-items: center; justify-content: center; }
+.fl-c.ship { background: #B0BEC5; box-shadow: inset 0 0 0 2px #455A64; }
+.fl-c.agua { background: #234F73; }
+.fl-c.tocado { background: #E8833A; }
+.fl-c.hundido { background: #8E1C24; }
+.fl-c.sel { box-shadow: 0 0 0 3px #F7D046; position: relative; z-index: 1; }
+.fl-c .dot { width: 30%; height: 30%; border-radius: 50%; background: #CFE3F2; }
+.fl-c .x { width: 64%; height: 64%; background: linear-gradient(45deg, transparent 40%, #fff 40% 60%, transparent 60%), linear-gradient(-45deg, transparent 40%, #fff 40% 60%, transparent 60%); }
+.fl-row { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fl-b { min-height: 50px; font-size: 18px; padding: 0 6px; }
+.fl-go { flex: none; min-height: 60px; font-size: 22px; }
+.fl-tabs { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fl-tab { min-height: 42px; border: 0; border-radius: 12px; background: rgba(255, 245, 217, .25); color: #FFF5D9; font: inherit; font-weight: 700; font-size: 16px; }
+.fl-tab.on { background: #FFF5D9; color: #2B211B; }
+.fl-left-m { flex: none; display: flex; justify-content: space-between; color: #FFF5D9; font-size: 15px; font-weight: 700; }
+main.flota { gap: 8px; }

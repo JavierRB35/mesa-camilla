@@ -607,3 +607,28 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .im-state { font-size: 36px; min-height: 44px; }
 .im-badge { top: -28px; padding: 0 18px; font-size: 36px; line-height: 1.25; }
 .im-p.impostor { padding-top: 10px; gap: 2px; }
+/* ---------- Hundir la flota ---------- */
+.fl-board { position: absolute; inset: 12px; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 18px; border-radius: 30px; background: #163B5C; box-shadow: inset 0 0 0 6px #0F2C45; }
+.fl-people { flex: none; display: flex; gap: 14px; justify-content: center; }
+.fl-waters { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 30px; }
+.fl-side { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 22px; background: rgba(255, 245, 217, .12); box-shadow: inset 0 0 0 4px transparent; }
+.fl-side.active { box-shadow: inset 0 0 0 5px #F7D046; }
+.fl-title { color: #FFF5D9; font: 700 36px/1.1 Lora, serif; display: flex; flex-direction: column; align-items: center; }
+.fl-title small { font: 400 30px/1.2 inherit; font-family: inherit; color: #ffe1a6; min-height: 34px; }
+.fl-grid { display: grid; grid-template-columns: repeat(11, var(--px)); grid-auto-rows: var(--px); gap: 2px; }
+.fl-lab { display: flex; align-items: center; justify-content: center; color: #FFF5D9; font-weight: 700; font-size: min(30px, calc(var(--px) * .6)); }
+.fl-cell { position: relative; padding: 0; border: 0; border-radius: 4px; background: #2E6E9E; display: flex; align-items: center; justify-content: center; }
+.fl-cell.ship { background: #B0BEC5; box-shadow: inset 0 0 0 2px #455A64; }
+.fl-cell.ship.l { border-radius: 40% 4px 4px 40%; } .fl-cell.ship.r { border-radius: 4px 40% 40% 4px; }
+.fl-cell.ship.t { border-radius: 40% 40% 4px 4px; } .fl-cell.ship.b { border-radius: 4px 4px 40% 40%; }
+.fl-cell.agua { background: #234F73; }
+.fl-cell.tocado { background: #E8833A; }
+.fl-cell.hundido { background: #8E1C24; }
+.fl-cell .dot { width: 26%; height: 26%; border-radius: 50%; background: #CFE3F2; }
+.fl-cell .x { width: 60%; height: 60%; background: linear-gradient(45deg, transparent 42%, #fff 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #fff 42% 58%, transparent 58%); }
+.fl-cell.last { box-shadow: 0 0 0 4px #F7D046; z-index: 1; }
+button.fl-cell:focus { outline: 6px solid #F7D046; outline-offset: 1px; z-index: 2; }
+button.fl-cell:hover { background: #3C85BA; }
+.fl-left { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 520px; }
+.fl-boat { height: 16px; border-radius: 8px; background: #B0BEC5; }
+.fl-boat.gone { background: #8E1C24; opacity: .55; }

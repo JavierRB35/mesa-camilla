@@ -31,6 +31,7 @@ export const PARTY_COLOR: Record<GameId, string> = {
   cinquillo: '#2F5D8A',
   chinchon: '#B3261E',
   impostor: '#5E3D8F',
+  flota: '#1F4E79',
 };
 
 const W = 1920;
@@ -196,6 +197,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
       const napkins = `<g transform="translate(${VIG.x + 620} ${VIG.y + 120})"><rect x="-50" y="-40" width="100" height="100" fill="#b0b5b8" stroke="#2B211B" stroke-width="3"/>${Array.from({ length: 5 }, (_, i) => `<rect x="${-40 + i * 4}" y="${-80 + i * 4}" width="80" height="50" fill="#ffffff" stroke="#999" stroke-width="2"/>`).join('')}</g>`;
       return frame(v(beer + olives + napkins) + flags(2) + (lit ? lantern(1870, 70, '#F7D046', true) : ''), bg, st.night);
     }
+    case 'flota':
     case 'raya': {
       const bg = checks('#f6f0e6', '#d7322b', 64) + `<rect x="${96 + boardW + 12}" y="0" width="${1920 - 108 - boardW}" height="1080" fill="#26A69A" opacity=".9"/>`;
       const fruits = plate(VIG.x + 150, VIG.y + 130, `<circle cx="-40" cy="-10" r="30" fill="#F27A1F" stroke="#2B211B" stroke-width="3"/><circle cx="10" cy="-22" r="30" fill="#D7322B" stroke="#2B211B" stroke-width="3"/><path d="M30 0 C 60 -40, 100 -10, 70 20 C 50 30, 30 20, 30 0 Z" fill="#F7D046" stroke="#2B211B" stroke-width="3"/>`);

@@ -399,3 +399,27 @@ export interface ImpostorPhoneView {
   last: string;
   final: string;
 }
+
+// ---------- Hundir la flota ----------
+
+export interface FlotaPhoneView {
+  game: 'flota';
+  key: string;
+  phase: 'place' | 'play' | 'over';
+  myTurn: boolean;
+  turnName: string;
+  rivalName: string;
+  ready: boolean;
+  rivalReady: boolean;
+  touch: boolean;
+  myShips: number[][];
+  /** Disparos del otro sobre mi flota, y los míos sobre la suya: [casilla, resultado]. */
+  received: [number, 'agua' | 'tocado' | 'hundido'][];
+  fired: [number, 'agua' | 'tocado' | 'hundido'][];
+  /** La flota del otro, solo al final. */
+  rivalShips: number[][];
+  leftMe: number[];
+  leftRival: number[];
+  last: string;
+  result: string;
+}

@@ -13,7 +13,7 @@ export interface GameMeta {
   /** Equipos fijos a partir de las variantes (o null). */
   teams?: (n: number, v: Record<string, string>) => number[][] | null;
   /** Comprobación de asientos (devuelve un aviso si no vale). */
-  check?: (n: number, v: Record<string, string>) => string | null;
+  check?: (n: number, v: Record<string, string>, seats?: { kind: string }[]) => string | null;
   /** Solo personas (se juega con el móvil de cada uno). */
   humansOnly?: boolean;
   /** Grupo en el que sale en el inicio. */
@@ -165,6 +165,26 @@ export const GAMES: GameMeta[] = [
       { key: 'cantos', label: 'Cantos de la abuela', help: '«La niña bonita», «los dos patitos»…', options: SI_NO, def: 'si' },
       { key: 'prendas', label: 'Prendas de sobremesa', help: 'Quien no gane, friega los platos… o canta.', options: SI_NO, def: 'si' },
     ],
+  },
+  {
+    id: 'flota',
+    family: 'tablero',
+    name: 'Hundir la flota',
+    min: 2,
+    max: 2,
+    start: 2,
+    blurb: 'Agua, tocado y hundido. Con el móvil, cada uno esconde su flota.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno coloca y ve su flota en su móvil y dispara desde ahí. Hace falta si juegan dos personas.', options: SI_NO, def: 'si' },
+      { key: 'repetir', label: 'Repetir al acertar', help: 'Quien toca o hunde un barco vuelve a disparar.', options: SI_NO, def: 'si' },
+      { key: 'tocar', label: 'Barcos que se tocan', help: 'Si se pueden poner barcos pegados. Lo normal es que no.', options: SI_NO, def: 'no' },
+    ],
+    check: (_n, v, seats) => {
+      const people = (seats ?? []).filter((s) => s.kind === 'persona').length;
+      if (people === 0) return 'Tiene que jugar al menos una persona.';
+      if (people === 2 && v.movil !== 'si') return 'Entre dos personas, cada uno necesita su móvil para esconder su flota. Activa «Cada uno con su móvil».';
+      return null;
+    },
   },
   {
     id: 'mentiroso',

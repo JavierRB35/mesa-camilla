@@ -6,6 +6,7 @@ import { PARTY_COLOR } from './scenes';
 import { finish, checker, goose, bingoBall, grain } from './materials';
 import { cupSvg, pokerDie } from '../games/mentiroso/art';
 import { maskSvg } from '../games/impostor';
+import { fleetArt } from '../games/flota';
 import { cardSvg } from '../cards/baraja';
 
 const ink = '#30201a';
@@ -111,6 +112,10 @@ ${[11, 12, 13, 14, 15].map((c, k) => `<g transform="translate(${30 + k * 50} ${5
 <g transform="translate(192 42) rotate(9 45 45) scale(.9)">${inner(pokerDie(5))}</g>
 <g transform="translate(62 136) rotate(6 45 45) scale(.9)">${inner(pokerDie(4))}</g>
 <g transform="translate(152 138) rotate(-7 45 45) scale(.9)">${inner(pokerDie(4))}</g>`;
+    }
+    case 'flota': {
+      const waves = [0, 1, 2].map((k) => `<path d="M0 ${200 + k * 22} Q 25 ${190 + k * 22} 50 ${200 + k * 22} T 100 ${200 + k * 22} T 150 ${200 + k * 22} T 200 ${200 + k * 22} T 250 ${200 + k * 22} T 300 ${200 + k * 22}" fill="none" stroke="#7FB3D5" stroke-width="5"/>`).join('');
+      return `<rect width="300" height="260" fill="#1F4E79"/>${fleetArt()}${waves}`;
     }
     case 'impostor': {
       const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');

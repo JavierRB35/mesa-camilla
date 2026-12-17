@@ -20,6 +20,7 @@ const GAME_NAMES: Record<GameId, string> = {
   cinquillo: 'Cinquillo',
   chinchon: 'Chinchón',
   impostor: 'El Impostor',
+  flota: 'Hundir la flota',
 };
 
 /** «Ana y Luis y Pepe» → «Ana, Luis y Pepe». */

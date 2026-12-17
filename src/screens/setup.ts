@@ -295,7 +295,7 @@ function rulesScreen(app: App, d: Draft): Screen {
   draw();
   const start = async () => {
     const seats = filled(d);
-    const warn = m.humansOnly && seats.some((s) => s.kind === 'maquina') ? `${m.name} se juega con el móvil de cada uno: aquí no juega la máquina.` : m.check?.(seats.length, d.variants);
+    const warn = m.humansOnly && seats.some((s) => s.kind === 'maquina') ? `${m.name} se juega con el móvil de cada uno: aquí no juega la máquina.` : m.check?.(seats.length, d.variants, seats);
     if (warn) {
       void app.notice('Así no se puede', warn);
       return;
