@@ -25,6 +25,12 @@ Primera entrega: el **bingo**. El resto de juegos seguirá el mismo esquema cuan
   - Cada uno juega a la vez en su móvil: sopa de letras y bingo (cartones propios).
 - Todo juego nuevo con móvil empieza por el mando, salvo que caiga en una excepción.
 
+### Reparto de la pantalla del móvil (Javi, 17-12-2026)
+
+- Lo jugable (mano, dados, cartón, tablero propio) ocupa todo el espacio que se pueda; los botones, lo justo.
+- Si el móvil solo tiene botones porque hace de mando, los botones se hacen grandes y ocupan la pantalla.
+- Ejemplo: Póker de dados. Antes de tirar, un solo botón enorme; con dados, 3 + 2 dados grandes (5 en fila con el móvil tumbado) y una fila baja de botones.
+
 ## Icono fijo, «Sentarme» y pantalla completa (1.3.2 a 1.4.2)
 
 - La tele tiene la IP fija 192.168.0.12, reservada en el router. Cada móvil (iPhone o Android) guarda un solo icono en la pantalla de inicio a `http://192.168.0.12:8787/`.

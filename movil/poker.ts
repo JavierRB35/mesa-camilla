@@ -34,42 +34,51 @@ export function renderPoker(g: PokerPhoneView, c: GameCtx): void {
   const status = el('div', { class: `dom-status${g.myTurn && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
 
   const parts: HTMLElement[] = [status];
-  if (g.myTurn && g.dice.length) {
+  // Directriz de Javi: lo jugable (los dados) ocupa todo lo posible y los botones lo justo. Sin
+  // dados que mirar (antes de tirar), el móvil es solo mando y el botón se hace grande.
+  const showDice = g.myTurn && g.dice.length > 0;
+  if (showDice) {
     const canHold = can && left > 0;
     parts.push(
       el(
         'div',
-        { class: 'pk-phone-dice' },
-        ...g.dice.map((f, i) => {
-          const b = el('button', { type: 'button', class: `pk-pdie${held[i] ? ' held' : ''}`, disabled: !canHold, 'aria-pressed': held[i] ? 'true' : 'false', 'aria-label': `Dado ${i + 1}${held[i] ? ', guardado' : ''}`, html: pokerDie(f) });
-          b.addEventListener('click', () => {
-            c.buzz(15);
-            pending.set(i, !held[i]);
-            c.rerender();
-            void c.send({ t: 'hold', key: g.key, i }).then((r) => {
-              pending.delete(i);
-              if (!r.ok && r.msg) c.toast(r.msg, 'bad');
+        { class: 'pk-tray' },
+        el(
+          'div',
+          { class: 'pk-phone-dice' },
+          ...g.dice.map((f, i) => {
+            const b = el('button', { type: 'button', class: `pk-pdie${held[i] ? ' held' : ''}`, disabled: !canHold, 'aria-pressed': held[i] ? 'true' : 'false', 'aria-label': `Dado ${i + 1}${held[i] ? ', guardado' : ''}`, html: pokerDie(f) }, held[i] ? el('span', { class: 'pk-keep' }, 'Guardado') : null);
+            b.addEventListener('click', () => {
+              c.buzz(15);
+              pending.set(i, !held[i]);
               c.rerender();
+              void c.send({ t: 'hold', key: g.key, i }).then((r) => {
+                pending.delete(i);
+                if (!r.ok && r.msg) c.toast(r.msg, 'bad');
+                c.rerender();
+              });
             });
-          });
-          return b;
-        }),
+            return b;
+          }),
+        ),
       ),
     );
   }
-  if (g.phase === 'play') {
-    const rollLabel = !g.myTurn ? 'Espera tu turno' : sending ? 'Un momento…' : g.rolls === 0 ? '¡Tirar los dados!' : left > 0 ? `Volver a tirar (${left === 1 ? 'última' : `quedan ${left}`})` : 'Sin tiradas';
+  if (g.phase === 'play' && g.myTurn) {
+    const rollLabel = sending ? 'Un momento…' : g.rolls === 0 ? '¡Tirar los dados!' : left > 0 ? `Tirar otra vez (${left === 1 ? 'última' : `quedan ${left}`})` : 'Sin tiradas';
     const allHeld = held.every(Boolean) && g.rolls > 0;
     const rollBtn = el('button', { type: 'button', class: `btn claim gold pk-roll${g.rolls ? '' : ' first'}`, disabled: !can || left === 0 || allHeld }, rollLabel);
     rollBtn.addEventListener('click', () => void send(c, { t: 'roll', key: g.key }));
-    parts.push(rollBtn);
-    if (g.myTurn && g.rolls > 0) {
+    const btns = el('div', { class: `pk-btns${showDice ? '' : ' solo'}` }, rollBtn);
+    if (g.rolls > 0) {
       const st = el('button', { type: 'button', class: 'btn sec pk-stand', disabled: !can }, 'Me planto');
       st.addEventListener('click', () => void send(c, { t: 'stand', key: g.key }));
-      parts.push(st);
+      btns.append(st);
     }
+    parts.push(btns);
+  } else if (g.phase === 'play') {
+    parts.push(el('div', { class: 'pk-wait' }, el('span', { class: 'pk-wait-die', html: pokerDie(5) }), el('p', {}, g.players.some((p) => p.me && p.turn) ? 'Los dados ruedan en la tele…' : 'Mira la tele: cuando te toque, aquí saldrán tus dados.')));
   }
-  parts.push(el('div', { class: 'dom-people' }, ...g.players.map((p) => el('span', { class: `dom-p${p.turn ? ' is-turn' : ''}`, style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.wins}/${g.target}`))));
   const me = g.players.find((p) => p.me);
   c.screen(c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.wins}/${g.target}`)) : undefined), ...parts);
   document.getElementById('app')!.className = 'oca poker';

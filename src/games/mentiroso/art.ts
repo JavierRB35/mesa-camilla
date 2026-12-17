@@ -42,12 +42,12 @@ export function pokerDie(face: number | null, opts: { dim?: boolean; big?: boole
   const card = `<rect x="22" y="12" width="56" height="72" rx="7" fill="#fff" stroke="${INK}" stroke-width="2.5"/>`;
   const idx = (t: string, fill: string, both = true) => `<text x="29" y="27" text-anchor="middle" font-family="Lora, Georgia, serif" font-weight="700" font-size="14" fill="${fill}">${t}</text>${both ? `<text x="71" y="80" text-anchor="middle" font-family="Lora, Georgia, serif" font-weight="700" font-size="14" fill="${fill}" transform="rotate(180 71 75)">${t}</text>` : ''}`;
   let inner: string;
-  if (face === 0) inner = club(50, 46, 15, INK) + club(31, 22, 5, INK) + club(69, 74, 5, INK);
-  else if (face === 1) inner = heart(50, 48, 16, RED) + heart(31, 22, 5.5, RED) + heart(69, 74, 5.5, RED);
-  else if (face === 5) inner = spade(50, 46, 17, INK) + idx('A', INK);
+  if (face === 0) inner = club(50, 47, 17, INK) + club(31, 22, 5, INK) + club(69, 74, 5, INK);
+  else if (face === 1) inner = heart(50, 49, 18, RED) + heart(31, 22, 5.5, RED) + heart(69, 74, 5.5, RED);
+  else if (face === 5) inner = spade(50, 46, 19, INK) + idx('A', INK);
   else inner = `<rect x="26" y="16" width="48" height="64" rx="4" fill="#FBF3E1"/>${figure(face)}${idx(['', '', 'J', 'Q', 'K'][face], face === 4 ? RED : INK, false)}`;
-  // big: la carta ocupa más cara del dado (en el móvil, donde cada píxel cuenta).
-  const face_ = opts.big ? `<g transform="translate(50 48) scale(1.16) translate(-50 -48)">${card}${inner}</g>` : card + inner;
+  // La carta ocupa casi toda la cara del dado, en la tele y en el móvil: se lee desde el sofá.
+  const face_ = `<g transform="translate(50 48) scale(1.16) translate(-50 -48)">${card}${inner}</g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"${opts.dim ? ' opacity=".55"' : ''}>${body}${face_}</svg>`;
 }
 
