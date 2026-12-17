@@ -4,6 +4,7 @@
  * infinitas; lo que se mueve, solo con transform y opacity.
  */
 :root {
+  color-scheme: only light; /* que el modo oscuro del sistema no oscurezca la mesa */
   --nogal: #3b2a20;
   --crema: #f3e9d2;
   --crema2: #e9dcbd;

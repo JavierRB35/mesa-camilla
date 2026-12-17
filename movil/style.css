@@ -12,7 +12,7 @@
   --red: #d7322b;
   --green: #2f9a45;
   --seat: #f2be22;
-  color-scheme: light;
+  color-scheme: only light;
 }
 
 * { box-sizing: border-box; }
@@ -977,3 +977,10 @@ main.oca > .oca-roll:not(.big-roll) { flex: 1 1 0; min-height: 110px; max-height
     max-height: calc(112.5vw - 38px);
   }
 }
+
+/* Claude · contraste: las bandejas vacías del Mentiroso se apagaban con opacidad
+   y su texto pequeño quedaba por debajo del mínimo de lectura. Se apaga solo el borde. */
+.ment-zone.empty { opacity: 1; }
+.ment-zone.shown { background: rgba(0, 0, 0, .16); }
+.ment-zone.shown.empty { border-color: rgba(255, 248, 231, .4); }
+.ment-zone > header span { opacity: 1; }
