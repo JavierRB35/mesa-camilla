@@ -926,4 +926,12 @@ main.chinchon .raya-pad { grid-template-columns: 1fr 1.7fr 1fr; }
   main.raya.mando:has(> .damas-top.no-map) .damas-side { grid-column: 1; grid-row: 3 / 5; flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
   main.raya.mando:has(> .damas-top.no-map) > .raya-pad { grid-column: 2; grid-row: 2 / 5; height: auto; }
   main.raya.mando .damas-top.no-map .damas-back { flex: none; }
+/* ---------- Oca en el móvil (Claude, revisión UX) ----------
+   Directriz de Javi: si el móvil solo hace de mando, botones lo más grandes posible. Sin la carrera
+   de todos (va en la tele), el botón de tirar comparte el alto con los dados. */
+main.oca > .oca-roll:not(.big-roll) { flex: 1 1 0; min-height: 110px; max-height: 50%; font-size: 34px; border-radius: 22px; }
+.oca-wait { flex: none; margin: 0; text-align: center; font-weight: 700; color: #FFDA87; }
+@media (orientation: landscape) {
+  main.oca > .oca-wait { grid-column: 1; grid-row: 4; }
+  main.oca > .oca-roll:not(.big-roll) { max-height: none; }
 }
