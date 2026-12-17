@@ -1,3 +1,4 @@
+import { finish } from '../../ui/materials';
 /** Dominó en pantalla: la fila crece desde la primera ficha, la mano abajo, pasar y robar. */
 import type { App } from '../../app';
 import { IDENTITIES, seatName } from '../../core/players';
@@ -48,9 +49,12 @@ function tileSvg(a: number, b: number, vertical: boolean, w: number, hh: number,
   if (back) inner = `<rect x="3" y="3" width="${w - 6}" height="${hh - 6}" rx="${Math.min(w, hh) * 0.14}" fill="#8E1C24" stroke="${INK}" stroke-width="3"/><circle cx="${w / 2}" cy="${hh / 2}" r="${Math.min(w, hh) * 0.16}" fill="#D9A441"/>`;
   else {
     const s = Math.min(w, hh) - 6;
-    inner = `<rect x="3" y="3" width="${w - 6}" height="${hh - 6}" rx="${s * 0.16}" fill="#FFF8E7" stroke="${INK}" stroke-width="3"/>`;
+    inner = `${finish('ivory', '#ffffff', '#fff6db', '#e3c395')}
+<rect x="3" y="5" width="${w - 6}" height="${hh - 6}" rx="${s * 0.16}" fill="#85532b"/>
+<rect x="3" y="2" width="${w - 6}" height="${hh - 7}" rx="${s * 0.16}" fill="url(#ivory)" stroke="${INK}" stroke-width="3"/>`;
     if (vertical) inner += `<path d="M${w * 0.18} ${hh / 2} H${w * 0.82}" stroke="${INK}" stroke-width="2.5"/>${half(a, 3, 3, s)}${half(b, 3, hh / 2, s)}`;
     else inner += `<path d="M${w / 2} ${hh * 0.18} V${hh * 0.82}" stroke="${INK}" stroke-width="2.5"/>${half(a, 3, 3, s)}${half(b, w / 2, 3, s)}`;
+    inner += `<circle cx="${w / 2}" cy="${hh / 2}" r="${s * .063}" fill="#efb84c" stroke="${INK}" stroke-width="1.5"/>`;
   }
   u = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}">${inner}</svg>`;
   tileCache.set(k, u);

@@ -1,3 +1,4 @@
+import { finish } from '../../ui/materials';
 /** Cuatro en raya (y tres, cinco y grande para tres) en pantalla: columnas, caída y raya de tiza. */
 import type { App } from '../../app';
 import { IDENTITIES, seatName } from '../../core/players';
@@ -52,14 +53,19 @@ function frameSvg(g: RState): string {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972"><rect x="${x0 - 20}" y="${y0 - 20}" width="${w + 40}" height="${hh + 40}" rx="30" fill="#2E6B47" stroke="${INK}" stroke-width="6"/>${lines.join('')}</svg>`;
   }
   let holes = '';
+  let rims = '';
   for (let r = 0; r < g.rows; r++)
     for (let c = 0; c < g.cols; c++) {
       const cx = x0 + c * cell + cell / 2;
       const cy = y0 + r * cell + cell / 2;
       const rr = cell * 0.4;
+      const radius = rr + 4;
+      rims += `<g transform="translate(${cx} ${cy})" fill="none" stroke-width="5">
+<path d="M${-radius} 0a${radius} ${radius} 0 0 1 ${2 * radius} 0" stroke="#102d6f"/>
+<path d="M${-radius} 0a${radius} ${radius} 0 0 0 ${2 * radius} 0" stroke="#83caff"/></g>`;
       holes += ` M${cx - rr} ${cy} a${rr} ${rr} 0 1 0 ${2 * rr} 0 a${rr} ${rr} 0 1 0 ${-2 * rr} 0 Z`;
     }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972"><path fill-rule="evenodd" d="M${x0 - 14} ${y0 - 14} h${w + 28} v${hh + 28} h${-(w + 28)} Z${holes}" fill="#2058C9" stroke="${INK}" stroke-width="5"/><rect x="${x0 - 30}" y="${y0 + hh + 10}" width="${w + 60}" height="16" rx="8" fill="#123577" stroke="${INK}" stroke-width="4"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${finish('blue', '#418be9', '#1d5bc8', '#123782')}<path fill-rule="evenodd" d="M${x0 + 10} ${y0 - 14} h${w - 20} q24 0 24 24 v${hh - 20} q0 24 -24 24 h${20 - w} q-24 0 -24 -24 v${20 - hh} q0 -24 24 -24Z${holes}" fill="url(#blue)" stroke="${INK}" stroke-width="5"/>${rims}<rect x="${x0 - 30}" y="${y0 + hh - 2}" width="${w + 60}" height="16" rx="8" fill="#123577" stroke="${INK}" stroke-width="4"/></svg>`;
 }
 
 function backSvg(g: RState): string {
@@ -220,7 +226,7 @@ class RayaView extends GameView<RayaState> {
     const els: HTMLElement[] = [ghost];
     if (g.gravity) {
       const top = this.pos(m);
-      els.push(h('div', { class: 'ghost', style: `transform:translate(${top.x}px, ${top.y - geo(g).cell - 4}px);opacity:1`, html: tokenSvg(this.identity(g.turn), p.size) }));
+      els.push(h('div', { class: 'ghost', style: `transform:translate(${top.x}px, ${Math.max(0, top.y - geo(g).cell - 4)}px);opacity:1`, html: tokenSvg(this.identity(g.turn), p.size) }));
     }
     this.over.replaceChildren(...els);
   }
@@ -239,7 +245,7 @@ class RayaView extends GameView<RayaState> {
     this.pieces.append(el);
     const p = this.pos(cell);
     if (g.gravity && this.app.speed > 0) {
-      const startY = this.pos(m).y - geo(g).cell - 4;
+      const startY = Math.max(0, this.pos(m).y - geo(g).cell - 4);
       this.sfx('swish');
       await el
         .animate(

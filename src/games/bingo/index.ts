@@ -1,3 +1,4 @@
+import { bingoBall, felt } from '../../ui/materials';
 /** Bingo de salón en pantalla: cartones, bola grande con su canto, «¡a una!» y premios compartidos. */
 import type { App } from '../../app';
 import { IDENTITIES, seatName } from '../../core/players';
@@ -30,7 +31,7 @@ function variantsOf(cfg: TableConfig): BingoVariants {
 
 function ballSvg(n: number, size: number): string {
   const col = BALL_COLORS[Math.min(8, Math.floor(n / 10))];
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100"><defs><radialGradient id="g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".25" stop-color="${col}"/><stop offset="1" stop-color="${col}"/></radialGradient></defs><circle cx="50" cy="52" r="46" fill="${INK}" opacity=".25"/><circle cx="50" cy="48" r="46" fill="url(#g)" stroke="${INK}" stroke-width="3"/><circle cx="50" cy="48" r="28" fill="#FFF8E7" stroke="${INK}" stroke-width="2"/><text x="50" y="${n >= 10 ? 59 : 60}" text-anchor="middle" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="${n >= 10 ? 32 : 36}" fill="${INK}">${n}</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">${bingoBall(n, col)}</svg>`;
 }
 
 function cardSvg(c: Card, cell: number, color: string, label: string, aUna: boolean, highlight: number): string {
@@ -38,8 +39,8 @@ function cardSvg(c: Card, cell: number, color: string, label: string, aUna: bool
   const top = 38;
   const H = cell * 3 + top;
   const p: string[] = [`<rect x="2" y="2" width="${W - 4}" height="${H - 4}" rx="12" fill="#FFF8E7" stroke="${INK}" stroke-width="4"/>`];
-  p.push(`<rect x="2" y="2" width="${W - 4}" height="${top}" rx="12" fill="${color}" stroke="${INK}" stroke-width="4"/>`);
-  p.push(`<text x="14" y="${top - 9}" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="26" fill="${INK}">${label}</text>`);
+  p.push(`<rect x="2" y="2" width="${W - 4}" height="${top}" rx="12" fill="#ffedc5" stroke="${INK}" stroke-width="4"/><rect x="7" y="7" width="17" height="28" rx="5" fill="${color}" stroke="${INK}" stroke-width="2"/>`);
+  p.push(`<text x="32" y="${top - 9}" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="26" fill="${INK}">${label}</text>`);
   if (aUna) p.push(`<g transform="translate(${W - 132} 6)"><rect width="122" height="${top - 10}" rx="12" fill="#D7322B" stroke="${INK}" stroke-width="2.5"/><text x="61" y="${top - 18}" text-anchor="middle" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="22" fill="#fff">¡A UNA!</text></g>`);
   for (let i = 0; i < 27; i++) {
     const r = Math.floor(i / 9);
@@ -49,7 +50,7 @@ function cardSvg(c: Card, cell: number, color: string, label: string, aUna: bool
     const n = c.nums[i];
     p.push(`<rect x="${x + 3}" y="${y + 3}" width="${cell - 6}" height="${cell - 6}" rx="6" fill="${n ? '#FFFFFF' : '#E9DDC4'}" stroke="${INK}" stroke-opacity=".35" stroke-width="1.5"/>`);
     if (!n) continue;
-    if (c.marked[i]) p.push(`<circle cx="${x + cell / 2}" cy="${y + cell / 2}" r="${cell * 0.4}" fill="${color}" fill-opacity=".85" stroke="${INK}" stroke-width="2"/>`);
+    if (c.marked[i]) p.push(`<circle cx="${x + cell / 2}" cy="${y + cell / 2}" r="${cell * 0.4}" fill="${color}" fill-opacity=".28" stroke="${INK}" stroke-width="4"/>`);
     if (n === highlight) p.push(`<rect x="${x + 2}" y="${y + 2}" width="${cell - 4}" height="${cell - 4}" rx="6" fill="none" stroke="#D7322B" stroke-width="5"/>`);
     p.push(`<text x="${x + cell / 2}" y="${y + cell / 2 + cell * 0.2}" text-anchor="middle" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="${Math.round(cell * 0.58)}" fill="${INK}">${n}</text>`);
   }
@@ -68,7 +69,7 @@ class BingoView extends GameView<BState> {
 
   constructor(app: App, table: SavedTable) {
     super(app, table, 'bingo', BW);
-    this.board.append(bakeImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972"><rect width="${BW}" height="972" rx="30" fill="#2E6B47" stroke="${INK}" stroke-width="6"/></svg>`, 'board-img'));
+    this.board.append(bakeImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${felt(BW)}</svg>`, 'board-img'));
     this.cardsLayer = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.hits = h('div', { class: 'layer' });
     this.board.append(this.cardsLayer, this.hits);

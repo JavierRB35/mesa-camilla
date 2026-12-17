@@ -1,3 +1,4 @@
+import { checker, finish, grain } from '../../ui/materials';
 /** Damas en pantalla: tablero de madera, elegir ficha y luego destino, «hay que comer». */
 import type { App } from '../../app';
 import { IDENTITIES, seatName } from '../../core/players';
@@ -39,11 +40,14 @@ const LINES = {
 function boardSvg(n: number): string {
   const cell = (972 - 2 * M) / n;
   const parts: string[] = [`<rect x="0" y="0" width="972" height="972" rx="26" fill="#6B4423" stroke="${INK}" stroke-width="6"/>`];
+  parts.push(finish('walnut', '#995835', '#824528', '#69361f'), finish('maple', '#ffeec5', '#f4d6a5', '#dfb479'), grain());
   for (let r = 0; r < n; r++)
     for (let c = 0; c < n; c++) {
       const dark = (r + c) % 2 === 1;
-      parts.push(`<rect x="${M + c * cell}" y="${M + r * cell}" width="${cell}" height="${cell}" fill="${dark ? '#8B5A2B' : '#F3E6C8'}"/>`);
+      parts.push(`<rect x="${M + c * cell}" y="${M + r * cell}" width="${cell}" height="${cell}" fill="${dark ? 'url(#walnut)' : 'url(#maple)'}"/>`);
     }
+  parts.push(`<rect x="${M}" y="${M}" width="${n * cell}" height="${n * cell}" fill="url(#grain)"/>
+<rect x="5" y="5" width="962" height="962" rx="21" fill="none" stroke="#e1ae61" stroke-width="3"/>`);
   parts.push(`<rect x="${M}" y="${M}" width="${n * cell}" height="${n * cell}" fill="none" stroke="${INK}" stroke-width="4"/>`);
   for (let i = 0; i < n; i++) {
     parts.push(`<text x="${M + i * cell + cell / 2}" y="${972 - 7}" text-anchor="middle" font-family="Atkinson Hyperlegible, sans-serif" font-size="22" font-weight="700" fill="#F3E6C8">${'ABCDEFGHIJ'[i]}</text>`);
@@ -62,10 +66,7 @@ function pieceSvg(p: number, size: number, identity: number | null): string {
     const base = tokenSvg(identity, size);
     return king ? base.replace('</svg>', `${crownSvg(50, 50, 1.4, '#F7D046')}</svg>`) : base;
   }
-  const light = p > 0;
-  const fill = light ? '#F2E3C0' : '#5C3A21';
-  const edge = light ? '#C8B48A' : '#3A2414';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100"><circle cx="50" cy="54" r="44" fill="${edge}"/><circle cx="50" cy="48" r="44" fill="${fill}" stroke="${INK}" stroke-width="4"/><circle cx="50" cy="48" r="30" fill="none" stroke="${edge}" stroke-width="4"/>${king ? crownSvg(50, 50, 1.5, '#F7D046') : ''}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">${checker(p > 0)}${king ? crownSvg(50, 50, 1.5, '#F7D046') : ''}</svg>`;
 }
 
 class DamasView extends GameView<DamasState> {

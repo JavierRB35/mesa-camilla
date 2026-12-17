@@ -1,67 +1,88 @@
-/** Ilustraciones de las tarjetas de juego del inicio (horneadas). */
+/** Escenas de portada. Las piezas y el tablero se dibujan en una única imagen. */
 import type { GameId } from '../games/types';
 import { IDENTITIES } from '../core/players';
-import { dieSvg, shapePath } from './shapes';
+import { dieSvg, tokenSvg } from './shapes';
 import { PARTY_COLOR } from './scenes';
+import { finish, checker, goose, bingoBall, grain } from './materials';
 
-const tok = (i: number, x: number, y: number, r = 34) => {
-  const id = IDENTITIES[i];
-  return `<g transform="translate(${x - 50 * (r / 44)} ${y - 50 * (r / 44)}) scale(${r / 44})"><g fill="${id.dark}" transform="translate(0 6)">${shapePath(id.shape)}</g><g fill="${id.color}" stroke="#2B211B" stroke-width="5">${shapePath(id.shape)}</g><g fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3">${shapePath(id.shape, 34)}</g></g>`;
-};
+const ink = '#30201a';
+const series = (n: number, draw: (i: number) => string) => Array.from({length: n}, (_, i) => draw(i)).join('');
 
-export function cardArt(g: GameId, compact = false): string {
-  const bg = PARTY_COLOR[g];
-  let inner = '';
+function wood(content: string): string {
+  return `${grain()}<g transform="rotate(-10 150 130)">
+<rect x="51" y="35" width="198" height="202" rx="14" fill="#84411e" stroke="${ink}" stroke-width="5"/>
+<rect x="51" y="29" width="198" height="198" rx="14" fill="#d58a45" stroke="${ink}" stroke-width="5"/>
+<rect x="61" y="39" width="178" height="178" fill="#ffebbc" stroke="${ink}" stroke-width="4"/>
+${content}<rect x="61" y="39" width="178" height="178" fill="url(#grain)"/></g>`;
+}
+
+function domino(angle: number, x: number, top: number, bottom: number): string {
+  const dots = (n: number, y: number) => series(n, i => {
+    const row = i < 4 ? Math.floor(i / 2) : .5;
+    const col = i === 4 && n === 5 ? .5 : i % 2;
+    return `<circle cx="${20 + col * 44}" cy="${y + row * 44}" r="8" fill="${ink}"/>`;
+  });
+  return `<g transform="translate(${x} 125) rotate(${angle}) translate(-42 -84)">
+<rect y="8" width="84" height="168" rx="14" fill="#b68a50" stroke="${ink}" stroke-width="5"/>
+<rect width="84" height="168" rx="14" fill="url(#bone)" stroke="${ink}" stroke-width="5"/>
+<path d="M9 84H75" stroke="${ink}" stroke-width="4"/>
+<circle cx="42" cy="84" r="6" fill="#f3bc47" stroke="${ink}" stroke-width="2"/>
+${dots(top,20)}${dots(bottom,104)}</g>`;
+}
+
+function scene(g: GameId): string {
   switch (g) {
     case 'parchis':
-      inner = `<rect x="60" y="20" width="180" height="220" fill="#F3E9D2" stroke="#2B211B" stroke-width="4"/><rect x="20" y="70" width="260" height="120" fill="#F3E9D2" stroke="#2B211B" stroke-width="4"/>
-<rect x="120" y="20" width="60" height="100" fill="#F2BE22" opacity=".8"/><rect x="180" y="100" width="100" height="60" fill="#2058C9" opacity=".8"/><rect x="120" y="140" width="60" height="100" fill="#D7322B" opacity=".8"/><rect x="20" y="100" width="100" height="60" fill="#2F9A45" opacity=".8"/>
-${tok(0, 90, 50)}${tok(1, 218, 54, 28)}${tok(2, 60, 220, 28)}`;
-      break;
+      return wood(series(4, i => `<g transform="rotate(${90*i} 150 128)">
+<rect x="64" y="42" width="60" height="60" rx="7" fill="${IDENTITIES[i].color}"/>
+<circle cx="94" cy="72" r="20" fill="#fff3cd"/>
+<path d="M142 39h16v63l18 1-26 25-26-25h18Z" fill="${IDENTITIES[i].color}"/>
+<path d="M124 39v63h52V39M124 61h52m-52 20h52" fill="none" stroke="${ink}" stroke-width="2"/></g>`))
+        + `<g transform="translate(28 122)">${tokenSvg(0, 86)}</g>
+<g transform="translate(185 128) rotate(14 44 44)">${dieSvg(5, 88)}</g>`;
     case 'oca':
-      inner = `<rect x="20" y="20" width="260" height="220" rx="16" fill="#F3E9D2" stroke="#2B211B" stroke-width="4"/>
-<path d="M150 130 m-90 0 a90 80 0 1 0 180 0 a70 60 0 1 0 -140 0 a50 40 0 1 0 100 0" fill="none" stroke="#c9a45a" stroke-width="14"/>
-<g transform="translate(150 125)"><ellipse rx="44" ry="30" fill="#ffffff" stroke="#2B211B" stroke-width="4"/><path d="M20 -23 C 24 -65, 68 -66, 70 -41 L 70 -28 C 54 -25, 48 -22, 42 2" fill="#ffffff" stroke="#2B211B" stroke-width="4"/><path d="M70 -41L96 -35L70 -27Z" fill="#F27A1F" stroke="#2B211B" stroke-width="3"/><circle cx="57" cy="-44" r="4" fill="#2B211B"/></g>`;
-      break;
+      return `<circle cx="102" cy="89" r="57" fill="#ffdc72" stroke="#fff2b5" stroke-width="5"/>
+<path d="M25 154Q83 90 155 140Q220 104 276 154" fill="#478c56"/>
+<ellipse cx="149" cy="173" rx="128" ry="36" fill="#207f88" stroke="${ink}" stroke-width="4"/>
+<ellipse cx="148" cy="171" rx="94" ry="20" fill="none" stroke="#9de4d6" stroke-width="5"/>
+<path d="M52 167Q54 111 33 90M54 162L64 106M246 155L260 115" stroke="#375934" stroke-width="6" fill="none"/>
+<path d="M35 94l-6 -19M64 106l3 -20M260 115l6 -18" stroke="#70391a" stroke-width="11" stroke-linecap="round"/>
+<g transform="translate(142 111) scale(1.86)">${goose()}</g>
+<g transform="translate(200 162) rotate(13 34 34)">${dieSvg(6,68)}</g>`;
     case 'damas':
-      inner = Array.from({ length: 16 }, (_, i) => {
-        const r = Math.floor(i / 4);
-        const c = i % 4;
-        return `<rect x="${40 + c * 55}" y="${20 + r * 55}" width="55" height="55" fill="${(r + c) % 2 ? '#7a4a2a' : '#e9cf9e'}"/>`;
-      }).join('') + `<rect x="40" y="20" width="220" height="220" fill="none" stroke="#2B211B" stroke-width="5"/>
-${[[122, 102], [177, 157], [67, 212], [232, 47]].map(([x, y], i) => `<g transform="translate(${x} ${y})">
-<circle cy="4" r="22" fill="#2B211B"/>
-<circle r="22" fill="${i % 2 ? '#4a2a16' : '#f5daa6'}" stroke="#2B211B" stroke-width="4"/>
-<circle r="14" fill="none" stroke="#b48b57" stroke-width="3"/>
-<path d="M-15 -9 Q-5 -21 9 -15" fill="none" stroke="white" opacity=".6" stroke-width="3" stroke-linecap="round"/></g>`).join('')}`;
-      break;
+      return wood(series(8, i => `<rect x="${61 + 89*(i%2) + (1-Math.floor(i/2)%2)*44.5}" y="${39 + Math.floor(i/2)*44.5}" width="44.5" height="44.5" fill="#754127"/>`))
+        + `<g transform="translate(34 103) scale(1.24)">${checker(true)}</g>
+<g transform="translate(144 72) scale(1.3)">${checker(false)}
+<path d="M30 33l12 9 8-15 9 15 11-9-5 24H35ZM36 62H64" fill="#ffd367" stroke="#ffc446" stroke-width="3" stroke-linejoin="round"/></g>`;
     case 'domino':
-      inner = `<rect x="20" y="20" width="260" height="220" rx="16" fill="#2E6B47" stroke="#2B211B" stroke-width="4"/>
-<g transform="translate(60 70) rotate(-12)"><rect width="140" height="70" rx="10" fill="#F6EED8" stroke="#2B211B" stroke-width="4"/><line x1="70" y1="6" x2="70" y2="64" stroke="#c9a45a" stroke-width="5"/>${[[22, 22], [48, 48], [92, 20], [118, 20], [92, 50], [118, 50]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#2B211B"/>`).join('')}</g>
-<g transform="translate(110 150) rotate(8)"><rect width="140" height="70" rx="10" fill="#F6EED8" stroke="#2B211B" stroke-width="4"/><line x1="70" y1="6" x2="70" y2="64" stroke="#c9a45a" stroke-width="5"/>${[[35, 35], [92, 20], [118, 50]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#2B211B"/>`).join('')}</g>`;
-      break;
+      return finish('bone','#fff','#fff5dc','#e3bf84') + domino(-22,98,6,4) + domino(17,200,5,6);
     case 'raya':
-      inner = `<rect x="30" y="30" width="240" height="210" rx="14" fill="#e6c48a" stroke="#2B211B" stroke-width="4"/>` +
-        Array.from({ length: 20 }, (_, i) => {
-          const r = Math.floor(i / 5);
-          const c = i % 5;
-          const v = [[0, 0, 0, 0, 0], [0, 0, 1, 0, 0], [0, 2, 1, 0, 0], [2, 1, 1, 2, 0]][r][c];
-          const f = v === 1 ? '#F2BE22' : v === 2 ? '#2058C9' : '#5b3a22';
-          return `<g transform="translate(${70 + c * 40} ${75 + r * 46})"><circle r="16" fill="${f}" stroke="#2B211B" stroke-width="3"/>
-<path d="${v ? 'M-10 -5 Q-7 -12 3 -11' : 'M-10 7 Q0 16 10 7'}" fill="none" stroke="#fff" opacity="${v ? .7 : .22}" stroke-width="3" stroke-linecap="round"/></g>`;
-        }).join('');
-      break;
+      return `${finish('blue','#429df3','#1753ad','#122c67')}
+<rect x="35" y="66" width="230" height="152" rx="14" fill="url(#blue)" stroke="${ink}" stroke-width="5"/>
+${series(15, i => `<g transform="translate(${62+44*(i%5)} ${95+46*Math.floor(i/5)})">
+<circle cy="3" r="19" fill="#7ec6ff"/><circle r="18" stroke="#142445" stroke-width="4" fill="${['#ffe9b8','#d52c32','#ffc224'][[0,0,0,0,0,0,2,1,1,0,2,1,2,2,1][i]]}"/>
+<path d="M-11 -4Q-9 -11 -3 -11" stroke="white" opacity=".8" stroke-width="4" fill="none" stroke-linecap="round"/></g>`)}
+<path d="M29 223H271" stroke="#112f67" stroke-width="15" stroke-linecap="round"/>
+<circle cx="150" cy="40" r="24" fill="#d52c32" stroke="${ink}" stroke-width="4"/>
+<path d="M137 35Q139 27 147 27M110 32L99 19M190 32L201 19" fill="none" stroke="#fff3c7" stroke-width="5" stroke-linecap="round"/>`;
     case 'bingo':
-      inner = `<rect x="20" y="70" width="190" height="150" rx="10" fill="#F6EED8" stroke="#2B211B" stroke-width="4"/>` +
-        Array.from({ length: 12 }, (_, i) => `<rect x="${32 + (i % 4) * 44}" y="${84 + Math.floor(i / 4) * 44}" width="36" height="36" fill="${i % 3 ? '#fff' : '#E2557C'}" opacity="${i % 3 ? 1 : 0.6}" stroke="#2B211B" stroke-width="2"/>`).join('') +
-        `<circle cx="225" cy="70" r="52" fill="#F6EED8" stroke="#2B211B" stroke-width="5"/><path d="M190 55Q201 29 228 29" fill="none" stroke="white" stroke-width="9" stroke-linecap="round"/><text x="225" y="88" font-size="52" font-weight="700" text-anchor="middle" font-family="Georgia, serif" fill="#2B211B">90</text>`;
-      break;
+      return `<g transform="rotate(-10 150 130)">
+<rect x="44" y="43" width="212" height="143" rx="12" fill="#ffefc6" stroke="${ink}" stroke-width="5"/>
+<path d="M56 59H244" stroke="#ae3525" stroke-width="11"/>
+${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5)})">
+<rect width="38" height="38" fill="#fffbeb" stroke="#91592e" stroke-width="2"/>
+<text x="19" y="28" font-size="24" text-anchor="middle" font-family="sans-serif" font-weight="bold" fill="${ink}">${[5,12,24,36,47,7,18,29,39,48][i]}</text></g>`)}</g>
+<g transform="translate(24 115)">${bingoBall(7,'#c93023')}</g>
+<g transform="translate(177 104)">${bingoBall(90,'#1862b8')}</g>
+<g transform="translate(93 126) scale(1.14)">${bingoBall(24,'#efa116')}</g>`;
   }
-  const dice = g === 'parchis' || g === 'oca' ? `<g transform="translate(222 172) scale(.6)">${dieSvg(g === 'oca' ? 6 : 5, 100).replace(/<svg[^>]*>|<\/svg>/g, '')}</g>` : '';
-  // Margen dentro del dibujo para las dos proporciones de tarjeta. La luz viene de arriba.
+}
+
+export function cardArt(g: GameId, compact = false): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="260" viewBox="0 0 300 260">
-<rect width="300" height="260" fill="${bg}"/>
-<path d="M0 0H300V33L0 130Z" fill="#fff" opacity=".14"/>
-<path d="M0 240L300 156V260H0Z" fill="#361e16" opacity=".10"/>
-<g transform="translate(150 130) scale(${compact ? 0.72 : 0.8}) translate(-150 -130)">${inner}${dice}</g></svg>`;
+<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>
+<g opacity=".13" fill="#fff6c6">${series(14, i => `<path d="M150 140L124 -100H176Z" transform="rotate(${i*360/14} 150 140)"/>`)}</g>
+<path d="M0 201Q150 146 300 201V260H0Z" fill="#421f18" opacity=".16"/>
+<g transform="translate(150 130) scale(${compact ? .78 : .94}) translate(-150 -130)">
+<ellipse cx="150" cy="216" rx="116" ry="14" fill="#311709" opacity=".32"/>${scene(g)}</g></svg>`;
 }
