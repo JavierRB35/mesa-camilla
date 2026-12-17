@@ -76,69 +76,6 @@ button, .btn {
 .light { color: var(--crema); }
 
 /* ---------- Inicio ---------- */
-.salon { background: var(--nogal) url('./nogal.svg') 0 18px repeat; }
-.salon .safe { isolation: isolate; }
-/* Tapete y costura quietos. No capturan el ratón ni cubren el foco. */
-.salon .safe::before, .salon .safe::after {
-  content: ''; position: absolute; inset: 194px -28px 166px; z-index: -1;
-  border-radius: 58px; pointer-events: none;
-}
-.salon .safe::before {
-  background: #173f34; border: 6px solid #201911;
-  box-shadow: inset 0 6px #426953, inset 0 -9px #0e2d25, 0 10px #24170f;
-}
-.salon .safe::after { margin: 20px; border: 3px dashed #8a9972; border-radius: 40px; }
-.home-title { height: 194px; display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--crema); }
-.home-title h1 { display: flex; gap: 32px; align-items: center; }
-.home-title h1::after, .home-title h1::before {
-  content: ''; width: 156px; height: 28px; background: #d5aa64;
-  clip-path: polygon(0 50%, 80% 42%, 90% 0, 100% 50%, 90% 100%, 80% 58%);
-}
-.home-title h1::after { transform: scaleX(-1); }
-.home-title .lema { font: italic 40px var(--serif); color: #f0dfb8; }
-.salon .row-label { color: #fff3d3; padding-top: 30px; font-size: 44px; font-weight: 700; text-align: center; }
-.games-row { display: flex; gap: 32px; padding: 38px 28px; }
-.game-card {
-  flex: 1 1 0; min-width: 0; height: 340px; padding: 0; overflow: hidden;
-  display: flex; flex-direction: column; align-items: stretch;
-  background: var(--crema); color: var(--tinta); border-radius: 30px; border: 5px solid #2b211b;
-  box-shadow: 0 7px #b48b57, 0 13px #10281e;
-}
-.game-card .art { position: relative; flex: 1; min-height: 0; display: block; }
-.game-card .art img { width: 100%; height: 100%; display: block; object-fit: cover; }
-.game-card .art::after {
-  content: ''; position: absolute; inset: 0; border-radius: 25px 25px 0 0;
-  box-shadow: inset 0 6px #fff8, inset 0 -5px #361e162b; pointer-events: none;
-}
-.game-card .name {
-  display: grid; place-items: center; height: 104px; padding: 4px 8px;
-  font: 700 38px/1.05 var(--serif); text-align: center; border-top: 4px solid var(--tinta);
-  box-shadow: inset 0 5px #fff8e7, inset 0 -6px #dfcba7;
-}
-.salon .game-card:focus, .salon .cont-card:focus { outline-color: var(--limon); }
-.games-grid:not(:focus-within) + .game-tip { visibility: hidden; }
-.game-tip { color: #fff3d3; text-align: center; font-size: 40px; }
-.salon.saved .safe::before, .salon.saved .safe::after { top: 110px; bottom: 144px; }
-.saved .home-title { flex-direction: row; align-items: baseline; justify-content: center; height: 110px; gap: 40px; }
-.saved .home-title h1::before, .saved .home-title h1::after { display: none; }
-.saved .row-label { text-align: left; padding: 32px 0 0 44px; font-size: 38px; }
-.saved .cont-row + .row-label { padding-top: 0; }
-.cont-row { display: flex; gap: 54px; padding: 26px 42px; overflow: hidden; scroll-padding-inline: 42px; }
-.cont-card {
-  flex: 0 0 calc((100% - 108px) / 3); min-width: 0; height: 212px; display: flex;
-  gap: 18px; padding: 14px; text-align: left; align-items: center;
-}
-.cont-card .thumb { width: 164px; height: 164px; flex: 0 0 auto; border-radius: 16px; overflow: hidden; background: var(--crema2); }
-.cont-card .thumb img { width: 100%; height: 100%; display: block; object-fit: contain; }
-.cont-card .info { display: flex; flex-direction: column; min-width: 0; line-height: 1.12; }
-.cont-card .g { font: 700 40px/1.08 var(--serif); }
-.cont-card .w, .cont-card .d { font-size: 36px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.saved .games-row { padding-block: 23px; }
-.game-card.small { height: 264px; }
-.game-card.small .name { font-size: 36px; height: 92px; }
-.home-bottom { position: absolute; left: 0; right: 12px; bottom: 12px; display: flex; gap: 32px; justify-content: flex-end; align-items: center; }
-.home-bottom .ver { margin-right: auto; color: #f3e9d2; font-size: 36px; }
-.home-bottom .btn { min-height: 112px; border-radius: 24px; box-shadow: inset 0 5px #fff8e7, 0 7px #b48b57; }
 .dot { display: inline-block; width: 26px; height: 26px; border-radius: 50%; background: var(--limon); border: 3px solid var(--tinta); }
 
 /* ---------- Diálogos ---------- */
@@ -330,23 +267,6 @@ button, .btn {
 .ment-status { flex: none; min-height: 140px; display: flex; flex-direction: column; justify-content: center; gap: 8px; text-align: center; color: #FFF4DA; font-size: 40px; line-height: 1.15; }
 .ment-status strong { font-size: 44px; color: #FFDA87; }
 
-/*
- * Inicio: todos los juegos a la vista, por grupos (De tablero, Fichas y dados, De salón).
- * Cada grupo es un recuadro con su nombre y sus tarjetas en dos filas (tres con muchos juegos).
- * Tarjetas apaisadas: dibujo a la izquierda y nombre grande a la derecha.
- */
-.games-grid { display: flex; gap: 26px; padding: 18px 34px 0; height: 486px; }
-.saved .games-grid { height: 404px; padding-top: 10px; }
-.game-family { flex: var(--cols) 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 18px; border-radius: 26px; background: rgba(0, 0, 0, .16); box-shadow: inset 0 0 0 3px rgba(255, 243, 211, .14); }
-.fam-label { color: #ffe1a6; font: 700 36px/1.1 var(--serif); padding-left: 6px; }
-.saved .fam-label { font-size: 32px; }
-.fam-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); grid-auto-flow: column; gap: 20px; }
-.games-grid .game-card, .games-grid .game-card.small { height: auto; flex-direction: row; border-radius: 24px; }
-.games-grid .game-card .art { flex: 0 0 auto; height: 100%; aspect-ratio: 300 / 260; }
-.games-grid .game-card .art::after { border-radius: 19px 0 0 19px; }
-.games-grid .game-card .name, .games-grid .game-card.small .name { flex: 1; min-width: 0; height: auto; font-size: 36px; border-top: 0; border-left: 4px solid var(--tinta); box-shadow: inset 5px 0 #fff8e7, inset -6px 0 #dfcba7; padding: 4px 6px; overflow-wrap: break-word; hyphens: manual; }
-.saved .games-grid .game-card .name { font-size: 34px; }
-.games-grid.rows-3 .game-card .name { font-size: 30px; }
 /* La Oca. El borde de la bandeja separa los dados del nombre y de la locución. */
 .panel.oca-panel .turn { min-height: 120px; }
 .oca-panel .turn > div { min-width: 0; overflow-wrap: anywhere; }
@@ -396,22 +316,6 @@ button, .btn {
 .sopa-words .got { text-decoration: line-through; text-decoration-thickness: 4px; text-decoration-color: var(--c); opacity: .55; }
 .lobby-code { font-size: 32px; margin-top: 6px; }
 .lobby-code b { font-size: 46px; letter-spacing: 8px; margin-left: 6px; color: var(--cereza); }
-.games-grid .game-card .name.long { font-size: 31px; }
-/* Con partidas guardadas: «Seguir jugando» más compacto para que quepan todos los juegos debajo. */
-.saved .row-label { padding-top: 24px; font-size: 34px; }
-.saved .cont-row { padding-block: 12px; }
-.saved .cont-card { height: 156px; padding: 10px; }
-.saved .cont-card .thumb { width: 132px; height: 132px; }
-.saved .cont-card .g { font-size: 36px; }
-.saved .cont-card .w, .saved .cont-card .d { font-size: 30px; }
-
-/* Con muchos juegos (tres filas): menos márgenes, dibujo cuadrado y más sitio para el nombre. */
-.games-grid.rows-3 { gap: 16px; padding-inline: 26px; }
-.games-grid.rows-3 .game-family { padding: 10px 12px 14px; gap: 8px; }
-.games-grid.rows-3 .fam-label { font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.games-grid.rows-3 .fam-cards { gap: 12px; }
-.games-grid.rows-3 .game-card .art { aspect-ratio: 1; }
-.games-grid.rows-3 .game-card .name, .games-grid.rows-3 .game-card .name.long { font-size: 28px; line-height: 1.05; padding: 2px 4px; }
 
 /* ---------- Póker de dados ---------- */
 .pk-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 20px; padding: 26px 36px 30px; }
@@ -496,16 +400,6 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .ci-hcard:disabled img { opacity: .82; }
 .ci-hcard:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform: translateY(-26px); z-index: 1; }
 
-/* Inicio legible desde el sofá (encargo: nada por debajo de 36 px). Con tres filas, el nombre del
-   juego pasa a dos líneas si hace falta en vez de encoger la letra a 28 px; el consejo de abajo
-   baja un poco para no pisar el borde punteado del tapete; y hay más aire entre el nombre del
-   grupo y la primera tarjeta, para que el aro de foco no tache «De tablero». */
-.games-grid + .game-tip { margin-top: 40px; }
-.games-grid.rows-3 .fam-label { font-size: 36px; }
-.games-grid.rows-3 .game-family { gap: 14px; }
-.games-grid.rows-3 .game-card .name, .games-grid.rows-3 .game-card .name.long { font-size: 36px; line-height: 1.02; padding: 2px 4px; text-wrap: balance; }
-/* El dibujo, un poco más estrecho, deja sitio a «Mentiroso» entero a 36 px con cuatro grupos. */
-.games-grid.rows-3 .game-card .art { aspect-ratio: 5 / 6; }
 
 /* ---------- Escoba en la tele: legible desde el sofá ----------
    El encargo pide 36 px como mínimo en el lienzo. Antes había nombres a 30, el mazo y las cartas
@@ -701,13 +595,6 @@ button.fl-cell:hover { background: #3C85BA; }
 .tarde-tr .who svg { display: block; flex: none; }
 .tarde-tr.top { background: #FFE9A8; border-radius: 12px; padding: 4px 10px; margin: 0 -10px; }
 
-/* Inicio con 16 juegos: «Cinquillo», «Chinchón», «Mentiroso» e «Impostor» se cortaban a 36 px.
-   Dibujo más estrecho (3:5) y márgenes algo menores dejan 180 px al nombre, sin bajar la letra. */
-.games-grid.rows-3 { gap: 12px; padding-inline: 14px; }
-.games-grid.rows-3 .game-family { padding: 10px 8px 14px; }
-.games-grid.rows-3 .fam-cards { gap: 10px; }
-.games-grid.rows-3 .game-card .art { aspect-ratio: 3 / 5; }
-.games-grid.rows-3 .game-card .name, .games-grid.rows-3 .game-card .name.long { padding: 2px; }
 /* La tarde de juegos: nombres de los juegos y número de orden a 36 px (encargo: nada por debajo). */
 .tarde-game .nm { font-size: 36px; line-height: 1.02; min-height: 74px; text-wrap: balance; }
 .tarde-game .art img { width: 176px; height: 140px; }

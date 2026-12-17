@@ -10,6 +10,7 @@ import { bakeImg } from '../ui/bake';
 import { cardArt } from '../ui/cards';
 import { h, setText } from '../ui/dom';
 import { tokenSvg } from '../ui/shapes';
+import { AUTHOR } from './intro';
 import { openSettings } from './settings';
 import { startSetup } from './setup';
 
@@ -22,81 +23,86 @@ export function homeScreen(app: App): Screen {
     availableUpdate(app.save) ? h('span', { class: 'dot', 'aria-label': 'Hay una versión nueva' }) : null,
     'Ajustes',
   );
-  // Cada tarjeta ya da la misma descripción a los lectores de pantalla.
-  const tip = tables.length ? null : h('div', { class: 'game-tip', 'aria-hidden': 'true' });
+  // Consejo del juego con el foco, en la franja fija de abajo.
+  const tip = h('div', { class: 'lobby-tip', 'aria-hidden': 'true' });
   const card = (g: GameMeta) =>
-      h(
-        'button',
-        {
-          class: `game-card focusable${tables.length ? ' small' : ''}`,
-          type: 'button',
-          onfocus: () => { if (tip) setText(tip, g.blurb); },
-          'data-focus-key': `game-${g.id}`,
-          'aria-label': `${g.name}. ${g.blurb}`,
-          'data-autofocus': !tables.length && g.id === 'parchis' ? true : undefined,
-          onclick: () => {
-            play('click');
-            startSetup(app, g.id);
-          },
+    h(
+      'button',
+      {
+        class: 'gcard focusable',
+        type: 'button',
+        onfocus: (e: Event) => {
+          setText(tip, g.blurb);
+          // En el último grupo se baja del todo, para que se vea también la línea final.
+          const sc = (e.currentTarget as HTMLElement).closest('.lobby-scroll');
+          if (sc && (e.currentTarget as HTMLElement).closest('.gsec') === sc.querySelector('.gsec:last-of-type')) sc.scrollTop = sc.scrollHeight;
         },
-        h('span', { class: 'art' }, bakeImg(cardArt(g.id, tables.length > 0))),
-        // Una palabra larga («Mentiroso») baja un poco la letra para caber sin cortarse.
-        h('span', { class: `name${g.name.split(' ').some((w) => w.length > 8) ? ' long' : ''}` }, g.name),
-      );
-  // Todos los juegos a la vista, por grupos. Dos filas; con muchos juegos, tres y tarjetas más pequeñas.
+        'data-focus-key': `game-${g.id}`,
+        'aria-label': `${g.name}. ${g.blurb}`,
+        'data-autofocus': !tables.length && g.id === 'parchis' ? true : undefined,
+        onclick: () => {
+          play('click');
+          startSetup(app, g.id);
+        },
+      },
+      h('span', { class: 'art' }, bakeImg(cardArt(g.id))),
+      h('span', { class: 'name' }, g.name),
+    );
+  // Portadas grandes, cuatro por fila y por grupos. La lista baja con las flechas (scroll).
   const groups = FAMILIES.map((f) => ({ f, list: GAMES.filter((g) => g.family === f.id) })).filter((x) => x.list.length);
-  // Dos filas mientras quepan en cuatro columnas; si no, tres (las portadas no se estrechan tanto).
-  const cols2 = groups.reduce((a, g) => a + Math.ceil(g.list.length / 2), 0);
-  const rows = cols2 > 4 ? 3 : 2;
-  const games = h(
-    'div',
-    { class: `games-grid rows-${rows}`, style: `--rows:${rows}` },
-    ...groups.map(({ f, list }) =>
-      h(
-        'section',
-        { class: 'game-family', style: `--cols:${Math.ceil(list.length / rows)}`, 'aria-label': f.name },
-        h('div', { class: 'fam-label' }, f.name),
-        h('div', { class: 'fam-cards' }, ...list.map(card)),
-      ),
+  const sections = groups.map(({ f, list }) =>
+    h(
+      'section',
+      { class: 'gsec', 'aria-label': f.name },
+      h('h2', { class: 'gsec-h' }, h('span', {}, f.name), h('span', { class: 'n' }, list.length === 1 ? '1 juego' : `${list.length} juegos`)),
+      h('div', { class: 'gsec-cards' }, ...list.map(card)),
     ),
   );
-  const savedLabel = h('div', { class: 'row-label' }, 'Seguir jugando');
+  const savedLabel = h('span', {}, 'Seguir jugando');
   const cont = tables.length
-    ? [
-        savedLabel,
+    ? h(
+        'section',
+        { class: 'gsec cont', 'aria-label': 'Seguir jugando' },
+        h('h2', { class: 'gsec-h' }, savedLabel),
         h('div', { class: 'cont-row' }, ...tables.map((t, i) => {
-          const card = contCard(app, t, i === 0);
+          const c = contCard(app, t, i === 0);
+          c.addEventListener('focus', () => setText(tip, ''));
           if (tables.length > 3) {
-            card.addEventListener('focus', () => setText(savedLabel, `Seguir jugando · ${i + 1} de ${tables.length}`));
+            c.addEventListener('focus', () => setText(savedLabel, `Seguir jugando · ${i + 1} de ${tables.length}`));
           }
-          return card;
+          return c;
         })),
-      ]
-    : [];
+      )
+    : null;
+  const tardeBtn = h(
+    'button',
+    { class: 'btn sec', type: 'button', 'data-focus-key': 'home-tarde', onclick: () => { play('click'); void import('./tarde').then((m) => m.openTarde(app)); } },
+    app.save.data.tarde ? `La tarde · ronda ${Math.min(app.save.data.tarde.round + 1, app.save.data.tarde.games.length)} de ${app.save.data.tarde.games.length}` : 'La tarde de juegos',
+  );
+  tardeBtn.addEventListener('focus', () => setText(tip, 'Varios juegos seguidos, con clasificación y diploma.'));
   const el = h(
     'div',
-    { class: tables.length ? 'screen salon saved' : 'screen salon' },
+    { class: 'screen lobby' },
     h(
-      'div',
-      { class: 'safe' },
-      h('div', { class: 'home-title' }, h('h1', {}, 'La Mesa Camilla'), h('span', { class: 'lema' }, 'Los juegos de siempre, en el sofá de siempre')),
-      ...cont,
-      h('div', { class: 'row-label' }, tables.length ? 'O una partida nueva' : '¿A qué jugamos?'),
-      games,
-      tip,
+      'header',
+      { class: 'lobby-head' },
+      h('div', { class: 'lobby-brand' }, h('h1', {}, 'La Mesa Camilla'), h('span', { class: 'lema' }, 'Los juegos de siempre, en el sofá de siempre')),
       h(
         'div',
-        { class: 'home-bottom' },
-        h('span', { class: 'ver' }, `Versión ${INSTALLED_VERSION}`),
-        h(
-          'button',
-          { class: 'btn sec', type: 'button', 'data-focus-key': 'home-tarde', onclick: () => { play('click'); void import('./tarde').then((m) => m.openTarde(app)); } },
-          app.save.data.tarde ? `La tarde · ronda ${Math.min(app.save.data.tarde.round + 1, app.save.data.tarde.games.length)} de ${app.save.data.tarde.games.length}` : 'La tarde de juegos',
-        ),
+        { class: 'lobby-btns' },
+        tardeBtn,
         settingsBtn,
         h('button', { class: 'btn sec', type: 'button', onclick: () => void askExit(app) }, 'Salir'),
       ),
     ),
+    h(
+      'div',
+      { class: 'lobby-scroll' },
+      cont,
+      ...sections,
+      h('div', { class: 'lobby-end' }, `La Mesa Camilla · versión ${INSTALLED_VERSION} · ${AUTHOR}`),
+    ),
+    h('footer', { class: 'lobby-foot' }, tip),
   );
   // Comprobación diaria de actualizaciones: solo enciende el punto en Ajustes.
   void checkForUpdate(app.save).then((r) => {
