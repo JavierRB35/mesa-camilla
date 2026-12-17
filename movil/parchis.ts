@@ -69,12 +69,11 @@ export function renderParchis(g: ParchisPhoneView, c: GameCtx): void {
       }),
     );
   } else {
-    const rollBtn = el('button', { type: 'button', class: 'btn claim gold oca-roll big-roll', disabled: !(can && g.phase === 'roll') }, can && g.phase === 'roll' ? '¡Tirar el dado!' : sending ? 'Un momento…' : g.phase === 'over' ? '¡Se acabó!' : 'Espera tu turno');
+    const rollBtn = el('button', { type: 'button', class: 'btn claim gold oca-roll big-roll', disabled: !(can && g.phase === 'roll') }, can && g.phase === 'roll' ? g.dice > 1 ? '¡Tirar los dados!' : '¡Tirar el dado!' : sending ? 'Un momento…' : g.phase === 'over' ? '¡Se acabó!' : 'Espera tu turno');
     rollBtn.addEventListener('click', () => void send(c, { t: 'roll', key: g.key }));
     parts.push(rollBtn);
   }
-  // Cómo va cada uno, en pequeño: el tablero se mira en la tele.
-  parts.push(el('div', { class: 'dom-people' }, ...g.players.map((p) => el('span', { class: `dom-p${p.turn ? ' is-turn' : ''}`, style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · meta ${p.meta}`))));
+  // Cómo va cada uno se mira en la tele: aquí solo lo tuyo (tus fichas en meta, arriba).
   c.screen(c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `Meta ${me.meta}`)) : undefined), ...parts);
   document.getElementById('app')!.className = 'oca mando';
 }
