@@ -3,6 +3,7 @@
  * derecha, escena de fondo), el guardado tras cada turno, la máquina con su pausa de 1–2 s, el
  * «Deshacer jugada», la pausa y el diploma.
  */
+import { recordRound } from '../core/tarde';
 import type { App, Screen } from '../app';
 import { play, tune, type Sfx } from '../core/audio';
 import { IDENTITIES, MACHINE, seatName, type Seat } from '../core/players';
@@ -307,6 +308,13 @@ export abstract class GameView<S> implements Screen {
     recordStats(this.app, this.cfg, d, this.table.game);
     tune(this.table.game === 'bingo' || this.table.game === 'domino' ? 'fanfare' : 'pasodoble');
     if (this.table.game === 'domino') play('applause');
+    // Ronda de la tarde de juegos: se apunta y el diploma lleva a la clasificación.
+    const tarde = this.app.save.data.tarde;
+    if (tarde && tarde.tableId === this.table.id) {
+      this.app.save.update((s) => s.tarde && (s.tarde = recordRound(s.tarde, d.winners)));
+      showDiploma(this.app, this.cfg, this.table.game, d, { next: { label: 'Ver la clasificación', go: () => void import('../screens/tarde').then((m) => this.app.show(m.hubScreen(this.app))) } });
+      return;
+    }
     showDiploma(this.app, this.cfg, this.table.game, d);
   }
 

@@ -5,6 +5,7 @@
  */
 import type { Latest } from './updatePolicy';
 import type { GameId, TableConfig } from '../games/types';
+import { sanitizeTarde, type Tarde } from './tarde';
 
 export const SAVE_KEY = 'mesacamilla.save.v1';
 export const SAVE_VERSION = 2;
@@ -63,6 +64,8 @@ export interface SaveData {
   update: { lastCheck: number; latest: Latest | null };
   /** Récords de la tarde para el humor («la tiburona de la tarde»). */
   lastSession: { day: string; notes: Record<string, number> };
+  /** La tarde de juegos en curso, si la hay. */
+  tarde: Tarde | null;
 }
 
 export function emptySave(): SaveData {
@@ -74,6 +77,7 @@ export function emptySave(): SaveData {
     houseRules: {},
     update: { lastCheck: 0, latest: null },
     lastSession: { day: '', notes: {} },
+    tarde: null,
   };
 }
 
@@ -167,6 +171,7 @@ export function sanitizeSave(raw: unknown): SaveData {
     for (const [k, n] of Object.entries(d.lastSession.notes)) if (typeof n === 'number') notes[k] = n;
     out.lastSession = { day: d.lastSession.day, notes };
   }
+  out.tarde = sanitizeTarde(d.tarde, (g): g is GameId => GAMES.includes(g as GameId));
   return out;
 }
 

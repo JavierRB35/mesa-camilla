@@ -88,6 +88,11 @@ export function homeScreen(app: App): Screen {
         'div',
         { class: 'home-bottom' },
         h('span', { class: 'ver' }, `Versión ${INSTALLED_VERSION}`),
+        h(
+          'button',
+          { class: 'btn sec', type: 'button', 'data-focus-key': 'home-tarde', onclick: () => { play('click'); void import('./tarde').then((m) => m.openTarde(app)); } },
+          app.save.data.tarde ? `La tarde · ronda ${Math.min(app.save.data.tarde.round + 1, app.save.data.tarde.games.length)} de ${app.save.data.tarde.games.length}` : 'La tarde de juegos',
+        ),
         settingsBtn,
         h('button', { class: 'btn sec', type: 'button', onclick: () => void askExit(app) }, 'Salir'),
       ),

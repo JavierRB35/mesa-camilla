@@ -24,13 +24,13 @@ interface Draft {
   dominoTable?: DominoTable;
 }
 
-export function startSetup(app: App, game: GameId, focus?: DominoTable): void {
-  const m = meta(game);
+/** Asientos de partida: los habituales primero, con su color, y sin repetir identidad. */
+export function defaultSeats(app: App, max: number, start: number): (Seat | null)[] {
   const profiles = app.save.data.profiles;
   const fallback = ['Abuela', 'Abuelo', 'Mamá', 'Papá', 'Tía', 'Tío'];
   const names = [...profiles.map((p) => p.name), ...fallback.filter((n) => !profiles.some((p) => p.name === n))];
-  const seats: (Seat | null)[] = Array.from({ length: m.max }, (_, i) => {
-    if (i >= m.start) return null;
+  const seats: (Seat | null)[] = Array.from({ length: max }, (_, i) => {
+    if (i >= start) return null;
     const p = profiles.find((x) => x.name === names[i]);
     return { kind: 'persona', name: names[i], identity: p?.identity ?? i };
   });
@@ -41,6 +41,12 @@ export function startSetup(app: App, game: GameId, focus?: DominoTable): void {
     if (used.has(s.identity)) s.identity = [0, 1, 2, 3, 4, 5].find((k) => !used.has(k))!;
     used.add(s.identity);
   }
+  return seats;
+}
+
+export function startSetup(app: App, game: GameId, focus?: DominoTable): void {
+  const m = meta(game);
+  const seats = defaultSeats(app, m.max, m.start);
   const house = app.save.data.houseRules[game];
   const draft: Draft = { game, seats, variants: { ...defaultVariants(game), ...(house ?? {}) }, quick: false };
   if (game === 'domino') {
@@ -127,7 +133,7 @@ function playersScreen(app: App, d: Draft): Screen {
   return { el, back, refresh: draw };
 }
 
-async function editSeat(app: App, d: Draft, i: number): Promise<void> {
+export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: number): Promise<void> {
   const s = d.seats[i];
   const opts = [
     { value: 'persona', label: 'Persona', sub: 'elige el nombre de la lista', selected: s?.kind === 'persona' },
@@ -162,7 +168,7 @@ async function editSeat(app: App, d: Draft, i: number): Promise<void> {
   }
 }
 
-async function pickIdentity(app: App, d: Draft, i: number): Promise<number | null> {
+async function pickIdentity(app: App, d: Pick<Draft, 'seats'>, i: number): Promise<number | null> {
   const cur = d.seats[i]?.identity;
   return app.choose<number>(
     'Color y forma',

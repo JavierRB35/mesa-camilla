@@ -31,10 +31,18 @@ function names(s: string): string {
   return parts.length > 2 ? `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}` : s;
 }
 
-export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diploma): void {
+export interface DiplomaOpts {
+  /** Título en lugar de «DIPLOMA · JUEGO». */
+  title?: string;
+  /** Lo que hace el botón (por defecto, volver al inicio). */
+  next?: { label: string; go: () => void };
+}
+
+export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diploma, opts: DiplomaOpts = {}): void {
   const d = { ...d0, winner: names(d0.winner) };
   const date = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  const ok = h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: () => app.goHome() }, 'Volver a la mesa');
+  const go = opts.next?.go ?? (() => app.goHome());
+  const ok = h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: go }, opts.next?.label ?? 'Volver a la mesa');
   const forfeits = d.forfeits?.length
     ? h(
         'div',
@@ -46,7 +54,7 @@ export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diplom
   const box = h(
     'div',
     { class: 'diploma paper' },
-    h('div', { style: 'font-family:var(--serif);font-size:44px;letter-spacing:4px' }, `DIPLOMA · ${GAME_NAMES[game].toUpperCase()}`),
+    h('div', { style: 'font-family:var(--serif);font-size:44px;letter-spacing:4px' }, opts.title ?? `DIPLOMA · ${GAME_NAMES[game].toUpperCase()}`),
     d.identity >= 0 ? h('span', { html: tokenSvg(d.identity, 112) }) : null,
     h('div', { class: 'big' }, d.winner),
     d.motto ? h('div', { style: 'font-family:var(--serif);font-size:52px;font-style:italic' }, d.motto) : null,
@@ -57,7 +65,7 @@ export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diplom
   );
   const scr: Screen = {
     el: h('div', { class: 'screen', style: 'background:#3B2A20' }, box),
-    back: () => app.goHome(),
+    back: go,
   };
   app.show(scr);
   play('paper');
