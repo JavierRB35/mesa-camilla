@@ -310,3 +310,21 @@ export interface PokerPhoneView {
   last: string;
   result: string;
 }
+
+// ---------- Escoba ----------
+
+export interface EscobaPhoneView {
+  game: 'escoba';
+  key: string;
+  phase: 'play' | 'round' | 'over';
+  myTurn: boolean;
+  turnName: string;
+  /** Solo la mano de este asiento, con las maneras de sumar 15 de cada carta. */
+  hand: { card: number; name: string; takes: { cards: number[]; text: string }[] }[];
+  table: { card: number; value: number }[];
+  deck: number;
+  players: { name: string; color: string; cards: number; me: boolean; turn: boolean; score: number }[];
+  target: number;
+  last: string;
+  result: string;
+}

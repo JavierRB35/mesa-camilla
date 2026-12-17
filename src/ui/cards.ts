@@ -5,6 +5,7 @@ import { dieSvg, tokenSvg } from './shapes';
 import { PARTY_COLOR } from './scenes';
 import { finish, checker, goose, bingoBall, grain } from './materials';
 import { cupSvg, pokerDie } from '../games/mentiroso/art';
+import { cardSvg } from '../cards/baraja';
 
 const ink = '#30201a';
 const series = (n: number, draw: (i: number) => string) => Array.from({length: n}, (_, i) => draw(i)).join('');
@@ -82,6 +83,13 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
 <rect x="56" y="58" width="190" height="34" rx="17" fill="#F7D046" opacity=".8"/>
 ${series(20, i => `<text x="${74 + 38 * (i % 5)}" y="${86 + 38 * Math.floor(i / 5)}" font-size="28" text-anchor="middle" font-family="sans-serif" font-weight="bold" fill="${ink}">${L[i]}</text>`)}</g>
 <path d="M232 200l40 -60l14 10l-40 60l-18 8z" fill="#F26B5B" stroke="${ink}" stroke-width="4"/>`;
+    }
+    case 'escoba': {
+      const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');
+      return `<rect width="300" height="260" fill="#1F5A44"/><ellipse cx="150" cy="150" rx="180" ry="110" fill="#2E6B47"/>
+<g transform="translate(40 52) rotate(-14 50 75) scale(.62)">${inner(6)}</g>
+<g transform="translate(112 36) scale(.62)">${inner(19)}</g>
+<g transform="translate(184 52) rotate(14 50 75) scale(.62)">${inner(37)}</g>`;
     }
     case 'poker': {
       const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');

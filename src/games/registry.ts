@@ -9,6 +9,7 @@ import { RAYA } from './raya';
 import { MENTIROSO } from './mentiroso';
 import { SOPA } from './sopa';
 import { POKER } from './poker';
+import { ESCOBA } from './escoba';
 import type { GameId } from './types';
 
 export const REGISTRY: Record<GameId, GameDef<any>> = {
@@ -21,4 +22,5 @@ export const REGISTRY: Record<GameId, GameDef<any>> = {
   sopa: SOPA,
   bingo: BINGO,
   poker: POKER,
+  escoba: ESCOBA,
 };

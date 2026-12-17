@@ -192,6 +192,22 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'escoba',
+    family: 'cartas',
+    name: 'Escoba',
+    min: 2,
+    max: 4,
+    start: 2,
+    blurb: 'Suma 15 con la mesa y llévatela. Con baraja española.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno ve sus cartas solo en su móvil y juega desde ahí. La mesa se ve en la tele. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'vista', label: 'Cartas', help: 'La cortinilla oculta la mano hasta pulsar OK. Los demás deben apartar la vista.', options: [{ value: 'abierta', label: 'A la vista' }, { value: 'cortinilla', label: 'Cortinilla' }], def: 'abierta', when: (_n, v) => v.movil !== 'si' },
+      { key: 'parejas', label: 'Por parejas', help: 'Con 4, por parejas enfrentadas.', options: SI_NO, def: 'si', when: (n) => n === 4 },
+      { key: 'meta', label: 'Puntos para ganar', help: 'La partida corta va a 15.', options: [{ value: '15', label: '15' }, { value: '21', label: '21' }], def: '15' },
+      { key: 'sietes', label: 'Contar los sietes', help: 'Un punto más para quien junte más sietes.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
     id: 'sopa',
     family: 'salon',
     name: 'Sopa de letras',

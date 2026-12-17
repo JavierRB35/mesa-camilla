@@ -6,7 +6,7 @@ import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lora/700.css';
 import './style.css';
-import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
+import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, EscobaPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
 import { renderDomino } from './domino';
 import { renderOca } from './oca';
 import { renderRaya } from './raya';
@@ -15,6 +15,7 @@ import { renderDamas } from './damas';
 import { renderMentiroso } from './mentiroso';
 import { renderSopa } from './sopa';
 import { renderPoker } from './poker';
+import { renderEscoba } from './escoba';
 import type { GameCtx } from './ctx';
 
 const app = document.getElementById('app')!;
@@ -479,6 +480,7 @@ function render(): void {
   else if (g.game === 'mentiroso') renderMentiroso(view.game as MentirosoPhoneView, ctx);
   else if (g.game === 'sopa') renderSopa(view.game as SopaPhoneView, ctx);
   else if (g.game === 'poker') renderPoker(view.game as PokerPhoneView, ctx);
+  else if (g.game === 'escoba') renderEscoba(view.game as EscobaPhoneView, ctx);
 }
 
 function header(s: SeatInfo, right?: Node): HTMLElement {

@@ -27,6 +27,7 @@ export const PARTY_COLOR: Record<GameId, string> = {
   mentiroso: '#B8442E',
   sopa: '#7E57C2',
   poker: '#1F7A5C',
+  escoba: '#C08A16',
 };
 
 const W = 1920;
@@ -179,6 +180,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
       const paper = `<g transform="translate(${VIG.x + 130} ${VIG.y + 120}) rotate(-8)"><rect x="-120" y="-80" width="240" height="160" fill="#efeadf" stroke="#2B211B" stroke-width="3"/>${Array.from({ length: 7 }, (_, i) => `<rect x="-100" y="${-60 + i * 18}" width="${i === 0 ? 200 : 90}" height="${i === 0 ? 14 : 6}" fill="#6b6b6b"/>`).join('')}${Array.from({ length: 6 }, (_, i) => `<rect x="10" y="${-36 + i * 18}" width="90" height="6" fill="#6b6b6b"/>`).join('')}</g>`;
       return frame(paper + cup(VIG.x + 420, VIG.y + 120, st.level, '#ffffff') + `<g transform="translate(${VIG.x + 620} ${VIG.y + 120})"><rect x="-50" y="-60" width="100" height="120" rx="8" fill="#8a5a33" stroke="#2B211B" stroke-width="3"/><rect x="-36" y="-46" width="72" height="20" fill="#F6EED8"/></g>` + (lit ? lantern(1870, 70, '#F7D046', true) : '') + flags(2), bg, st.night);
     }
+    case 'escoba':
     case 'domino': {
       const bg = marble('#cfd2cc') + `<rect x="60" y="30" width="${boardW + 68}" height="1030" rx="40" fill="#2E6B47" opacity=".9"/>`;
       const beer = `<g transform="translate(${VIG.x + 120} ${VIG.y + 100})"><path d="M-44 -80 L44 -80 L36 90 L-36 90 Z" fill="#f2b632" stroke="#2B211B" stroke-width="4" opacity=".92"/><rect x="-46" y="-104" width="92" height="30" rx="14" fill="#ffffff" stroke="#2B211B" stroke-width="3"/>${st.level < 2 ? `<rect x="-40" y="-74" width="80" height="${st.level ? 40 : 90}" fill="#ffffff" opacity=".6"/>` : ''}
