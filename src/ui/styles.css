@@ -495,3 +495,14 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .ci-hcard:disabled { opacity: 1; filter: none; }
 .ci-hcard:disabled img { opacity: .82; }
 .ci-hcard:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform: translateY(-26px); z-index: 1; }
+
+/* Inicio legible desde el sofá (encargo: nada por debajo de 36 px). Con tres filas, el nombre del
+   juego pasa a dos líneas si hace falta en vez de encoger la letra a 28 px; el consejo de abajo
+   baja un poco para no pisar el borde punteado del tapete; y hay más aire entre el nombre del
+   grupo y la primera tarjeta, para que el aro de foco no tache «De tablero». */
+.games-grid + .game-tip { margin-top: 40px; }
+.games-grid.rows-3 .fam-label { font-size: 36px; }
+.games-grid.rows-3 .game-family { gap: 14px; }
+.games-grid.rows-3 .game-card .name, .games-grid.rows-3 .game-card .name.long { font-size: 36px; line-height: 1.02; padding: 2px 4px; text-wrap: balance; }
+/* El dibujo, un poco más estrecho, deja sitio a «Mentiroso» entero a 36 px con cuatro grupos. */
+.games-grid.rows-3 .game-card .art { aspect-ratio: 5 / 6; }
