@@ -35,8 +35,10 @@ const STONE = 76;
 
 function spiralAt(t: number): { x: number; y: number } {
   const shrink = (LANE * t) / (2 * Math.PI);
-  const c = Math.cos(t);
-  const s = Math.sin(t);
+  // Salida en la esquina inferior izquierda. Las primeras losas avanzan hacia la derecha.
+  const angle = 3 * Math.PI / 4 - t;
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
   const f = (v: number) => Math.sign(v) * Math.abs(v) ** ROUND;
   return { x: CX + (RX - shrink) * f(c), y: CY + (RY - shrink) * f(s) };
 }
@@ -59,7 +61,10 @@ const SQ: { x: number; y: number }[] = [];
     while (j < N && len[j + 1] < want) j++;
     SQ.push({ x: ROAD[j].x, y: ROAD[j].y });
   }
-  SQ.push({ x: CX + 8, y: CY });
+  // Dar espacio al rótulo y a seis fichas sin invadir la primera losa.
+  SQ[0] = { x: 104, y: 832 };
+  ROAD.unshift(SQ[0]);
+  SQ.push({ x: CX, y: CY });
 })();
 
 const INK = '#2B211B';
@@ -118,37 +123,75 @@ function icon(kind: string, x: number, y: number): string {
   return '';
 }
 
+/** Ilustración estática compartida entre el tablero y la miniatura. */
+function gardenFrame(): string {
+  const corner = `<path d="M37 169Q34 42 177 37" fill="none" stroke="#9bb878" stroke-width="4"/>
+<path d="M45 115Q16 94 32 70Q51 85 45 115M57 89Q88 83 92 60Q66 60 57 89M102 51Q88 32 60 37Q65 53 102 51M120 45Q149 45 154 65Q130 67 120 45" fill="#9abb78"/>
+<path d="M37 149Q37 116 68 113Q63 136 37 149M144 40Q162 21 192 32Q178 48 144 40" fill="#71a474"/>
+<g transform="translate(53 53)">${[0, 72, 144, 216, 288].map((a) => `<ellipse cy="-13" rx="8" ry="12" fill="#fff1bf" transform="rotate(${a})"/>`).join('')}<circle r="8" fill="#efac40"/></g>
+<circle cx="87" cy="95" r="7" fill="#f3b55d"/><circle cx="76" cy="105" r="5" fill="#f09363"/>`;
+  return `<defs>
+<radialGradient id="meadow" cx=".47" cy=".4" r=".78"><stop stop-color="#42785a"/><stop offset="1" stop-color="#10412f"/></radialGradient>
+<linearGradient id="rim" x2=".28" y2="1"><stop stop-color="#f9dc91"/><stop offset=".5" stop-color="#c18142"/><stop offset="1" stop-color="#f1bc64"/></linearGradient>
+<linearGradient id="ivory" x2=".2" y2="1"><stop stop-color="#fffff4"/><stop offset="1" stop-color="#f7dfb4"/></linearGradient>
+</defs>
+<rect x="3" y="3" width="${BW - 6}" height="966" rx="37" fill="#58341c" stroke="${INK}" stroke-width="6"/>
+<rect x="12" y="12" width="${BW - 24}" height="948" rx="29" fill="url(#meadow)" stroke="url(#rim)" stroke-width="6"/>
+<rect x="22" y="22" width="${BW - 44}" height="928" rx="22" fill="none" stroke="#eddba2" stroke-opacity=".65" stroke-width="2" stroke-dasharray="9 7"/>
+${[[1, 1], [-1, 1], [-1, -1]].map(([a, b]) => `<g transform="translate(${a < 0 ? BW : 0} ${b < 0 ? 972 : 0}) scale(${a} ${b})">${corner}</g>`).join('')}`;
+}
+
+/** Medallón final. El 63 se lee en una cartela propia. */
+function pond(x: number, y: number): string {
+  return `<g transform="translate(${x} ${y})">
+<circle cy="4" r="95" fill="#302114"/>
+<circle r="92" fill="url(#rim)" stroke="${INK}" stroke-width="4"/>
+<circle r="80" fill="#195b54" stroke="#ffedba" stroke-width="3"/>
+<circle r="71" fill="#9adbd3"/>
+<path d="M-70 2Q-22 -8 2 0T70 2A70 70 0 0 1 -70 2" fill="#2b919a"/>
+<circle cx="-32" cy="-33" r="20" fill="#ffe18b"/>
+<path d="M-58 14h25M33 21h19M-43 27h51" stroke="#e0fff3" stroke-width="5" stroke-linecap="round"/>
+<g transform="translate(0 -14) scale(1.19)">${goose()}</g>
+<rect x="-47" y="29" width="94" height="56" rx="22" fill="#fff2c3" stroke="${INK}" stroke-width="4"/>
+<text y="73" font-family="sans-serif" font-size="46" font-weight="700" text-anchor="middle" fill="${INK}">63</text></g>`;
+}
+
 function boardSvg(): string {
-  const parts: string[] = [`<rect x="0" y="0" width="${BW}" height="972" rx="30" fill="#2E6B47"/>`];
-  // Hierba moteada y el camino de tierra con su borde.
-  for (let i = 0; i < 70; i++) {
-    const x = (i * 157) % BW;
-    const y = (i * 263) % 972;
-    parts.push(`<path d="M${x} ${y}q4 -12 8 0M${x + 6} ${y}q4 -9 8 0" fill="none" stroke="#3f8a5d" stroke-width="3" stroke-linecap="round"/>`);
-  }
+  const parts: string[] = [gardenFrame()];
   const d = ROAD.filter((_, i) => i % 6 === 0 || i === ROAD.length - 1).map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('');
   parts.push(`<path d="${d}" fill="none" stroke="${INK}" stroke-width="${STONE + 26}" stroke-linecap="round" stroke-linejoin="round"/>`);
   parts.push(`<path d="${d}" fill="none" stroke="#B9874F" stroke-width="${STONE + 18}" stroke-linecap="round" stroke-linejoin="round"/>`);
   parts.push(`<path d="${d}" fill="none" stroke="#D2A66B" stroke-width="${STONE - 6}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>`);
-  // El jardín del centro.
   const g = SQ[63];
-  parts.push(`<circle cx="${g.x}" cy="${g.y}" r="92" fill="${INK}"/><circle cx="${g.x}" cy="${g.y}" r="86" fill="#7CCB8F"/><circle cx="${g.x}" cy="${g.y}" r="70" fill="#F7D046" stroke="${INK}" stroke-width="3"/>`);
+  // El tramo desde la última losa hasta el jardín quedaba sin señalizar.
+  const last = SQ[62];
+  const angle = Math.atan2(g.y - last.y, g.x - last.x) * 180 / Math.PI;
+  parts.push(`<path transform="translate(${last.x} ${last.y}) rotate(${angle})" d="M52 0h22m-10 -11 11 11-11 11" stroke="#ffe2a1" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`);
+  parts.push(pond(g.x, g.y));
   for (let n = 1; n <= 62; n++) {
     const { x, y } = SQ[n];
     const k = SPECIAL[n];
-    const fill = k ? COLORS[k] : n % 2 ? '#FFF8E7' : '#F3E6C8';
+    const fill = k ? COLORS[k] : 'url(#ivory)';
     const r = STONE / 2;
-    parts.push(`<rect x="${x - r}" y="${y - r + 4}" width="${STONE}" height="${STONE}" rx="22" fill="#6b4524"/><rect x="${x - r}" y="${y - r}" width="${STONE}" height="${STONE}" rx="22" fill="${fill}" stroke="${INK}" stroke-width="3"/><path d="M${x - r + 16} ${y - r + 8}h${STONE - 40}" stroke="white" opacity=".55" stroke-width="5" stroke-linecap="round"/>`);
+    parts.push(`<rect x="${x - r}" y="${y - r + 4}" width="${STONE}" height="${STONE}" rx="22" fill="#6b4524"/><rect x="${x - r}" y="${y - r}" width="${STONE}" height="${STONE}" rx="22" fill="${fill}" stroke="${INK}" stroke-width="3"/><path d="M${x - r + 7} ${y - r + 24}q0 -13 10 -15" stroke="white" opacity=".55" stroke-width="5" stroke-linecap="round"/>`);
     if (k) {
-      parts.push(`<g transform="translate(${x} ${y + 10}) scale(.62)">${icon(k, 0, 0)}</g>`);
-      parts.push(`<text x="${x}" y="${y - 14}" text-anchor="middle" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="26" fill="${k === 'muerte' ? '#FFF8E7' : INK}">${n}</text>`);
-    } else parts.push(`<text x="${x}" y="${y + 13}" text-anchor="middle" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="34" fill="${INK}">${n}</text>`);
+      parts.push(`<g transform="translate(${x} ${y + 15}) scale(.57)">${icon(k, 0, 0)}</g>`);
+      parts.push(`<text x="${x}" y="${y - 6}" text-anchor="middle" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="36" fill="${k === 'muerte' ? '#FFF8E7' : INK}">${n}</text>`);
+    } else parts.push(`<text x="${x}" y="${y + 13}" text-anchor="middle" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="38" fill="${INK}">${n}</text>`);
   }
-  parts.push(`<g transform="translate(${g.x} ${g.y - 12}) scale(1.25)">${icon('jardin', 0, 0)}</g><text x="${g.x}" y="${g.y + 48}" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="34" fill="${INK}">63</text>`);
   const s0 = SQ[0];
-  parts.push(`<text x="${s0.x}" y="${s0.y - 62}" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="34" fill="#FFF8E7" stroke="${INK}" stroke-width="2" paint-order="stroke">Salida</text>`);
+  parts.push(`<g transform="translate(${s0.x} ${s0.y})">
+<circle r="49" stroke="${INK}" stroke-width="4" fill="url(#rim)"/>
+<circle r="40" fill="#693a20" stroke="#fff1ba" stroke-width="3"/>
+<path d="M-72 55H56L80 82L56 109H-72Z" fill="#862522" stroke="#fddc91" stroke-width="4" stroke-linejoin="round"/>
+<text x="-6" y="95" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="36" fill="#FFF8E7">Salida</text></g>`);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${parts.join('')}</svg>`;
 }
+
+const SQUARE_NAME: Record<string, string> = {
+  oca: 'Oca', puente: 'Puente', posada: 'Posada', dados: 'Dados', pozo: 'Pozo',
+  laberinto: 'Laberinto', carcel: 'Cárcel', muerte: 'Calavera', jardin: 'Jardín',
+};
 
 const SAYING_SFX: Record<string, Parameters<GameView<OState>['sfx']>[0]> = {
   oca: 'quack', puente: 'water', posada: 'tavern', dados: 'dice', pozo: 'well', laberinto: 'organ', carcel: 'slam', muerte: 'bolt', jardin: 'applause',
@@ -159,16 +202,21 @@ const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)]
 class OcaView extends GameView<OState> {
   sides: number[][];
   els: HTMLElement[] = [];
+  private tokens: HTMLImageElement[] = [];
+  private total = h('strong', { class: 'oca-total' });
 
   constructor(app: App, table: SavedTable) {
     super(app, table, 'oca', BW);
+    this.panel.classList.add('oca-panel');
     this.sides = sidesOf(this.cfg);
     this.board.append(bakeImg(boardSvg(), 'board-img', 'Tablero de la oca'));
-    const layer = h('div', { class: 'layer', style: 'pointer-events:none' });
+    const layer = h('div', { class: 'layer oca-pieces', style: 'pointer-events:none' });
     this.board.append(layer);
     this.els = this.sides.map((m) => {
       const el = h('div', { class: 'piece' });
-      el.append(bakeImg(tokenSvg(this.seat(m[0]).identity, PS), '', ''));
+      const token = bakeImg(tokenSvg(this.seat(m[0]).identity, PS));
+      this.tokens.push(token);
+      el.append(token);
       layer.append(el);
       return el;
     });
@@ -194,11 +242,20 @@ class OcaView extends GameView<OState> {
     const here = s.pos.map((p, i) => (p === sq ? i : -1)).filter((i) => i >= 0);
     const k = Math.max(0, here.indexOf(side));
     const n = Math.max(1, here.length);
-    const cols = n <= 2 ? n : 3;
+    const cols = n === 4 ? 2 : Math.min(n, 3);
     const rows = Math.ceil(n / cols);
     const dx = (k % cols) - (cols - 1) / 2;
     const dy = Math.floor(k / cols) - (rows - 1) / 2;
-    return { x: c.x - PS / 2 + dx * 34, y: c.y - PS / 2 + dy * 34 + 6 };
+    const step = n <= 2 ? 36 : 24;
+    const inset = SPECIAL[sq] && sq !== 63 ? (rows === 1 ? 14 : 11) : 0;
+    return { x: c.x - PS / 2 + dx * step, y: c.y - PS / 2 + dy * step + inset };
+  }
+
+  async showDice(values: number[], rolling = false, dim: boolean[] = []): Promise<void> {
+    await super.showDice(values, rolling, dim);
+    if (!this.alive || values.length !== 2) return;
+    this.total.textContent = `= ${values[0] + values[1]}`;
+    this.diceBox.append(this.total);
   }
 
   render(): void {
@@ -210,11 +267,17 @@ class OcaView extends GameView<OState> {
     const s = this.state;
     s.pos.forEach((p, i) => {
       const q = this.slotPos(i, p);
+      // Mantener la traslación del contenedor independiente de la escala del dibujo.
+      const count = s.pos.filter((pos) => pos === p).length;
+      const scale = count > 2 ? .46 : count === 2 ? .69 : SPECIAL[p] && p !== 63 ? .83 : 1;
+      this.tokens[i].style.transform = `scale(${scale})`;
+      this.tokens[i].classList.toggle('on-turn', i === s.turn && s.phase === 'roll');
       this.els[i].style.transform = `translate(${q.x}px, ${q.y}px)`;
     });
     this.setScores(
       s.pos.map((p, i) => {
         let score = p ? `Casilla ${p}` : 'Salida';
+        if (SPECIAL[p]) score = `${p} · ${SQUARE_NAME[SPECIAL[p]]}`;
         if (s.wait[i] < 0) score = `${p} · ${s.trap[i] === 'pozo' ? 'Pozo' : 'Cárcel'}`;
         if (s.wait[i] > 0) score = `${p} · ${s.wait[i]} sin tirar`;
         const members = this.sides[i];
@@ -294,6 +357,8 @@ class OcaView extends GameView<OState> {
     const tmp: OState = { ...this.state, pos: [...this.state.pos] };
     for (const st of steps) {
       if (st.t === 'walk') {
+        // Al salir de un grupo, la ficha recupera su tamaño para poder seguirla.
+        this.tokens[st.side].style.transform = '';
         tmp.pos[st.side] = st.to;
         const pts = st.path.map((p) => ({ x: center(p).x - PS / 2, y: center(p).y - PS / 2 + 6 }));
         await walk(this.els[st.side], pts, this.dur(110), () => this.sfx('toc'));
