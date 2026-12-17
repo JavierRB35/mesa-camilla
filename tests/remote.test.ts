@@ -275,3 +275,29 @@ describe('entrar sin cámara y móviles conocidos', () => {
     expect(named.at(-1)).toBe('Javi');
   });
 });
+
+describe('asiento libre por inactividad', () => {
+  it('el móvil de antes vale hasta que la tele acepta otro, y entonces deja de valer', async () => {
+    const hub = new RemoteHub();
+    hub.open('t-libre');
+    let jr: JoinRequest | null = null;
+    const seen: (boolean | undefined)[] = [];
+    hub.listeners.add({ joinRequested: (r) => (jr = r), linked: (_s, same) => seen.push(same) });
+    const link = async (device: string) => {
+      const j = (await hub.handle(req('POST', '/v1/join', { invite: hub.invite(0), device }))).body as { pending: string };
+      hub.decide(jr!.requestId, true);
+      return ((await hub.handle(req('POST', '/v1/claim', {}, j.pending))).body as { session: string }).session;
+    };
+    const a = await link('a'.repeat(32));
+    // El de antes sigue vinculado mientras se enseña el QR de su asiento.
+    hub.invite(0);
+    expect((await hub.handle(req('GET', '/v1/view', undefined, a, 'after=0'))).status).toBe(200);
+    const b = await link('b'.repeat(32));
+    expect(seen).toEqual([false, false]);
+    expect((await hub.handle(req('GET', '/v1/view', undefined, a, 'after=0'))).status).toBe(401);
+    expect((await hub.handle(req('GET', '/v1/view', undefined, b, 'after=0'))).status).toBe(200);
+    // El mismo móvil que vuelve no es otra persona.
+    await link('b'.repeat(32));
+    expect(seen[2]).toBe(true);
+  });
+});

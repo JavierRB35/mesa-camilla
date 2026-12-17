@@ -118,9 +118,9 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
     this.hub.seatInfo = (i) => this.info(i);
     this.hub.game = this;
     this.listener = {
-      linked: (seat) => {
+      linked: (seat, same) => {
         // Quien ya puso nombre en esta mesa no tiene que volver a escribirlo al reconectar.
-        if (this.seat(seat)?.fromPhone) this.hub.needName.delete(seat);
+        if (this.seat(seat)?.fromPhone && same) this.hub.needName.delete(seat);
         this.refreshPanel();
       },
       named: (seat, name) => this.setName(seat, name),
@@ -228,9 +228,13 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
     const seats = this.humans();
     const i = await this.app.choose<number>('¿Qué móvil conectamos?', seats.map((k) => ({ value: k, label: this.name(k), sub: this.hub.isOnline(k) ? 'conectado' : 'sin conexión', icon: tokenSvg(this.seat(k).identity, 64) })), { cancel: 'Volver' });
     if (i === null) return;
-    this.hub.revoke(i);
+    // El móvil de antes sigue valiendo hasta que la tele acepte el nuevo.
+    if (this.base) await linkPhones(this.app, this.hub, this.base, [{ seat: i, identity: this.seat(i).identity }], (k) => this.info(k), [i], true);
     await this.flow();
   }
+
+  /** La sala por móviles inactivos sale una vez al abrir la mesa. */
+  private idleOnce = false;
 
   swapSeat(i: number, seat: Seat): void {
     if (seat.kind === 'maquina') this.hub.revoke(i);
@@ -260,12 +264,15 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
         }
       }
       const unlinked = this.humans().filter((i) => !this.hub.isLinked(i));
-      if (unlinked.length) {
+      // Regla de Javi: un móvil inactivo sigue vinculado, pero su asiento libre lo puede ocupar otro.
+      const idle = this.idleOnce ? [] : this.humans().filter((i) => this.hub.isLinked(i) && !this.hub.isOnline(i));
+      this.idleOnce = true;
+      if (unlinked.length || idle.length) {
         this.hub.phase = this.state.drawn ? 'game' : 'lobby';
         this.hub.publish();
         this.standardActions([]);
         this.say('Cada uno escanea su código con el móvil.', '', false);
-        const ok = await linkPhones(this.app, this.hub, this.base, this.humans().map((seat) => ({ seat, identity: this.seat(seat).identity })), (i) => this.info(i));
+        const ok = await linkPhones(this.app, this.hub, this.base, this.humans().map((seat) => ({ seat, identity: this.seat(seat).identity })), (i) => this.info(i), idle);
         if (!this.alive) return;
         if (!ok) {
           this.flowing = false;

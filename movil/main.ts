@@ -693,6 +693,8 @@ window.addEventListener('hashchange', () => void fromHash());
 if (fromHash()) {
   /* vinculando */
 } else if (session) {
+  // Nunca se queda la portada verde sin decir nada: se ve que está conectando.
+  screen(el('section', { class: 'paper center' }, el('h1', {}, 'Conectando con la tele…')));
   void loop();
 } else {
   home();

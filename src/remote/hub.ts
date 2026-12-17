@@ -28,7 +28,8 @@ export interface JoinRequest {
 
 export interface HubListener {
   joinRequested?(r: JoinRequest): void;
-  linked?(seat: number): void;
+  /** `same`: es el mismo móvil que ya tenía ese asiento (no otra persona). */
+  linked?(seat: number, same?: boolean): void;
   named?(seat: number, name: string): void;
   connection?(seat: number, online: boolean): void;
 }
@@ -260,6 +261,8 @@ export class RemoteHub {
       if (p.device) this.refused.set(p.device, this.now());
       return true;
     }
+    // ¿Vuelve el mismo móvil o se sienta otro en ese sitio? Otro escribe su propio nombre.
+    const same = !!p.device && this.seatDevice.get(p.seat) === p.device;
     this.revoke(p.seat);
     const s = token();
     p.state = 'ok';
@@ -275,7 +278,7 @@ export class RemoteHub {
     else this.seatDevice.delete(p.seat);
     this.persist();
     this.touch(p.seat);
-    for (const l of this.listeners) l.linked?.(p.seat);
+    for (const l of this.listeners) l.linked?.(p.seat, same);
     // Un móvil conocido no tiene que volver a escribir su nombre.
     const known = p.device ? this.deviceName(p.device) : null;
     if (known && this.needName.has(p.seat)) {

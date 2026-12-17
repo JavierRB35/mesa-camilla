@@ -23,15 +23,19 @@ export class PhoneTable {
   private listener: HubListener;
   private sweepTimer: ReturnType<typeof setInterval>;
   private linking = false;
+  /** La sala por móviles inactivos sale una vez al abrir la mesa; luego, con «Conectar un móvil». */
+  private resumed = false;
 
   constructor(private g: PhoneHost) {
     this.hub.open(g.table.id);
     this.hub.seatInfo = (i) => this.info(i);
     this.hub.game = g;
     this.listener = {
-      linked: (seat) => {
-        // Quien ya puso nombre en esta mesa no tiene que volver a escribirlo al reconectar.
-        if (this.g.seat(seat)?.fromPhone) this.hub.needName.delete(seat);
+      linked: (seat, same) => {
+        // Quien ya puso nombre en esta mesa no tiene que volver a escribirlo al reconectar. Si se
+        // sienta otro móvil en ese sitio, es otra persona: escribe su nombre (o se usa el que la
+        // tele ya conoce de ese móvil).
+        if (this.g.seat(seat)?.fromPhone && same) this.hub.needName.delete(seat);
         this.g.phonesChanged();
       },
       named: (seat, name) => this.setName(seat, name),
@@ -88,13 +92,16 @@ export class PhoneTable {
     }
     if (!this.g.live()) return false;
     const unlinked = this.humans().filter((i) => !this.hub.isLinked(i));
-    if (unlinked.length) {
+    // Móviles vinculados pero sin conexión: siguen siendo suyos, pero otro puede sentarse.
+    const idle = this.humans().filter((i) => this.hub.isLinked(i) && !this.hub.isOnline(i));
+    if (unlinked.length || (idle.length && !this.resumed)) {
+      this.resumed = true;
       this.linking = true;
       try {
         this.hub.publish();
         this.g.standardActions([]);
         this.g.say('Cada uno escanea su código con el móvil.', '', false);
-        const ok = await linkPhones(this.g.app, this.hub, this.base, this.humans().map((seat) => ({ seat, identity: this.g.seat(seat).identity })), (i) => this.info(i));
+        const ok = await linkPhones(this.g.app, this.hub, this.base, this.humans().map((seat) => ({ seat, identity: this.g.seat(seat).identity })), (i) => this.info(i), idle);
         if (!ok || !this.g.live()) return false;
       } finally {
         this.linking = false;
@@ -122,7 +129,18 @@ export class PhoneTable {
     const seats = this.humans();
     const i = await this.g.app.choose<number>('¿Qué móvil conectamos?', seats.map((k) => ({ value: k, label: this.g.name(k), sub: this.hub.isOnline(k) ? 'conectado' : 'sin conexión', icon: tokenSvg(this.g.seat(k).identity, 64) })), { cancel: 'Volver' });
     if (i === null) return;
-    this.hub.revoke(i);
+    // El móvil de antes sigue valiendo hasta que la tele acepte el nuevo.
+    if (!this.base) {
+      after();
+      return;
+    }
+    this.linking = true;
+    try {
+      this.hub.publish();
+      await linkPhones(this.g.app, this.hub, this.base, [{ seat: i, identity: this.g.seat(i).identity }], (k) => this.info(k), [i], true);
+    } finally {
+      this.linking = false;
+    }
     after();
   }
 

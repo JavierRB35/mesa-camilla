@@ -20,8 +20,13 @@ export interface LobbySeat {
 /**
  * Abre la sala para `seats` (asientos de personas). Devuelve true al pulsar «¡A jugar!» con todos
  * vinculados; false si se sale con Atrás.
+ *
+ * `take`: asientos ya vinculados que otro móvil puede ocupar. Regla de Javi: un móvil sigue
+ * vinculado aunque esté inactivo, pero si su asiento queda libre por inactividad otro dispositivo
+ * puede sentarse. Mientras el móvil de antes no vuelva, el asiento enseña su QR; si vuelve, se
+ * queda el suyo. Con `force` se ofrece aunque esté conectado (cambiar de móvil a propósito).
  */
-export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbySeat[], info: (seat: number) => SeatInfo): Promise<boolean> {
+export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbySeat[], info: (seat: number) => SeatInfo, take: number[] = [], force = false): Promise<boolean> {
   let off = () => {};
   return app
     .dialog<boolean>((close) => {
@@ -32,7 +37,10 @@ export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbyS
       let req: JoinRequest | null = null;
       let url = '';
 
-      const pending = () => seats.filter((s) => !hub.isLinked(s.seat));
+      /** Asientos que ya ha ocupado un móvil nuevo en esta sala. */
+      const taken = new Set<number>();
+      const free = (seat: number) => take.includes(seat) && !taken.has(seat) && hub.isLinked(seat) && (force || !hub.isOnline(seat));
+      const pending = () => seats.filter((s) => !hub.isLinked(s.seat) || free(s.seat));
       const nextSeat = (after = -1): number => {
         const p = pending();
         if (!p.length) return -1;
@@ -49,6 +57,11 @@ export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbyS
         h('button', { class: `btn${primary ? ' big' : ' sec'}`, type: 'button', disabled, 'data-key': key, onclick: () => { play('click'); onClick(); } }, label);
 
       const render = () => {
+        // Si el móvil de antes ha vuelto (o ya se ha sentado otro), se pasa al siguiente que falte.
+        if (!req && cur >= 0 && !pending().some((s) => s.seat === cur)) {
+          cur = nextSeat(cur);
+          url = cur >= 0 ? `${base}#i=${hub.invite(cur)}` : '';
+        }
         const focused = (document.activeElement as HTMLElement | null)?.dataset?.key;
         // Izquierda: el QR del asiento que toca, o las cuatro cifras para comparar.
         if (req) {
@@ -73,22 +86,24 @@ export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbyS
           ...seats.map(({ seat, identity }) => {
             const s = info(seat);
             const linked = hub.isLinked(seat);
-            const state = !linked ? (req?.seat === seat ? 'Esperando confirmación' : seat === cur ? 'Escaneando…' : 'Por conectar') : hub.needName.has(seat) ? 'Escribiendo su nombre…' : hub.isOnline(seat) ? 'Listo' : 'Sin conexión';
-            return h('div', { class: `lobby-row${seat === cur ? ' current' : ''}` }, h('span', { html: tokenSvg(identity, 56) }), h('span', { class: 'lobby-name' }, s.name || s.label), h('span', { class: `lobby-state${linked ? ' ok' : ''}` }, linked && !hub.needName.has(seat) ? `✓ ${state}` : state));
+            const open = !linked || free(seat);
+            const state = open ? (req?.seat === seat ? 'Esperando confirmación' : seat === cur ? (linked ? 'Libre: puede sentarse otro móvil' : 'Escaneando…') : linked ? 'Sin conexión: libre' : 'Por conectar') : hub.needName.has(seat) ? 'Escribiendo su nombre…' : hub.isOnline(seat) ? 'Listo' : 'Sin conexión';
+            return h('div', { class: `lobby-row${seat === cur ? ' current' : ''}` }, h('span', { html: tokenSvg(identity, 56) }), h('span', { class: 'lobby-name' }, s.name || s.label), h('span', { class: `lobby-state${open ? '' : ' ok'}` }, !open && !hub.needName.has(seat) ? `✓ ${state}` : state));
           }),
         );
-        const all = !pending().length;
+        const all = seats.every((s) => hub.isLinked(s.seat));
+        const done = !pending().length;
         const btns: HTMLButtonElement[] = [];
         if (req) {
-          btns.push(btn('Vincular', 'si', () => { hub.decide(req!.requestId, true); play('bell'); showQr(nextSeat(req!.seat)); }, true));
+          btns.push(btn('Vincular', 'si', () => { taken.add(req!.seat); hub.decide(req!.requestId, true); play('bell'); showQr(nextSeat(req!.seat)); }, true));
           btns.push(btn('Rechazar', 'no', () => { hub.decide(req!.requestId, false); showQr(req!.seat); }));
         } else {
           if (cur >= 0) btns.push(btn('Otro código', 'otro', () => showQr(cur)));
           if (pending().length > 1) btns.push(btn('Siguiente jugador', 'sig', () => showQr(nextSeat(cur))));
-          btns.push(btn('¡A jugar!', 'jugar', () => close(true), all, !all));
+          btns.push(btn('¡A jugar!', 'jugar', () => close(true), done, !all));
         }
         actions.replaceChildren(...btns);
-        const want = req ? 'si' : all ? 'jugar' : focused && btns.some((b) => b.dataset.key === focused && !b.disabled) ? focused : (btns.find((b) => !b.disabled)?.dataset.key ?? '');
+        const want = req ? 'si' : done ? 'jugar' : focused && btns.some((b) => b.dataset.key === focused && !b.disabled) ? focused : (btns.find((b) => !b.disabled)?.dataset.key ?? '');
         setTimeout(() => {
           const b = btns.find((x) => x.dataset.key === want);
           if (b?.isConnected) b.focus({ preventScroll: true });

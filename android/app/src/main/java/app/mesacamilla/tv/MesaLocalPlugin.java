@@ -101,8 +101,12 @@ public class MesaLocalPlugin extends Plugin {
             s.bind(new InetSocketAddress(0), 16);
         }
         server = s;
-        // Hasta seis móviles esperando cambios a la vez, y sitio de sobra para sus órdenes.
-        pool = new ThreadPoolExecutor(4, 24, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>(64));
+        // Cada móvil tiene siempre una petición esperando cambios (hasta 20 s). Un ThreadPoolExecutor
+        // con cola solo crea hilos por encima del mínimo cuando la cola se llena: con mínimo 4, el
+        // quinto móvil se quedaba en la portada verde porque su página esperaba en la cola detrás de
+        // las esperas de los demás. Ahora hay 48 hilos desde el principio (se apagan si sobran).
+        pool = new ThreadPoolExecutor(48, 48, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>(64));
+        pool.allowCoreThreadTimeOut(true);
         final ServerSocket srv = s;
         acceptThread = new Thread(() -> {
             while (!srv.isClosed()) {
