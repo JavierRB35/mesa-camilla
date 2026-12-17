@@ -178,38 +178,76 @@ input[type='text']:focus { outline: 4px solid var(--gold); outline-offset: 2px; 
 
 .net { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: var(--gold); color: var(--ink); text-align: center; font-weight: 700; padding: 8px; }
 
-/* Partida: en vertical, una columna (bombo, cartones, botones); en apaisado, dos. */
-main.bingo .side, main.bingo .cards { display: contents; }
-main.bingo .drum { order: 1; }
-main.bingo .cards > * { order: 2; }
-main.bingo .buttons, main.bingo .side > .paper { order: 3; }
-main.bingo .prizes { order: 4; }
+/*
+ * Partida: siempre a la medida de la pantalla, sin desplazarse. Los cartones se reparten el alto
+ * que queda y cada número crece hasta llenar su casilla (unidades de contenedor).
+ * En vertical: barra, bombo, cartones y botones. En apaisado: bombo y botones a la izquierda.
+ */
+main.bingo {
+  height: 100vh; height: 100dvh; max-width: 620px; overflow: hidden;
+  display: flex; flex-direction: column; gap: 8px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+main.bingo > .bar { flex: none; padding-block: calc(6px + env(safe-area-inset-top)) 6px; }
+main.bingo .side { display: contents; }
+main.bingo .drum { order: 1; flex: none; padding-top: 0; gap: 10px; }
+main.bingo .cards { order: 2; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+main.bingo .buttons, main.bingo .side > .paper { order: 3; flex: none; }
+main.bingo .card { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+main.bingo .card-top { flex: none; padding-block: 3px; font-size: 16px; }
+main.bingo .grid { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(3, minmax(0, 1fr)); }
+main.bingo .cell { aspect-ratio: auto; height: 100%; min-height: 0; container-type: size; font-size: clamp(14px, 5vw, 34px); }
+main.bingo .cell span { font-size: min(64cqh, 64cqw); line-height: 1; letter-spacing: -0.04em; }
+main.bingo .grid { gap: 2px; padding: 4px; }
+main.bingo .cell { border-radius: 6px; display: grid; place-items: center; overflow: hidden; }
+main.bingo .cards > .muted-box { flex: none; padding: 6px 10px; font-size: 15px; }
+main.bingo .prizes { flex: none; flex-wrap: nowrap; overflow: hidden; }
+main.bingo .prizes span { font-size: 14px; padding: 3px 10px; white-space: nowrap; }
+main.bingo .drum-txt { gap: 4px; }
+main.bingo .ball.big { width: 72px; height: 72px; }
+main.bingo .ball.big span { font-size: 27px; }
+main.bingo .now { font-size: 24px; }
+main.bingo .stage { font-size: 15px; padding: 2px 10px; }
+main.bingo .recent { min-height: 0; }
+main.bingo .ball.small { width: 28px; height: 28px; }
+main.bingo .ball.small span { font-size: 10px; }
+main.bingo .buttons { gap: 8px; margin-top: 0; }
+main.bingo .btn { min-height: 52px; padding-block: 4px; font-size: 19px; box-shadow: 0 4px 0 var(--ink); }
+main.bingo .btn.claim { font-size: 23px; }
+main.bingo .side > .paper { margin-top: 0; padding: 10px; }
 .bar-right { display: flex; align-items: center; gap: 8px; flex: none; }
 .turn { font: inherit; font-weight: 700; font-size: 16px; color: var(--ink); background: var(--gold); border: 2px solid #2a1b12; border-radius: 999px; padding: 6px 12px; }
 .ducks { background: rgba(0, 0, 0, 0.25); }
 
+/* Pantallas bajas en vertical: el bombo en una sola línea. */
+@media (orientation: portrait) and (max-height: 700px) {
+  main.bingo .ball.big { width: 56px; height: 56px; }
+  main.bingo .ball.big span { font-size: 21px; }
+  main.bingo .now { font-size: 21px; }
+  main.bingo .drum-txt { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+  main.bingo .btn { min-height: 46px; }
+}
+
 @media (orientation: landscape) {
   main.bingo {
-    max-width: none; display: grid; gap: 10px 16px; align-items: start;
-    grid-template-columns: minmax(250px, 34%) minmax(0, 1fr);
+    max-width: none; display: grid; gap: 8px 14px;
+    grid-template-columns: minmax(230px, 32%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     padding-inline: calc(12px + env(safe-area-inset-left)) calc(12px + env(safe-area-inset-right));
   }
-  main.bingo > .bar { grid-column: 1 / -1; padding-block: 6px; margin-inline: calc(-12px - env(safe-area-inset-left)) calc(-12px - env(safe-area-inset-right)); }
-  main.bingo .side, main.bingo .cards { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  main.bingo .drum { padding-top: 0; gap: 10px; }
-  main.bingo .drum-txt { gap: 4px; }
-  main.bingo .ball.big { width: 76px; height: 76px; }
-  main.bingo .ball.big span { font-size: 28px; }
+  main.bingo > .bar { grid-column: 1 / -1; padding-block: 4px; margin-inline: calc(-12px - env(safe-area-inset-left)) calc(-12px - env(safe-area-inset-right)); }
+  main.bingo .side { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-width: 0; min-height: 0; }
+  main.bingo .cards { min-width: 0; }
+  main.bingo .ball.big { width: 64px; height: 64px; }
+  main.bingo .ball.big span { font-size: 24px; }
   main.bingo .now { font-size: 22px; }
-  main.bingo .stage { font-size: 15px; }
-  main.bingo .recent { min-height: 0; }
-  main.bingo .ball.small { width: 28px; height: 28px; }
-  main.bingo .ball.small span { font-size: 10px; }
-  main.bingo .buttons { gap: 10px; margin-top: 0; }
-  main.bingo .btn { min-height: 52px; padding-block: 6px; font-size: 19px; }
-  main.bingo .btn.claim { font-size: 22px; }
-  .cell { font-size: clamp(16px, 3.6vw, 34px); aspect-ratio: 1; }
+  main.bingo .btn { min-height: 46px; font-size: 18px; }
+  main.bingo .btn.claim { font-size: 21px; }
+  main.bingo .card-top { font-size: 14px; padding-block: 1px; }
   .chip-txt span { display: none; }
+  .chip svg { width: 30px; height: 30px; }
+  .chip-txt strong { font-size: 18px; }
+  .pts { font-size: 15px; padding: 3px 10px; }
 }
 
 /* El pato: reprimenda a pantalla completa. Sin animación continua. */

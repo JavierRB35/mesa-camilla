@@ -325,7 +325,8 @@ function renderName(s: SeatInfo): void {
     else {
       input.blur();
       // El cartón se ve mejor en apaisado: se aprovecha que acaba de tocar un botón.
-      if (portrait()) void landscape();
+      // Con un cartón se ve mejor en apaisado; con dos, mejor en vertical.
+      if (portrait() && ((view?.game as BingoPhoneView | null)?.cards?.length ?? 1) === 1) void landscape();
     }
   };
   const form = el(
@@ -417,7 +418,7 @@ function renderBingo(g: BingoPhoneView): void {
   const paused = view!.paused ? el('div', { class: 'muted-box' }, 'La tele está en pausa.') : null;
 
   const ducks = g.ducks ? el('div', { class: 'pts ducks', title: 'Cantos falsos' }, `🦆 ${g.ducks}`) : null;
-  const turn = portrait() && window.screen.orientation && document.fullscreenEnabled ? el('button', { class: 'turn', type: 'button', 'aria-label': 'Poner el móvil en apaisado', onclick: () => void landscape() }, '⟲ Girar') : null;
+  const turn = cards.length === 1 && portrait() && window.screen.orientation && document.fullscreenEnabled ? el('button', { class: 'turn', type: 'button', 'aria-label': 'Poner el móvil en apaisado', onclick: () => void landscape() }, '⟲ Girar') : null;
   screen(
     header(s, el('div', { class: 'bar-right' }, turn, ducks, el('div', { class: 'pts' }, `${g.points} ${g.points === 1 ? 'punto' : 'puntos'}`))),
     // En vertical, todo en una columna; en apaisado, bombo y botones a la izquierda y cartones a la derecha.
