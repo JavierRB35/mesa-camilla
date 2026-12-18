@@ -16,6 +16,7 @@ import { show } from '../ui/nav';
 import { tokenSvg } from '../ui/shapes';
 import { openTable } from './home';
 import { arrangeDomino, dominoTables, type DominoTable } from './dominoTables';
+import { callTable, onSitting, seatPhones } from '../remote/sitting';
 
 interface Draft {
   game: GameId;
@@ -50,6 +51,8 @@ export function startSetup(app: App, game: GameId, focus?: DominoTable): void {
   const seats = defaultSeats(app, m.max, m.start);
   const house = app.save.data.houseRules[game];
   const draft: Draft = { game, seats, variants: { ...defaultVariants(game), ...(house ?? {}) }, quick: false };
+  // Los móviles de la partida anterior preguntan «¿Te sientas a jugar a…?».
+  callTable(m.name);
   if (game === 'domino') {
     app.show(dominoTables(app, (table) => {
       const arranged = arrangeDomino(seats, draft.variants, table);
@@ -71,6 +74,13 @@ function filled(d: Draft): Seat[] {
 
 function playersScreen(app: App, d: Draft): Screen {
   const m = meta(d.game);
+  /** Quien dice «Sí, me siento» en su móvil aparece solo; con alguien así, se juega con móvil. */
+  const sitPhones = () => {
+    if (!seatPhones(d.seats)) return false;
+    if (m.variants.some((v) => v.key === 'movil')) d.variants.movil = 'si';
+    return true;
+  };
+  sitPhones();
   const back = () => d.dominoTable ? startSetup(app, d.game, d.dominoTable) : app.goHome();
   const grid = h('div', { class: 'seats' });
   const count = h('div', { class: 'light', style: 'font-size:40px' });
@@ -137,7 +147,10 @@ function playersScreen(app: App, d: Draft): Screen {
       ),
     ),
   );
-  return { el, back, refresh: draw };
+  const off = onSitting(() => {
+    if (sitPhones()) draw();
+  });
+  return { el, back, refresh: draw, destroy: off };
 }
 
 export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: number): Promise<void> {

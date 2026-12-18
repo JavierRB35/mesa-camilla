@@ -10,6 +10,7 @@ import { setVoice } from './core/voice';
 import { h } from './ui/dom';
 import { setParty } from './ui/fx';
 import { focusFirst } from './ui/nav';
+import { getHub } from './remote/hub';
 
 export interface Screen {
   el: HTMLElement;
@@ -83,6 +84,7 @@ export class App {
 
   goHome(): void {
     stopAmbient();
+    getHub().callTable(null);
     if (this.homeFactory) this.show(this.homeFactory());
   }
 

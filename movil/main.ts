@@ -306,6 +306,17 @@ async function joinWith(path: string, body: Record<string, unknown>, back = fals
     problem((r.data as { error?: string })?.error ?? 'Este código ya no vale. Pide otro en la tele.');
     return;
   }
+  // Móvil que la tele ya conoce: entra directo, sin comparar cifras.
+  const direct = r.data as { session?: string };
+  if (typeof direct?.session === 'string' && direct.session) {
+    session = direct.session;
+    localStorage.setItem(KEY_SESSION, session);
+    localStorage.setItem(KEY_KNOWN, '1');
+    buzz(40);
+    rev = 0;
+    void loop();
+    return;
+  }
   const j = r.data as JoinReply;
   screen(
     el(
@@ -373,7 +384,7 @@ function home(msg = ''): void {
       el('h1', {}, 'La Mesa Camilla'),
       msg ? el('p', { class: 'lead warn' }, msg) : null,
       known
-        ? el('div', { class: 'home-seat' }, el('p', { class: 'lead' }, 'Cuando la tele llame a tu asiento, toca:'), el('button', { class: 'btn big', type: 'button', onclick: () => void joinWith('/v1/hello', { device }, true) }, 'Sentarme en la mesa'))
+        ? el('div', { class: 'home-seat' }, el('p', { class: 'lead' }, 'Cuando la tele esté preparando una partida, toca:'), el('button', { class: 'btn big', type: 'button', onclick: () => void joinWith('/v1/hello', { device }, true) }, 'Sentarme en la mesa'))
         : null,
       el('p', { class: known ? 'muted' : 'lead' }, known ? 'O escribe el número que sale en la tele:' : 'Escribe el número de cuatro cifras que sale en la tele, debajo del código:'),
       el('div', { class: 'code-row' }, input, el('button', { class: 'btn', type: 'button', onclick: go }, 'Entrar')),
@@ -506,10 +517,28 @@ function render(): void {
     renderName(view.seat);
     return;
   }
+  if (view.waiting && view.ask) {
+    renderAsk(view.seat, view.ask);
+    return;
+  }
+  if (view.waiting) {
+    screen(
+      header(view.seat),
+      el(
+        'section',
+        { class: 'paper center' },
+        el('h1', {}, `¡Hola, ${view.seat.name || view.seat.label}!`),
+        el('p', { class: 'lead' }, view.sitting ? 'Ya tienes sitio. En cuanto la tele empiece la partida, entrarás directamente.' : 'La partida ha terminado. Cuando la tele prepare otra, te preguntaré si te sientas.'),
+        el('button', { class: 'btn sec', type: 'button', onclick: () => void sit(false) }, 'Me levanto de la mesa'),
+        standalone() ? null : el('button', { class: 'btn sec', type: 'button', onclick: iconHelp }, 'Poner la mesa en la pantalla de inicio'),
+      ),
+    );
+    return;
+  }
   if (view.phase === 'lobby' || !view.game) {
     screen(
       header(view.seat),
-      el('section', { class: 'paper center' }, el('h1', {}, `¡Hola, ${view.seat.name || view.seat.label}!`), el('p', { class: 'lead' }, view.waiting ? 'La partida ha terminado. Cuando empiece otra en la tele con tu nombre, entrarás solo, sin escanear nada.' : view.paused ? 'La tele está en pausa.' : 'Ya estás en la mesa. En cuanto estén todos, empieza la partida.'), standalone() ? null : el('button', { class: 'btn sec', type: 'button', onclick: iconHelp }, 'Poner la mesa en la pantalla de inicio')),
+      el('section', { class: 'paper center' }, el('h1', {}, `¡Hola, ${view.seat.name || view.seat.label}!`), el('p', { class: 'lead' }, view.paused ? 'La tele está en pausa.' : 'Ya estás en la mesa. En cuanto estén todos, empieza la partida.'), standalone() ? null : el('button', { class: 'btn sec', type: 'button', onclick: iconHelp }, 'Poner la mesa en la pantalla de inicio')),
     );
     return;
   }
@@ -534,6 +563,41 @@ function render(): void {
   else if (g.game === 'flota') renderFlota(view.game as FlotaPhoneView, ctx);
   else if (g.game === 'tute') renderTute(view.game as TutePhoneView, ctx);
   else if (g.game === 'chinas') renderChinas(view.game as ChinasPhoneView, ctx);
+}
+
+/** La tele prepara otra partida: «¿Te sientas a jugar a…?». */
+function renderAsk(s: SeatInfo, game: string): void {
+  screen(
+    header(s),
+    el(
+      'section',
+      { class: 'paper center' },
+      el('h1', {}, `¿Te sientas a jugar a ${game}?`),
+      el('p', { class: 'lead' }, 'Si dices que sí, entrarás directamente, con tu color y tu forma, sin escanear nada.'),
+      el('button', { class: 'btn big', type: 'button', onclick: () => void sit(true) }, 'Sí, me siento'),
+      el('button', { class: 'btn sec', type: 'button', onclick: () => void sit(false) }, 'Hoy no'),
+    ),
+  );
+}
+
+/** Contesta a la tele. «Hoy no» suelta este móvil de la mesa; la tele lo recuerda para «Sentarme». */
+async function sit(yes: boolean): Promise<void> {
+  buzz();
+  let r: { status: number; data: unknown };
+  try {
+    r = await api('POST', '/v1/sit', { sit: yes });
+  } catch {
+    toast('No llega a la tele. Comprueba la wifi.', 'bad');
+    return;
+  }
+  if (yes) {
+    if (r.status !== 200) toast('No ha llegado. Prueba otra vez.', 'bad');
+    return;
+  }
+  session = '';
+  localStorage.removeItem(KEY_SESSION);
+  view = null;
+  home('Te has levantado de la mesa. Cuando quieras volver, abre la mesa y toca «Sentarme».');
 }
 
 function header(s: SeatInfo, right?: Node): HTMLElement {
