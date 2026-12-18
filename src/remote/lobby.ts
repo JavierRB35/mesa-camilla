@@ -118,7 +118,11 @@ export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbyS
           play('bell');
           render();
         },
-        linked: () => render(),
+        // Un móvil conocido se sienta sin cifras: su asiento deja de estar libre.
+        linked: (seat) => {
+          if (take.includes(seat)) taken.add(seat);
+          render();
+        },
         named: () => setTimeout(render, 0),
         connection: () => render(),
       };

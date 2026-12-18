@@ -89,3 +89,24 @@ Se activa con «Cada uno con su móvil» al preparar la partida. El Mentiroso es
 | Sopa de letras | Todos a la vez, cada uno con la misma sopa en su móvil; se marca arrastrando el dedo (o tocando primera y última letra). Quien la encuentra antes se la lleva. En vertical la sopa se gira para que las letras se vean más grandes. |
 
 Los juegos de turnos comparten `src/remote/phones.ts` (`PhoneTable`): asegura que cada asiento con persona tiene móvil, pausa si alguien se cae y deja cambiar de asiento.
+
+## La mesa de la tarde (decisión de Javi, 18-12-2026)
+
+Durante una tarde de varios juegos nadie vuelve a registrarse, y entrar o salir de la mesa es un toque.
+
+- **La mesa recuerda móviles, no nombres.** Cada asiento guarda el móvil de quien se sienta (`Seat.device`). Al empezar la siguiente partida, o la siguiente ronda de la Tarde de juegos, cada móvil vuelve a su asiento aunque el nombre haya cambiado. Si el asiento no tiene móvil apuntado, se empareja por el nombre, como antes.
+- **«¿Te sientas a jugar a…?».** Cuando la tele prepara otro juego (o una Tarde nueva), cada móvil que sigue en la mesa lo pregunta.
+  - **Sí, me siento:** aparece solo en «¿Quién juega?» de la tele, con su nombre, su color y su forma, y al empezar entra sin códigos. Los asientos de personas que la tele pone por defecto se quitan; las máquinas se quedan. Si hay alguien con móvil, «Cada uno con su móvil» se pone en Sí.
+  - **Hoy no:** el móvil se levanta de la mesa y su asiento queda libre.
+  - **Me levanto de la mesa:** el mismo botón está en el móvil mientras espera.
+- **Volver es un toque.** La tele recuerda cada móvil (nombre, color y forma). Un móvil conocido entra sin las cuatro cifras con «Sentarme»: al asiento que la tele está llamando o, si está preparando partida, directo a «¿Quién juega?».
+- **Color y forma fijos.** Cada persona conserva su color y su forma toda la tarde, salvo que ya estén ocupados.
+- **Duración:** la mesa dura 3 horas sin partida (`CARRY_MS`).
+- **Los nuevos** entran como siempre: un asiento en la tele y su QR al empezar.
+
+| Pieza | Archivo |
+|---|---|
+| Pregunta, «Sí»/«Hoy no» y «Sentarme» sin cifras | `src/remote/hub.ts` (`callTable`, `/v1/sit`, `sitDown`) |
+| Rellenar «¿Quién juega?» | `src/remote/sitting.ts`, `src/screens/setup.ts`, `src/screens/tarde.ts` |
+| Guardar el móvil en el asiento y en la Tarde | `keepSeat` en `src/remote/phones.ts` (también lo usa el bingo) |
+| Pantallas del móvil | `renderAsk` y `sit` en `movil/main.ts` |

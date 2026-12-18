@@ -9,6 +9,7 @@ import { IDENTITIES, seatName, type Seat } from '../../core/players';
 import type { SavedTable } from '../../core/save';
 import { getHub, type HubListener, type RemoteGame } from '../../remote/hub';
 import { linkPhones } from '../../remote/lobby';
+import { keepSeat } from '../../remote/phones';
 import type { BingoPhoneView, Command, CommandReply, SeatInfo } from '../../remote/protocol';
 import { startServer, stopServer } from '../../remote/transport';
 import { bakeImg } from '../../ui/bake';
@@ -121,6 +122,8 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
       linked: (seat, same) => {
         // Quien ya puso nombre en esta mesa no tiene que volver a escribirlo al reconectar.
         if (this.seat(seat)?.fromPhone && same) this.hub.needName.delete(seat);
+        keepSeat(this.app, this.table.id, this.cfg, seat, this.hub.deviceAt(seat));
+        this.app.saveTable(this.table);
         this.refreshPanel();
       },
       named: (seat, name) => this.setName(seat, name),
@@ -156,6 +159,7 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
     // Dos con el mismo nombre: se distinguen por el color de su asiento.
     if (this.cfg.seats.some((o, i) => i !== seat && seatName(o, this.cfg.seats).toLowerCase() === name.toLowerCase())) name = `${name} (${IDENTITIES[s.identity].colorName.toLowerCase()})`;
     this.cfg.seats[seat] = { ...s, name, fromPhone: true };
+    keepSeat(this.app, this.table.id, this.cfg, seat, this.hub.deviceAt(seat));
     this.app.saveTable(this.table);
     this.refreshPanel();
   }
@@ -264,7 +268,7 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
         }
       }
       // Los móviles de la partida anterior se sientan solos en el asiento con su nombre.
-      if (this.hub.adopt(this.humans().map((seat) => ({ seat, name: this.info(seat).label }))).length) this.hub.publish();
+      if (this.hub.adopt(this.humans().map((seat) => ({ seat, name: this.info(seat).label, device: this.seat(seat).device }))).length) this.hub.publish();
       const unlinked = this.humans().filter((i) => !this.hub.isLinked(i));
       // Regla de Javi: un móvil inactivo sigue vinculado, pero su asiento libre lo puede ocupar otro.
       const idle = this.idleOnce ? [] : this.humans().filter((i) => this.hub.isLinked(i) && !this.hub.isOnline(i));

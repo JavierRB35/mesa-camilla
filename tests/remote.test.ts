@@ -290,12 +290,77 @@ describe('entrar sin cámara y móviles conocidos', () => {
     hub.invite(1);
     const r = await hub.handle(req('POST', '/v1/hello', { device: dev }));
     expect(r.status).toBe(200);
-    const got = jr as JoinRequest | null;
-    expect(got!.known).toBe('Javi');
-    expect(got!.seat).toBe(1);
-    hub.decide(got!.requestId, true);
+    // Móvil conocido: entra sin cuatro cifras (la tele no pregunta) y con su nombre.
+    expect(jr).toBeNull();
+    const s2 = (r.body as { session: string }).session;
+    expect((await hub.handle(req('GET', '/v1/view', undefined, s2, 'after=0'))).status).toBe(200);
+    expect(hub.isLinked(1)).toBe(true);
+    expect(hub.deviceAt(1)).toBe(dev);
     expect(hub.needName.has(1)).toBe(false);
     expect(named.at(-1)).toBe('Javi');
+  });
+});
+
+describe('la mesa de la tarde', () => {
+  const info = (names: string[], shapes = ['circulo', 'cuadrado', 'triangulo']) => (seat: number) => ({ seat, label: names[seat], name: names[seat], color: '#888', dark: '#444', colorName: '', shape: shapes[seat] ?? 'circulo', shapeName: '' });
+  async function linked(hub: RemoteHub, seat: number, device: string): Promise<string> {
+    let jr: JoinRequest | null = null;
+    const l = { joinRequested: (r: JoinRequest) => (jr = r) };
+    hub.listeners.add(l);
+    const j = (await hub.handle(req('POST', '/v1/join', { invite: hub.invite(seat), device }))).body as { pending: string };
+    hub.decide((jr as JoinRequest | null)!.requestId, true);
+    hub.listeners.delete(l);
+    return ((await hub.handle(req('POST', '/v1/claim', {}, j.pending))).body as { session: string }).session;
+  }
+  const view = async (hub: RemoteHub, s: string) => (await hub.handle(req('GET', '/v1/view', undefined, s, 'after=0'))).body as { ask?: string; sitting?: boolean; waiting?: boolean };
+
+  it('al preparar otro juego cada móvil pregunta si se sienta; «Sí» entra solo y «Hoy no» se levanta', async () => {
+    globalThis.localStorage?.clear?.();
+    const hub = new RemoteHub();
+    hub.seatInfo = info(['Javi', 'Mar']);
+    hub.open('m1');
+    const a = await linked(hub, 0, 'a'.repeat(32));
+    const b = await linked(hub, 1, 'b'.repeat(32));
+    hub.close();
+    let changes = 0;
+    hub.listeners.add({ table: () => changes++ });
+    hub.callTable('Parchís');
+    expect((await view(hub, a)).ask).toBe('Parchís');
+    // «Sí, me siento»: aparece en «¿Quién juega?» con su color y su forma.
+    expect((await hub.handle(req('POST', '/v1/sit', { sit: true }, a))).status).toBe(200);
+    expect((await view(hub, a)).sitting).toBe(true);
+    expect(hub.sittingPhones()).toEqual([{ device: 'a'.repeat(32), name: 'Javi', identity: 0 }]);
+    // «Hoy no»: se suelta de la mesa.
+    expect((await hub.handle(req('POST', '/v1/sit', { sit: false }, b))).status).toBe(200);
+    expect((await hub.handle(req('GET', '/v1/view', undefined, b, 'after=0'))).status).toBe(401);
+    expect(changes).toBeGreaterThanOrEqual(3);
+    // Empieza la partida: se sienta por su móvil aunque el asiento tenga otro nombre.
+    hub.callTable(null);
+    hub.seatInfo = info(['Abuela', 'Javier']);
+    hub.open('m2');
+    expect(hub.adopt([{ seat: 0, name: 'Abuela' }, { seat: 1, name: 'Javier', device: 'a'.repeat(32) }])).toEqual([1]);
+  });
+
+  it('quien dijo «Hoy no» vuelve con «Sentarme», sin cifras, mientras la tele prepara partida', async () => {
+    globalThis.localStorage?.clear?.();
+    const hub = new RemoteHub();
+    hub.seatInfo = info(['Javi', 'Mar'], ['circulo', 'estrella']);
+    hub.open('m3');
+    const s = await linked(hub, 1, 'c'.repeat(32));
+    await hub.handle(req('POST', '/v1/cmd', { commandId: 'n', cmd: { t: 'name', name: 'Mar' } }, s));
+    hub.close();
+    hub.callTable('Oca');
+    await hub.handle(req('POST', '/v1/sit', { sit: false }, s));
+    expect(hub.sittingPhones()).toEqual([]);
+    hub.callTable(null);
+    // Sin partida en preparación, «Sentarme» no tiene adónde ir.
+    expect((await hub.handle(req('POST', '/v1/hello', { device: 'c'.repeat(32) }))).status).toBe(409);
+    hub.callTable('Damas');
+    const r = await hub.handle(req('POST', '/v1/hello', { device: 'c'.repeat(32) }));
+    expect(r.status).toBe(200);
+    expect((await view(hub, (r.body as { session: string }).session)).sitting).toBe(true);
+    // Con su color y forma de antes (estrella = 5).
+    expect(hub.sittingPhones()).toEqual([{ device: 'c'.repeat(32), name: 'Mar', identity: 5 }]);
   });
 });
 

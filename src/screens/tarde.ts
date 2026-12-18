@@ -19,6 +19,7 @@ import { tokenSvg } from '../ui/shapes';
 import { showDiploma } from './diploma';
 import { openTable } from './home';
 import { defaultSeats, editSeat, saveNewTable } from './setup';
+import { callTable, onSitting, seatPhones } from '../remote/sitting';
 
 interface TDraft {
   game: GameId;
@@ -35,12 +36,21 @@ export function openTarde(app: App): void {
     return;
   }
   const d: TDraft = { game: 'parchis', seats: defaultSeats(app, 6, 3), games: [], quick: true, movil: false };
+  // Los móviles de la partida anterior preguntan «¿Te sientas a jugar a la tarde de juegos?».
+  callTable('la tarde de juegos');
   app.show(playersScreen(app, d));
 }
 
 const filled = (d: TDraft): Seat[] => d.seats.filter((s): s is Seat => !!s);
 
 function playersScreen(app: App, d: TDraft): Screen {
+  // Quien dice «Sí, me siento» en su móvil aparece solo, y entonces la tarde va con móviles.
+  const sitPhones = () => {
+    if (!seatPhones(d.seats)) return false;
+    d.movil = true;
+    return true;
+  };
+  sitPhones();
   const grid = h('div', { class: 'seats' });
   const count = h('div', { class: 'light', style: 'font-size:40px' });
   const draw = () => {
@@ -105,7 +115,10 @@ function playersScreen(app: App, d: TDraft): Screen {
       ),
     ),
   );
-  return { el, back, refresh: draw };
+  const off = onSitting(() => {
+    if (sitPhones()) draw();
+  });
+  return { el, back, refresh: draw, destroy: off };
 }
 
 function gamesScreen(app: App, d: TDraft): Screen {

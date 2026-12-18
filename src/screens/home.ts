@@ -13,6 +13,7 @@ import { tokenSvg } from '../ui/shapes';
 import { AUTHOR } from './intro';
 import { openSettings } from './settings';
 import { startSetup } from './setup';
+import { getHub } from '../remote/hub';
 
 export function homeScreen(app: App): Screen {
   stopAmbient();
@@ -228,6 +229,8 @@ export async function resumeTable(app: App, t: SavedTable): Promise<void> {
 }
 
 export function openTable(app: App, t: SavedTable): void {
+  // Ya no se prepara partida: los móviles que no han contestado vuelven a esperar.
+  getHub().callTable(null);
   const def = REGISTRY[t.game];
   const view = new def.view(app, t);
   app.show(view);
