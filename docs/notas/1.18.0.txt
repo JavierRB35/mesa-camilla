@@ -1,0 +1,1 @@
+Ahora se leen mejor el código de conexión y los nombres de los jugadores en la tele. El menú muestra cuántas personas admite cada juego y las reglas caben en pantalla. También hemos mejorado la navegación con el mando y la entrada desde el móvil.
