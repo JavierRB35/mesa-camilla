@@ -12,6 +12,8 @@ import { REGISTRY } from '../games/registry';
 import { gameGuide } from '../games/guide';
 import type { GameId, TableConfig } from '../games/types';
 import { h } from '../ui/dom';
+import { bakeImg } from '../ui/bake';
+import { cardArt } from '../ui/cards';
 import { show } from '../ui/nav';
 import { tokenSvg } from '../ui/shapes';
 import { openTable } from './home';
@@ -68,22 +70,14 @@ function showGuide(app: App, d: Draft): void {
   void app.notice(`${guide.title} · Cómo jugar`, guide.steps.join('\n'), 'Entendido');
 }
 
-function filled(d: Draft): Seat[] {
+function filled(d: Pick<Draft, 'seats'>): Seat[] {
   return d.seats.filter((s): s is Seat => !!s);
 }
 
-function playersScreen(app: App, d: Draft): Screen {
-  const m = meta(d.game);
-  /** Quien dice «Sí, me siento» en su móvil aparece solo; con alguien así, se juega con móvil. */
-  const sitPhones = () => {
-    if (!seatPhones(d.seats)) return false;
-    if (m.variants.some((v) => v.key === 'movil')) d.variants.movil = 'si';
-    return true;
-  };
-  sitPhones();
-  const back = () => d.dominoTable ? startSetup(app, d.game, d.dominoTable) : app.goHome();
-  const grid = h('div', { class: 'seats' });
-  const count = h('div', { class: 'light', style: 'font-size:40px' });
+/** La partida suelta y la tarde comparten los mismos asientos y el mismo mando. */
+export function seatPicker(app: App, d: Pick<Draft, 'game' | 'seats'>, min: number) {
+  const grid = h('div', { class: 'seats', 'data-count': d.seats.length });
+  const count = h('div', { class: 'seat-count' });
   const draw = () => {
     grid.replaceChildren(
       ...d.seats.map((s, i) =>
@@ -98,33 +92,47 @@ function playersScreen(app: App, d: Draft): Screen {
               void editSeat(app, d, i).then(draw);
             },
           },
-          s ? h('span', { class: 'tk', html: tokenSvg(s.identity, 140) }) : h('span', { class: 'tk', style: 'font-size:90px;width:140px;text-align:center' }, '+'),
+          s ? h('span', { class: 'tk', html: tokenSvg(s.identity, 140) }) : h('span', { class: 'tk', 'aria-hidden': true }, '+'),
           h(
             'span',
             {},
             h('div', { class: 'nm' }, s ? seatName(s, d.seats) : 'Asiento libre'),
-            h('div', { class: 'kd' }, s ? (s.kind === 'maquina' && s.level ? `Máquina · ${MACHINE[s.level].levelName}` : `${IDENTITIES[s.identity].colorName} · ${IDENTITIES[s.identity].shapeName}`) : 'Pulsa OK para sentar a alguien'),
+            h('div', { class: 'kd' }, s ? (s.kind === 'maquina' && s.level ? `Máquina · ${MACHINE[s.level].levelName}` : `${IDENTITIES[s.identity].colorName} · ${IDENTITIES[s.identity].shapeName}`) : 'OK para añadir'),
           ),
         ),
       ),
     );
     const n = filled(d).length;
-    count.textContent = `${n} ${n === 1 ? 'jugador' : 'jugadores'} (de ${m.min} a ${m.max})`;
+    const range = min === d.seats.length ? `Se necesitan ${min}` : `De ${min} a ${d.seats.length}`;
+    count.textContent = `${n} ${n === 1 ? 'jugador' : 'jugadores'} · ${range}`;
   };
   draw();
+  return { grid, count, draw };
+}
+
+function playersScreen(app: App, d: Draft): Screen {
+  const m = meta(d.game);
+  /** Quien dice «Sí, me siento» en su móvil aparece solo; con alguien así, se juega con móvil. */
+  const sitPhones = () => {
+    if (!seatPhones(d.seats)) return false;
+    if (m.variants.some((v) => v.key === 'movil')) d.variants.movil = 'si';
+    return true;
+  };
+  sitPhones();
+  const back = () => d.dominoTable ? startSetup(app, d.game, d.dominoTable) : app.goHome();
+  const { grid, count, draw } = seatPicker(app, d, m.min);
   const el = h(
     'div',
     {},
     h(
       'div',
-      { class: 'safe' },
-      h('div', { class: 'setup-head' }, h('h1', {}, m.name), h('h2', { style: 'font-size:52px' }, '· ¿Quién juega?')),
+      { class: 'safe setup-page' },
+      h('div', { class: 'setup-head' }, h('h1', {}, m.name), h('h2', {}, '¿Quién juega?'), count),
       grid,
       h(
         'div',
         { class: 'setup-bottom' },
         h('button', { class: 'btn sec', type: 'button', onclick: back }, 'Volver'),
-        count,
         h('button', { class: 'btn sec', type: 'button', onclick: () => showGuide(app, d) }, 'Cómo jugar'),
         h(
           'button',
@@ -301,6 +309,15 @@ function rulesScreen(app: App, d: Draft): Screen {
   const n = filled(d).length;
   if (n > 4 && d.game === 'parchis') d.variants.tablero = '6';
   const list = h('div', { class: 'rules' });
+  const hint = h('p', { class: 'rule-hint' });
+  const layout = h('div', { class: 'rule-layout' }, list, hint);
+  // En las listas largas, la explicación sigue al foco para que quepan todas las reglas.
+  const prompt = 'Usa las flechas para ver la explicación de cada regla.';
+  const updateHint = () => {
+    hint.textContent = list.querySelector('.rule:focus .help')?.textContent ?? prompt;
+  };
+  list.addEventListener('focusin', updateHint);
+  list.addEventListener('focusout', () => { hint.textContent = prompt; });
   const draw = () => {
     const rows: HTMLElement[] = [];
     const row = (key: string, label: string, value: string, help: string, onClick: () => void) =>
@@ -324,7 +341,11 @@ function rulesScreen(app: App, d: Draft): Screen {
         }),
       );
     }
+    layout.classList.toggle('compact', rows.length > 5);
+    layout.classList.toggle('short', rows.length <= 3);
+    if (rows.length <= 3 && !layout.querySelector('img')) layout.prepend(bakeImg(cardArt(m.id)));
     list.replaceChildren(...rows);
+    updateHint();
   };
   draw();
   const start = async () => {
@@ -345,9 +366,9 @@ function rulesScreen(app: App, d: Draft): Screen {
     {},
     h(
       'div',
-      { class: 'safe' },
-      h('div', { class: 'setup-head' }, h('h1', {}, m.name), h('h2', { style: 'font-size:52px' }, '· Reglas'), h('span', { style: 'font-size:36px;margin-left:auto' }, 'OK cambia cada regla · * = distinta de la normal')),
-      list,
+      { class: 'safe setup-page' },
+      h('div', { class: 'setup-head' }, h('h1', {}, m.name), h('h2', {}, 'Reglas'), h('span', {}, 'OK para cambiar · * Regla modificada')),
+      layout,
       h(
         'div',
         { class: 'setup-bottom' },

@@ -26,6 +26,8 @@ export function homeScreen(app: App): Screen {
   );
   // Consejo del juego con el foco, en la franja fija de abajo.
   const tip = h('div', { class: 'lobby-tip', 'aria-hidden': 'true' });
+  settingsBtn.addEventListener('focus', () => setText(tip, 'Sonido, animaciones, velocidad y actualizaciones.'));
+  const players = (g: GameMeta) => g.min === g.max ? `${g.min} jugadores` : `${g.min}–${g.max} jugadores`;
   const card = (g: GameMeta) =>
     h(
       'button',
@@ -34,7 +36,7 @@ export function homeScreen(app: App): Screen {
         type: 'button',
         onfocus: () => setText(tip, g.blurb),
         'data-focus-key': `game-${g.id}`,
-        'aria-label': `${g.name}. ${g.blurb}`,
+        'aria-label': `${g.name}. ${players(g)}. ${g.blurb}`,
         'data-autofocus': !tables.length && g.id === 'parchis' ? true : undefined,
         onclick: () => {
           play('click');
@@ -42,16 +44,23 @@ export function homeScreen(app: App): Screen {
         },
       },
       h('span', { class: 'art' }, bakeImg(cardArt(g.id))),
-      h('span', { class: 'name' }, g.name),
+      h('span', { class: 'caption' }, h('span', { class: 'name' }, g.name), h('span', { class: 'players' }, players(g))),
     );
-  // Portadas grandes, cuatro por fila y por grupos. La lista baja con las flechas (scroll).
+  // Una familia por pantalla, con portadas apaisadas en los grupos grandes. La lista baja con las flechas (scroll).
   const groups = FAMILIES.map((f) => ({ f, list: GAMES.filter((g) => g.family === f.id) })).filter((x) => x.list.length);
-  const sections = groups.map(({ f, list }) =>
+  const sections = groups.map(({ f, list }, i) =>
     h(
       'section',
       { class: 'gsec', 'aria-label': f.name },
-      h('h2', { class: 'gsec-h' }, h('span', {}, f.name), h('span', { class: 'n' }, list.length === 1 ? '1 juego' : `${list.length} juegos`)),
-      h('div', { class: 'gsec-cards' }, ...list.map(card)),
+      h(
+        'h2',
+        { class: 'gsec-h' },
+        h('span', {}, f.name),
+        h('span', { class: 'n' }, list.length === 1 ? '1 juego' : `${list.length} juegos`),
+        groups[i + 1] ? h('span', { class: 'next' }, `↓  ${groups[i + 1].f.name}`) : null,
+      ),
+      i === groups.length - 1 ? h('div', { class: 'lobby-end' }, `La Mesa Camilla · versión ${INSTALLED_VERSION} · ${AUTHOR}`) : null,
+      h('div', { class: `gsec-cards${list.length > 4 ? ' horizontal' : ''}`, style: `--cols:${list.length > 4 ? 3 : list.length}` }, ...list.map(card)),
     ),
   );
   const savedLabel = h('span', {}, 'Seguir jugando');
@@ -62,7 +71,7 @@ export function homeScreen(app: App): Screen {
         h('h2', { class: 'gsec-h' }, savedLabel),
         h('div', { class: 'cont-row' }, ...tables.map((t, i) => {
           const c = contCard(app, t, i === 0);
-          c.addEventListener('focus', () => setText(tip, ''));
+          c.addEventListener('focus', () => setText(tip, 'Pulsa OK para retomar la partida o cambiar quién juega.'));
           if (tables.length > 3) {
             c.addEventListener('focus', () => setText(savedLabel, `Seguir jugando · ${i + 1} de ${tables.length}`));
           }
@@ -76,7 +85,7 @@ export function homeScreen(app: App): Screen {
     app.save.data.tarde ? `La tarde · ronda ${Math.min(app.save.data.tarde.round + 1, app.save.data.tarde.games.length)} de ${app.save.data.tarde.games.length}` : 'La tarde de juegos',
   );
   tardeBtn.addEventListener('focus', () => setText(tip, 'Varios juegos seguidos, con clasificación y diploma.'));
-  const rail = makeRail(cont, ...sections, h('div', { class: 'lobby-end' }, `La Mesa Camilla · versión ${INSTALLED_VERSION} · ${AUTHOR}`));
+  const rail = makeRail(cont, ...sections);
   const el = h(
     'div',
     { class: 'screen lobby' },
@@ -89,7 +98,7 @@ export function homeScreen(app: App): Screen {
         { class: 'lobby-btns' },
         tardeBtn,
         settingsBtn,
-        h('button', { class: 'btn sec', type: 'button', onclick: () => void askExit(app) }, 'Salir'),
+        h('button', { class: 'btn sec', type: 'button', onfocus: () => setText(tip, 'Al salir, las partidas quedan guardadas.'), onclick: () => void askExit(app) }, 'Salir'),
       ),
     ),
     rail.view,
@@ -105,14 +114,12 @@ export function homeScreen(app: App): Screen {
 /**
  * La lista de juegos baja moviendo una capa con transform, no con scroll: en la Xiaomi el scroll
  * repintaba la pantalla entera en cada paso (110-150 ms), y así solo se recoloca la capa (como el
- * resto de animaciones: solo transform). Las flechas (nav.ts avisa con «rail-show»), la rueda del
- * ratón y el último grupo, que baja del todo para que se vea la línea final.
+ * resto de animaciones: solo transform). Las flechas encuadran el grupo entero y la rueda permite desplazarse libremente.
  */
 function makeRail(...kids: (HTMLElement | null)[]): { view: HTMLElement } {
   const rail = h('div', { class: 'lobby-rail' }, ...kids);
   const view = h('div', { class: 'lobby-scroll', 'data-rail': '' }, rail);
-  const TOP = 128;
-  const BOTTOM = 150;
+  const margin = 30;
   let y = 0;
   const max = () => Math.max(0, rail.offsetHeight - view.clientHeight);
   const set = (v: number) => {
@@ -130,8 +137,8 @@ function makeRail(...kids: (HTMLElement | null)[]): { view: HTMLElement } {
       if (left < 32) row.scrollLeft += left - 32;
       else if (right > row.clientWidth - 32) row.scrollLeft += right - (row.clientWidth - 32);
     }
-    const sec = target.closest('.gsec');
-    if (sec && sec === rail.querySelector('.gsec:last-of-type')) return set(max());
+    const sec = target.closest<HTMLElement>('.gsec');
+    if (sec && sec.offsetHeight <= view.clientHeight + 1) return set(sec.offsetTop);
     // Posición dentro de la capa (no en pantalla: la capa puede estar a mitad de su transición).
     // El escenario de 1920 puede ir escalado: se pasa a píxeles de CSS.
     const r = target.getBoundingClientRect();
@@ -139,8 +146,8 @@ function makeRail(...kids: (HTMLElement | null)[]): { view: HTMLElement } {
     const k = g.height / rail.offsetHeight || 1;
     const top = (r.top - g.top) / k - y;
     const bottom = (r.bottom - g.top) / k - y;
-    if (top < TOP) set(y + top - TOP);
-    else if (bottom > view.clientHeight - BOTTOM) set(y + bottom - (view.clientHeight - BOTTOM));
+    if (top < margin) set(y + top - margin);
+    else if (bottom > view.clientHeight - margin) set(y + bottom - view.clientHeight + margin);
   });
   view.addEventListener('wheel', (e) => {
     e.preventDefault();

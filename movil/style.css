@@ -6,11 +6,11 @@
   --paper: #fbf1dc;
   --walnut: #4a3122;
   --walnut-2: #6b4630;
-  --felt: #2e6b47;
+  --felt: #173f34;
   --felt-2: #275c3d;
   --gold: #f7d046;
-  --red: #d7322b;
-  --green: #2f9a45;
+  --red: #851e24;
+  --green: #143b30;
   --seat: #f2be22;
   color-scheme: only light;
 }
@@ -71,7 +71,7 @@ h1 { font-family: Lora, Georgia, serif; font-weight: 700; font-size: 30px; margi
 
 .digits { display: flex; gap: 10px; }
 .digits span {
-  width: 64px; height: 84px; display: grid; place-items: center;
+  width: min(64px, 17vw); height: 84px; display: grid; place-items: center;
   font-family: Lora, serif; font-size: 56px; font-weight: 700;
   background: var(--cream); border: 3px solid var(--ink); border-radius: 14px;
   box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.08);
@@ -95,11 +95,15 @@ input[type='text']:focus { outline: 4px solid var(--gold); outline-offset: 2px; 
   touch-action: manipulation;
 }
 .btn:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
-.btn:disabled { opacity: 0.45; }
-.btn.ok { background: linear-gradient(180deg, #4fbf68, var(--green)); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
-.btn.ok.done { background: linear-gradient(180deg, #8fa497, #6d8578); opacity: 1; }
+.btn:disabled { opacity: 1; cursor: default; }
+main .btn:disabled:not(.done) {
+  background: #e2dccb; color: #484033; border-color: #6a6154; border-style: dashed;
+  text-shadow: none; box-shadow: none;
+}
+.btn.ok { background: linear-gradient(180deg, #225640, var(--green)); color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+.btn.ok.done { background: linear-gradient(180deg, #425d51, #334a40); opacity: 1; }
 .btn.plain { background: transparent; box-shadow: none; border-color: transparent; font-size: 18px; text-decoration: underline; min-height: 48px; }
-.btn.claim { background: linear-gradient(180deg, #f2665e, var(--red)); color: #fff; font-family: Lora, serif; font-size: 25px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+.btn.claim { background: linear-gradient(180deg, #9a262b, var(--red)); color: #fff; font-family: Lora, serif; font-size: 25px; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
 .btn.claim.gold { background: linear-gradient(180deg, #ffe27a, var(--gold)); color: var(--ink); text-shadow: none; }
 
 /* Bombo: bola grande y las anteriores. */
@@ -471,9 +475,25 @@ main.sopa .dom-status strong { font-size: 22px; }
 main:not(:has(> header.bar)) { padding-top: calc(56px + env(safe-area-inset-top)); }
 
 /* ---------- Entrar sin cámara y ayuda de iPhone ---------- */
-.home-seat { display: grid; gap: 8px; margin: 6px 0 14px; }
-.code-row { display: flex; gap: 10px; justify-content: center; align-items: stretch; }
-.code-in { width: 9ch; font-size: 34px; letter-spacing: 8px; text-align: center; padding: 6px 8px; border: 3px solid #2B211B; border-radius: 12px; background: #fff; color: #2B211B; font-weight: 700; }
+main:has(> .join) { min-height: 100dvh; justify-content: center; }
+.join { width: 100%; max-width: 460px; align-self: center; margin: 20px 0; gap: 18px; padding: 26px 20px 18px; border: 2px solid #b78e4f; }
+.join-icon { border-radius: 22px; box-shadow: 0 4px 0 #55151a; }
+.join h1 { font-size: clamp(26px, 8vw, 36px); }
+.join .lead, .join .muted { text-wrap: balance; }
+.join .plain { border-top: 1px solid #c9b48a; border-radius: 0; padding: 14px 0 0; }
+.home-seat { display: grid; gap: 12px; margin-bottom: 6px; }
+.code-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+input.code-in { min-width: 0; font-size: clamp(25px, 8vw, 36px); letter-spacing: .18em; padding: 6px 0 6px .18em; }
+input.code-in::placeholder { color: #625541; opacity: 1; }
+input.code-in:focus { outline-color: #79501d; }
+@media (max-width: 355px) {
+  .join { padding-inline: 14px; }
+  .code-row .btn { padding-inline: 10px; }
+}
+@media (max-height: 640px) {
+  .join { margin-top: 4px; padding-block: 14px; gap: 12px; }
+  .join-icon { width: 52px; height: 52px; border-radius: 14px; }
+}
 .lead.warn { color: #9a2a1a; }
 .sheet { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .55); }
 .sheet .paper { max-width: 420px; display: grid; gap: 10px; }

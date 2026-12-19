@@ -127,7 +127,13 @@ export function installNav(doc: Document = document): void {
       const r = el.getBoundingClientRect();
       return { x: r.left, y: r.top, w: r.width, h: r.height };
     };
-    const i = pickNext(box(active), d, els.map((el, id) => ({ box: box(el), id })).filter((c) => els[c.id] !== active));
+    const from = box(active);
+    const candidates = els.map((el, id) => ({ box: box(el), id })).filter((c) => els[c.id] !== active);
+    // Al subir, la cabecera fija puede estar más cerca que la fila anterior, oculta tras ella.
+    // Recorre primero la lista y sal a la cabecera solo desde la primera fila.
+    const rail = d[1] < 0 && active.closest('[data-rail]');
+    const above = rail && candidates.filter((c) => rail.contains(els[c.id]) && c.box.y + c.box.h <= from.y + 8);
+    const i = pickNext(from, d, above && above.length ? above : candidates);
     if (i !== null) show(els[i]);
   });
   keepFocusAlive(doc);

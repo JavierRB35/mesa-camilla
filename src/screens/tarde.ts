@@ -5,7 +5,7 @@
  */
 import type { App, Screen } from '../app';
 import { play } from '../core/audio';
-import { IDENTITIES, MACHINE, seatName, type Seat } from '../core/players';
+import { seatName, type Seat } from '../core/players';
 import { newSeed } from '../core/rng';
 import type { SavedTable } from '../core/save';
 import { eligibleGames, finished, MAX_GAMES, MIN_GAMES, newTarde, standings, tardeVariants, type Tarde } from '../core/tarde';
@@ -18,7 +18,7 @@ import { h } from '../ui/dom';
 import { tokenSvg } from '../ui/shapes';
 import { showDiploma } from './diploma';
 import { openTable } from './home';
-import { defaultSeats, editSeat, saveNewTable } from './setup';
+import { defaultSeats, saveNewTable, seatPicker } from './setup';
 import { callTable, onSitting, seatPhones } from '../remote/sitting';
 
 interface TDraft {
@@ -51,50 +51,20 @@ function playersScreen(app: App, d: TDraft): Screen {
     return true;
   };
   sitPhones();
-  const grid = h('div', { class: 'seats' });
-  const count = h('div', { class: 'light', style: 'font-size:40px' });
-  const draw = () => {
-    grid.replaceChildren(
-      ...d.seats.map((s, i) =>
-        h(
-          'button',
-          {
-            class: `seat paper focusable${s ? '' : ' empty'}`,
-            type: 'button',
-            'data-focus-key': `seat-${i}`,
-            onclick: () => {
-              play('click');
-              void editSeat(app, d, i).then(draw);
-            },
-          },
-          s ? h('span', { class: 'tk', html: tokenSvg(s.identity, 140) }) : h('span', { class: 'tk', style: 'font-size:90px;width:140px;text-align:center' }, '+'),
-          h(
-            'span',
-            {},
-            h('div', { class: 'nm' }, s ? seatName(s, d.seats) : 'Asiento libre'),
-            h('div', { class: 'kd' }, s ? (s.kind === 'maquina' && s.level ? `Máquina · ${MACHINE[s.level].levelName}` : `${IDENTITIES[s.identity].colorName} · ${IDENTITIES[s.identity].shapeName}`) : 'Pulsa OK para sentar a alguien'),
-          ),
-        ),
-      ),
-    );
-    const n = filled(d).length;
-    count.textContent = `${n} ${n === 1 ? 'jugador' : 'jugadores'} (de 2 a 6)`;
-  };
-  draw();
+  const { grid, count, draw } = seatPicker(app, d, 2);
   const back = () => app.goHome();
   const el = h(
     'div',
     {},
     h(
       'div',
-      { class: 'safe' },
-      h('div', { class: 'setup-head' }, h('h1', {}, 'La tarde de juegos'), h('h2', { style: 'font-size:52px' }, '· ¿Quién juega?')),
+      { class: 'safe setup-page' },
+      h('div', { class: 'setup-head' }, h('h1', {}, 'La tarde de juegos'), h('h2', {}, '¿Quién juega?'), count),
       grid,
       h(
         'div',
         { class: 'setup-bottom' },
         h('button', { class: 'btn sec', type: 'button', onclick: back }, 'Volver'),
-        count,
         h(
           'button',
           {
@@ -185,8 +155,8 @@ function gamesScreen(app: App, d: TDraft): Screen {
     {},
     h(
       'div',
-      { class: 'safe' },
-      h('div', { class: 'setup-head' }, h('h1', {}, 'La tarde de juegos'), h('h2', { style: 'font-size:52px' }, '· ¿A qué jugamos?')),
+      { class: 'safe setup-page' },
+      h('div', { class: 'setup-head' }, h('h1', {}, 'La tarde de juegos'), h('h2', {}, '¿A qué jugamos?')),
       opts,
       grid,
       note,
@@ -276,8 +246,8 @@ export function hubScreen(app: App): Screen {
     {},
     h(
       'div',
-      { class: 'safe' },
-      h('div', { class: 'setup-head' }, h('h1', {}, 'La tarde de juegos'), h('h2', { style: 'font-size:52px' }, `· ${sub}`)),
+      { class: 'safe setup-page' },
+      h('div', { class: 'setup-head' }, h('h1', {}, 'La tarde de juegos'), h('h2', {}, sub)),
       h('div', { class: 'tarde-hub' }, games, table),
       h('div', { class: 'light tarde-note' }, 'Ganar una partida da 100 puntos; los demás se reparten lo que queda según cuántos sean.'),
       h('div', { class: 'setup-bottom' }, h('button', { class: 'btn sec', type: 'button', onclick: () => app.goHome() }, 'Volver al inicio'), end, primary),
