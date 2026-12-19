@@ -365,7 +365,7 @@ function home(msg = ''): void {
   gen++;
   polling?.abort();
   const known = localStorage.getItem(KEY_KNOWN) === '1';
-  const input = el('input', { class: 'code-in', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: 4, autocomplete: 'off', 'aria-label': 'Número de la tele', placeholder: '····' }) as HTMLInputElement;
+  const input = el('input', { id: 'tv-code', class: 'code-in', type: 'text', inputmode: 'numeric', pattern: '[0-9]*', maxlength: 4, autocomplete: 'off', placeholder: '····' }) as HTMLInputElement;
   const go = () => {
     const code = input.value.replace(/\D/g, '');
     if (code.length !== 4) {
@@ -375,21 +375,23 @@ function home(msg = ''): void {
     void joinWith('/v1/join', { code, device }, true);
   };
   input.addEventListener('input', () => {
-    if (input.value.replace(/\D/g, '').length === 4) go();
+    input.value = input.value.replace(/\D/g, '');
+    if (input.value.length === 4) go();
   });
   screen(
     el(
       'section',
-      { class: 'paper center' },
+      { class: 'paper center join' },
+      el('img', { class: 'join-icon', src: import.meta.env.DEV ? './pub/icon-192.png' : './icon-192.png', alt: '', width: 80, height: 80 }),
       el('h1', {}, 'La Mesa Camilla'),
       msg ? el('p', { class: 'lead warn' }, msg) : null,
       known
-        ? el('div', { class: 'home-seat' }, el('p', { class: 'lead' }, 'Cuando la tele esté preparando una partida, toca:'), el('button', { class: 'btn big', type: 'button', onclick: () => void joinWith('/v1/hello', { device }, true) }, 'Sentarme en la mesa'))
+        ? el('div', { class: 'home-seat' }, el('p', { class: 'lead' }, 'Cuando la tele esté preparando una partida, toca:'), el('button', { class: 'btn ok', type: 'button', onclick: () => void joinWith('/v1/hello', { device }, true) }, 'Sentarme en la mesa'))
         : null,
-      el('p', { class: known ? 'muted' : 'lead' }, known ? 'O escribe el número que sale en la tele:' : 'Escribe el número de cuatro cifras que sale en la tele, debajo del código:'),
-      el('div', { class: 'code-row' }, input, el('button', { class: 'btn', type: 'button', onclick: go }, 'Entrar')),
+      el('label', { for: 'tv-code', class: known ? 'muted' : 'lead' }, known ? 'O usa las cuatro cifras de la tele' : 'Escribe las cuatro cifras que aparecen debajo del QR en la tele.'),
+      el('div', { class: 'code-row' }, input, el('button', { class: known ? 'btn' : 'btn ok', type: 'button', onclick: go }, 'Entrar')),
       el('p', { class: 'muted' }, 'También puedes escanear el código con la cámara.'),
-      standalone() ? null : el('button', { class: 'btn sec', type: 'button', onclick: iconHelp }, 'Poner la mesa en la pantalla de inicio'),
+      standalone() ? null : el('button', { class: 'btn plain', type: 'button', onclick: iconHelp }, 'Añadir a la pantalla de inicio'),
     ),
   );
 }

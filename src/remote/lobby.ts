@@ -73,10 +73,10 @@ export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbyS
         } else if (cur >= 0) {
           const s = info(cur);
           left.replaceChildren(
-            h('div', { class: 'lobby-who' }, h('span', { html: tokenSvg(seats.find((x) => x.seat === cur)!.identity, 72) }), h('span', {}, `${s.label}, escanea tu código`)),
+            h('div', { class: 'lobby-who' }, h('span', { html: tokenSvg(seats.find((x) => x.seat === cur)!.identity, 72) }), h('span', {}, `${s.label}, escanea el QR`)),
             bakeImg(qrSvg(url, 480), 'lobby-qr', `Código QR para ${s.label}`),
-            h('div', { class: 'lobby-hint' }, 'Abre la cámara del móvil y apunta al código.'),
-            ...(hub.codeFor(cur) ? [h('div', { class: 'lobby-code' }, 'Desde el icono de la mesa: toca «Sentarme» o escribe ', h('b', {}, hub.codeFor(cur)))] : []),
+            h('div', { class: 'lobby-hint' }, 'Usa la cámara del móvil.'),
+            ...(hub.codeFor(cur) ? [h('div', { class: 'lobby-code' }, 'O entra desde la app con ', h('b', {}, hub.codeFor(cur)))] : []),
           );
         } else {
           left.replaceChildren(h('div', { class: 'lobby-done' }, h('div', { class: 'big' }, '¡Todos conectados!'), h('div', {}, 'Cada uno ya tiene la partida en su móvil.')));
@@ -134,13 +134,13 @@ export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbyS
       };
       const wrap = h(
         'div',
-        { class: 'lobby' },
+        { class: 'phone-pairing' },
         left,
         h(
           'div',
           { class: 'lobby-right' },
           h('h2', {}, 'Cada uno con su móvil'),
-          h('p', { class: 'lobby-help' }, 'Móviles y tele en la misma wifi de casa. Sin instalar nada.'),
+          h('p', { class: 'lobby-help' }, 'Conecta los móviles a la misma wifi que la tele. No hace falta instalar nada.'),
           rows,
           actions,
         ),

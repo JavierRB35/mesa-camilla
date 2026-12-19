@@ -12,6 +12,8 @@
   --oro: #d9a441;
   --cereza: #8e1c24;
   --tapete: #2e6b47;
+  --fieltro: #173f34;
+  --marfil: #fff8e7;
   --turquesa: #26a69a;
   --coral: #f26b5b;
   --limon: #f7d046;
@@ -228,27 +230,40 @@ button, .btn {
 .panel.domino-panel .actions .btn { flex: 1 1 0; padding-inline: 8px; min-height: 112px; }
 
 /* ---------- Sala «Cada uno con su móvil» ---------- */
-.dialog.lobby-dialog { min-width: 1500px; padding: 40px 48px; }
-.lobby { display: flex; gap: 48px; align-items: stretch; }
-.lobby-left { width: 600px; min-height: 700px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
-.lobby-who { display: flex; align-items: center; gap: 16px; font-family: var(--serif); font-size: 44px; font-weight: 700; line-height: 1.1; }
-.lobby-qr { width: 480px; height: 480px; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 6px 0 rgba(0, 0, 0, .25); }
-.lobby-hint { font-size: 30px; color: #5a4a3c; }
+.dialog.lobby-dialog { width: 1720px; max-width: 1720px; padding: 28px; }
+.phone-pairing { display: flex; gap: 42px; align-items: stretch; color: var(--tinta); }
+.lobby-left {
+  flex: 0 0 670px; min-height: 840px; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 16px; padding: 32px; text-align: center;
+  color: var(--marfil); background: var(--fieltro); border-radius: 22px;
+  outline: 2px dashed #bda475; outline-offset: -14px;
+}
+.lobby-who { display: flex; align-items: center; gap: 16px; font: 700 44px/1.1 var(--serif); text-wrap: balance; }
+.lobby-who svg, .lobby-row svg { display: block; }
+.lobby-qr { width: 480px; height: 480px; flex: none; background: white; image-rendering: pixelated; border-radius: 8px; }
+.lobby-hint, .lobby-code { font-size: 36px; }
+.lobby-code b { display: inline-block; font-size: 48px; letter-spacing: 6px; padding: 0 8px 0 14px; border-radius: 10px; background: #ffe4a3; color: var(--tinta); }
 .lobby-ask { font-family: var(--serif); font-size: 46px; font-weight: 700; line-height: 1.15; max-width: 560px; }
 .lobby-digits { display: flex; gap: 18px; }
-.lobby-digits span { width: 118px; height: 160px; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 118px; font-weight: 700; background: #FFFDF6; border: 4px solid #2B211B; border-radius: 22px; box-shadow: inset 0 -8px 0 rgba(0, 0, 0, .08); }
+.lobby-digits span { width: 118px; height: 160px; display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 118px; font-weight: 700; color: var(--tinta); background: #FFFDF6; border: 4px solid #2B211B; border-radius: 22px; box-shadow: inset 0 -8px 0 rgba(0, 0, 0, .08); }
 .lobby-done .big { font-family: var(--serif); font-size: 64px; font-weight: 700; }
-.lobby-done div:last-child { font-size: 34px; margin-top: 12px; }
-.lobby-right { flex: 1; display: flex; flex-direction: column; gap: 18px; }
-.lobby-right h2 { margin: 0; font-family: var(--serif); font-size: 56px; }
-.lobby-help { margin: 0; font-size: 30px; color: #5a4a3c; }
-.lobby-rows { display: flex; flex-direction: column; gap: 10px; flex: 1; }
-.lobby-row { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 18px; padding: 8px 16px; border-radius: 16px; font-size: 34px; border: 3px solid transparent; }
-.lobby-row.current { border-color: #2B211B; background: #FFF3D2; }
+.lobby-done div:last-child { font-size: 36px; margin-top: 12px; }
+.lobby-right { flex: 1; min-width: 0; padding: 14px 20px 20px 0; display: flex; flex-direction: column; gap: 16px; }
+.lobby-right h2 { font-size: 56px; }
+.lobby-help { font-size: 36px; color: #514133; line-height: 1.15; text-wrap: balance; }
+.lobby-rows { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.lobby-row {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 18px;
+  padding: 6px 16px; border-radius: 14px; font-size: 36px; background: #fff9eb; border: 3px solid transparent;
+}
+.lobby-row.current { border-color: #895b21; background: #ffe4a3; }
 .lobby-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lobby-state { color: #5a4a3c; font-size: 30px; }
-.lobby-state.ok { color: #1f6b31; font-weight: 700; }
-.lobby-right .actions { display: flex; gap: 20px; flex-wrap: wrap; }
+.lobby-state { color: #514133; }
+.lobby-state.ok { color: #134d33; font-weight: 700; }
+.lobby-right .actions { justify-content: flex-start; gap: 28px; }
+.lobby-right .btn.sec { font-size: 36px; padding-inline: 20px; }
+.lobby-right .btn:disabled { opacity: 1; background: var(--crema2); color: #4c4032; border: 3px dashed #79654d; box-shadow: none; }
+
 /* Dominó con móviles: aviso en el hueco de la mano mientras alguien elige en su móvil. */
 .domino-wait { position: absolute; left: 40px; top: 760px; width: 1020px; height: 190px; display: flex; align-items: center; justify-content: center; gap: 24px; font-family: Lora, serif; font-size: 48px; font-weight: 700; color: var(--crema); }
 
@@ -257,7 +272,7 @@ button, .btn {
 .ment-claim { flex: none; min-height: 210px; padding: 22px 36px; display: flex; flex-direction: column; justify-content: center; gap: 6px; border-radius: 26px; }
 .ment-claim .who { font-size: 38px; }
 .ment-claim .what { font: 700 60px/1.08 Lora, serif; }
-.ment-claim .hint { font-size: 32px; color: #6b4a2a; }
+.ment-claim .hint { font-size: 32px; color: #583d25; }
 .ment-claim.pending { outline: 6px dashed #C9A24A; outline-offset: -14px; }
 .ment-felt { flex: 1; min-height: 0; display: grid; place-items: center; }
 .ment-row { display: flex; align-items: center; justify-content: center; gap: 24px; }
@@ -315,8 +330,6 @@ button, .btn {
 .sopa-words { columns: 2; column-gap: 24px; font-size: 32px; line-height: 1.35; font-weight: 700; margin-top: 12px; }
 .sopa-words span { display: block; }
 .sopa-words .got { text-decoration: line-through; text-decoration-thickness: 4px; text-decoration-color: var(--c); opacity: .55; }
-.lobby-code { font-size: 32px; margin-top: 6px; }
-.lobby-code b { font-size: 46px; letter-spacing: 8px; margin-left: 6px; color: var(--cereza); }
 
 /* ---------- Póker de dados ---------- */
 .pk-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 20px; padding: 26px 36px 30px; }
@@ -358,7 +371,7 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .es-backs { display: flex; }
 .es-back { width: 34px; height: 51px; margin-left: -14px; display: block; }
 .es-back:first-child { margin-left: 0; }
-.es-felt { flex: 1; min-height: 0; display: grid; place-items: center; border-radius: 26px; background: #2E6B47; box-shadow: inset 0 0 0 6px #24573A; padding: 14px; }
+.es-felt { flex: 1; min-height: 0; display: grid; place-items: center; border-radius: 26px; background: var(--fieltro); box-shadow: inset 0 0 0 6px #102f26; padding: 14px; }
 .es-table { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 14px; max-width: 1000px; }
 .es-card { width: 150px; height: 225px; display: block; border-radius: 12px; transition: transform 250ms ease-out; }
 .es-card.glow { transform: translateY(-14px); box-shadow: 0 0 0 7px #F7D046; }
@@ -380,12 +393,12 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .es-result { width: min(100%, 900px); padding: 22px 34px; border-radius: 26px; display: flex; flex-direction: column; gap: 8px; }
 .es-result h3 { margin: 0 0 6px; font: 700 44px/1.1 Lora, serif; text-align: center; }
 .es-line { display: grid; grid-template-columns: 1fr auto auto; gap: 18px; font-size: 32px; align-items: baseline; }
-.es-line .es-detail { color: #6b4a2a; font-size: 26px; }
+.es-line .es-detail { color: #583d25; font-size: 26px; }
 .es-line.total { border-top: 3px solid #2B211B; padding-top: 8px; font-size: 34px; }
 
 /* ---------- Cinquillo ---------- */
 .ci-count { min-width: 50px; height: 50px; padding: 0 8px; border-radius: 12px; background: #8E1C24; color: #fff; font: 700 30px/50px Lora, serif; text-align: center; }
-.ci-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; border-radius: 26px; background: #2E6B47; box-shadow: inset 0 0 0 6px #24573A; padding: 14px 16px; }
+.ci-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; border-radius: 26px; background: var(--fieltro); box-shadow: inset 0 0 0 6px #102f26; padding: 14px 16px; }
 .ci-row { flex: none; display: flex; justify-content: center; gap: 8px; }
 .ci-card, .ci-slot { flex: none; width: 94px; height: 141px; display: block; border-radius: 9px; }
 .ci-card.last { box-shadow: 0 0 0 5px #fff; }
@@ -422,7 +435,7 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 /* ---------- Chinchón ---------- */
 .es-p.out { opacity: .55; }
 .ch-pts { min-width: 64px; padding: 0 10px; height: 50px; border-radius: 12px; background: #2B211B; color: #FFF5D9; font: 700 30px/50px Lora, serif; text-align: center; }
-.ch-center { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 60px; border-radius: 26px; background: #2E6B47; box-shadow: inset 0 0 0 6px #24573A; padding: 14px; position: relative; }
+.ch-center { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 60px; border-radius: 26px; background: var(--fieltro); box-shadow: inset 0 0 0 6px #102f26; padding: 14px; position: relative; }
 .ch-pile { display: flex; flex-direction: column; align-items: center; gap: 10px; color: #FFF5D9; font-size: 36px; }
 .ch-card { width: 168px; height: 252px; display: block; border-radius: 14px; }
 .ch-card.empty { border: 4px dashed rgba(255, 245, 217, .3); }
@@ -446,15 +459,15 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .ch-group.loose { background: rgba(179, 38, 30, .16); }
 .ch-group:empty { display: none; }
 .ch-mini { width: 66px; height: 99px; display: block; border-radius: 5px; }
-.ch-note { font-size: 32px; color: #6b4a2a; text-align: center; }
+.ch-note { font-size: 32px; color: #583d25; text-align: center; }
 
 /* ---------- El Impostor ---------- */
 .im-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 22px; padding: 26px 40px 30px; }
 .im-head { flex: none; padding: 18px 32px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
-.im-round { font-size: 30px; color: #6b4a2a; }
+.im-round { font-size: 30px; color: #583d25; }
 .im-cat { display: flex; align-items: baseline; gap: 18px; }
 .im-cat span { font-size: 36px; }
-.im-cat strong { font: 700 64px/1.1 Lora, serif; color: #5E3D8F; }
+.im-cat strong { font: 700 64px/1.1 Lora, serif; color: #52337e; }
 .im-phase { font-size: 36px; }
 .im-ring { flex: 1; min-height: 0; display: grid; align-content: center; justify-content: center; gap: 22px 30px; }
 .im-p { width: 300px; height: 190px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-radius: 24px; background: rgba(255, 245, 217, .92); box-shadow: inset 0 0 0 5px var(--c), 0 6px 0 rgba(0, 0, 0, .2); }
