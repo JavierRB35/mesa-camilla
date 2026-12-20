@@ -2,7 +2,7 @@
  * La aplicación: pantallas, diálogos, guardado y ajustes. Sin frameworks.
  */
 import { App as CapApp } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { setVolumes, play, startAmbient, stopAmbient } from './core/audio';
 import { SaveStore, type SavedTable, type Settings } from './core/save';
@@ -12,7 +12,10 @@ import { setParty } from './ui/fx';
 import { focusFirst } from './ui/nav';
 import { getHub } from './remote/hub';
 
+const Pantalla = registerPlugin<{ partida(opts: { activa: boolean }): Promise<void> }>("Pantalla");
+
 export interface Screen {
+  readonly partidaActiva?: boolean;
   el: HTMLElement;
   /** Atrás corto. */
   back(): void;
@@ -92,6 +95,9 @@ export class App {
     this.closeAllDialogs();
     const old = this.current;
     this.current = s;
+    if (Capacitor.isNativePlatform()) {
+      void Pantalla.partida({ activa: s.partidaActiva === true }).catch((e) => console.warn("Pantalla", e));
+    }
     s.el.classList.add('screen', 'active');
     this.stage.append(s.el);
     if (old) {
