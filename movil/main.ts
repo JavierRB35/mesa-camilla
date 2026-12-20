@@ -115,10 +115,22 @@ function seatChip(s: SeatInfo, big = false): HTMLElement {
 }
 
 function screen(...kids: Kids): void {
+  // Las actualizaciones de la tele reconstruyen el DOM. Mantener a la vista las cartas y listas.
+  const lists = '.ci-mano,.ch-mano,.tu-mano,.im-votes,.sopa-list,.dom-act,.par-moves';
+  const offsets = Array.from(app.querySelectorAll<HTMLElement>(lists), node => [node.classList[0], node.scrollTop] as const);
   app.className = '';
   app.replaceChildren(...(kids.filter(Boolean) as Node[]));
   placeFullscreen();
   placeGameGuide();
+  if (offsets.some(([, top]) => top > 0)) {
+    const next = Array.from(app.querySelectorAll<HTMLElement>(lists));
+    queueMicrotask(() => {
+      for (const [name, top] of offsets) {
+        const node = next.find(item => item.classList.contains(name));
+        if (top && node?.isConnected) node.scrollTop = top;
+      }
+    });
+  }
 }
 
 // ---------- Instrucciones locales: nunca envían órdenes a la tele ----------
@@ -149,6 +161,7 @@ function openGameGuide(): void {
   dialog.dataset.guide = guide.title;
   dialog.append(el('section', { class: 'paper' },
     el('h2', { id: 'game-guide-title' }, `${guide.title} · Cómo jugar`),
+    app.querySelector('.raya-pad') ? el('p', { class: 'lead' }, 'Toca las flechas o desliza sobre el mando para elegir. Confirma con el botón central.') : el('span', {}),
     el('ol', { class: 'steps' }, ...guide.steps.map((s) => el('li', {}, s))),
     el('button', { class: 'btn big', type: 'button', onclick: () => dialog.close() }, 'Volver al juego')));
   dialog.addEventListener('close', () => {

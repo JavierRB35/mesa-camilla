@@ -48,7 +48,7 @@ export function renderRaya(g: RayaPhoneView, c: GameCtx): void {
   else if (g.myTurn) title = '¡Te toca!';
   else if (!g.playing) title = 'Esta partida la miras';
   else title = `Le toca a ${g.sides[g.turn]?.name ?? ''}`;
-  const status = el('div', { class: `dom-status${g.myTurn && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), can ? el('span', {}, g.gravity ? 'Mira la tele: mueve tu ficha y échala.' : 'Mira la tele: elige casilla y pon tu ficha.') : sub ? el('span', {}, sub) : null);
+  const status = el('div', { class: `dom-status${g.myTurn && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), can ? el('span', {}, g.gravity ? 'Toca una columna o desliza en el mando.' : 'Toca una casilla y pulsa «Poner ficha».') : sub ? el('span', {}, sub) : null);
 
   const me = mySide >= 0 ? g.sides[mySide] : null;
   const right = me ? el('div', { class: 'bar-right' }, el('span', { class: 'raya-mine', html: piece(c, me) })) : undefined;
@@ -62,7 +62,20 @@ export function renderRaya(g: RayaPhoneView, c: GameCtx): void {
     const v = g.gravity ? 0 : g.cells[m];
     const full = g.gravity ? !!g.cells[m] : false;
     const html = v ? piece(c, g.sides[v - 1]) : m === selected && me ? piece(c, me) : '';
-    strip.append(el('span', { class: `${m === selected ? 'on' : ''}${full ? ' full' : ''}${line.has(m) ? ' win' : ''}`, html }));
+    const pick = el('button', {
+      type: 'button', disabled: !can || !g.legal.includes(m),
+      'aria-label': (g.gravity ? 'Columna ' : 'Casilla ') + (m + 1),
+      'aria-pressed': String(m === selected),
+      class: `${m === selected ? 'on' : ''}${full ? ' full' : ''}${line.has(m) ? ' win' : ''}`, html,
+    });
+    pick.addEventListener('click', () => {
+      if (selected === m) return;
+      selected = m;
+      c.buzz(12);
+      aim(c, g);
+      c.rerender();
+    });
+    strip.append(pick);
   }
   const order = [...g.legal].sort((a, b) => a - b);
   const k = selected === null ? -1 : order.indexOf(selected);
@@ -82,7 +95,7 @@ export function renderRaya(g: RayaPhoneView, c: GameCtx): void {
       aim(c, g);
       c.rerender();
     },
-    action: g.gravity ? 'Echar ficha' : 'Poner ficha',
+    action: g.gravity && can && selected !== null ? `Echar en ${selected + 1}` : g.gravity ? 'Echar ficha' : 'Poner ficha',
     onAction: () => {
       if (selected !== null) void move(c, g, selected);
     },
