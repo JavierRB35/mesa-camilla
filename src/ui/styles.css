@@ -658,3 +658,13 @@ button.fl-cell:hover { background: #3C85BA; }
 .tarde-th, .tarde-tr { grid-template-columns: 70px 1fr 150px 130px; }
 .tarde-tr .who { font-size: 40px; }
 .diploma-btns { display: flex; gap: 40px; justify-content: center; }
+.reto { border-radius: 12%; box-shadow: inset 0 0 0 2px #caa873; }
+.reto.segunda { border-left: 5px solid #79321b; }
+.reto.done { background: #d3e6cf; opacity: .48; }
+.reto.done::after { content: '✓'; position: absolute; color: #173f34; background: white; border-radius: 50%; font-size: .65em; }
+.tarde-games { max-height: 522px; overflow-y:auto; padding: 14px; }
+.mercado .reto, .diferencias .reto {
+  background: linear-gradient(#e4c69d, #fff4d8 22%, #fae3b9 91%, #a46835 91%, #60371d);
+  border-radius: 5%;
+}
+.partidas .reto:not(.sel) { background: linear-gradient(#fffefa, #f8e6bf); border-bottom: 4px solid #aa7645; }

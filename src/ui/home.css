@@ -133,3 +133,4 @@
   background: #281c16; border-top: 2px solid #966f45;
 }
 .lobby-tip { color: #fff3d3; font-size: 40px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gsec-cards.small-family { max-width: 1160px; margin: auto; }

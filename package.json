@@ -1,6 +1,6 @@
 {
   "name": "mesa-camilla",
-  "version": "1.18.3",
+  "version": "1.19.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,6 +21,7 @@
     "@capacitor/preferences": "^9.0.2",
     "@fontsource/atkinson-hyperlegible": "^5.3.1",
     "@fontsource/lora": "^5.2.5",
+    "lucide": "^0.468.0",
     "qrcode-generator": "^2.0.4"
   }
 }

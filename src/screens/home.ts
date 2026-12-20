@@ -60,7 +60,7 @@ export function homeScreen(app: App): Screen {
         groups[i + 1] ? h('span', { class: 'next' }, `↓  ${groups[i + 1].f.name}`) : null,
       ),
       i === groups.length - 1 ? h('div', { class: 'lobby-end' }, `La Mesa Camilla · versión ${INSTALLED_VERSION} · ${AUTHOR}`) : null,
-      h('div', { class: `gsec-cards${list.length > 4 ? ' horizontal' : ''}`, style: `--cols:${list.length > 4 ? 3 : list.length}` }, ...list.map(card)),
+      h('div', { class: `gsec-cards${list.length > 4 ? ' horizontal' : list.length <= 2 ? ' small-family' : ''}`, style: `--cols:${list.length > 4 ? 3 : list.length}` }, ...list.map(card)),
     ),
   );
   const savedLabel = h('span', {}, 'Seguir jugando');

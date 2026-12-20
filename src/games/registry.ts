@@ -26,6 +26,10 @@ export const REGISTRY: Record<GameId, GameDef<any>> = {
   raya: RAYA,
   mentiroso: MENTIROSO,
   sopa: SOPA,
+  partidas: { ...SOPA, id: 'partidas', name: 'Palabras partidas' },
+  mercado: { ...SOPA, id: 'mercado', name: 'El mercadillo' },
+  diferencias: { ...SOPA, id: 'diferencias', name: 'Las siete diferencias' },
+
   bingo: BINGO,
   poker: POKER,
   escoba: ESCOBA,
