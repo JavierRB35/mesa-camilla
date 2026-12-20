@@ -5,13 +5,19 @@
  */
 import type { SopaPhoneView } from '../src/remote/protocol';
 import type { GameCtx } from './ctx';
+import { trazo } from './gestos';
 
-let dragging = false;
+let active: HTMLElement | null = null;
+let gridKey = '';
 let tapStart: number | null = null;
 let sending = false;
 
 export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
-  if (dragging) return;
+  const key = g.cols + ':' + g.grid.join('');
+  if (active?.isConnected && key === gridKey && !g.over && !c.paused) return;
+  active = null;
+  if (key !== gridKey || g.over || c.paused) tapStart = null;
+  gridKey = key;
   const { el } = c;
   const portrait = window.innerHeight > window.innerWidth;
   const turned = portrait && g.cols > g.rows;
@@ -23,16 +29,15 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
   const me = g.players.find((p) => p.me);
   const left = g.words.filter((w) => !w.cells).length;
 
-  const status = el('div', { class: 'dom-status' }, el('strong', {}, g.over ? g.result : c.paused ? 'Mesa en pausa' : left === 1 ? "Queda 1 palabra" : `Quedan ${left} palabras`), el('span', {}, g.over ? '' : c.paused ? 'Esperad a que la tele siga.' : g.last || 'Arrastra el dedo de la primera a la última letra.'));
+  const status = el('div', { class: 'dom-status' }, el('strong', {}, g.over ? g.result : c.paused ? 'Mesa en pausa' : left === 1 ? "Queda 1 palabra" : `Quedan ${left} palabras`), el('span', {}, g.over ? '' : c.paused ? 'Esperad a que la tele siga.' : g.last || 'Arrastra o toca la primera y la última letra.'));
 
   // Rejilla y marcas de lo encontrado.
   const board = el('div', { class: 'sopa-board', style: `--c:${dc};--r:${dr}` });
-  const cells: HTMLElement[] = [];
+
   for (let r = 0; r < dr; r++)
     for (let k = 0; k < dc; k++) {
       const i = at(r, k);
       const d = el('div', { class: `sopa-c${tapStart === i ? ' sel' : ''}`, 'data-i': String(i) }, g.grid[i]);
-      cells.push(d);
       board.append(d);
     }
   const svgLines = g.words
@@ -53,103 +58,74 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
   const wrap = el('div', { class: 'sopa-wrap' }, el('div', { class: 'sopa-frame', style: `--c:${dc};--r:${dr}` }, board, marks));
 
   // Arrastrar: la línea se ajusta a horizontal, vertical o diagonal.
-  const cellAt = (x: number, y: number): number | null => {
+  const toGrid = (d: number) => at(Math.floor(d / dc), d % dc);
+  const toScreen = (i: number) => pos(i).r * dc + pos(i).k;
+  const hint = status.querySelector('span')!;
+  const cellAt = (e: PointerEvent) => {
     const rc = board.getBoundingClientRect();
-    const k = Math.floor(((x - rc.left) / rc.width) * dc);
-    const r = Math.floor(((y - rc.top) / rc.height) * dr);
-    if (k < 0 || r < 0 || k >= dc || r >= dr) return null;
+    const k = Math.max(0, Math.min(dc - 1, Math.floor(((e.clientX - rc.left) / rc.width) * dc)));
+    const r = Math.max(0, Math.min(dr - 1, Math.floor(((e.clientY - rc.top) / rc.height) * dr)));
     return r * dc + k;
   };
-  let start: number | null = null;
-  let end: number | null = null;
-  const snap = (d0: number, d1: number): number | null => {
-    const r0 = Math.floor(d0 / dc);
-    const k0 = d0 % dc;
-    const r1 = Math.floor(d1 / dc);
-    const k1 = d1 % dc;
-    const dy = r1 - r0;
-    const dx = k1 - k0;
-    if (dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy)) return d1;
-    // Fuera de línea: se lleva a la dirección más cercana.
-    const n = Math.max(Math.abs(dx), Math.abs(dy));
-    const ang = Math.atan2(dy, dx);
-    const step = Math.round(ang / (Math.PI / 4)) * (Math.PI / 4);
-    const sx = Math.round(Math.cos(step));
-    const sy = Math.round(Math.sin(step));
-    const rr = r0 + sy * n;
-    const kk = k0 + sx * n;
-    if (rr < 0 || kk < 0 || rr >= dr || kk >= dc) return null;
-    return rr * dc + kk;
-  };
-  const draw = () => {
-    if (start === null || end === null) {
-      live.setAttribute('x1', '0');
-      live.setAttribute('x2', '0');
-      live.setAttribute('y1', '0');
-      live.setAttribute('y2', '0');
-      live.setAttribute('stroke-width', '0');
-      return;
-    }
-    live.setAttribute('stroke-width', '8');
-    live.setAttribute('x1', String((start % dc) * 10 + 5));
-    live.setAttribute('y1', String(Math.floor(start / dc) * 10 + 5));
+  let pointer: number | null = null;
+  let x = 0, y = 0, start = 0;
+  let path: number[] = [];
+  const preview = (a: number, b: number) => {
+    if (path[0] === a && path[path.length - 1] === b) return;
+    path = trazo(a, b, dc, dr);
+    const end = path[path.length - 1];
+    live.setAttribute('x1', String((a % dc) * 10 + 5));
+    live.setAttribute('y1', String(Math.floor(a / dc) * 10 + 5));
     live.setAttribute('x2', String((end % dc) * 10 + 5));
     live.setAttribute('y2', String(Math.floor(end / dc) * 10 + 5));
+    hint.textContent = path.map(d => g.grid[toGrid(d)]).join('') + (path.length === 1 ? ' · Toca la última letra' : ' · ' + path.length);
+    hint.className = 'sopa-preview';
   };
-  draw();
-  const toGrid = (d: number) => at(Math.floor(d / dc), d % dc);
+  if (tapStart !== null) preview(toScreen(tapStart), toScreen(tapStart));
   if (!g.over && !c.paused) {
+    const update = (e: PointerEvent) => {
+      const tap = Math.hypot(e.clientX - x, e.clientY - y) < 9;
+      const d = tap ? start : cellAt(e);
+      if (tapStart !== null && d === start) preview(toScreen(tapStart), start);
+      else preview(start, d);
+    };
     board.addEventListener('pointerdown', (e) => {
-      const d = cellAt(e.clientX, e.clientY);
-      if (d === null) return;
+      if (!e.isPrimary || pointer !== null || e.button !== 0 || sending) return;
       e.preventDefault();
       board.setPointerCapture(e.pointerId);
-      dragging = true;
-      start = d;
-      end = d;
-      draw();
+      active = board;
+      pointer = e.pointerId;
+      x = e.clientX;
+      y = e.clientY;
+      // El texto de la vista previa no debe desplazar el tablero bajo el dedo.
+      status.style.height = status.getBoundingClientRect().height + 'px';
+      start = cellAt(e);
+      update(e);
     });
     board.addEventListener('pointermove', (e) => {
-      if (!dragging || start === null) return;
-      const d = cellAt(e.clientX, e.clientY);
-      if (d === null) return;
-      const s = snap(start, d);
-      if (s !== null && s !== end) {
-        end = s;
-        draw();
-      }
+      if (active === board && pointer === e.pointerId) update(e);
     });
-    const up = () => {
-      if (!dragging) return;
-      dragging = false;
-      const a = start;
-      const b = end;
-      start = end = null;
-      draw();
-      if (a === null || b === null) return;
+    const cancel = (e: PointerEvent) => {
+      if (active !== board || pointer !== e.pointerId) return;
+      active = pointer = tapStart = null;
+      c.rerender();
+    };
+    board.addEventListener('pointercancel', cancel);
+    board.addEventListener('lostpointercapture', cancel);
+    board.addEventListener('pointerup', (e) => {
+      if (active !== board || pointer !== e.pointerId) return;
+      update(e);
+      active = pointer = null;
+      const a = toGrid(path[0]), b = toGrid(path[path.length - 1]);
       if (a === b) {
-        // Toque: primera letra, y al siguiente toque, la última.
-        const gi = toGrid(a);
-        if (tapStart === null) {
-          tapStart = gi;
-          c.buzz(10);
-          c.rerender();
-          return;
-        }
-        const first = tapStart;
-        tapStart = null;
-        if (first === gi) {
-          c.rerender();
-          return;
-        }
-        void send(c, first, gi);
+        tapStart = tapStart === a ? null : a;
+        c.buzz(10);
+        c.rerender();
         return;
       }
       tapStart = null;
-      void send(c, toGrid(a), toGrid(b));
-    };
-    board.addEventListener('pointerup', up);
-    board.addEventListener('pointercancel', up);
+      void send(c, a, b);
+    });
   }
 
   const words = el('div', { class: 'sopa-list' }, ...g.words.map((w) => el('span', { class: w.cells ? `got${w.mine ? ' mine' : ''}` : '', style: w.color ? `--c:${w.color}` : '' }, w.w)));

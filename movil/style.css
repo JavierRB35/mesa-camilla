@@ -502,10 +502,10 @@ input.code-in:focus { outline-color: #79501d; }
 
 /* ---------- Cuatro en raya: el móvil como mando grande ---------- */
 .raya-strip { flex: none; display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 4px; padding: 6px; border-radius: 12px; background: #1f4fa8; }
-.raya-strip span { aspect-ratio: 1; border-radius: 50%; background: #f4ead2; display: grid; place-items: center; overflow: hidden; }
-.raya-strip span.full { background: #8a94a8; }
-.raya-strip span.on { box-shadow: 0 0 0 3px #F7D046; }
-.raya-strip span svg { width: 100%; height: 100%; display: block; }
+.raya-strip button { padding: 0; border: 0; min-width: 0; width: 100%; aspect-ratio: 1; border-radius: 50%; background: #f4ead2; display: grid; place-items: center; overflow: hidden; }
+.raya-strip button.full { background: #8a94a8; }
+.raya-strip button.on { box-shadow: 0 0 0 3px #F7D046; }
+.raya-strip button svg { width: 100%; height: 100%; display: block; }
 .raya-pad { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 10px; }
 .raya-pad .pad { height: 100%; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 22px; font-size: 26px; line-height: 1.1; }
 .raya-pad .pad svg { width: 62%; max-width: 110px; height: auto; }
@@ -515,7 +515,7 @@ input.code-in:focus { outline-color: #79501d; }
   main.raya.mando { max-width: none; }
 }
 .raya-strip.map { width: min(46%, 200px); align-self: center; grid-template-columns: repeat(var(--cols), 1fr); }
-.raya-strip span.win { box-shadow: 0 0 0 3px #E74C3C; }
+.raya-strip button.win { box-shadow: 0 0 0 3px #E74C3C; }
 main.oca.mando .par-move.sel { flex: none; }
 main.oca.mando .big-roll { flex: 1 1 0; min-height: 120px; font-size: 34px; border-radius: 22px; }
 main.oca.mando .raya-pad { min-height: 200px; }
@@ -1004,3 +1004,35 @@ main.oca > .oca-roll:not(.big-roll) { flex: 1 1 0; min-height: 110px; max-height
 .ment-zone.shown { background: rgba(0, 0, 0, .16); }
 .ment-zone.shown.empty { border-color: rgba(255, 248, 231, .4); }
 .ment-zone > header span { opacity: 1; }
+
+/* Respuesta táctil común. Conservar el desplazamiento vertical de manos y listas. */
+#app button {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#app button img, #app button svg { pointer-events: none; -webkit-user-drag: none; }
+#app button:enabled:active { filter: brightness(.87); }
+#app .btn:enabled:active { transform: translateY(2px); }
+#app button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#app .raya-pad .pad { touch-action: pan-y pinch-zoom; min-width: 0; overflow-wrap: anywhere; }
+.raya-pad[data-direction="-1"] > :first-child,
+.raya-pad[data-direction="1"] > :last-child { background: var(--gold); color: var(--ink); }
+main.sopa .dom-status { min-height: 48px; }
+main.sopa .dom-status .sopa-preview { color: #ffe27a; font-weight: 700; opacity: 1; letter-spacing: .04em; }
+.sopa-board { -webkit-touch-callout: none; }
+.sopa-c { pointer-events: none; }
+@media (max-width: 380px) {
+  main.raya .raya-pad .drop { font-size: 21px; padding: 3px; }
+  main.sopa { padding-inline: 5px; gap: 5px; }
+  main.sopa .dom-status span { font-size: 15px; }
+}
+#app .fs-btn { width: 44px; height: 44px; }
+#app .fl-tab { min-height: 46px; }
+#app .tu-mano, #app .ch-mano, #app .ci-mano { align-content: safe center; }
+#app .sopa-list, #app .im-votes, #app .tu-mano, #app .ch-mano, #app .ci-mano { overscroll-behavior: contain; }
+@media (orientation: portrait) {
+  main.oca.flota { overflow-y: auto; }
+  main.oca.flota .fl-m:not(.small) { width: min(100%, 410px, max(280px, 49dvh)); }
+}

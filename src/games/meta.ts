@@ -143,7 +143,7 @@ export const GAMES: GameMeta[] = [
     start: 2,
     blurb: 'Y el tres en raya de aperitivo.',
     variants: [
-      { key: 'movil', label: 'Cada uno con su móvil', help: 'En tu turno, el móvil enseña el tablero y tocas dónde poner la ficha. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Toca una columna o casilla en el móvil, mira la selección en la tele y confirma con el botón central. Sin instalar nada.', options: SI_NO, def: 'no' },
       { key: 'modo', label: 'Juego', help: 'Grande para tres: 9 × 7 con tres colores.', options: [{ value: 'cuatro', label: 'Cuatro en raya' }, { value: 'tres', label: 'Tres en raya' }, { value: 'cinco', label: 'Cinco en raya' }, { value: 'grande', label: 'Grande para tres' }], def: 'cuatro' },
       { key: 'reparto', label: 'Con más de dos', help: 'Todos contra todos, equipos que se turnan, o el ganador sigue.', options: [{ value: 'liguilla', label: 'Liguilla' }, { value: 'rey', label: 'Rey de la mesa' }, { value: 'equipos', label: 'Equipos' }], def: 'liguilla', when: (n, v) => n > 2 && !(v.modo === 'grande' && n === 3) },
     ],

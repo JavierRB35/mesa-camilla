@@ -1,3 +1,4 @@
+import { paso } from './gestos';
 /**
  * El móvil como mando (directriz de Javi: siempre que se pueda, el juego se ve en la tele y el
  * móvil solo manda). Tres botones que ocupan la pantalla: anterior, la acción y siguiente. Encima,
@@ -35,7 +36,50 @@ export function pad(c: GameCtx, o: PadOpts): HTMLElement {
     o.onStep(1);
   });
   mid.addEventListener('click', () => o.onAction());
-  return el('div', { class: `raya-pad${o.can ? '' : ' off'}` }, left, mid, right);
+  const control = el('div', { class: `raya-pad${o.can ? '' : ' off'}` }, left, mid, right);
+  if (o.can) {
+    // Deslizar solo selecciona, incluso sobre el botón de confirmar.
+    let origin: PointerEvent | null = null;
+    let moved = false;
+    control.addEventListener('pointerdown', e => {
+      if (!e.isPrimary || e.button !== 0) return;
+      origin = e;
+      moved = false;
+    });
+    control.addEventListener('pointermove', e => {
+      if (origin?.pointerId !== e.pointerId) return;
+      const dx = e.clientX - origin.clientX, dy = e.clientY - origin.clientY;
+      if (Math.hypot(dx, dy) > 14) moved = true;
+      if (arrows) control.dataset.direction = String(paso(dx, dy));
+    });
+    control.addEventListener('pointercancel', () => {
+      origin = null;
+      moved = true;
+      delete control.dataset.direction;
+    });
+    control.addEventListener('pointerup', e => {
+      if (origin?.pointerId !== e.pointerId) return;
+      const dx = e.clientX - origin.clientX, dy = e.clientY - origin.clientY;
+      const button = (origin.target as Element).closest('button');
+      origin = null;
+      delete control.dataset.direction;
+      if (Math.hypot(dx, dy) > 14) moved = true;
+      const direction = paso(dx, dy);
+      if (direction && arrows) {
+        c.buzz(12);
+        o.onStep(direction);
+      } else if (!moved && e.pointerType === 'touch' && button && control.contains(button)) {
+        const rect = button.getBoundingClientRect();
+        if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) button.click();
+      }
+    });
+    // Evita el clic sintético posterior al toque. Ratón y teclado conservan el clic nativo.
+    control.addEventListener('touchend', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+    control.addEventListener('click', e => {
+      if (moved && e.detail > 0) e.stopImmediatePropagation();
+    }, true);
+  }
+  return control;
 }
 
 /** Siguiente posición en una lista circular. */

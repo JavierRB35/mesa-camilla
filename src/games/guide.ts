@@ -32,7 +32,7 @@ const GUIDES: Record<GameId, GameGuide> = {
     'La puntuación y la meta dependen de las reglas elegidas. Con móvil, tu mano es privada.',
   ] },
   raya: { title: 'Cuatro en raya', steps: [
-    'Elige una columna y suelta tu ficha: caerá hasta la primera posición libre.',
+    'Elige una columna y suelta tu ficha. Con el móvil, toca la columna o desliza sobre el mando y confirma con el botón central.',
     'Alinea cuatro fichas propias en horizontal, vertical o diagonal antes que el rival.',
     'Intenta bloquear las líneas contrarias. Si se llena el tablero sin ganador, hay empate.',
   ] },
@@ -52,7 +52,7 @@ const GUIDES: Record<GameId, GameGuide> = {
   ] },
   sopa: { title: 'Sopa de letras', steps: [
     'Encuentra en la cuadrícula las palabras de la lista.',
-    'Marca la primera y la última letra de una palabra; con móvil también puedes arrastrar.',
+    'Toca la primera y la última letra o arrastra entre ellas. En el móvil verás las letras marcadas. Toca otra vez la primera para cancelar.',
     'Según la dificultad, hay palabras horizontales, verticales, diagonales y al revés.',
     'Cada palabra suma tantos puntos como letras. Con mando se juega por turnos; con móvil, todos buscan a la vez.',
   ] },
