@@ -1,0 +1,1 @@
+Si la tele pide permiso para instalar actualizaciones, ahora explica qué activar (en algunas teles La Mesa Camilla sale dos veces en la lista) y, al volver, sigue con la instalación sin tener que empezar de nuevo.
