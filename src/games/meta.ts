@@ -24,11 +24,12 @@ export interface GameMeta {
  * Grupos del inicio, en orden. Para un juego nuevo basta con ponerle su `family`; si no encaja en
  * ninguno, se añade aquí otro grupo. Todos caben a la vista: la rejilla se adapta al número de juegos.
  */
-export type FamilyId = 'tablero' | 'fichas' | 'cartas' | 'salon';
+export type FamilyId = 'todos' | 'tablero' | 'fichas' | 'cartas' | 'salon';
 export const FAMILIES: { id: FamilyId; name: string }[] = [
   { id: 'tablero', name: 'De tablero' },
   { id: 'fichas', name: 'Fichas y dados' },
   { id: 'cartas', name: 'Cartas' },
+  { id: 'todos', name: 'Todos a una' },
   { id: 'salon', name: 'De salón' },
 ];
 
@@ -302,8 +303,23 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'partidas', family: 'todos', name: 'Palabras partidas', min: 1, max: 6, start: 4,
+    blurb: 'Une dos fragmentos para formar una palabra de la lista.',
+    variants: [{ key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
+  },
+  {
+    id: 'mercado', family: 'todos', name: 'El mercadillo', min: 1, max: 6, start: 4,
+    blurb: 'Encuentra los objetos de la lista y toca cada uno.',
+    variants: [{ key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
+  },
+  {
+    id: 'diferencias', family: 'todos', name: 'Las siete diferencias', min: 1, max: 6, start: 4,
+    blurb: 'Compara los dos estantes. Toca cualquier lado de cada pareja diferente.',
+    variants: [{ key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
+  },
+  {
     id: 'sopa',
-    family: 'salon',
+    family: 'todos',
     name: 'Sopa de letras',
     min: 1,
     max: 6,
@@ -312,7 +328,9 @@ export const GAMES: GameMeta[] = [
     variants: [
       { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez, cada uno busca en su móvil y marca con el dedo. Sin instalar nada.', options: SI_NO, def: 'no' },
       { key: 'nivel', label: 'Dificultad', help: 'Fácil: 10 × 8 y en horizontal o vertical. Difícil: 16 × 12 y también al revés.', options: [{ value: 'facil', label: 'Fácil' }, { value: 'media', label: 'Media' }, { value: 'dificil', label: 'Difícil' }], def: 'facil' },
-      { key: 'tema', label: 'Tema', help: 'De qué son las palabras escondidas.', options: [{ value: 'variado', label: 'Variado' }, { value: 'comida', label: 'Comida' }, { value: 'animales', label: 'Animales' }, { value: 'casa', label: 'La casa' }, { value: 'pueblos', label: 'Fiestas y pueblo' }, { value: 'oficios', label: 'Oficios' }], def: 'variado' },
+      { key: 'rondas', label: 'Campeonato', help: 'Acumula puntos en varias sopas seguidas.', options: ['1','3','5'].map(value => ({ value, label: value + (value === '1' ? ' sopa' : ' sopas') })), def:'1' },
+      { key: 'oro', label: 'Palabra de oro', help: 'La palabra con estrella vale el triple.', options: SI_NO, def:'no' },
+      { key: 'tema', label: 'Tema', help: 'De qué son las palabras escondidas.', options: [{ value: 'variado', label: 'Variado' }, { value: 'comida', label: 'Comida' }, { value: 'animales', label: 'Animales' }, { value: 'casa', label: 'La casa' }, { value: 'pueblos', label: 'Fiestas y pueblo' }, { value: 'oficios', label: 'Oficios' }, {value:'viaje',label:'España'}, {value:'mar',label:'El mar'}], def: 'variado' },
     ],
   },
 ];

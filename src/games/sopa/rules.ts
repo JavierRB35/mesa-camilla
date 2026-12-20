@@ -24,6 +24,9 @@ export interface Word {
 }
 
 export interface SState {
+  mode?: import('./retos').Challenge;
+  round?: number;
+  gold?: boolean;
   level: Level;
   theme: string;
   cols: number;
@@ -151,11 +154,12 @@ export type ClaimResult = { kind: 'found'; state: SState; index: number } | { ki
 
 /** Marcar de a a b: la palabra de la lista que ocupa exactamente esas casillas (en cualquier sentido). */
 export function claim(s: SState, seat: number, a: number, b: number): ClaimResult {
-  const cells = line(s, a, b);
+  const cells = s.mode ? [a,b] : line(s, a, b);
   if (!cells || cells.length < 2) return { kind: 'miss' };
   const key = cells.join(',');
   const rev = [...cells].reverse().join(',');
   const index = s.words.findIndex((w) => {
+    if (s.mode && s.mode !== 'partidas') return a === b && w.cells.includes(a);
     const k = w.cells.join(',');
     return k === key || k === rev;
   });
@@ -163,7 +167,7 @@ export function claim(s: SState, seat: number, a: number, b: number): ClaimResul
   if (s.words[index].by !== null) return { kind: 'taken', index };
   const t: SState = { ...s, words: s.words.map((w) => ({ ...w })), scores: [...s.scores], found: [...s.found], rev: s.rev + 1, misses: 0 };
   t.words[index].by = seat;
-  t.scores[seat] += [...s.words[index].w].length;
+  t.scores[seat] += s.mode ? 1 : [...s.words[index].w].length * (s.gold && index === 0 ? 3 : 1);
   t.found[seat]++;
   return { kind: 'found', state: t, index };
 }

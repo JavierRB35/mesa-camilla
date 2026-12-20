@@ -82,6 +82,12 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
 <g transform="translate(24 115)">${bingoBall(7,'#c93023')}</g>
 <g transform="translate(177 104)">${bingoBall(90,'#1862b8')}</g>
 <g transform="translate(93 126) scale(1.14)">${bingoBall(24,'#efa116')}</g>`;
+    case 'mercado':
+    case 'partidas':
+    case 'diferencias': {
+      const tiles = g === 'mercado' ? ['🍎','🎁','🔑','⏰'] : g === 'partidas' ? ['LU','ME','SA','NA'] : ['★','◆','★','●'];
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="rotate(-6 150 130)">${tiles.map((v,i)=>`<g transform="translate(${42+i%2*112} ${24+Math.floor(i/2)*110})"><rect width="101" height="100" rx="16" stroke="#39281e" stroke-width="5" fill="${i===3?'#ffdc72':'#fff4d8'}"/><text x="50" y="69" font-family="sans-serif" font-weight="bold" font-size="54" text-anchor="middle" fill="#36251b">${v}</text></g>`).join('')}</g>`;
+    }
     case 'sopa': {
       const L = ['S', 'O', 'P', 'A', 'M', 'E', 'L', 'R', 'T', 'A', 'C', 'I', 'L', 'E', 'T', 'R', 'A', 'S', 'B', 'N'];
       return `<rect width="300" height="260" fill="#7E57C2"/><g transform="rotate(-6 150 130)"><rect x="40" y="36" width="220" height="190" rx="12" fill="#FFF8E7" stroke="${ink}" stroke-width="5"/>

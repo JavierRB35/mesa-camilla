@@ -287,6 +287,8 @@ export interface MentirosoPhoneView {
 
 export interface SopaPhoneView {
   game: 'sopa';
+  mode?: 'partidas' | 'mercado' | 'diferencias';
+  round?: number;
   cols: number;
   rows: number;
   grid: string[];

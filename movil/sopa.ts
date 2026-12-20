@@ -1,3 +1,5 @@
+import { decorate } from '../src/games/sopa/arte';
+import { gameGuide } from '../src/games/guide';
 /**
  * Sopa de letras en el móvil: todos a la vez. Se arrastra el dedo de la primera a la última letra
  * (o se toca la primera y luego la última). En vertical, si la sopa es más ancha que alta, se
@@ -29,7 +31,12 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
   const me = g.players.find((p) => p.me);
   const left = g.words.filter((w) => !w.cells).length;
 
-  const status = el('div', { class: 'dom-status' }, el('strong', {}, g.over ? g.result : c.paused ? 'Mesa en pausa' : left === 1 ? "Queda 1 palabra" : `Quedan ${left} palabras`), el('span', {}, g.over ? '' : c.paused ? 'Esperad a que la tele siga.' : g.last || 'Arrastra o toca la primera y la última letra.'));
+  const status = el(
+    'div',
+    { class: 'dom-status' },
+    el('strong', {}, g.over ? g.result : c.paused ? 'Mesa en pausa' : left === 1 ? 'Queda 1 palabra' : `Quedan ${left} palabras`),
+    el('span', {}, g.over ? '' : c.paused ? 'Esperad a que la tele siga.' : g.last || 'Arrastra o toca la primera y la última letra.'),
+  );
 
   // Rejilla y marcas de lo encontrado.
   const board = el('div', { class: 'sopa-board', style: `--c:${dc};--r:${dr}` });
@@ -40,8 +47,38 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
       const d = el('div', { class: `sopa-c${tapStart === i ? ' sel' : ''}`, 'data-i': String(i) }, g.grid[i]);
       board.append(d);
     }
+  if (g.mode) {
+    const mode = g.mode;
+    board.classList.add(mode);
+    const used = new Set<number>();
+    for (const w of g.words) w.cells?.forEach((i) => used.add(i));
+    if (tapStart !== null && used.has(tapStart)) tapStart = null;
+    status.querySelector('strong')!.textContent = g.over ? g.result : c.paused ? 'En pausa' : gameGuide(mode).title + ' · Faltan ' + left;
+    status.querySelector('span')!.textContent = gameGuide(mode).steps[0];
+    board.querySelectorAll<HTMLElement>('.sopa-c').forEach((cell) => {
+      const i = Number(cell.dataset.i);
+      decorate(cell, g.grid[i], i, mode);
+      if (turned && mode === 'diferencias') {
+        cell.classList.remove('segunda');
+        if (i % 8 === 4) cell.style.borderTop = '5px solid #79321b';
+      }
+      if (used.has(i)) cell.classList.add('done');
+      if (g.over || c.paused || used.has(i)) return;
+      cell.onclick = () => {
+        if (sending) return;
+        const a = tapStart;
+        if (mode === 'partidas' && (a === null || a === i || used.has(a))) {
+          tapStart = a === i ? null : i;
+          c.rerender();
+          return;
+        }
+        tapStart = null;
+        void send(c, mode === 'partidas' ? a! : i, i);
+      };
+    });
+  }
   const svgLines = g.words
-    .filter((w) => w.cells)
+    .filter((w) => !g.mode && w.cells)
     .map((w) => {
       const a = pos(w.cells![0]);
       const b = pos(w.cells![w.cells!.length - 1]);
@@ -68,7 +105,9 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
     return r * dc + k;
   };
   let pointer: number | null = null;
-  let x = 0, y = 0, start = 0;
+  let x = 0,
+    y = 0,
+    start = 0;
   let path: number[] = [];
   const preview = (a: number, b: number) => {
     if (path[0] === a && path[path.length - 1] === b) return;
@@ -78,11 +117,11 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
     live.setAttribute('y1', String(Math.floor(a / dc) * 10 + 5));
     live.setAttribute('x2', String((end % dc) * 10 + 5));
     live.setAttribute('y2', String(Math.floor(end / dc) * 10 + 5));
-    hint.textContent = path.map(d => g.grid[toGrid(d)]).join('') + (path.length === 1 ? ' · Toca la última letra' : ' · ' + path.length);
+    hint.textContent = path.map((d) => g.grid[toGrid(d)]).join('') + (path.length === 1 ? ' · Toca la última letra' : ' · ' + path.length);
     hint.className = 'sopa-preview';
   };
-  if (tapStart !== null) preview(toScreen(tapStart), toScreen(tapStart));
-  if (!g.over && !c.paused) {
+  if (!g.mode && tapStart !== null) preview(toScreen(tapStart), toScreen(tapStart));
+  if (!g.mode && !g.over && !c.paused) {
     const update = (e: PointerEvent) => {
       const tap = Math.hypot(e.clientX - x, e.clientY - y) < 9;
       const d = tap ? start : cellAt(e);
@@ -116,7 +155,8 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
       if (active !== board || pointer !== e.pointerId) return;
       update(e);
       active = pointer = null;
-      const a = toGrid(path[0]), b = toGrid(path[path.length - 1]);
+      const a = toGrid(path[0]),
+        b = toGrid(path[path.length - 1]);
       if (a === b) {
         tapStart = tapStart === a ? null : a;
         c.buzz(10);
@@ -124,21 +164,35 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
         return;
       }
       tapStart = null;
-      void send(c, a, b);
+      void send(c, a, b, g.round);
     });
   }
 
-  const words = el('div', { class: 'sopa-list' }, ...g.words.map((w) => el('span', { class: w.cells ? `got${w.mine ? ' mine' : ''}` : '', style: w.color ? `--c:${w.color}` : '' }, w.w)));
-  const people = el('div', { class: 'dom-people' }, ...g.players.map((p) => el('span', { class: 'dom-p', style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.found}`)));
-  c.screen(c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.found} ${me.found === 1 ? 'palabra' : 'palabras'}`)) : undefined), status, wrap, words, people);
+  const words = el(
+    'div',
+    { class: 'sopa-list' },
+    ...g.words.map((w) => el('span', { class: w.cells ? `got${w.mine ? ' mine' : ''}` : '', style: w.color ? `--c:${w.color}` : '' }, w.w)),
+  );
+  const people = el(
+    'div',
+    { class: 'dom-people' },
+    ...g.players.map((p) => el('span', { class: 'dom-p', style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.score}`)),
+  );
+  c.screen(
+    c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.score} pts`)) : undefined),
+    status,
+    wrap,
+    g.mode === 'diferencias' ? null : words,
+    people,
+  );
   document.getElementById('app')!.className = 'sopa';
 }
 
-async function send(c: GameCtx, a: number, b: number): Promise<void> {
+async function send(c: GameCtx, a: number, b: number, round?: number): Promise<void> {
   if (sending) return;
   sending = true;
   try {
-    const r = await c.send({ t: 'claim', a, b });
+    const r = await c.send({ t: 'claim', a, b, round });
     if (r.ok) {
       c.buzz(40);
       c.toast(`¡${String(r.word ?? '')}!`, 'good');

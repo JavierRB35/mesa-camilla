@@ -11,7 +11,7 @@ export type Sfx =
   | 'xylo' | 'horn' | 'applause' | 'nope';
 
 export type Tune = 'pasodoble' | 'fanfare' | 'short';
-export type Ambient = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'chinchon' | 'impostor' | 'flota' | 'tute' | 'chinas' | null;
+export type Ambient = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'partidas' | 'mercado' | 'diferencias' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'chinchon' | 'impostor' | 'flota' | 'tute' | 'chinas' | null;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -349,7 +349,7 @@ function ambEvent(kind: Exclude<Ambient, null>, at: number): void {
         tone(f, at, 0.5, { type: 'triangle', gain: 0.02, dest: d });
       }
       break;
-    case 'sopa':
+    case 'mercado': case 'partidas': case 'diferencias': case 'sopa':
       // Lápiz sobre papel, de vez en cuando.
       if (Math.random() < 0.15) noise(at, 0.12, { freq: 3000, q: 2, gain: 0.02, dest: d });
       break;
@@ -381,7 +381,7 @@ export function startAmbient(kind: Ambient): void {
   const f = c.createBiquadFilter();
   f.type = 'bandpass';
   const conf: Record<string, [number, number, number]> = {
-    parchis: [500, 0.6, 0.05], oca: [3000, 0.5, 0.02], damas: [450, 0.9, 0.12], domino: [600, 0.8, 0.14], raya: [300, 0.7, 0.05], bingo: [700, 0.7, 0.14], mentiroso: [800, 0.8, 0.1], sopa: [900, 0.8, 0.1], poker: [800, 0.8, 0.1], escoba: [600, 0.8, 0.14], cinquillo: [600, 0.8, 0.14], chinchon: [600, 0.8, 0.14], impostor: [800, 0.8, 0.1], flota: [300, 0.7, 0.05], tute: [600, 0.8, 0.14], chinas: [450, 0.9, 0.12],
+    parchis: [500, 0.6, 0.05], oca: [3000, 0.5, 0.02], damas: [450, 0.9, 0.12], domino: [600, 0.8, 0.14], raya: [300, 0.7, 0.05], bingo: [700, 0.7, 0.14], mentiroso: [800, 0.8, 0.1], partidas: [900, 0.8, 0.1], mercado: [900, 0.8, 0.1], diferencias: [900, 0.8, 0.1], sopa: [900, 0.8, 0.1], poker: [800, 0.8, 0.1], escoba: [600, 0.8, 0.14], cinquillo: [600, 0.8, 0.14], chinchon: [600, 0.8, 0.14], impostor: [800, 0.8, 0.1], flota: [300, 0.7, 0.05], tute: [600, 0.8, 0.14], chinas: [450, 0.9, 0.12],
   };
   const [freq, q, g0] = conf[kind];
   f.frequency.value = freq;

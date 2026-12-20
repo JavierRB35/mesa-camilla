@@ -25,6 +25,7 @@ export const PARTY_COLOR: Record<GameId, string> = {
   raya: '#26A69A',
   bingo: '#E2557C',
   mentiroso: '#B8442E',
+  partidas: '#ab5828', mercado: '#247559', diferencias: '#315f91',
   sopa: '#7E57C2',
   poker: '#1F7A5C',
   escoba: '#C08A16',
@@ -226,10 +227,10 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
 <path d="M0 -10V30M-20 10H20M-14 -4L14 24M-14 24L14 -4" stroke="#fff7bc" stroke-width="3"/></g>`;
       return frame(lights + garl + v(churros + soda), bg, st.night);
     }
-    case 'sopa':
+    case 'mercado': case 'partidas': case 'diferencias': case 'sopa':
     case 'impostor': {
       // Mesa camilla con su faldón y un periódico doblado por los pasatiempos.
-      const bg = wood('#6b4a35', '#4a3122') + `<rect x="60" y="30" width="${boardW + 68}" height="1030" rx="40" fill="#5E3D8F" opacity=".85"/>`;
+      const bg = wood('#6b4a35', '#4a3122') + `<rect x="60" y="30" width="${boardW + 68}" height="1030" rx="40" fill="${PARTY_COLOR[game]}" opacity=".85"/>`;
       return frame(cup(VIG.x + 160, VIG.y + 120, st.level) + flags(2) + (lit ? lantern(1870, 70, '#F7D046', true) : ''), bg, st.night);
     }
     case 'poker':

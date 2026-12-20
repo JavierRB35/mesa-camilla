@@ -140,7 +140,7 @@ function activeGuide() {
   const g = view.game as { game?: unknown; mode?: string; gravity?: boolean; need?: number };
   if (!hasGameGuide(g.game)) return null;
   const modo = g.game === 'tute' ? g.mode : g.game === 'raya' ? (!g.gravity ? 'tres' : g.need === 5 ? 'cinco' : 'cuatro') : undefined;
-  return gameGuide(g.game, modo ? { modo } : {});
+  return gameGuide(g.game === 'sopa' && hasGameGuide(g.mode) ? g.mode : g.game, modo ? { modo } : {});
 }
 
 function placeGameGuide(): void {
