@@ -40,6 +40,7 @@ export function pausedMsg(app: Pick<App, 'hasDialog'>): string {
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export abstract class GameView<S> implements Screen {
+  readonly partidaActiva = true;
   el: HTMLElement;
   board: HTMLElement;
   fx: HTMLElement;
