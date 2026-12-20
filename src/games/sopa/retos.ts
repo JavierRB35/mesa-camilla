@@ -1,3 +1,4 @@
+import { places } from './escenas';
 import { Rng } from '../../core/rng';
 import type { SState, Word } from './rules';
 
@@ -11,7 +12,7 @@ const pairs =
   );
 export type Challenge = 'partidas' | 'mercado' | 'diferencias';
 
-export function challenge(mode: Challenge, n: number, seed: number): SState {
+export function challenge(mode: Challenge, n: number, seed: number, scene?: string): SState {
   const rng = new Rng(seed);
   const items = rng.shuffle([...objects]);
   let cols = 6,
@@ -45,6 +46,7 @@ export function challenge(mode: Challenge, n: number, seed: number): SState {
   }
   return {
     mode,
+    scene: mode === "partidas" ? undefined : places.find(p=>p===scene) ?? rng.pick(places),
     level: 'facil',
     theme: 'variado',
     cols,

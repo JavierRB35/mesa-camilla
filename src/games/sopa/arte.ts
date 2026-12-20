@@ -1,3 +1,4 @@
+import './escenas.css';
 import {
   createElement,
   Apple,
@@ -83,13 +84,16 @@ export function decorate(cell: HTMLElement, label: string, index: number, mode: 
   const i = objects.indexOf(label);
   if (!icons[i]) return;
   const svg = createElement(icons[i]);
-  svg.setAttribute('width', '72%');
-  svg.setAttribute('height', '72%');
-  svg.setAttribute('stroke', ['#902838', '#165239', '#204579', '#68368b'][i % 4]);
-  svg.setAttribute('fill', 'none');
-  svg.style.backgroundColor = ['#ffbba0', '#b3e3a9', '#b9e2ff', '#edc8ff'][i % 4];
-  svg.style.borderRadius = '22%';
+  svg.setAttribute('width', '88%');
+  svg.setAttribute('height', '88%');
+  svg.setAttribute('stroke','#38211b');
+  svg.setAttribute('stroke-width','1.45');
+  const paint = ['#fa6755','#f8ce45','#cf4658','#f49042','#ba8edb','#ffe17b','#5cbfc8','#fff5dc','#f9bf4a','#ef9288','#ffa8ba','#f8b45b'];
+  const shapes = Array.from(svg.children);
+  shapes.forEach((shape,k)=>{
+    shape.setAttribute('fill', k===0 ? paint[i%paint.length] : k===1 && shapes.length>2 ? '#fff1be' : 'none');
+  });
+  svg.style.transform = `rotate(${(i*7)%13-6}deg)`;
   cell.replaceChildren(svg);
-  cell.setAttribute('aria-label', label);
-  if (mode === 'diferencias' && index % 8 === 4) cell.classList.add('segunda');
+  cell.setAttribute('aria-label',label);
 }

@@ -52,7 +52,7 @@ const GUIDES: Record<GameId, GameGuide> = {
   ] },
   partidas: { title: 'Palabras partidas', steps: ['Une dos fragmentos para formar una palabra de la lista.', 'Con mando, pulsa OK. Con móviles, todos a la vez.', 'Cada acierto vale un punto. Gana quien más sume.'] },
   mercado: { title: 'El mercadillo', steps: ['Encuentra los objetos de la lista y toca cada uno.', 'Con mando, pulsa OK. Con móviles, todos a la vez.', 'Cada acierto vale un punto. Gana quien más sume.'] },
-  diferencias: { title: 'Las siete diferencias', steps: ['Compara los dos estantes. Toca cualquier lado de cada pareja diferente.', 'Con mando, pulsa OK. Con móviles, todos a la vez.', 'Cada acierto vale un punto. Gana quien más sume.'] },
+  diferencias: { title: 'Las siete diferencias', steps: ['Compara los dos dibujos. Toca cualquier lado de cada pareja diferente.', 'Con mando, pulsa OK. Con móviles, todos a la vez.', 'Cada acierto vale un punto. Gana quien más sume.'] },
   sopa: { title: 'Sopa de letras', steps: [
     'Encuentra en la cuadrícula las palabras de la lista.',
     'Toca la primera y la última letra o arrastra entre ellas. En el móvil verás las letras marcadas. Toca otra vez la primera para cancelar.',

@@ -287,6 +287,7 @@ export interface MentirosoPhoneView {
 
 export interface SopaPhoneView {
   game: 'sopa';
+  scene?: import('../games/sopa/escenas').Place;
   mode?: 'partidas' | 'mercado' | 'diferencias';
   round?: number;
   cols: number;

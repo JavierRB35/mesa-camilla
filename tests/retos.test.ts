@@ -30,3 +30,15 @@ it('la estrella triplica la puntuación en los nuevos temas', () => {
     expect(r.kind === 'found' && r.state.scores[0]).toBe(w.w.length * 3);
   }
 });
+
+for (const scene of ['plaza', 'cocina', 'tienda']) {
+  it(scene + ' mantiene siete diferencias en posiciones equivalentes', () => {
+    const state = challenge('diferencias', 6, 42, scene);
+    expect(state.scene).toBe(scene);
+    expect(challenge('mercado', 6, 42, scene).scene).toBe(scene);
+    const changed = state.grid.flatMap((item, i) =>
+      i % 8 < 4 && item !== state.grid[i + 4] ? [[i, i + 4]] : []);
+    expect(changed).toHaveLength(7);
+    expect(changed).toEqual(expect.arrayContaining(state.words.map(w => w.cells)));
+  });
+}
