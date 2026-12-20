@@ -1,3 +1,4 @@
+import { stageScene } from '../src/games/sopa/escenas';
 import { decorate } from '../src/games/sopa/arte';
 import { gameGuide } from '../src/games/guide';
 /**
@@ -13,12 +14,14 @@ let active: HTMLElement | null = null;
 let gridKey = '';
 let tapStart: number | null = null;
 let sending = false;
+let zoom: { x: number; y: number } | null = null;
 
 export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
   const key = g.cols + ':' + g.grid.join('');
   if (active?.isConnected && key === gridKey && !g.over && !c.paused) return;
   active = null;
   if (key !== gridKey || g.over || c.paused) tapStart = null;
+  if (key !== gridKey || g.over) zoom = null;
   gridKey = key;
   const { el } = c;
   const portrait = window.innerHeight > window.innerWidth;
@@ -58,10 +61,6 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
     board.querySelectorAll<HTMLElement>('.sopa-c').forEach((cell) => {
       const i = Number(cell.dataset.i);
       decorate(cell, g.grid[i], i, mode);
-      if (turned && mode === 'diferencias') {
-        cell.classList.remove('segunda');
-        if (i % 8 === 4) cell.style.borderTop = '5px solid #79321b';
-      }
       if (used.has(i)) cell.classList.add('done');
       if (g.over || c.paused || used.has(i)) return;
       cell.onclick = () => {
@@ -76,6 +75,11 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
         void send(c, mode === 'partidas' ? a! : i, i);
       };
     });
+  }
+  if (g.mode === 'mercado' || g.mode === 'diferencias') {
+    // Conserva exactamente la disposición de la tele al apilar los dos dibujos.
+    if (turned) board.replaceChildren(...Array.from(board.children).sort((a,b)=>Number(a.getAttribute('data-i'))-Number(b.getAttribute('data-i'))));
+    stageScene(board,g.scene ?? 'plaza',g.mode==='diferencias',turned);
   }
   const svgLines = g.words
     .filter((w) => !g.mode && w.cells)
@@ -178,6 +182,20 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
     { class: 'dom-people' },
     ...g.players.map((p) => el('span', { class: 'dom-p', style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.score}`)),
   );
+  if (!g.over && (g.mode === 'mercado' || g.mode === 'diferencias')) {
+    const toggle = el('button', { class: 'zoom-scene' }, zoom ? 'Ajustar' : 'Ampliar');
+    toggle.onclick = () => {
+      zoom = zoom ? null : { x: 0, y: 0 };
+      c.rerender();
+    };
+    status.prepend(toggle);
+    if (zoom) {
+      wrap.classList.add('ampliada');
+      wrap.onscroll = () => {
+        if (wrap.isConnected && zoom) zoom = { x: wrap.scrollLeft, y: wrap.scrollTop };
+      };
+    }
+  }
   c.screen(
     c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.score} pts`)) : undefined),
     status,
@@ -186,6 +204,7 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
     people,
   );
   document.getElementById('app')!.className = 'sopa';
+  if (zoom) wrap.scrollTo(zoom.x, zoom.y);
 }
 
 async function send(c: GameCtx, a: number, b: number, round?: number): Promise<void> {

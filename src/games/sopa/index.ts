@@ -16,6 +16,7 @@ import { GameView, type GameDef, pausedMsg } from '../base';
 import type { Summary, TableConfig } from '../types';
 import { claim, create, finished, line, remaining, type Level, type SState } from './rules';
 import { challenge } from './retos';
+import { stageScene } from './escenas';
 import { decorate } from './arte';
 import { cardArt } from '../../ui/cards';
 import { gameGuide } from '../guide';
@@ -123,6 +124,10 @@ class SopaView extends GameView<SState> implements RemoteGame {
     if (s.mode) this.grid.classList.add(s.mode);
     if (s.mode) this.cells.forEach((cell, i) => decorate(cell, s.grid[i], i, s.mode!));
     this.grid.replaceChildren(...this.cells);
+    if (s.mode === 'mercado' || s.mode === 'diferencias') {
+      this.grid.style.cssText = `left:${this.ox}px;top:${this.oy}px;width:${s.cols*this.cell}px;height:${s.rows*this.cell}px`;
+      stageScene(this.grid, s.scene ?? 'plaza', s.mode === 'diferencias');
+    }
   }
 
   color(seat: number): string {
@@ -291,7 +296,9 @@ class SopaView extends GameView<SState> implements RemoteGame {
       this.render();
       this.sfx('xylo');
       const c = this.center(w.cells[Math.floor(w.cells.length / 2)]);
-      stars(BX + c.x, BY + c.y);
+      const hit = this.cells[a];
+      if (hit.parentElement?.classList.contains('escena')) stars(BX + this.ox + hit.parentElement!.offsetLeft + hit.offsetLeft + hit.offsetWidth/2, BY + this.oy + hit.parentElement!.offsetTop + hit.offsetTop + hit.offsetHeight/2);
+      else stars(BX + c.x, BY + c.y);
       this.say(`${this.name(seat)} encuentra ${w.w}.`, pick(FOUND));
       if (finished(r.state)) void this.end();
       else if (turns) this.later(this.dur(700) || 100, () => this.flow());
@@ -411,6 +418,7 @@ class SopaView extends GameView<SState> implements RemoteGame {
     return {
       game: 'sopa',
       mode: s.mode,
+      scene: s.scene,
       round: s.round,
       cols: s.cols,
       rows: s.rows,
@@ -478,7 +486,7 @@ export const SOPA: GameDef<SState> = {
             seed,
           ),
         }
-      : challenge(cfg.game as import('./retos').Challenge, cfg.seats.length, seed),
+      : challenge(cfg.game as import('./retos').Challenge, cfg.seats.length, seed, cfg.variants.escena),
   summary,
   thumb,
   view: SopaView,

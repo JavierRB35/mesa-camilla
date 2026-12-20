@@ -1047,3 +1047,8 @@ main.sopa .dom-status .sopa-preview { color: #ffe27a; font-weight: 700; opacity:
   border-radius: 5%;
 }
 .partidas .reto:not(.sel) { background: linear-gradient(#fffefa, #f8e6bf); border-bottom: 4px solid #aa7645; }
+
+.dom-status:has(.zoom-scene) { position: relative; padding-right: 100px; }
+.zoom-scene { position: absolute; right: 0; top: 0; padding: 8px 12px; border-radius: 12px; background: #ffe27a; color: #301d10; font: bold 16px sans-serif; }
+.sopa-wrap.ampliada { display: block; overflow: auto; overscroll-behavior: contain; }
+.sopa-wrap.ampliada .sopa-frame { width: min(185cqw, calc(185cqh * var(--c) / var(--r))); margin: auto; }

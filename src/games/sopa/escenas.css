@@ -1,0 +1,10 @@
+.escenario { background:#321d14; border-radius: 10px; overflow:hidden; }
+.escena { position:absolute; top:0; left:0; width:100%; height:100%; background-size:100% 100%; }
+.escenario .escena .reto { position:absolute; background:none; box-shadow:none; border:none; display:grid; place-items:center; border-radius:16%; }
+.escena .reto::before { content:''; position:absolute; bottom:4%; left:18%; width:64%; height:14%; background:#4d210f55; border-radius:50%; }
+.escena .reto svg { position:absolute; bottom:7%; pointer-events:none; }
+.escenario .escena .reto:focus { background:#fff0af; outline:6px solid #932447; outline-offset:-4px; }
+.escenario .escena .reto.done { opacity:1; }
+.escena .done svg { opacity:.4; }
+.escenario .escena .reto.done::after { display:grid; place-items:center; width:54%; height:66%; font:bold 24px sans-serif; color:white; background:#174732; border:2px solid white; }
+.sopa-grid.escenario .escena .reto.done::after { font-size:42px; }

@@ -24,6 +24,7 @@ export interface Word {
 }
 
 export interface SState {
+  scene?: import('./escenas').Place;
   mode?: import('./retos').Challenge;
   round?: number;
   gold?: boolean;

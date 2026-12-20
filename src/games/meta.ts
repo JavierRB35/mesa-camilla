@@ -38,6 +38,11 @@ const SI_NO = [
   { value: 'no', label: 'No' },
 ];
 
+const escenario = {
+  key:'escena', label:'Escenario', help:'Elige el lugar o deja que la mesa te sorprenda.',
+  options:[{value:'azar',label:'Al azar'},{value:'plaza',label:'La plaza'},{value:'cocina',label:'Cocina de pueblo'},{value:'tienda',label:'Ultramarinos'}], def:'azar',
+};
+
 export const GAMES: GameMeta[] = [
   {
     id: 'parchis',
@@ -310,12 +315,12 @@ export const GAMES: GameMeta[] = [
   {
     id: 'mercado', family: 'todos', name: 'El mercadillo', min: 1, max: 6, start: 4,
     blurb: 'Encuentra los objetos de la lista y toca cada uno.',
-    variants: [{ key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
+    variants: [escenario, { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
   },
   {
     id: 'diferencias', family: 'todos', name: 'Las siete diferencias', min: 1, max: 6, start: 4,
-    blurb: 'Compara los dos estantes. Toca cualquier lado de cada pareja diferente.',
-    variants: [{ key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
+    blurb: 'Compara los dos dibujos. Toca cualquier lado de cada pareja diferente.',
+    variants: [escenario, { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
   },
   {
     id: 'sopa',
