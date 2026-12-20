@@ -6,10 +6,11 @@
 set -euo pipefail
 VER="$1"; APK="$(realpath "$2")"; CH="JavierRB35/mesa-camilla-updates"
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
-NOTES="$(tr '\n' ' ' < "$DIR/docs/notas/$VER.txt" | sed 's/  */ /g;s/ $//')"
+NOTES="$(tr -d '\r' < "$DIR/docs/notas/$VER.txt" | tr '\n' ' ' | sed 's/  */ /g;s/ $//')"
 IFS=. read -r A B C <<< "$VER"; CODE=$((A * 10000 + B * 100 + C))
 SHA=$(sha256sum "$APK" | cut -d' ' -f1); FILE="LaMesaCamilla-v$VER.apk"
-PREV=$(curl -fsSL "https://raw.githubusercontent.com/$CH/main/latest.json" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).versionCode||0)}catch{console.log(0)}})' || echo 0)
+# Sin latest.json (canal aún vacío) curl falla: se trata como versión 0, sin duplicar la salida.
+PREV=$({ curl -fsSL "https://raw.githubusercontent.com/$CH/main/latest.json" 2>/dev/null || true; } | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).versionCode||0)}catch{console.log(0)}})')
 [ "$CODE" -gt "$PREV" ] || { echo "La versión $VER ($CODE) no supera la publicada ($PREV)"; exit 1; }
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 git clone -q --depth 1 "https://github.com/$CH.git" "$WORK/canal"
