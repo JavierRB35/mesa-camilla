@@ -253,10 +253,14 @@ function nextCommandId(): string {
 
 function send(cmd: Record<string, unknown> & { t: string }): Promise<CommandReply> {
   const commandId = nextCommandId();
+  const owner = session;
+  const generation = gen;
   const run = async (): Promise<CommandReply> => {
     for (let i = 0; i < 4; i++) {
       try {
-        const r = await api('POST', '/v1/cmd', { commandId, cmd });
+        if (gen !== generation || session !== owner || view?.waiting) return { ok: false };
+        const r = await api('POST', '/v1/cmd', { commandId, cmd }, owner);
+        if (gen !== generation || session !== owner) return { ok: false };
         if (r.status === 401) {
           lost();
           return { ok: false };
@@ -464,6 +468,7 @@ async function loop(): Promise<void> {
       continue;
     }
     if (my !== gen) return;
+    if (r.status === 204) online();
     fails = 0;
     if (r.status === 401) {
       lost();
@@ -802,10 +807,9 @@ function fromHash(): boolean {
   if (!m) return false;
   // El código de invitación sale de la barra y del historial: no se comparte por error.
   history.replaceState(null, '', location.pathname + location.search);
-  // Un código nuevo sustituye a la sesión anterior de este móvil.
+  // Conservar la sesión guardada hasta confirmar el nuevo código.
   gen++;
   session = '';
-  localStorage.removeItem(KEY_SESSION);
   polling?.abort();
   void join(m[1]);
   return true;

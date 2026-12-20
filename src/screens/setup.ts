@@ -349,6 +349,12 @@ function rulesScreen(app: App, d: Draft): Screen {
   };
   draw();
   const start = async () => {
+    // Si alguien contestó mientras se elegían las reglas, revisar el reparto antes de crear la partida.
+    if (seatPhones(d.seats)) {
+      if (m.variants.some((v) => v.key === 'movil')) d.variants.movil = 'si';
+      app.show(playersScreen(app, d));
+      return;
+    }
     const seats = filled(d);
     const warn = m.humansOnly && seats.some((s) => s.kind === 'maquina') ? `${m.name} se juega con el móvil de cada uno: aquí no juega la máquina.` : m.check?.(seats.length, d.variants, seats);
     if (warn) {

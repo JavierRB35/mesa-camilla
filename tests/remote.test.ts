@@ -115,7 +115,7 @@ describe('centro de móviles', () => {
     const s = await link(hub, 1);
     hub.close();
     // No puede jugar en la mesa cerrada, pero sigue unido: ve que espera la siguiente partida.
-    expect((await hub.handle(req('POST', '/v1/cmd', { commandId: 'a', cmd: { t: 'x' } }, s))).status).toBe(401);
+    expect((await hub.handle(req('POST', '/v1/cmd', { commandId: 'a', cmd: { t: 'x' } }, s))).status).toBe(409);
     const w = await hub.handle(req('GET', '/v1/view', undefined, s, 'after=0'));
     expect(w.status).toBe(200);
     expect((w.body as { waiting?: boolean }).waiting).toBe(true);
@@ -313,6 +313,40 @@ describe('la mesa de la tarde', () => {
     return ((await hub.handle(req('POST', '/v1/claim', {}, j.pending))).body as { session: string }).session;
   }
   const view = async (hub: RemoteHub, s: string) => (await hub.handle(req('GET', '/v1/view', undefined, s, 'after=0'))).body as { ask?: string; sitting?: boolean; waiting?: boolean };
+
+  it('de la Oca en pausa a Cuatro en raya sin esperar al cierre, con un móvil nuevo y otro en espera', async () => {
+    const hub = new RemoteHub();
+    hub.seatInfo = info(['Ana', 'Mar', 'Luis', 'Eva']);
+    hub.open('oca');
+    hub.paused = true;
+    const devices = ['a', 'b', 'c', 'd'].map(x => x.repeat(32));
+    const a = await linked(hub, 0, devices[0]);
+    const b = await linked(hub, 1, devices[1]);
+    const c = await linked(hub, 2, devices[2]);
+    const old = hub.rev;
+    const pending = hub.handle(req('GET', '/v1/view', undefined, a, 'after=' + old));
+    hub.callTable('Cuatro en raya');
+    expect((await pending).status).toBe(204);
+    for (const token of [a, b, c]) {
+      const poll = () => hub.handle(req('GET', '/v1/view', undefined, token, 'after=' + old));
+      const first = await poll();
+      expect(first.body).toMatchObject({ ask: 'Cuatro en raya' });
+      expect(await poll()).toEqual(first); // respuesta perdida
+      expect((await view(hub, token)).ask).toBe('Cuatro en raya'); // recarga
+    }
+    for (const token of [a, b]) await hub.handle(req('POST', '/v1/sit', { sit: true }, token));
+    hub.callTable(null);
+    hub.open('raya');
+    expect(hub.paused).toBe(false);
+    expect(hub.adopt([{ seat: 1, device: devices[0], name: 'Ana' }, { seat: 0, device: devices[1], name: 'Mar' }])).toEqual([1, 0]);
+    const d = await linked(hub, 2, devices[3]);
+    expect(await view(hub, a)).toMatchObject({ seat: { seat: 1 } });
+    expect(await view(hub, b)).toMatchObject({ seat: { seat: 0 } });
+    expect(await view(hub, d)).toMatchObject({ seat: { seat: 2 } });
+    expect((await view(hub, c)).waiting).toBe(true);
+    hub.callTable('Parchís');
+    for (const token of [a, b, c, d]) expect((await view(hub, token)).ask).toBe('Parchís');
+  });
 
   it('al preparar otro juego cada móvil pregunta si se sienta; «Sí» entra solo y «Hoy no» se levanta', async () => {
     globalThis.localStorage?.clear?.();
