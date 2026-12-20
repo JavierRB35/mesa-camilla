@@ -150,8 +150,8 @@ interface Carry {
   device: string;
   info: SeatInfo;
   t: number;
-  /** Ya se le ha dicho al móvil que espera la siguiente partida. */
-  told?: boolean;
+  /** Versión que el móvil debe confirmar en su consulta siguiente. */
+  waitingRev?: number;
   /** Última vez que preguntó desde la sobremesa. */
   seen?: number;
   /** Su color y forma (índice en IDENTITIES). */
@@ -174,7 +174,7 @@ function loadCarry(now: number): Map<string, Carry> {
   try {
     const raw = globalThis.localStorage?.getItem(CARRY);
     const o = raw ? (JSON.parse(raw) as Record<string, Carry>) : {};
-    return new Map(Object.entries(o).filter(([k, v]) => /^[0-9a-f]{16,64}$/.test(k) && v && typeof v.name === 'string' && v.info && now - v.t < CARRY_MS).map(([k, v]) => [k, { ...v, told: false, sits: false }]));
+    return new Map(Object.entries(o).filter(([k, v]) => /^[0-9a-f]{16,64}$/.test(k) && v && typeof v.name === 'string' && v.info && now - v.t < CARRY_MS).map(([k, v]) => [k, { ...v, waitingRev: undefined, sits: false }]));
   } catch {
     return new Map();
   }
@@ -249,6 +249,8 @@ export class RemoteHub {
     this.saveCarry();
   }
 
+  hasKnownDevices(): boolean { return this.devices.size > 0; }
+
   /** ¿Hay móviles esperando la siguiente partida? */
   hasCarry(): boolean {
     for (const [k, c] of this.carry) if (this.now() - c.t >= CARRY_MS) this.carry.delete(k);
@@ -297,7 +299,7 @@ export class RemoteHub {
   }
 
   /** Espera de un móvil en la sobremesa: «esperando la siguiente partida». */
-  private carryPoll(tok: string): RemoteRes | Promise<RemoteRes> | null {
+  private carryPoll(tok: string, after: number): RemoteRes | Promise<RemoteRes> | null {
     const c = this.carry.get(tok);
     if (!c) return null;
     if (this.now() - c.t >= CARRY_MS) {
@@ -306,9 +308,9 @@ export class RemoteHub {
       return null;
     }
     c.seen = this.now();
-    if (!c.told) {
-      c.told = true;
-      const v: PhoneView = { rev: this.rev, seat: c.info, phase: 'lobby', askName: false, paused: false, game: null, waiting: true, ...(this.calling ? (c.sits ? { sitting: true } : { ask: this.calling }) : {}) };
+    c.waitingRev ??= ++this.rev;
+    if (after !== c.waitingRev) {
+      const v: PhoneView = { rev: c.waitingRev, seat: c.info, phase: 'lobby', askName: false, paused: false, game: null, waiting: true, ...(this.calling ? (c.sits ? { sitting: true } : { ask: this.calling }) : {}) };
       return { status: 200, body: v };
     }
     for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 204 });
@@ -323,11 +325,13 @@ export class RemoteHub {
    * «¿Te sientas a jugar a…?». Con null se deja de preguntar.
    */
   callTable(game: string | null): void {
+    // La preparación puede adelantarse al minuto de resultados o seguir a «Guardar y salir».
+    if (game && this.tableId) this.close();
     if (this.calling === game) return;
     this.calling = game;
     for (const c of this.carry.values()) {
       c.sits = false;
-      c.told = false;
+      c.waitingRev = undefined;
     }
     for (const p of [...this.carryPolls]) this.endCarryPoll(p, { status: 204 });
     for (const l of this.listeners) l.table?.();
@@ -348,7 +352,7 @@ export class RemoteHub {
     if (yes) {
       c.sits = !!this.calling;
       c.seen = this.now();
-      c.told = false;
+      c.waitingRev = undefined;
     } else this.carry.delete(tok);
     this.saveCarry();
     for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: yes ? 204 : 401 });
@@ -386,7 +390,7 @@ export class RemoteHub {
     if (this.tableId) saveSessions(this.tableId, [...this.sessions]);
   }
 
-  /** Cierra la mesa: los móviles ven «la mesa se ha cerrado» y sus sesiones dejan de valer. */
+  /** Pasa los móviles a la sobremesa y libera la partida. */
   close(): void {
     this.game = null;
     this.stash();
@@ -401,6 +405,8 @@ export class RemoteHub {
       clearTimeout(p.timer);
       p.resolve({ status: 401, body: { error: 'cerrada' } });
     }
+    this.paused = false;
+    this.phase = 'lobby';
     this.polls = [];
     this.invites.clear();
     this.codes.clear();
@@ -478,6 +484,13 @@ export class RemoteHub {
     this.seatSession.set(p.seat, s);
     this.needName.add(p.seat);
     if (p.device) {
+      // Al volver por QR no debe quedar una segunda sesión esperando para el mismo móvil.
+      for (const [tok, c] of this.carry) {
+        if (c.device !== p.device) continue;
+        this.carry.delete(tok);
+        for (const poll of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(poll, { status: 401 });
+        this.saveCarry();
+      }
       this.seatDevice.set(p.seat, p.device);
       // Se recuerda aunque aún no tenga nombre: así puede volver con «Sentarme».
       this.rememberDevice(p.device, this.deviceName(p.device) ?? '');
@@ -645,7 +658,7 @@ export class RemoteHub {
     const c = this.carry.get(tok)!;
     c.sits = true;
     c.seen = this.now();
-    c.told = false;
+    c.waitingRev = undefined;
     this.saveCarry();
     for (const l of this.listeners) l.table?.();
     return { status: 200, body: { session: tok, seat: c.info } };
@@ -685,8 +698,8 @@ export class RemoteHub {
 
   private poll(req: RemoteReq): RemoteRes | Promise<RemoteRes> {
     const seat = this.auth(req);
-    if (seat === null) return this.carryPoll(this.bearer(req)) ?? { status: 401, body: { error: 'sesión' } };
     const after = Number(new URLSearchParams(req.query).get('after') ?? 0) || 0;
+    if (seat === null) return this.carryPoll(this.bearer(req), after) ?? { status: 401, body: { error: 'sesión' } };
     this.setOnline(seat, true);
     // Si el móvil trae un número mayor, la tele se ha reiniciado (la cuenta empieza otra vez):
     // se le contesta ya, o se quedaría esperando para siempre en «Conectando…».
@@ -710,6 +723,8 @@ export class RemoteHub {
 
   private command(req: RemoteReq): RemoteRes {
     const seat = this.auth(req);
+    // Una orden en vuelo de la partida anterior no invalida una sesión en espera.
+    if (seat === null && this.carry.has(this.bearer(req))) return { status: 409, body: { ok: false, msg: 'La partida ha terminado.' } };
     if (seat === null) return { status: 401, body: { error: 'sesión' } };
     const b = this.body(req);
     const id = b.commandId;

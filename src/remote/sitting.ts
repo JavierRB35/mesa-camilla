@@ -11,11 +11,8 @@ import type { Seat } from '../core/players';
 /** La tele empieza a preparar `game`: pregunta a la sobremesa. Devuelve si hay a quién preguntar. */
 export function callTable(game: string): boolean {
   const hub = getHub();
-  if (!hub.hasCarry()) {
-    hub.callTable(null);
-    return false;
-  }
   hub.callTable(game);
+  if (!hub.hasCarry() && !hub.hasKnownDevices()) return false;
   // Tras cerrar la app, la sobremesa sigue guardada pero el servidor no: se vuelve a abrir.
   void startServer(hub).catch(() => undefined);
   return true;
