@@ -69,6 +69,20 @@ export function stageScene(board: HTMLElement, place: Place, double: boolean, st
   board.classList.add('escenario');
   const url = 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(painting(place,n))+'")';
   const cells=Array.from(board.children) as HTMLElement[];
+  // Los bordes se tocan. Con el mando hay que conservar la columna al bajar.
+  board.onkeydown = (event) => {
+    const cols = double ? 2 * n : n;
+    const i = cells.indexOf(event.target as HTMLElement);
+    if (i < 0 || event.defaultPrevented) return;
+    const step = event.key === 'ArrowUp' ? -cols : event.key === 'ArrowDown' ? cols
+      : event.key === 'ArrowLeft' && i % cols > 0 ? -1
+      : event.key === 'ArrowRight' && i % cols < cols - 1 ? 1 : 0;
+    if (!step) return;
+    const next = cells[i + step];
+    if (!next || next.matches(':disabled')) return;
+    event.preventDefault();
+    next.focus({ preventScroll: true });
+  };
   for(let panel=0;panel<(double?2:1);panel++){
     const layer=document.createElement('div');
     layer.className='escena';
