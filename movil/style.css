@@ -1145,6 +1145,9 @@ main.todos .tu-m.done::before { content: ''; position: absolute; inset: 0; borde
 main.todos .tu-m.done.mine::before { opacity: .6; }
 main.todos .tu-m.done.gold { box-shadow: 0 0 0 4px #F7D046; }
 main.todos .tu-m:disabled { cursor: default; }
+/* El intruso: filas resueltas apagadas y un poco más de aire entre filas. */
+main.todos .tu-mgrid.in-filas { row-gap: 14px; }
+main.todos .tu-m.in-hecha { opacity: .38; box-shadow: none; }
 main.todos .tu-m { display: grid; place-items: center; }
 /* El dibujo se mide por la ficha, no al revés: en fichas anchas y bajas (móvil tumbado) se salía. */
 main.todos .tu-m > .tu-pic { position: absolute; inset: 8%; }

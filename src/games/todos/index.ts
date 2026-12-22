@@ -23,6 +23,7 @@ import { copies, ovejaBoard } from './oveja';
 import { entendedorBoard, REFRANES, whole } from './refranes';
 import { letterOf, nameOf, sceneOf, veoBoard } from './veo';
 import { askOf, fichaHtml, INKS, parse, sampleHtml, SHAPES, tintaBoard, whatIs, wordOf } from './tinta';
+import { filaOf, intrusoBoard, POR_QUE } from './intruso';
 import { stageScene } from '../sopa/escenas';
 import { claim, create, deal, doneCells, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
 
@@ -65,7 +66,14 @@ interface KindSpec {
   html?: (t: string) => string;
   /** Quien acierta se marca solo con su insignia, sin su color (para no confundirlo con tintas). */
   badge?: boolean;
+  /** Cada fila es una pregunta (El intruso): resuelta la fila, se apaga entera. */
+  rows?: boolean;
+  /** Al tocar lo que ya es de otro, con mando. */
+  taken?: (who: string) => string;
 }
+
+/** Los cuatro dibujos de la fila de esa casilla (El intruso). */
+const rowOf = (s: TState, cell: number) => s.tiles.slice(Math.floor(cell / s.cols) * s.cols, Math.floor(cell / s.cols) * s.cols + s.cols);
 
 const isStart = (t: string) => REFRANES.some((r) => r.a === t);
 
@@ -139,6 +147,26 @@ const KINDS: Record<TodosKind, KindSpec> = {
     cheers: ['¡Veo, veo!', '¡Bien visto!', '¡Ahí estaba!', '¡Qué buena vista!'],
     motto: 'Vista de lince',
     tie: 'Empate a la vista',
+  },
+  intruso: {
+    gen: intrusoBoard,
+    art: true,
+    single: true,
+    rows: true,
+    gold: 'el intruso de oro',
+    label: (s, cells) => {
+      const f = filaOf(rowOf(s, cells[0]));
+      return `${s.tiles[cells[0]]}. Los demás ${f ? POR_QUE[f.tema] : 'van juntos'}`;
+    },
+    miss: (s, cells) => `${s.tiles[cells[0]] ?? 'Ese'} no sobra en su fila.`,
+    how: (_s, phone) => `${phone ? 'Toca' : 'OK en'} el dibujo que sobra en cada fila.`,
+    first: (t) => t,
+    again: 'Elige otro dibujo.',
+    thinking: 'compara los dibujos…',
+    cheers: ['¡Pillado!', '¡Ese sobraba!', '¡Bien visto!', '¡Fuera de la fila!'],
+    motto: 'Detective de la casa',
+    tie: 'Empate de detectives',
+    taken: (who) => `Esa fila ya la ha resuelto ${who}.`,
   },
   tinta: {
     gen: tintaBoard,
@@ -244,6 +272,11 @@ class TodosView extends GameView<TState> implements RemoteGame {
       const w = Math.floor((BW - 60 - gap * (s.cols - 1)) / s.cols);
       const ht = Math.floor(Math.min((BH - 200 - 14 * (s.rows - 1)) / s.rows, 130));
       this.gridBox.style.cssText = `--cw:${w}px;--ch:${ht}px;--gap:14px;grid-template-columns:repeat(${s.cols},var(--cw));grid-auto-rows:var(--ch);column-gap:${gap}px`;
+    } else if (this.spec.rows) {
+      // Filas bien separadas: cada una es una pregunta.
+      const rowGap = 34;
+      const cell = Math.floor(Math.min((BW - 60 - gap * (s.cols - 1)) / s.cols, (BH - 230 - rowGap * (s.rows - 1)) / s.rows, 220));
+      this.gridBox.style.cssText = `--cell:${cell}px;--gap:${gap}px;grid-template-columns:repeat(${s.cols},var(--cell));column-gap:${gap}px;row-gap:${rowGap}px`;
     } else {
       const cell = Math.floor(Math.min((BW - 60 - gap * (s.cols - 1)) / s.cols, (BH - 230 - gap * (s.rows - 1)) / s.rows, 230));
       this.gridBox.style.cssText = `--cell:${cell}px;--gap:${gap}px;grid-template-columns:repeat(${s.cols},var(--cell))`;
@@ -263,7 +296,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
       stageScene(this.gridBox, sceneOf(s.tiles), false, false, 600, s.rows);
       return;
     }
-    this.gridBox.className = 'tu-grid';
+    this.gridBox.className = `tu-grid${this.spec.rows ? ' in-filas' : ''}`;
     this.gridBox.replaceChildren(...this.cells);
   }
 
@@ -276,15 +309,18 @@ class TodosView extends GameView<TState> implements RemoteGame {
     );
     const owner = new Map<number, { by: number; gold: boolean }>();
     for (const p of s.pieces) if (p.by !== null) for (const c of p.cells) owner.set(c, { by: p.by, gold: p.gold });
+    const settled = this.spec.rows ? doneCells(s) : null;
     this.cells.forEach((el, i) => {
       const o = owner.get(i);
+      // El intruso: los otros tres de una fila resuelta se apagan.
+      el.classList.toggle('in-hecha', !o && !!settled?.has(i));
       el.classList.toggle('done', !!o);
       el.classList.toggle('gold', !!o?.gold);
       el.classList.toggle('sel', this.start === i);
       el.style.setProperty('--c', o ? this.color(o.by) : '');
       el.querySelector('.tu-who')?.remove();
       if (o) el.append(h('span', { class: 'tu-who', html: tokenSvg(this.seat(o.by).identity, 44) }));
-      if (el instanceof HTMLButtonElement) el.disabled = !!o;
+      if (el instanceof HTMLButtonElement) el.disabled = !!o || !!settled?.has(i);
     });
     this.setScores(
       this.cfg.seats.map((_, i) => ({ seat: i, name: this.name(i), score: String(s.scores[i]) })),
@@ -418,7 +454,8 @@ class TodosView extends GameView<TState> implements RemoteGame {
       return { ok: true, found: true, word: label };
     }
     if (r.kind === 'taken') {
-      if (turns) this.say(`Esa pareja ya es de ${this.name(before.pieces[r.index].by!)}.`, 'Busca otra.', false);
+      const who = this.name(before.pieces[r.index].by!);
+      if (turns) this.say(this.spec.taken?.(who) ?? `Esa pareja ya es de ${who}.`, 'Busca otra.', false);
       return { ok: false, msg: '¡Se te han adelantado!' };
     }
     const why = this.spec.miss(before, cells);
@@ -540,6 +577,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
   viewFor(seat: number): TodosPhoneView {
     const s = this.state;
     const over = gameOver(s);
+    const settled = doneCells(s);
     const owner = new Map<number, { by: number; gold: boolean }>();
     for (const p of s.pieces) if (p.by !== null) for (const c of p.cells) owner.set(c, { by: p.by, gold: p.gold });
     const top = leaders(s);
@@ -554,6 +592,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
       goal: s.goal,
       taken: s.tiles.map((_, i) => {
         const o = owner.get(i);
+        if (!o && settled.has(i)) return { color: '', mine: false, gold: false, settled: true };
         return o ? { color: this.color(o.by), mine: o.by === seat, gold: o.gold } : null;
       }),
       left: remaining(s),
@@ -622,3 +661,4 @@ export const OVEJA_GAME = todosGame('oveja', 'Cada oveja con su pareja');
 export const ENTENDEDOR_GAME = todosGame('entendedor', 'A buen entendedor');
 export const VEO_GAME = todosGame('veo', 'Veo, veo');
 export const TINTA_GAME = todosGame('tinta', 'Al pie de la letra');
+export const INTRUSO_GAME = todosGame('intruso', 'El intruso');

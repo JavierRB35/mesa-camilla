@@ -311,7 +311,7 @@ export interface SopaPhoneView {
 
 export interface TodosPhoneView {
   game: 'todos';
-  kind: 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta';
+  kind: 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso';
   round: number;
   rounds: number;
   cols: number;
@@ -320,7 +320,7 @@ export interface TodosPhoneView {
   /** Lo que se busca: «Suman 20». */
   goal: string;
   /** Por ficha: quién la encontró (su color) o null si sigue libre. */
-  taken: ({ color: string; mine: boolean; gold: boolean } | null)[];
+  taken: ({ color: string; mine: boolean; gold: boolean; settled?: boolean } | null)[];
   left: number;
   players: { name: string; color: string; score: number; me: boolean }[];
   last: string;

@@ -35,7 +35,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
               ? `«${g.tiles[first]}…» ¿y cómo acaba?`
               : `«…${g.tiles[first]}» ¿y cómo empieza?`
             : `${g.tiles[first]} y… ¿cuál?`
-        : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.kind === 'veo' ? (g.left === 1 ? 'Queda 1 cosa' : `Quedan ${g.left} cosas`) : g.kind === 'tinta' ? (g.left === 1 ? 'Queda 1 ficha' : `Quedan ${g.left} fichas`) : g.kind === 'entendedor' ? (g.left === 1 ? 'Queda 1 refrán' : `Quedan ${g.left} refranes`) : g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
+        : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.kind === 'veo' ? (g.left === 1 ? 'Queda 1 cosa' : `Quedan ${g.left} cosas`) : g.kind === 'tinta' ? (g.left === 1 ? 'Queda 1 ficha' : `Quedan ${g.left} fichas`) : g.kind === 'intruso' ? (g.left === 1 ? 'Queda 1 fila' : `Quedan ${g.left} filas`) : g.kind === 'entendedor' ? (g.left === 1 ? 'Queda 1 refrán' : `Quedan ${g.left} refranes`) : g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
   const status = el('div', { class: 'dom-status tu-status' }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
   // Al pie de la letra: una muestra de la tinta (o la figura) pedida, para comparar a ojo.
   if (g.kind === 'tinta' && !g.over && !c.paused) {
@@ -46,7 +46,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
   }
 
   // En vertical, un tablero apaisado se enseña girado (filas por columnas): fichas más grandes.
-  const turned = window.innerHeight > window.innerWidth && g.cols > g.rows;
+  const turned = window.innerHeight > window.innerWidth && g.cols > g.rows && g.kind !== 'intruso'; // El intruso: las filas son las preguntas.
   let dc = turned ? g.rows : g.cols;
   let dr = turned ? g.cols : g.rows;
   // Veo, veo con el móvil tumbado: los estantes cuadrados dejan fichas diminutas (6 × 6 en 250 px
@@ -62,23 +62,25 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
   };
   if (flat) fit(window.innerWidth * 0.66, window.innerHeight - 70);
   const words = g.kind === 'entendedor';
-  const board = el('div', { class: `tu-mgrid${words ? ' words' : ''}`, style: `--c:${dc};--r:${dr}` });
+  const board = el('div', { class: `tu-mgrid${words ? ' words' : ''}${g.kind === 'intruso' ? ' in-filas' : ''}`, style: `--c:${dc};--r:${dr}` });
   const order = Array.from({ length: g.tiles.length }, (_, k) => (turned ? (k % dc) * g.cols + Math.floor(k / dc) : k));
   const scene = g.kind === 'veo' && !flat;
   const ink = g.kind === 'tinta';
-  const art = g.kind === 'oveja' || g.kind === 'veo';
+  const art = g.kind === 'oveja' || g.kind === 'veo' || g.kind === 'intruso';
   order.forEach((i) => {
     const t = g.tiles[i];
-    const o = g.taken[i];
+    const settled = !!g.taken[i]?.settled;
+    // El intruso: los otros tres de una fila resuelta solo se apagan; no son de nadie.
+    const o = settled ? null : g.taken[i];
     const pic = art ? dibujo(t, scene) : null;
     const b = el(
       'button',
       {
         type: 'button',
-        class: `tu-m${art ? ' art' : ''}${words ? ` words ${i % 2 ? 'fin' : 'ini'}` : ''}${o ? ' done' : ''}${o?.mine ? ' mine' : ''}${o?.gold ? ' gold' : ''}${first === i ? ' sel' : ''}`,
+        class: `tu-m${settled ? ' in-hecha' : ''}${art ? ' art' : ''}${words ? ` words ${i % 2 ? 'fin' : 'ini'}` : ''}${o ? ' done' : ''}${o?.mine ? ' mine' : ''}${o?.gold ? ' gold' : ''}${first === i ? ' sel' : ''}`,
         // Al pie de la letra: quien acierta no deja su color (se confundiría con las tintas).
         style: o && !ink ? `--c:${o.color}` : '',
-        disabled: !!o || g.over || c.paused,
+        disabled: !!o || settled || g.over || c.paused,
         'aria-label': t,
       },
       scene ? pic : pic ? el('span', { class: 'tu-pic' }, pic) : el('span', {}, t),
@@ -131,7 +133,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
 
 function tap(g: TodosPhoneView, c: GameCtx, i: number): void {
   if (sending || g.taken[i]) return;
-  if (g.kind === 'veo' || g.kind === 'tinta') {
+  if (g.kind === 'veo' || g.kind === 'tinta' || g.kind === 'intruso') {
     void send(c, { t: 'claim', cells: [i], round: g.round });
     return;
   }

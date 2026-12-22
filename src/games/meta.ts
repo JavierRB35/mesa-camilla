@@ -390,6 +390,16 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'intruso', family: 'todos', name: 'El intruso', min: 1, max: 6, start: 4,
+    blurb: 'Filas de cuatro dibujos: en cada una sobra uno. ¿Cuál?',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Filas', help: 'Cuántas filas hay y lo rebuscadas que son.', options: [{ value: 'facil', label: 'Pocas y claras (3)' }, { value: 'media', label: 'Bastantes (4)' }, { value: 'dificil', label: 'Muchas y pensadas (5)' }], def: 'media' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas, con filas nuevas; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Intruso de oro', help: 'En cada ronda hay un intruso escondido que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
     id: 'tinta', family: 'todos', name: 'Al pie de la letra', min: 1, max: 6, start: 4,
     blurb: 'Palabras de colores escritas con otra tinta: toca la tinta pedida, no lo que dice.',
     variants: [

@@ -102,6 +102,12 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
       const word = (y: number, txt: string, c: string, r: number) => `<g transform="rotate(${r} 150 ${y})"><rect x="40" y="${y - 34}" width="220" height="56" rx="12" fill="#fff4d8" stroke="${ink}" stroke-width="5"/><text x="150" y="${y + 8}" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="36" fill="${c}">${txt}</text></g>`;
       return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${word(70, 'ROJO', '#1F4E9C', -4)}${word(140, 'AZUL', '#1E6B32', 3)}${word(210, 'VERDE', '#B3261E', -2)}`;
     }
+    case 'intruso': {
+      // Una fila de cuatro: tres círculos iguales y un triángulo que sobra, señalado.
+      const tile = (x: number, inner: string) => `<g transform="translate(${x} 84)"><rect width="56" height="56" rx="10" fill="#fff4d8" stroke="${ink}" stroke-width="4"/>${inner}</g>`;
+      const dot = `<circle cx="28" cy="28" r="15" fill="#fa6755" stroke="${ink}" stroke-width="3.5"/>`;
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${tile(22, dot)}${tile(88, dot)}${tile(220, dot)}<g transform="rotate(-8 182 112)">${tile(154, `<path d="M28 10L46 44H10Z" fill="#5cbfc8" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`)}</g><circle cx="182" cy="112" r="46" fill="none" stroke="#F7D046" stroke-width="7"/><text x="150" y="210" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="34" fill="#fff4d8">¿Cuál sobra?</text>`;
+    }
     case 'veo': {
       // Un estante con cosas y una lupa grande con la letra.
       const shelf = (y: number) => `<rect x="22" y="${y}" width="256" height="10" rx="3" fill="#905030" stroke="${ink}" stroke-width="3"/>`;

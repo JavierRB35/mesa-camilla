@@ -8,7 +8,7 @@
  */
 import { Rng } from '../../core/rng';
 
-export type TodosKind = 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta';
+export type TodosKind = 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso';
 
 export interface Piece {
   cells: number[];
@@ -112,7 +112,12 @@ export function claim(s: TState, seat: number, cells: number[]): ClaimResult {
   const n = s.tiles.length;
   if (!cells.length || cells.some((c) => !Number.isInteger(c) || c < 0 || c >= n)) return { kind: 'miss' };
   const index = pieceAt(s, cells);
-  if (index < 0) return { kind: 'miss' };
+  if (index < 0) {
+    // El intruso: en una fila ya resuelta no queda nada que buscar; llegar tarde no es fallar.
+    const row = rowPiece(s, cells[0]);
+    if (cells.length === 1 && row >= 0 && s.pieces[row].by !== null) return { kind: 'taken', index: row };
+    return { kind: 'miss' };
+  }
   if (s.pieces[index].by !== null) return { kind: 'taken', index };
   const points = s.pieces[index].gold ? GOLD : 1;
   const t: TState = { ...s, pieces: s.pieces.map((p) => ({ ...p })), scores: [...s.scores], found: [...s.found], rev: s.rev + 1 };
@@ -131,9 +136,22 @@ export const remaining = (s: TState) => s.pieces.filter((p) => p.by === null).le
 export const roundDone = (s: TState) => remaining(s) === 0;
 export const gameOver = (s: TState) => roundDone(s) && s.round >= s.rounds;
 
-/** Casillas ya resueltas (no se pueden volver a tocar). */
+/** El intruso: cada fila es una pregunta. La pieza de la fila de esa casilla (o -1). */
+export function rowPiece(s: TState, cell: number): number {
+  if (s.kind !== 'intruso' || !s.cols) return -1;
+  const row = Math.floor(cell / s.cols);
+  return s.pieces.findIndex((p) => Math.floor(p.cells[0] / s.cols) === row);
+}
+
+/** Casillas ya resueltas (no se pueden volver a tocar); en El intruso, la fila entera. */
 export function doneCells(s: TState): Set<number> {
-  return new Set(s.pieces.filter((p) => p.by !== null).flatMap((p) => p.cells));
+  const out = new Set(s.pieces.filter((p) => p.by !== null).flatMap((p) => p.cells));
+  if (s.kind === 'intruso')
+    for (const p of s.pieces) if (p.by !== null) {
+      const row = Math.floor(p.cells[0] / s.cols);
+      for (let c = 0; c < s.cols; c++) out.add(row * s.cols + c);
+    }
+  return out;
 }
 
 export function leaders(s: TState): number[] {
@@ -154,6 +172,12 @@ export function machineTry(s: TState, level: Level, rnd: () => number): number[]
   const miss = rnd() < (level === 'paseo' ? 0.35 : level === 'tertulia' ? 0.15 : 0.05);
   if (!miss) return p.cells;
   const done = doneCells(s);
+  if (s.kind === 'intruso') {
+    // Se equivoca dentro de la misma fila, como haría una persona.
+    const row = Math.floor(p.cells[0] / s.cols);
+    const mates = Array.from({ length: s.cols }, (_, c) => row * s.cols + c).filter((c) => c !== p.cells[0]);
+    return [mates[Math.floor(rnd() * mates.length)]];
+  }
   if (p.cells.length < 2) {
     // Piezas de una ficha (Veo, veo): se equivoca tocando una que no es de ninguna pieza.
     const inPiece = new Set(s.pieces.flatMap((q) => q.cells));
