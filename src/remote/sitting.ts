@@ -9,6 +9,15 @@ import { getHub, sameName, type HubListener } from './hub';
 import { startServer } from './transport';
 import type { Seat } from '../core/players';
 
+/**
+ * ¿Es este el asiento de ese móvil? Por su identidad; un móvil sin identidad (un cliente que no la
+ * manda) se reconoce por el nombre con el que se sentó, para no sentarlo dos veces ni darlo por sentado.
+ */
+function seatOf(s: Seat | null, p: { device: string; name: string }): boolean {
+  if (!s) return false;
+  return p.device ? s.device === p.device : !!s.fromPhone && !s.device && sameName(s.name, p.name);
+}
+
 /** La tele empieza a preparar `game`: pregunta a la sobremesa. Devuelve si hay a quién preguntar. */
 export function callTable(game: string): boolean {
   const hub = getHub();
@@ -51,7 +60,7 @@ export function seatPhones(seats: (Seat | null)[]): boolean {
   }
   const phones = hub.sittingPhones();
   if (!phones.length) return changed;
-  const fresh = phones.filter((p) => !seats.some((s) => s?.device && s.device === p.device));
+  const fresh = phones.filter((p) => !seats.some((s) => seatOf(s, p)));
   if (!fresh.length) return changed;
   if (!seats.some((s) => s?.device)) {
     for (let i = 0; i < seats.length; i++) {
@@ -66,6 +75,7 @@ export function seatPhones(seats: (Seat | null)[]): boolean {
   const used = (skip: number) => new Set(seats.flatMap((x, j) => (x && j !== skip ? [x.identity] : [])));
   for (const p of fresh) {
     let i = seats.findIndex((s) => s?.kind === 'persona' && !s.device && sameName(s.name, p.name));
+    // Sin identidad no se puede distinguir de otro: su asiento no lleva móvil y entra por el nombre.
     if (i < 0) i = seats.findIndex((s) => !s);
     if (i < 0) {
       // Mesa llena: su móvil le dice que esta vez no hay sitio y sigue en la mesa para la siguiente.
@@ -74,7 +84,7 @@ export function seatPhones(seats: (Seat | null)[]): boolean {
     }
     const taken = used(i);
     const identity = !taken.has(p.identity) ? p.identity : [0, 1, 2, 3, 4, 5].find((k) => !taken.has(k)) ?? 0;
-    seats[i] = { kind: 'persona', name: p.name, identity, fromPhone: true, device: p.device };
+    seats[i] = { kind: 'persona', name: p.name, identity, fromPhone: true, ...(p.device ? { device: p.device } : {}) };
     changed = true;
   }
   return changed;
@@ -85,7 +95,7 @@ export function phonesLine(seats: readonly (Seat | null)[]): string {
   const list = getHub().tablePhones();
   if (!list.length) return '';
   const parts = list.map((p) => {
-    const sat = seats.some((s) => s?.device === p.device);
+    const sat = seats.some((s) => seatOf(s, p));
     return sat ? `${p.name} ✓` : `${p.name} ${p.state === 'pregunta' ? 'contestando…' : 'esta vez no'}`;
   });
   return `Móviles: ${parts.join(' · ')}`;
