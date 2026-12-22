@@ -109,7 +109,9 @@ class PochaView extends GameView<PState> implements RemoteGame {
   render(): void {
     const s = this.s;
     const live = s.phase === 'bid' || (s.phase === 'play' && s.trick.length < s.n);
-    this.people.style.gridTemplateColumns = `repeat(${s.n}, minmax(0, 1fr))`;
+    const two = s.n >= 5;
+    this.people.className = `po-people${two ? ' dos' : ''}`;
+    this.people.style.gridTemplateColumns = `repeat(${two ? 3 : s.n}, minmax(0, 1fr))`;
     this.people.replaceChildren(
       ...this.cfg.seats.map((seat, i) => {
         const b = s.bids[i];
@@ -134,8 +136,15 @@ class PochaView extends GameView<PState> implements RemoteGame {
         h(
           'div',
           { class: 'po-bidding' },
-          h('div', { class: 'po-trumpbig' }, cardImg(s.trumpCard, 'po-trumpcard'), h('span', {}, `Triunfo: ${this.trumpName()}`), s.trumpInHand ? h('small', {}, `Es la última carta de ${this.name(s.dealer)}`) : null),
-          h('div', { class: 'po-bidtext' }, h('strong', {}, `${cardsNow(s)} ${cardsNow(s) === 1 ? 'carta' : 'cartas'}`), h('span', {}, `Pide ${this.name(s.turn)}`)),
+          cardImg(s.trumpCard, 'po-trumpcard'),
+          h(
+            'div',
+            { class: 'po-bidtext' },
+            h('strong', {}, `${cardsNow(s)} ${cardsNow(s) === 1 ? 'carta' : 'cartas'}`),
+            h('span', { class: 'po-trumpname' }, `Triunfo: ${this.trumpName()}`),
+            s.trumpInHand ? h('small', {}, `Es la última carta de ${this.name(s.dealer)}`) : null,
+            h('span', {}, `Pide ${this.name(s.turn)}`),
+          ),
         ),
       );
     } else {
@@ -145,7 +154,17 @@ class PochaView extends GameView<PState> implements RemoteGame {
           ? h(
               'div',
               { class: `tu-trick po-trick${s.n > 4 ? ' many' : ''}` },
-              ...s.trick.map((p) => h('div', { class: `tu-play${won === p.seat ? ' won' : ''}` }, cardImg(p.card, 'tu-card'), h('span', { style: `--c:${IDENTITIES[this.seat(p.seat).identity].color}` }, this.name(p.seat)))),
+              ...s.trick.map((p) =>
+                h(
+                  'div',
+                  { class: `tu-play${won === p.seat ? ' won' : ''}` },
+                  cardImg(p.card, 'tu-card'),
+                  // Con 5 o 6 no cabe el nombre: va la ficha de cada uno, la misma que en su recuadro.
+                  s.n > 4
+                    ? h('span', { class: 'po-tok', 'aria-label': this.name(p.seat), html: tokenSvg(this.seat(p.seat).identity, 52) })
+                    : h('span', { style: `--c:${IDENTITIES[this.seat(p.seat).identity].color}` }, this.name(p.seat)),
+                ),
+              ),
             )
           : h('div', { class: 'es-empty' }, s.lastTrick ? `Sale ${this.name(s.turn)}` : `Reparte ${this.name(s.dealer)}. Sale ${this.name(s.turn)}.`),
       );

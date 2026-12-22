@@ -1233,12 +1233,14 @@ main.oca.burro > .bu-burro.now { background: linear-gradient(180deg, #ffe27a, va
 .po-mtrump b { color: #F7D046; font-size: 15px; }
 .po-mme { display: flex; flex-direction: column; margin-right: auto; font-size: 13px; }
 .po-mme b { font-size: 17px; }
-.po-mplay { display: flex; flex-direction: column; align-items: center; font-size: 11px; max-width: 46px; }
-.po-mplay img { width: 34px; height: 51px; border-radius: 4px; }
-.po-mplay span { max-width: 46px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po-mtrick { flex: none; display: flex; gap: 6px; justify-content: center; padding: 4px; border-radius: 12px; background: rgba(0, 0, 0, .14); color: #FFF5D9; }
+.po-mplay { display: flex; flex-direction: column; align-items: center; font-size: 12px; min-width: 0; max-width: 64px; }
+.po-mplay img { width: 40px; height: 60px; border-radius: 4px; }
+.po-mplay span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 main.oca.pocha > .po-mhand { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: center; padding: 12px 2px 4px; }
-.po-mhand.mid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.po-mhand.many { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+main.oca.pocha > .po-mhand.mid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+main.oca.pocha > .po-mhand.mid:has(> :nth-child(7)) { grid-template-columns: repeat(4, 1fr); }
+main.oca.pocha > .po-mhand.many { grid-template-columns: repeat(5, 1fr); gap: 5px; }
 main.oca.pocha > .raya-pad { flex: 0 0 auto; height: clamp(110px, 20vh, 170px); }
 .po-mcard { padding: 0; border: 0; background: none; border-radius: 8px; transition: transform 200ms ease-out; }
 .po-mcard img { width: 100%; height: auto; display: block; border-radius: 8px; }
@@ -1250,9 +1252,16 @@ main.oca.pocha > .raya-pad { flex: 0 0 auto; height: clamp(110px, 20vh, 170px); 
 .po-mbids.many .po-mbid { min-height: 60px; font-size: 28px; }
 .po-mbid:disabled { opacity: .35; text-decoration: line-through; }
 @media (orientation: landscape) {
-  main.oca.pocha { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }
+  main.oca.pocha { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr); }
+  main.oca.pocha > .po-mtrick { grid-column: 2; grid-row: 4; }
+  main.oca.pocha .po-mplay img { width: 34px; height: 51px; }
   main.oca.pocha > .dom-status { grid-column: 2; grid-row: 2; }
   main.oca.pocha > .po-mmesa { grid-column: 2; grid-row: 3; }
   main.oca.pocha > .po-mhand { grid-column: 1; grid-row: 2 / -1; grid-template-columns: repeat(5, 1fr); padding-top: 12px; }
-  main.oca.pocha > .po-mbids, main.oca.pocha > .raya-pad { grid-column: 2; grid-row: 4; min-height: 0; height: auto; align-self: stretch; }
+  main.oca.pocha > .po-mbids, main.oca.pocha > .raya-pad { grid-column: 2; grid-row: 5; min-height: 0; height: auto; align-self: stretch; }
+  main.oca.pocha > .po-mhand.mid:has(> :nth-child(1)), main.oca.pocha > .po-mhand.many { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  main.oca.pocha > .po-mhand:not(.mid):not(.many) { grid-template-columns: repeat(4, 1fr); }
+  main.oca.pocha > .raya-pad .drop { font-size: 21px; overflow-wrap: normal; word-break: normal; hyphens: none; }
+  main.oca.pocha > .po-mbids { grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: 6px; align-content: start; }
+  main.oca.pocha .po-mbid, main.oca.pocha .po-mbids.many .po-mbid { min-height: 50px; font-size: 26px; border-radius: 14px; }
 }

@@ -47,14 +47,14 @@ export function renderPocha(g: PochaPhoneView, c: GameCtx): void {
       { class: 'po-mmesa' },
       el('span', { class: 'po-mtrump' }, el('img', { src: url(g.trumpCard), alt: '' }), el('span', {}, 'Triunfo', el('br'), el('b', {}, g.trumpName))),
       el('span', { class: 'po-mme' }, el('small', {}, `Ronda ${g.round} de ${g.rounds}`), el('b', {}, g.myBid === null ? `${g.cards} ${g.cards === 1 ? 'carta' : 'cartas'}` : `Pides ${g.myBid} · llevas ${g.myWon}`)),
-      ...g.trick.map((t) => el('span', { class: 'po-mplay' }, el('img', { src: url(t.card), alt: '' }), el('span', {}, t.name))),
     ),
   );
+  if (playing && g.trick.length) parts.push(el('div', { class: 'po-mtrick' }, ...g.trick.map((t) => el('span', { class: 'po-mplay' }, el('img', { src: url(t.card), alt: '' }), el('span', {}, t.name)))));
 
   parts.push(
     el(
       'div',
-      { class: `po-mhand${hand.length > 8 ? ' many' : hand.length > 3 ? ' mid' : ''}` },
+      { class: `po-mhand${hand.length > 8 ? ' many' : hand.length > 4 ? ' mid' : ''}` },
       ...hand.map((x) => {
         const ok = g.legal.includes(x);
         const b = el('button', { type: 'button', class: `po-mcard${sel === x && playing && g.myTurn ? ' sel' : ''}${playing && g.myTurn && !ok ? ' off' : ''}`, disabled: !can || !playing || !ok, 'aria-label': cardName(x), 'aria-pressed': String(playing && g.myTurn && sel === x) }, el('img', { src: url(x), alt: '' }));
