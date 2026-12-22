@@ -1146,8 +1146,9 @@ main.todos .tu-m.done.mine::before { opacity: .6; }
 main.todos .tu-m.done.gold { box-shadow: 0 0 0 4px #F7D046; }
 main.todos .tu-m:disabled { cursor: default; }
 main.todos .tu-m { display: grid; place-items: center; }
-main.todos .tu-m > .tu-pic { display: grid; place-items: center; width: 82%; height: 82%; }
-main.todos .tu-m .tu-art { width: 100%; height: 100%; overflow: visible; }
+/* El dibujo se mide por la ficha, no al revés: en fichas anchas y bajas (móvil tumbado) se salía. */
+main.todos .tu-m > .tu-pic { position: absolute; inset: 8%; }
+main.todos .tu-m .tu-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .tu-status strong { color: #F7D046; font-size: 32px; }
 /* El aviso («¡Bien!») sale sobre la barra del nombre: no tapa lo que hay que sumar. */
 body:has(main.todos) .toast { top: calc(4px + env(safe-area-inset-top)); padding: 8px 18px; }
