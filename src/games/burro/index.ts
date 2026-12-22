@@ -126,7 +126,7 @@ class BurroView extends GameView<BState> implements RemoteGame {
 
     // Con pocos, cada uno ocupa más: se lee de lejos.
     this.ring.className = `bu-ring${s.n <= 4 ? ' pocos' : ''}`;
-    this.ring.style.gridTemplateColumns = `repeat(${s.n <= 4 ? 2 : 3}, ${s.n <= 4 ? 440 : 320}px)`;
+    this.ring.style.gridTemplateColumns = `repeat(${s.n <= 4 ? 2 : 3}, ${s.n <= 4 ? 440 : 336}px)`;
     this.ring.replaceChildren(
       ...this.cfg.seats.map((seat, i) => {
         const pos = s.calls.indexOf(i) + 1;

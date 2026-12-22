@@ -873,6 +873,18 @@ button.fl-cell:not(:disabled):hover { background: #3C85BA; }
 .bu-ring.pocos .bu-back:first-child { margin-left: 0; }
 .bu-ring.pocos .bu-word span { width: 58px; height: 66px; font-size: 44px; }
 .bu-ring.pocos .bu-state { font-size: 32px; }
+/* El Burro, repaso de UX: nada por debajo de 36 px. Con 5 o 6, tarjetas algo más anchas para que
+   quepa el nombre entero («Abuela Carmen», «Doña Remedios»). */
+.bu-round { font-size: 36px; line-height: 1.1; }
+.bu-alert span { font-size: 36px; }
+.bu-board { padding-inline: 20px; }
+.bu-ring { gap: 20px; }
+.bu-p { width: 336px; padding-inline: 6px; }
+.bu-ring.pocos .bu-p { padding-inline: 14px; }
+.bu-p-head { gap: 8px; }
+.bu-ring:not(.pocos) .bu-tok svg { width: 36px; height: 36px; }
+.bu-name { font-size: 36px; }
+.bu-state, .bu-ring.pocos .bu-state { font-size: 36px; line-height: 1.1; min-height: 40px; }
 
 /* ---------- La Pocha (tele): lo pedido y lo hecho de cada uno, la baza y el triunfo. ---------- */
 .po-people { flex: none; display: grid; gap: 10px; }

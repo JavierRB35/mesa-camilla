@@ -1217,7 +1217,7 @@ main.oca.burro > .bu-burro.now { background: linear-gradient(180deg, #ffe27a, va
 .bu-mword span { opacity: .3; }
 .bu-mword span.on { opacity: 1; color: #FFDA87; }
 @media (orientation: landscape) {
-  main.oca.burro { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  main.oca.burro { grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr); column-gap: 24px; grid-template-rows: auto minmax(0, 1fr) auto auto; }
   main.oca.burro > .bu-mhand { grid-column: 1; grid-row: 2 / 5; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
   main.oca.burro .bu-mcard img { width: min(calc((100cqw - 30px) / 4), calc((100cqh - 18px) / 1.5)); }
   main.oca.burro > .dom-status { grid-column: 2; grid-row: 2; align-self: center; }
