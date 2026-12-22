@@ -1108,6 +1108,7 @@ main.oca.siete > .sm-tray { flex: 1 1 0; min-height: 0; display: flex; flex-dire
   main.oca.siete:has(> .sm-wait) .sm-mcards { height: 100%; }
   main.oca.siete:has(> .sm-wait) > .sm-tray > .sm-pts { max-width: 34%; }
   main.oca.siete:has(> .sm-wait) > .sm-wait { grid-column: 1; grid-row: 4; align-self: auto; padding: 0 8px 4px; font-size: 18px; }
+}
 
 /* ---------- Cartas con el móvil tumbado, mientras juegan los demás ----------
    Sin mando en pantalla sobra la mitad derecha: la mano ocupa todo el ancho y las cartas crecen.

@@ -683,7 +683,6 @@ button.fl-cell:hover { background: #3C85BA; }
   background: linear-gradient(#e4c69d, #fff4d8 22%, #fae3b9 91%, #a46835 91%, #60371d);
   border-radius: 5%;
 }
-.partidas .reto:not(.sel) { background: linear-gradient(#fffefa, #f8e6bf); border-bottom: 4px solid #aa7645; }
 
 /* ---------- Siete y media ----------
    Arriba la banca; debajo un hueco por jugador con sus garbanzos, lo puesto y sus cartas. La
