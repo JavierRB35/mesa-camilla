@@ -12,7 +12,7 @@ import { linkPhones } from '../../remote/lobby';
 import { keepSeat } from '../../remote/phones';
 import type { BingoPhoneView, Command, CommandReply, SeatInfo } from '../../remote/protocol';
 import { startServer, stopServer } from '../../remote/transport';
-import { bakeImg } from '../../ui/bake';
+import { bakeCanvas, bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { confetti, stars } from '../../ui/fx';
 import { bingoBall, felt } from '../../ui/materials';
@@ -110,7 +110,7 @@ export class BingoRemoteView extends GameView<BState> implements RemoteGame {
   constructor(app: App, table: SavedTable) {
     super(app, table, 'bingo', BW);
     this.panel.classList.add('with-scores');
-    this.board.append(bakeImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${felt(BW)}</svg>`, 'board-img'));
+    this.board.append(bakeCanvas(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${felt(BW)}</svg>`, BW, 972, 'board-img'));
     this.ballEl = h('div', { class: 'layer', style: `left:${BALL_X}px;top:${BALL_Y}px;width:${BALL}px;height:${BALL}px` });
     this.recentEl = h('div', { class: 'layer', style: `left:${BALL_X + BALL + 40}px;top:262px;height:66px;width:700px` });
     this.board.append(this.ballEl, this.recentEl);

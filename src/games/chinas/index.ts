@@ -9,7 +9,7 @@ import type { SavedTable } from '../../core/save';
 import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { ChinasPhoneView, Command, CommandReply } from '../../remote/protocol';
-import { bakeImg } from '../../ui/bake';
+import { bakeCanvas } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
 import { centerOf, PIECE, starSvg, W } from './board';
@@ -39,7 +39,7 @@ class ChinasView extends GameView<CState> implements RemoteGame {
     this.panel.classList.add('cn-panel');
     const tint: (string | null)[] = [null, null, null, null, null, null];
     this.s.homes.forEach((p, seat) => (tint[p] = IDENTITIES[this.seat(seat).identity].color));
-    this.board.append(bakeImg(starSvg(tint), 'board-img', 'Tablero de damas chinas'));
+    this.board.append(bakeCanvas(starSvg(tint), W, W, 'board-img', 'Tablero de damas chinas'));
     this.marks = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.pieces = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.hits = h('div', { class: 'layer cn-hits' });

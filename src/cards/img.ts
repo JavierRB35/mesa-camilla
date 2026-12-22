@@ -1,17 +1,46 @@
-/** Cartas horneadas para la tele: cada una se convierte en imagen una vez y luego se clona. */
-import { bakeImg } from '../ui/bake';
+/** Cartas para la tele: cada una se traza una vez, se guarda como mapa de bits y luego se clona. */
+import { bakeCanvas, bakeImg, ready } from '../ui/bake';
 import { cardName, cardSvg, type Card } from './baraja';
 
-const imgCache = new Map<string, HTMLImageElement>();
+/** Mayor tamaño al que se ve una carta en la tele (184 × 276), con algo de margen. */
+const PW = 200;
+const PH = 300;
+
+interface Entry {
+  base: HTMLImageElement;
+  /** Clones que aún enseñan el SVG: se cambian cuando el mapa de bits está listo. */
+  waiting: HTMLImageElement[] | null;
+}
+const cache = new Map<string, Entry>();
+
+/**
+ * Trazar el dibujo de una carta (figuras, cenefas) cada vez que algo se mueve a su lado cuesta mucho
+ * en la Xiaomi. Se pasa a mapa de bits; mientras tanto, o si no se pudiera, sigue valiendo el SVG.
+ */
+async function toBitmap(e: Entry, svg: string): Promise<void> {
+  const c = bakeCanvas(svg, PW, PH);
+  await c.ready;
+  const blob = await new Promise<Blob | null>((r) => c.toBlob(r));
+  if (blob) {
+    const img = new Image();
+    img.src = URL.createObjectURL(blob);
+    await ready(img);
+    if (img.naturalWidth) for (const el of [e.base, ...(e.waiting ?? [])]) el.src = img.src;
+  }
+  e.waiting = null;
+}
 
 export function cardImg(c: Card | null, cls: string): HTMLImageElement {
   const k = String(c);
-  let base = imgCache.get(k);
-  if (!base) {
-    base = bakeImg(cardSvg(c), '', c === null ? 'Carta boca abajo' : cardName(c));
-    imgCache.set(k, base);
+  let e = cache.get(k);
+  if (!e) {
+    const svg = cardSvg(c);
+    e = { base: bakeImg(svg, '', c === null ? 'Carta boca abajo' : cardName(c)), waiting: [] };
+    cache.set(k, e);
+    void toBitmap(e, svg);
   }
-  const img = base.cloneNode() as HTMLImageElement;
+  const img = e.base.cloneNode() as HTMLImageElement;
   img.className = cls;
+  e.waiting?.push(img);
   return img;
 }

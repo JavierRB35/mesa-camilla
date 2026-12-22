@@ -6,7 +6,7 @@ import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, DominoPhoneView } from '../../remote/protocol';
 import type { SavedTable } from '../../core/save';
-import { bakeImg, svgUrl } from '../../ui/bake';
+import { bakeCanvas, bakeImg, svgUrl } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { bubble, confetti, hop } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
@@ -155,7 +155,7 @@ class DominoView extends GameView<MState> {
   constructor(app: App, table: SavedTable) {
     super(app, table, 'domino', BW);
     this.panel.classList.add('domino-panel');
-    this.board.append(bakeImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${felt(BW)}${finish('atril', '#8d5a34', '#66391f', '#432314')}<rect x="40" y="764" width="${BW - 80}" height="186" rx="22" fill="#0c2c23" opacity=".5"/><rect x="40" y="758" width="${BW - 80}" height="186" rx="20" fill="url(#atril)" stroke="${INK}" stroke-width="4"/><rect x="54" y="772" width="${BW - 108}" height="158" rx="12" fill="#2b150c" opacity=".38"/><path d="M58 764H${BW - 58}" stroke="#e2ad75" stroke-width="4" stroke-linecap="round" opacity=".7"/></svg>`, 'board-img'));
+    this.board.append(bakeCanvas(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${felt(BW)}${finish('atril', '#8d5a34', '#66391f', '#432314')}<rect x="40" y="764" width="${BW - 80}" height="186" rx="22" fill="#0c2c23" opacity=".5"/><rect x="40" y="758" width="${BW - 80}" height="186" rx="20" fill="url(#atril)" stroke="${INK}" stroke-width="4"/><rect x="54" y="772" width="${BW - 108}" height="158" rx="12" fill="#2b150c" opacity=".38"/><path d="M58 764H${BW - 58}" stroke="#e2ad75" stroke-width="4" stroke-linecap="round" opacity=".7"/></svg>`, BW, 972, 'board-img'));
     this.table2 = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.hand = h('div', { class: 'layer', 'data-cycle-root': 'lr' });
     this.board.append(this.table2, this.hand);

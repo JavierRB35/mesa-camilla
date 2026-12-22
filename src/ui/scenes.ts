@@ -6,7 +6,7 @@
  */
 import { finish } from './materials';
 import type { GameId } from '../games/types';
-import { bakeImg, ready } from './bake';
+import { bakeCanvas, type Baked } from './bake';
 
 export interface SceneState {
   night: boolean;
@@ -340,7 +340,7 @@ export function sceneKey(game: GameId, st: SceneState): string {
 export class SceneLayer {
   el: HTMLDivElement;
   private key = '';
-  private current: HTMLImageElement | null = null;
+  private current: Baked | null = null;
   constructor(private game: GameId, private boardW = 972) {
     this.el = document.createElement('div');
     this.el.className = 'layer';
@@ -349,14 +349,14 @@ export class SceneLayer {
     const key = sceneKey(this.game, st);
     if (key === this.key) return;
     this.key = key;
-    const img = bakeImg(sceneSvg(this.game, st, this.boardW), 'scene-img');
+    const img = bakeCanvas(sceneSvg(this.game, st, this.boardW), W, H, 'scene-img', '', true);
     if (!this.current) {
       this.el.append(img);
       this.current = img;
       return;
     }
     img.classList.add('next');
-    await ready(img);
+    await img.ready;
     if (this.key !== key) return;
     this.el.append(img);
     requestAnimationFrame(() => img.classList.add('on'));

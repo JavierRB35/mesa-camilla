@@ -6,7 +6,7 @@ import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, RayaPhoneView } from '../../remote/protocol';
 import type { SavedTable } from '../../core/save';
-import { bakeImg } from '../../ui/bake';
+import { bakeCanvas, bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { confetti, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
@@ -89,8 +89,8 @@ const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)]
 
 class RayaView extends GameView<RayaState> {
   pieces!: HTMLElement;
-  frame!: HTMLImageElement;
-  backImg!: HTMLImageElement;
+  frame!: HTMLElement;
+  backImg!: HTMLElement;
   hits: HTMLElement;
   marks: HTMLElement;
   over: HTMLElement;
@@ -105,8 +105,8 @@ class RayaView extends GameView<RayaState> {
 
   build(): void {
     const g = this.g;
-    this.backImg = bakeImg(backSvg(g), 'board-img');
-    this.frame = bakeImg(frameSvg(g), 'board-img', 'Tablero');
+    this.backImg = bakeCanvas(backSvg(g), BW, 972, 'board-img');
+    this.frame = bakeCanvas(frameSvg(g), BW, 972, 'board-img', 'Tablero');
     this.pieces = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.board.replaceChildren(this.backImg, this.marks, this.pieces, this.frame, this.over, this.hits);
   }

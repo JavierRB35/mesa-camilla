@@ -628,7 +628,11 @@ button.fl-cell:hover { background: #3C85BA; }
 /* Hundir la flota: carta de navegar con marco de latón, agua con olas y barcos de chapa. */
 .fl-board { background: linear-gradient(165deg, #1d4d77, #10304d); box-shadow: inset 0 0 0 5px #0b2136, inset 0 0 0 9px #c9a24a, inset 0 0 0 11px #0b2136; }
 .fl-side { background: #1b4163; }
-.fl-cell { background: #2f76a8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M6 22q8-8 16 0t16 0 16 0M6 44q8-8 16 0t16 0 16 0' fill='none' stroke='%239fd0ee' stroke-width='3' stroke-linecap='round' opacity='.38'/%3E%3C/svg%3E") center / 100% 100%; }
+/* El agua es una sola baldosa PNG repetida bajo toda la rejilla: cien fondos sueltos (y en SVG, que
+   la tele vuelve a trazar cada vez) frenaban el disparo. */
+.fl-grid { position: relative; }
+.fl-grid::before { content: ''; position: absolute; left: calc(var(--px) + 2px); top: calc(var(--px) + 2px); right: 0; bottom: 0; background: #2f76a8 url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA8BAMAAADI0sRBAAAAMFBMVEVcmsRbmcRZl8JRkb4/grIwd6kvd6kwdqgvdqgudqgudacuc6QtdKcsc6YdRmobQGJAba+bAAABo0lEQVR4nO3SzytEURQH8O99nhWZK6SIUd6CzDCGspApYywUViyQ/AE8bNQ0S8mwsBqaslLKTMkwGcmGSQplJMbCAi/Dyo95fmzkx7V4eG+Ut5PNnNU959O5i3MOGcPvERvhdBRAkv+M45oKk38y317/XZAb25jKPIBoqTNzKECVQvcAyTUldDsXIhGxRflZECORHbuW+b7zuLTnPQCAR98Gi9/0GjVcs3lfVVGwKwJgZafGYuvD/pHKnFhY5fVwt14ZIO+Hlx1TtoIwAAhGgEM+YlOBNUvGiRlMmChselmavNi1y3jyzcngcVWcvk7fhstjq6/c6yG3skzHbVK/KJWGntwgYygKVgDRSynH99wl57UCyO8hnYOji9y2QD4PmbWUUyvb4LbCAPiQlE1PmTlj8otxfBVmMNTVAgCazQaQx6hHvfMSj4UxwaUkfrssPzTNaDaW4p5tcDiDSpLmdlTbXVSZuRIm9zSb/xw8CYzT66UEhsmFyq839SOLIoFVBJClbkwn/p+Tl5q81O+N6cSfMn+mg6ng23W7yZ2eZhKmx/gAlaIBruZQuFQAAAAASUVORK5CYII=") 0 0 / calc(var(--px) + 2px) calc(var(--px) + 2px); }
+.fl-cell { background: none; }
 .fl-cell.agua { background: #153550; box-shadow: inset 0 3px 0 rgba(0, 0, 0, .3); }
 .fl-cell.last { box-shadow: 0 0 0 4px #F7D046; }
 .fl-cell.ship { background: linear-gradient(#e3eaee, #a9b7bf 55%, #74848e); box-shadow: inset 0 0 0 2px #37474f; }
