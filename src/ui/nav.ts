@@ -8,7 +8,7 @@
 const FOCUSABLE = 'button:not([disabled]), [role="button"][tabindex]:not([aria-disabled="true"]), [tabindex="0"]';
 const DIRS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
-type Box = { x: number; y: number; w: number; h: number };
+export type Box = { x: number; y: number; w: number; h: number };
 
 export function scope(doc: Document = document): ParentNode {
   const modals = [...doc.querySelectorAll<HTMLElement>('[aria-modal="true"]')];
