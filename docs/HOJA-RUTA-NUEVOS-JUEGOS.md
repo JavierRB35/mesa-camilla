@@ -1,14 +1,15 @@
 # La Mesa Camilla — plan por fases de los juegos nuevos
 
 Estado: plan aprobado por Javi el 17-12-2026, a partir de la propuesta de la PR #19 y de su valoración ([comentario en #19](https://github.com/JavierRB35/mesa-camilla/pull/19#issuecomment-7803941663)).
-Base: rama `claude/desarrollo-completo`. Manda [ENCARGO.md](ENCARGO.md); este plan solo ordena qué se añade y cuándo.
+Actualizado el 22-12-2026: las fases 0 a 4 están hechas (1.14.1), Codex añadió «Todos a una» en la 1.19.0 y Javi aprobó la segunda tanda (sección 9).
+Base: rama `main`. Manda [ENCARGO.md](ENCARGO.md); este plan solo ordena qué se añade y cuándo.
 
 ## 1. Reglas que valen para todos los juegos nuevos
 
 1. **El juego se ve en la tele y el móvil hace de mando.** El móvil solo muestra algo propio cuando el juego tiene información privada (una mano de cartas, una palabra secreta). Si todo es público, el móvil es cubilete o botonera y nada más.
 2. **Siempre se puede jugar con el mando** cuando el juego no tiene información privada. Los juegos con mano oculta van con un móvil por persona, igual que El Mentiroso.
 3. **Sin IA.** Los rivales de la máquina (Doña Remedios, Don Anselmo, la prima Lola) juegan con algoritmos clásicos y en tres niveles cuando tenga sentido. Los juegos sociales se juegan solo entre personas.
-4. **Catálogo corto: 16 juegos como máximo** contando los actuales, para que el menú de la tele siga sin scroll y por grupos. La rejilla del inicio se adapta sola, pero con 16 portadas hay que comprobar en la Fase 0 que se leen bien a 3 m. Más juegos solo si Javi decide quitar o agrupar alguno.
+4. **Catálogo organizado por grupos.** Desde el 17-12 el menú admite scroll (decisión de Javi), así que ya no hay tope fijo de juegos. Cada juego nuevo va en su grupo y con portada propia.
 5. **Sin marcas ni formatos ajenos.** Nombres genéricos («Póker de dados», no Yahtzee ni Generala), baraja española dibujada por nosotros (no la de Fournier), contenidos escritos por nosotros. Nada de formatos de concursos de televisión.
 6. **Límites de la caja** de ENCARGO §2: 16 ms por fotograma, ningún filtro en vivo, texturas horneadas, animaciones de 250 a 900 ms, nada en bucle en reposo. Se mide en la Xiaomi con cada juego.
 7. **Instalar solo cuando Javi diga «instala»** y nunca con una partida en curso. Las partidas guardadas se conservan entre versiones.
@@ -105,7 +106,7 @@ El orden va de menos a más trabajo nuevo. Cada juego es una PR propia contra `c
 - **Tute, con la Brisca como variante:** un solo juego con dos modalidades, sobre el mismo motor de bazas. 2 o 4 jugadores, por parejas en 4. Máquina: sí.
 - **Damas chinas:** tablero en estrella, todo público, móvil de mando opcional. 2, 3, 4 o 6 jugadores. Máquina: sí, con búsqueda limitada en tiempo para no bloquear la caja.
 
-## 6. Fase 3 · Reserva (solo si se cambia algo del catálogo)
+## 6. Fase 3 · Reserva (descartada por Javi el 17-12)
 
 | Juego | Por qué en reserva |
 |---|---|
@@ -124,3 +125,53 @@ Elegir 2 o 3 juegos del catálogo, jugarlos seguidos con los mismos jugadores y 
 - Medido en la Xiaomi: reposo sin redibujar y animaciones a 55 fps o más, sin huecos de más de 100 ms.
 - Revisión UX en tele y móvil antes de dar el juego por terminado.
 - Probado por Javi en su tele. Si no se pudo probar, se anota como pendiente y no se da por hecho.
+
+## 9. Segunda tanda (aprobada por Javi el 22-12-2026)
+
+Cuatro juegos, uno por versión, en este orden. Cada uno se prueba con Javi en la Xiaomi antes de empezar el siguiente. Siguen valiendo las reglas de la sección 1 y los criterios de la sección 8.
+
+### 9.1 Siete y media con garbanzos
+
+- **Por qué primero:** es el juego de cartas de la Navidad y reutiliza la baraja de `src/cards/baraja.ts`.
+- **Reglas:** baraja de 40. Las cartas del 1 al 7 valen lo que marcan y las figuras medio punto. Gana quien se acerca más a 7 y media sin pasarse. Cada jugador recibe una carta tapada, pide más (descubiertas) o se planta. Si se pasa, enseña la tapada y pierde. La banca juega la última y gana los empates.
+- **Garbanzos:** cada uno empieza con 20 garbanzos de mentira y apuesta de 1 a 3 por mano. Siete y media con dos cartas cobra doble. Nada de dinero, compras ni la palabra «apuesta» en pantalla: «¿Cuántos garbanzos pones?».
+- **Tele:** la banca, las cartas descubiertas de todos, los garbanzos de cada uno y el turno. Nunca la carta tapada.
+- **Móvil:** tu carta tapada y tres botones grandes: «Otra», «Me planto» y los garbanzos.
+- **Máquina:** puede llevar la banca y jugar, con una regla de plantarse según el riesgo en tres niveles.
+- **Variantes:** banca fija de la máquina o banca que pasa a quien saca siete y media; 20 o 40 garbanzos.
+- **Grupo:** «Cartas». 2 a 6 jugadores.
+
+### 9.2 El Burro
+
+- **Reglas:** con N jugadores se usan N grupos de cuatro cartas iguales (cuatro reyes, cuatro sotas…). Cada uno recibe cuatro. A la vez, todos eligen una carta y la pasan al de la derecha. Quien reúne cuatro iguales pulsa «¡Burro!», y los demás tienen que pulsarlo lo antes posible. El último gana una letra de B-U-R-R-O. Quien completa la palabra es el burro.
+- **Humor:** pulsar «¡Burro!» sin tener cuatro iguales también cuesta una letra, con rebuzno y mensaje en la tele, como el pato del bingo. La celebración dura 1,5 s como mucho.
+- **Tele:** las letras de cada jugador, un contador de «ya han pasado» y el aviso del primer «¡Burro!». Nunca las manos.
+- **Móvil (necesario):** tus cuatro cartas grandes; tocar una la pasa. El botón «¡Burro!» queda separado de las cartas para que no se pulse sin querer.
+- **Máquina:** puede rellenar asientos, con un tiempo de reacción según el nivel.
+- **Orden de los toques:** el orden lo decide la cola de la tele, no el reloj del móvil (igual que los cantos del bingo).
+- **Grupo:** «Cartas». 3 a 6 jugadores; las personas con móvil.
+
+### 9.3 La Pocha
+
+- **Reutiliza** el motor de bazas del Tute (`src/games/tute/rules.ts`): extraer lo común sin cambiar las reglas del Tute.
+- **Reglas:** baraja de 40. Las rondas suben de una carta hasta el máximo y vuelven a bajar. Se descubre una carta para el triunfo. Antes de jugar, cada uno dice cuántas bazas hará. Acertar da 10 puntos más 5 por baza, y fallar resta 5 por cada baza de diferencia. Es obligatorio asistir al palo, y montar es una variante.
+- **Tele:** triunfo, bazas pedidas y hechas de cada uno, la baza en curso y el marcador.
+- **Móvil:** tu mano, con las cartas que se pueden jugar marcadas, y un selector grande para pedir las bazas.
+- **Máquina:** sí, con una heurística para pedir y jugar.
+- **Variantes:** que la suma de lo pedido no cuadre con las cartas de la ronda (el último no puede «cuadrar»), obligación de montar, y una ronda solo de subida o de subida y bajada.
+- **Grupo:** «Cartas». 3 a 6 jugadores.
+
+### 9.4 Ahorcado
+
+- **Contenido:** sale de los temas de `src/games/sopa/words.ts`, así que no hay que escribir palabras nuevas. La palabra la elige la app; nadie escribe.
+- **Reglas:** por turnos se elige una letra. Si está, se descubre y se suman puntos; si no, se dibuja una parte del muñeco. Las vocales cuestan un punto. Gana la ronda quien descubre la última letra.
+- **Modos:** por turnos con puntos, o todos juntos contra el muñeco.
+- **Tele:** la palabra con huecos grandes, el tema, las letras ya usadas, el muñeco y el marcador.
+- **Móvil (opcional):** un abecedario grande como mando, con las letras usadas apagadas. Con el mando se elige en un abecedario en la tele.
+- **Palabras:** Ñ como letra propia. Las tildes no cuentan al elegir (la A descubre «á»).
+- **Variantes:** 6, 8 o 10 fallos; tema; palabra corta o larga.
+- **Grupo:** «De salón». 1 a 6 jugadores.
+
+### 9.5 Para más adelante (sin aprobar)
+
+Parejas (memoria), Ajedrez, Diez mil (dados) y Molino. Siguen fuera los formatos de concursos de TV, Pictionary, las trivias, los juegos con marca registrada y el Mus.
