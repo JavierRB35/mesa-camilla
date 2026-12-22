@@ -59,6 +59,13 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
   const shelf = g.kind === 'veo' || g.kind === 'cambio';
   const flat = shelf && window.innerWidth > window.innerHeight;
   const fit = (w: number, hgt: number) => {
+    // ¿Qué ha cambiado? es de recordar sitios: la misma rejilla que la tele (5 × 5), si las cosas
+    // siguen siendo cómodas de tocar (unos 44 px, con el hueco entre fichas). En un móvil pequeño
+    // tumbado, las 25 del nivel difícil no caben así y van en la rejilla que más cunda.
+    if (g.kind === 'cambio' && Math.min(w / g.cols, hgt / g.rows) >= 52) {
+      [dc, dr] = [g.cols, g.rows];
+      return;
+    }
     let best = 0;
     for (let cc = 1; cc <= g.tiles.length; cc++) {
       const rr = Math.ceil(g.tiles.length / cc);
