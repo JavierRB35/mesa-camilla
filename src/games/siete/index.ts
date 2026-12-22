@@ -125,12 +125,16 @@ export class SieteView extends GameView<SState> implements RemoteGame {
     // La banca de la máquina juega a cartas vistas; la de una persona guarda su tapada hasta el final.
     if (i === s.bank && this.machineAt(i)) return s.phase === 'bank';
     if (s.status[i] === 'bust') return true;
+    // Con siete y media se planta solo y la tele ya lo ha cantado: se enseña.
+    if (s.status[i] === 'stand' && total(s.cards[i]) === TOP) return true;
+    // Sin móviles, la banca de una persona juega la última: ya no tiene a quién esconder la carta.
+    if (!this.phones && s.phase === 'bank' && i === s.bank) return true;
     return !this.phones && this.peek && i === s.turn && !this.isMachine(i);
   }
 
   cardsRow(i: number, cls: string): HTMLElement {
     const cs = cardsOf(this.s, i);
-    return h('div', { class: `sm-cards${cs.length > 4 ? ' many' : ''}` }, ...cs.map((c, k) => (k === 0 && !this.shows(i) ? cardImg(null, `${cls} sm-back`) : cardImg(c, `${cls}${k === cs.length - 1 && this.s.last?.card === c ? ' last' : ''}`))));
+    return h('div', { class: 'sm-cards', style: `--k:${Math.max(2, cs.length)}` }, ...cs.map((c, k) => (k === 0 && !this.shows(i) ? cardImg(null, `${cls} sm-back`) : cardImg(c, `${cls}${k === cs.length - 1 && this.s.last?.card === c ? ' last' : ''}`))));
   }
 
   /** «Se ven 4» o, con la tapada a la vista, «Tiene 6 y media». */
@@ -138,9 +142,14 @@ export class SieteView extends GameView<SState> implements RemoteGame {
     const cs = cardsOf(this.s, i);
     if (!cs.length) return '';
     const t = total(cs);
-    if (this.shows(i)) return t > TOP ? `Se pasa: ${pointsText(t)}` : t === TOP ? (isNatural(cs) ? '¡Siete y media de dos!' : '¡Siete y media!') : `Tiene ${pointsText(t)}`;
+    if (this.shows(i)) return t > TOP ? `Se pasa: ${pointsText(t).replace(' y media', '½')}` : t === TOP ? '¡Siete y media!' : `Tiene ${pointsText(t)}`;
     const shown = total(cs.slice(1));
     return cs.length > 1 ? `Se ve ${pointsText(shown)}` : '';
+  }
+
+  /** Nombre en el hueco: sin el «(azul)» de las máquinas repetidas, que ya lo dicen la ficha y el borde. */
+  slotName(i: number): string {
+    return this.isMachine(i) ? this.name(i).replace(/ \([^)]*\)$/, '') : this.name(i);
   }
 
   render(): void {
@@ -154,20 +163,22 @@ export class SieteView extends GameView<SState> implements RemoteGame {
         'div',
         { class: 'sm-bank-who' },
         bankSeat === null ? h('span', { class: 'sm-bank-ico', html: garbanzoSvg(56) }) : h('span', { class: 'es-tok', html: tokenSvg(this.seat(bankSeat).identity, 56) }),
-        h('div', {}, h('strong', {}, 'La banca'), bankSeat === null ? h('span', {}, 'La lleva la mesa') : h('span', {}, `La lleva ${this.name(bankSeat)} · ${s.chips[bankSeat]} garbanzos`)),
+        h('div', {}, h('strong', {}, 'La banca'), h('span', {}, bankSeat === null ? 'La lleva la mesa' : this.slotName(bankSeat))),
+        bankSeat === null ? '' : this.chipsBox(bankSeat),
       ),
       this.cardsRow(B, 'sm-card'),
       h('div', { class: 'sm-bank-pts' }, this.pointsLine(B)),
     );
     const ord = order(s);
     const players = this.cfg.seats.map((_, i) => i).filter((i) => i !== B);
+    this.seatsBox.className = `sm-seats${players.length <= 2 ? ' pocos' : players.length > 4 ? ' muchos' : ''}`;
     this.seatsBox.style.setProperty('--cols', String(players.length <= 2 ? Math.max(1, players.length) : players.length <= 4 ? 2 : 3));
     this.seatsBox.replaceChildren(
       ...players.map((i) => {
         const seat = this.seat(i);
         const out = s.status[i] === 'out' || (!ord.includes(i) && !(s.phase === 'hand' || s.phase === 'over'));
         const d = s.delta[i];
-        const result = (s.phase === 'hand' || s.phase === 'over') && !out ? (d > 0 ? `Gana ${d}` : d < 0 ? `Pierde ${-d}` : 'Ni gana ni pierde') : '';
+        const result = (s.phase === 'hand' || s.phase === 'over') && !out ? (d > 0 ? `Gana ${d}${isNatural(s.cards[i]) && d > s.bets[i] ? ', ¡doble!' : ''}` : d < 0 ? `Pierde ${-d}` : 'Ni gana ni pierde') : '';
         return h(
           'div',
           { class: `sm-p${s.turn === i && s.phase === 'play' ? ' now' : ''}${out ? ' out' : ''}${s.status[i] === 'bust' ? ' bust' : ''}`, style: `--c:${IDENTITIES[seat.identity].color}` },
@@ -175,8 +186,9 @@ export class SieteView extends GameView<SState> implements RemoteGame {
             'div',
             { class: 'sm-p-head' },
             h('span', { class: 'es-tok', html: tokenSvg(seat.identity, 44) }),
-            h('span', { class: 'es-name' }, this.name(i)),
-            h('span', { class: 'sm-chips', 'aria-label': `${s.chips[i]} garbanzos` }, h('span', { html: garbanzoSvg(34) }), String(s.chips[i])),
+            h('span', { class: 'es-name' }, this.slotName(i)),
+            this.chipsBox(i),
+            players.length > 4 && !out && s.bets[i] ? this.betBox(i) : '',
           ),
           out ? h('div', { class: 'sm-out' }, 'Sin garbanzos: mira esta mano') : this.cardsRow(i, 'sm-card'),
           out
@@ -184,7 +196,7 @@ export class SieteView extends GameView<SState> implements RemoteGame {
             : h(
                 'div',
                 { class: 'sm-p-foot' },
-                s.bets[i] ? h('span', { class: 'sm-bet' }, h('span', { html: garbanzoSvg(30) }), `pone ${s.bets[i]}`) : h('span', { class: 'sm-bet none' }, s.turn === i && s.phase === 'play' ? (this.isMachine(i) ? 'Pensando…' : 'Elige garbanzos') : ''),
+                s.bets[i] ? (players.length > 4 ? '' : this.betBox(i)) : h('span', { class: 'sm-bet none' }, s.turn === i && s.phase === 'play' ? (this.isMachine(i) ? 'Pensando…' : 'Elige garbanzos') : ''),
                 h('span', { class: `sm-state${d > 0 ? ' win' : d < 0 ? ' lose' : ''}` }, result || this.pointsLine(i)),
               ),
         );
@@ -197,21 +209,26 @@ export class SieteView extends GameView<SState> implements RemoteGame {
     );
   }
 
+  chipsBox(i: number): HTMLElement {
+    return h('span', { class: 'sm-chips', 'aria-label': `${this.s.chips[i]} garbanzos` }, h('span', { html: garbanzoSvg(34) }), String(this.s.chips[i]));
+  }
+
+  betBox(i: number): HTMLElement {
+    return h('span', { class: 'sm-bet' }, h('span', { html: garbanzoSvg(30) }), `pone ${this.s.bets[i]}`);
+  }
+
+  /** Aviso bajo la mesa, solo sin móviles: con ellos ya lo dice el panel y las cartas ganan sitio. */
   renderHand(): void {
     const s = this.s;
     const i = s.turn;
     const playing = (s.phase === 'play' || s.phase === 'bank') && i >= 0 && !this.isMachine(i);
-    if (!playing) {
+    if (!playing || this.phones || s.phase === 'bank') {
       this.handBox.replaceChildren();
-      return;
-    }
-    if (this.phones) {
-      this.handBox.replaceChildren(h('div', { class: 'es-note' }, `${this.name(i)} mira su carta y pide desde su móvil.`));
       return;
     }
     const cs = cardsOf(s, i);
     this.handBox.replaceChildren(
-      h('div', { class: 'es-note' }, this.peek ? `${this.name(i)} lleva ${pointsText(total(cs))}.` : `${this.name(i)}: los demás, no miréis la tele al pulsar «Mirar mi carta».`),
+      h('div', { class: 'es-note' }, this.peek ? `${this.name(i)} lleva ${pointsText(total(cs))}.` : 'Al pulsar «Mirar mi carta», los demás no miréis la tele.'),
     );
   }
 
@@ -293,7 +310,8 @@ export class SieteView extends GameView<SState> implements RemoteGame {
     this.say(`${head}${tail}${passed}`, winners.length ? '' : '¡La banca gana esta mano!');
   }
 
-  humanTurn(): void {
+  /** `focus`: botón que se queda marcado (al mirar la carta, el mismo, para taparla sin pedir otra). */
+  humanTurn(focus?: string): void {
     const s = this.s;
     const i = s.turn;
     const who = this.name(i);
@@ -306,14 +324,16 @@ export class SieteView extends GameView<SState> implements RemoteGame {
     if (needsBet(s)) {
       this.say(`${who}, ¿cuántos garbanzos pones?`, '', true);
       const m = maxBet(s, i);
-      const btns: PanelButton[] = [1, 2, 3].filter((k) => k <= m).map((k) => ({ label: `${k} garbanzo${k > 1 ? 's' : ''}`, key: `g${k}`, primary: k === 1, onClick: () => void this.doBet(i, k) }));
+      const btns: PanelButton[] = [1, 2, 3].filter((k) => k <= m).map((k) => ({ label: String(k), key: `g${k}`, primary: k === 1, onClick: () => void this.doBet(i, k) }));
       btns.push(this.peekButton());
-      this.standardActions(btns, 'g1');
+      this.standardActions(btns, focus ?? 'g1');
       return;
     }
     const t = total(cardsOf(s, i));
     this.say(bankTurn ? `${who}, juegas la banca. Llevas ${pointsText(t)}.` : this.peek ? `${who}, llevas ${pointsText(t)}. ¿Otra o te plantas?` : `${who}, ¿otra o te plantas?`, '', false);
-    this.standardActions([{ label: 'Otra', key: 'otra', primary: true, onClick: () => void this.doDraw(i) }, { label: 'Me planto', key: 'planto', onClick: () => void this.doStand(i) }, this.peekButton()], 'otra');
+    const btns: PanelButton[] = [{ label: 'Otra', key: 'otra', primary: true, onClick: () => void this.doDraw(i) }, { label: 'Me planto', key: 'planto', onClick: () => void this.doStand(i) }];
+    if (!bankTurn) btns.push(this.peekButton());
+    this.standardActions(btns, focus ?? 'otra');
   }
 
   peekButton(): PanelButton {
@@ -324,7 +344,7 @@ export class SieteView extends GameView<SState> implements RemoteGame {
         this.peek = !this.peek;
         this.sfx('slide');
         this.render();
-        this.humanTurn();
+        this.humanTurn('mirar');
       },
     };
   }
@@ -437,7 +457,7 @@ export class SieteView extends GameView<SState> implements RemoteGame {
     this.say(`${winner} acaba${top.length > 1 ? 'n' : ''} con más garbanzos.`, '¡Enhorabuena!');
     this.phones?.hub.publish();
     await this.wait(this.dur(1500) || 300);
-    const facts = [this.cfg.seats.map((_, i) => `${this.name(i)} ${s.chips[i]}`).join(' · ') + ' garbanzos', `Se jugaron ${s.hand} manos.`];
+    const facts = [this.cfg.seats.map((_, i) => i).sort((a, b) => s.chips[b] - s.chips[a]).map((i) => `${this.name(i)} ${s.chips[i]}`).join(' · ') + ' garbanzos', s.hand === 1 ? 'Se jugó una mano.' : `Se jugaron ${s.hand} manos.`];
     await this.finish({ winner, identity: top.length > 1 ? -1 : this.seat(w).identity, motto: 'Ni un garbanzo de más', facts, winners: top });
   }
 

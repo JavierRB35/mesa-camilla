@@ -1056,16 +1056,16 @@ main.sopa .dom-status .sopa-preview { color: #ffe27a; font-weight: 700; opacity:
 /* ---------- Siete y media en el móvil ----------
    Directriz de Javi: las cartas propias (con la tapada, que solo se ve aquí) ocupan lo que sobra
    y los botones son pocos y grandes: tres para los garbanzos y luego «Otra» y «Me planto». */
-main.oca.siete > .sm-tray { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
-.sm-mcards { display: flex; justify-content: center; align-items: center; width: 100%; height: min(100%, 260px); min-height: 120px; padding-top: 18px; }
-.sm-mcard { position: relative; height: 100%; aspect-ratio: 2 / 3; margin-left: -18%; flex: none; }
+main.oca.siete > .sm-tray { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+/* Las cartas miden lo que da el hueco, a lo alto o a lo ancho: cada una asoma --paso de la anterior,
+   menos cuantas más hay (--k), y así caben todas sin salirse de la pantalla. */
+.sm-mcards { container-type: size; flex: 1 1 0; min-height: 0; width: 100%; padding: 18px 6px 6px; display: flex; justify-content: center; align-items: center; }
+.sm-mcard { --paso: min(.62, 1.7 / var(--k)); --w: min(100cqh / 1.5, 100cqw / (1 + (var(--k) - 1) * var(--paso)), 300px); position: relative; width: var(--w); height: calc(var(--w) * 1.5); margin-left: calc(var(--w) * (var(--paso) - 1)); flex: none; }
 .sm-mcard:first-child { margin-left: 0; }
-.sm-tray.many .sm-mcard { margin-left: -34%; }
-.sm-tray.many .sm-mcard:first-child { margin-left: 0; }
 .sm-mcard img { width: 100%; height: 100%; display: block; border-radius: 10px; box-shadow: 0 4px 0 rgba(0, 0, 0, .3); }
 .sm-mcard.hidden img { box-shadow: 0 0 0 4px #F7D046, 0 4px 0 rgba(0, 0, 0, .3); }
 .sm-tag { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); padding: 1px 10px; border-radius: 999px; background: #F7D046; color: #2B211B; border: 2px solid #2B211B; font: 700 15px/1.3 'Atkinson Hyperlegible', sans-serif; white-space: nowrap; }
-.sm-pts { flex: none; padding: 6px 18px; border-radius: 14px; background: #FFF5D9; color: #2B211B; font: 700 26px/1.2 Lora, serif; }
+.sm-pts { flex: none; padding: 6px 18px; border-radius: 14px; background: #FFF5D9; color: #2B211B; font: 700 min(26px, 6.2vw)/1.2 Lora, serif; text-align: center; }
 .sm-pts.bust { background: #8E1C24; color: #fff; }
 .sm-bets { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; min-height: 120px; }
 .sm-betbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 20px; padding: 8px 4px; }
@@ -1087,5 +1087,10 @@ main.oca.siete > .sm-tray { flex: 1 1 0; min-height: 0; display: flex; flex-dire
   main.oca.siete > .sm-btns { flex-direction: column; }
   main.oca.siete > .sm-bets { grid-template-columns: 1fr; }
   main.oca.siete > .sm-wait { align-self: center; }
-  .sm-mcards { height: 100%; }
+  /* Mientras juegan los demás no hay botones: las cartas usan todo el ancho y el aviso va debajo. */
+  main.oca.siete:has(> .sm-wait) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  main.oca.siete:has(> .sm-wait) > .sm-tray { flex-direction: row; gap: 16px; }
+  main.oca.siete:has(> .sm-wait) .sm-mcards { height: 100%; }
+  main.oca.siete:has(> .sm-wait) > .sm-tray > .sm-pts { max-width: 34%; }
+  main.oca.siete:has(> .sm-wait) > .sm-wait { grid-column: 1; grid-row: 4; align-self: auto; padding: 0 8px 4px; font-size: 18px; }
 }

@@ -25,7 +25,8 @@ export function renderSiete(g: SietePhoneView, c: GameCtx): void {
   const playing = g.phase === 'play' || g.phase === 'bank';
 
   let title: string;
-  let sub = g.last;
+  // En tu turno, solo lo que hace falta para decidir: el resto ya está en la tele.
+  let sub = !g.myTurn ? g.last : g.needBet ? '' : g.isBank ? 'Ganas los empates.' : '';
   if (c.paused) {
     title = 'Mesa en pausa';
     sub = 'Esperad a que la tele siga.';
@@ -42,11 +43,13 @@ export function renderSiete(g: SietePhoneView, c: GameCtx): void {
   const parts: HTMLElement[] = [status];
   if (g.cards.length) {
     const bust = g.points > 15;
+    const ended = g.phase === 'hand' || g.phase === 'over';
+    const mine = g.bet && !ended && !bust ? ` · pones ${g.bet}` : '';
     const label = bust ? `Te has pasado: ${pointsText(g.points)}` : g.points === 15 ? '¡Siete y media!' : `Llevas ${pointsText(g.points)}`;
     parts.push(
       el(
         'div',
-        { class: `sm-tray${g.cards.length > 4 ? ' many' : ''}` },
+        { class: 'sm-tray', style: `--k:${Math.max(2, g.cards.length)}` },
         el(
           'div',
           { class: 'sm-mcards' },
@@ -54,7 +57,7 @@ export function renderSiete(g: SietePhoneView, c: GameCtx): void {
             el('div', { class: `sm-mcard${k === 0 ? ' hidden' : ''}` }, el('img', { src: url(card), alt: k === 0 ? 'Tu carta tapada' : '' }), k === 0 ? el('span', { class: 'sm-tag' }, 'Tapada') : null),
           ),
         ),
-        el('div', { class: `sm-pts${bust ? ' bust' : ''}` }, label),
+        el('div', { class: `sm-pts${bust ? ' bust' : ''}` }, label + mine),
       ),
     );
   } else if (playing) parts.push(el('div', { class: 'pk-wait' }, el('p', {}, g.status === 'out' ? 'Te has quedado sin garbanzos. Mira la tele.' : 'Repartiendo…')));
@@ -78,12 +81,12 @@ export function renderSiete(g: SietePhoneView, c: GameCtx): void {
     planto.addEventListener('click', () => void send(c, { t: 'stand', key: g.key }));
     parts.push(el('div', { class: 'sm-btns' }, otra, planto));
   } else if (g.phase === 'hand') {
-    parts.push(el('div', { class: 'sm-wait' }, 'La siguiente mano se reparte desde la tele.'));
+    parts.push(el('div', { class: 'sm-wait' }, 'La siguiente mano se reparte en la tele.'));
   } else if (playing && g.status !== 'out') {
     parts.push(el('div', { class: 'sm-wait' }, g.isBank ? 'Llevas la banca: juegas la última.' : g.status === 'stand' ? 'Te has plantado. Mira la tele.' : g.status === 'bust' ? 'Esta mano ya está perdida.' : 'Mira la tele: cuando te toque, pides aquí.'));
   }
 
-  const right = el('div', { class: 'bar-right' }, el('div', { class: 'pts sm-chipbar' }, el('span', { html: PEA }), String(g.chips)), g.bet ? el('div', { class: 'pts' }, `pone ${g.bet}`) : null);
+  const right = el('div', { class: 'bar-right' }, el('div', { class: 'pts sm-chipbar' }, el('span', { html: PEA }), String(g.chips)));
   c.screen(c.header(c.seat, right), ...parts);
   document.getElementById('app')!.className = 'oca siete';
 }
