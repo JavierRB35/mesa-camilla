@@ -18,6 +18,8 @@ export interface GameMeta {
   humansOnly?: boolean;
   /** Grupo en el que sale en el inicio. */
   family: FamilyId;
+  /** `false`: la partida rápida no cambia nada en este juego y no se ofrece la regla «Duración». */
+  quick?: false;
 }
 
 /**
@@ -174,6 +176,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'flota',
+    quick: false,
     family: 'tablero',
     name: 'Hundir la flota',
     min: 2,
@@ -194,6 +197,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'mentiroso',
+    quick: false,
     family: 'fichas',
     name: 'El Mentiroso',
     min: 2,
@@ -205,6 +209,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'poker',
+    quick: false,
     family: 'fichas',
     name: 'Póker de dados',
     min: 2,
@@ -297,6 +302,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'chinas',
+    quick: false,
     family: 'tablero',
     name: 'Damas chinas',
     min: 2,
@@ -323,22 +329,29 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
-    id: 'partidas', family: 'todos', name: 'Palabras partidas', min: 1, max: 6, start: 4,
+    id: 'partidas',
+    quick: false,
+    family: 'todos', name: 'Palabras partidas', min: 1, max: 6, start: 4,
     blurb: 'Une dos fragmentos para formar una palabra de la lista.',
     variants: [{ key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
   },
   {
-    id: 'mercado', family: 'todos', name: 'El mercadillo', min: 1, max: 6, start: 4,
+    id: 'mercado',
+    quick: false,
+    family: 'todos', name: 'El mercadillo', min: 1, max: 6, start: 4,
     blurb: 'Encuentra los objetos de la lista y toca cada uno.',
     variants: [escenario, { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
   },
   {
-    id: 'diferencias', family: 'todos', name: 'Las siete diferencias', min: 1, max: 6, start: 4,
+    id: 'diferencias',
+    quick: false,
+    family: 'todos', name: 'Las siete diferencias', min: 1, max: 6, start: 4,
     blurb: 'Compara los dos dibujos. Toca cualquier lado de cada pareja diferente.',
     variants: [escenario, { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
   },
   {
     id: 'sopa',
+    quick: false,
     family: 'todos',
     name: 'Sopa de letras',
     min: 1,

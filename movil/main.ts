@@ -681,6 +681,8 @@ function renderBingo(g: BingoPhoneView): void {
   }
   const cards = g.cards.map((c) => ({ ...c, marked: c.marked.map((m, i) => optimistic.get(`${c.idx}:${i}`) ?? m) }));
 
+  // Junto al bombo, no en la barra: allí tapaba el nombre en los móviles estrechos.
+  const turn = cards.length === 1 && portrait() && window.screen.orientation && document.fullscreenEnabled ? el('button', { class: 'turn', type: 'button', 'aria-label': 'Poner el móvil en apaisado', onclick: () => void landscape() }, '⟲ Girar') : null;
   const top = el(
     'section',
     { class: 'drum' },
@@ -692,6 +694,7 @@ function renderBingo(g: BingoPhoneView): void {
       el('div', { class: 'recent' }, ...g.recent.slice(0, 5).map((n) => ball(n, 'small'))),
       el('div', { class: 'stage' }, g.phase === 'over' ? g.result : `Se juega: ${STAGE_TXT[g.stage]}`),
     ),
+    turn,
   );
 
   const cardEls = cards.map((c, k) => {
@@ -733,9 +736,8 @@ function renderBingo(g: BingoPhoneView): void {
   const paused = view!.paused ? el('div', { class: 'muted-box' }, 'La tele está en pausa.') : null;
 
   const ducks = g.ducks ? el('div', { class: 'pts ducks', title: 'Cantos falsos' }, `🦆 ${g.ducks}`) : null;
-  const turn = cards.length === 1 && portrait() && window.screen.orientation && document.fullscreenEnabled ? el('button', { class: 'turn', type: 'button', 'aria-label': 'Poner el móvil en apaisado', onclick: () => void landscape() }, '⟲ Girar') : null;
   screen(
-    header(s, el('div', { class: 'bar-right' }, turn, ducks, el('div', { class: 'pts' }, `${g.points} ${g.points === 1 ? 'punto' : 'puntos'}`))),
+    header(s, el('div', { class: 'bar-right' }, ducks, el('div', { class: 'pts' }, `${g.points} ${g.points === 1 ? 'punto' : 'puntos'}`))),
     // En vertical, todo en una columna; en apaisado, bombo y botones a la izquierda y cartones a la derecha.
     el(
       'div',
