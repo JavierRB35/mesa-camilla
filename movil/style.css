@@ -1153,6 +1153,12 @@ main.todos .tu-m .tu-art { position: absolute; inset: 0; width: 100%; height: 10
 main.todos .tu-mgrid.words { width: 100cqw; height: 100cqh; gap: 6px; }
 main.todos .tu-m.words { padding: 2px 8px; border-radius: 12px; font: 700 clamp(14px, min(5cqw, calc(100cqh / var(--r) * .27)), 26px)/1.12 Lora, serif; text-align: left; place-items: center start; }
 main.todos .tu-m.words.fin { font-style: italic; }
+@media (orientation: landscape) {
+  /* Tumbado hay poco alto: el tablero se lleva casi todo el ancho y cada frase cabe en una línea más grande. */
+  main.oca.todos:has(.tu-mgrid.words) { grid-template-columns: minmax(0, 1fr) minmax(0, 3.4fr); }
+  main.todos .tu-mgrid.words { gap: 4px 6px; }
+  main.todos .tu-m.words { padding: 0 8px; border-width: 2px; border-radius: 10px; box-shadow: 0 2px 0 rgba(0, 0, 0, .3); font-size: clamp(14px, min(3.3cqw, calc(100cqh / var(--r) * .5)), 24px); line-height: 1.05; }
+}
 .tu-status strong { color: #F7D046; font-size: 32px; }
 /* El aviso («¡Bien!») sale sobre la barra del nombre: no tapa lo que hay que sumar. */
 body:has(main.todos) .toast { top: calc(4px + env(safe-area-inset-top)); padding: 8px 18px; }
