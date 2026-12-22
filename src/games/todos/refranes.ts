@@ -12,7 +12,7 @@ import type { Board } from './rules';
 export interface Refran {
   a: string;
   b: string;
-  /** Refranes que se pueden cruzar entre sí: como mucho uno por tablero. */
+  /** Refranes que se pueden cruzar entre sí: como mucho uno por tablero. Puede llevar varias marcas, separadas por un espacio. */
   tema?: string;
 }
 
@@ -34,7 +34,7 @@ export const REFRANES: Refran[] = [
   R('A buen hambre', 'no hay pan duro', 'a'),
   R('A lo hecho', 'pecho', 'a'),
   R('Al pan, pan', 'y al vino, vino', 'al'),
-  R('Al mal paso', 'darle prisa', 'al'),
+  R('Al mal paso', 'darle prisa', 'al a'),
   R('Al freír', 'será el reír', 'al'),
   R('Al mejor cazador', 'se le va la liebre', 'al'),
   R('Al que no quiere caldo', 'taza y media', 'al'),
@@ -67,18 +67,18 @@ export const REFRANES: Refran[] = [
   R('Quien mal anda', 'mal acaba', 'quien'),
   R('Quien a hierro mata', 'a hierro muere', 'quien'),
   R('Quien espera', 'desespera', 'quien'),
-  R('El que la sigue', 'la consigue', 'elque'),
-  R('El que avisa', 'no es traidor', 'elque'),
-  R('El que parte y reparte', 'se queda con la mejor parte', 'elque'),
-  R('El que no corre', 'vuela', 'elque'),
-  R('El hábito', 'no hace al monje', 'el'),
+  R('El que la sigue', 'la consigue', 'elque quien'),
+  R('El que avisa', 'no es traidor', 'elque quien'),
+  R('El que parte y reparte', 'se queda con la mejor parte', 'elque quien'),
+  R('El que no corre', 'vuela', 'elque quien'),
+  R('El hábito', 'no hace al monje', 'el hace'),
   R('El saber', 'no ocupa lugar', 'el'),
   R('El tiempo', 'lo cura todo', 'el'),
   R('El pez grande', 'se come al chico', 'el'),
   R('El ojo del amo', 'engorda al caballo', 'el'),
   R('El casado', 'casa quiere', 'el'),
   R('La avaricia', 'rompe el saco', 'la'),
-  R('La práctica', 'hace al maestro', 'la'),
+  R('La práctica', 'hace al maestro', 'la hace'),
   R('La ocasión', 'la pintan calva', 'la'),
   R('Las apariencias', 'engañan', 'las'),
   R('Las paredes', 'oyen', 'las'),
@@ -118,8 +118,8 @@ export const REFRANES: Refran[] = [
   R('Dios aprieta', 'pero no ahoga', 'dios'),
   R('Agua que no has de beber', 'déjala correr', 'agua'),
   R('Agua pasada', 'no mueve molino', 'agua'),
-  R('Una golondrina', 'no hace verano', 'una'),
-  R('Una vez al año', 'no hace daño', 'una'),
+  R('Una golondrina', 'no hace verano', 'una hace'),
+  R('Una vez al año', 'no hace daño', 'una hace'),
   R('Dame pan', 'y dime tonto', 'pan'),
   R('Contigo pan', 'y cebolla', 'pan'),
   R('En abril', 'aguas mil', 'tiempo'),
@@ -131,7 +131,7 @@ export const REFRANES: Refran[] = [
   R('Camarón que se duerme', 'se lo lleva la corriente'),
   R('Dime con quién andas', 'y te diré quién eres'),
   R('Perro ladrador', 'poco mordedor'),
-  R('Ojos que no ven', 'corazón que no siente'),
+  R('Ojos que no ven', 'corazón que no siente', 'corazon'),
   R('Cría cuervos', 'y te sacarán los ojos'),
   R('Aunque la mona se vista de seda', 'mona se queda'),
   R('Zapatero', 'a tus zapatos'),
@@ -141,20 +141,20 @@ export const REFRANES: Refran[] = [
   R('Muerto el perro', 'se acabó la rabia'),
   R('Gato escaldado', 'del agua fría huye'),
   R('Hablando del rey de Roma', 'por la puerta asoma'),
-  R('Poco a poco', 'se va lejos'),
+  R('Poco a poco', 'se va lejos', 'se'),
   R('Sobre gustos', 'no hay nada escrito'),
   R('Tanto va el cántaro a la fuente', 'que al final se rompe'),
   R('Piensa el ladrón', 'que todos son de su condición'),
   R('Por la boca', 'muere el pez'),
   R('Haz el bien', 'y no mires a quién'),
-  R('Barriga llena', 'corazón contento'),
+  R('Barriga llena', 'corazón contento', 'corazon'),
   R('Mucho ruido', 'y pocas nueces'),
   R('Genio y figura', 'hasta la sepultura'),
   R('Arrieros somos', 'y en el camino nos encontraremos'),
   R('Hombre prevenido', 'vale por dos'),
   R('Con la Iglesia', 'hemos topado'),
   R('Matar dos pájaros', 'de un tiro'),
-  R('Echando a perder', 'se aprende'),
+  R('Echando a perder', 'se aprende', 'se'),
   R('Desgraciado en el juego', 'afortunado en amores'),
   R('Nunca llueve', 'a gusto de todos'),
   R('Bien está', 'lo que bien acaba'),
@@ -185,9 +185,10 @@ export function pickRefranes(n: number, rng: Rng, used: ReadonlySet<string> = ne
   const out: Refran[] = [];
   const temas = new Set<string>();
   for (const r of pool) {
-    if (r.tema && temas.has(r.tema)) continue;
+    const marcas = r.tema ? r.tema.split(' ') : [];
+    if (marcas.some((m) => temas.has(m))) continue;
     if (out.some((x) => x.b === r.b)) continue;
-    if (r.tema) temas.add(r.tema);
+    for (const m of marcas) temas.add(m);
     out.push(r);
     if (out.length === n) break;
   }
@@ -211,11 +212,25 @@ export function entendedorBoard(level: string, _round: number, rng: Rng, used: R
 }
 
 /** Finales que se dicen de corrido, sin pausa ni coma: «Contigo pan y cebolla». */
-const SEGUIDO = /^(y |ni |que |pero |sin |de un |en su |en una |el viento|no venga|todo lo que|lo que puedas|hay mucho|no te quites)/;
+const SEGUIDO = /^(y |ni |que |sin |de un |en su |en una |el viento|no venga|todo lo que|lo que puedas|hay mucho|no te quites)/;
+/** Estos sí llevan coma aunque el final empiece por «y» o «que». */
+const CON_COMA = new Set(['Al pan, pan', 'Obras son amores']);
+/** Principios que son el sujeto (o el complemento) de lo que sigue: entre ellos y el verbo no va coma. */
+const SIN_COMA = new Set([
+  'A la tercera', 'A cada cerdo', 'A buen hambre', 'Al freír', 'Al mejor cazador',
+  'El que avisa', 'El que parte y reparte', 'El hábito', 'El saber', 'El tiempo', 'El pez grande', 'El ojo del amo', 'El casado',
+  'La avaricia', 'La práctica', 'La ocasión', 'Las apariencias', 'Las paredes', 'Las cosas de palacio',
+  'Lo que no mata', 'Lo prometido', 'Lo que se aprende en la cuna', 'No por mucho madrugar', 'Cada maestrillo',
+  'En boca cerrada', 'En todas partes', 'De noche', 'De casta', 'Agua pasada', 'Una golondrina', 'Una vez al año',
+  'Marzo ventoso y abril lluvioso', 'Camarón que se duerme', 'Gato escaldado', 'Poco a poco', 'Sobre gustos', 'Por la boca',
+  'Hombre prevenido', 'Con la Iglesia', 'Echando a perder', 'Nunca llueve', 'Bien está', 'Cuatro ojos', 'Tras la tempestad',
+  'Ladrón que roba a ladrón',
+]);
 
 /** El refrán entero de un principio («A quien madruga, Dios le ayuda»). */
 export function whole(a: string): string {
   const r = REFRANES.find((x) => x.a === a);
   if (!r) return a;
-  return SEGUIDO.test(r.b) ? `${r.a} ${r.b}` : `${r.a}, ${r.b}`;
+  const seguido = !CON_COMA.has(r.a) && (SIN_COMA.has(r.a) || SEGUIDO.test(r.b));
+  return seguido ? `${r.a} ${r.b}` : `${r.a}, ${r.b}`;
 }

@@ -105,5 +105,24 @@ describe('A buen entendedor · cómo se dice', () => {
     expect(whole('Más vale tarde')).toBe('Más vale tarde que nunca');
     expect(whole('Zapatero')).toBe('Zapatero, a tus zapatos');
     expect(whole('No hay mal que por bien')).toBe('No hay mal que por bien no venga');
+    expect(whole('La avaricia')).toBe('La avaricia rompe el saco');
+    expect(whole('Lo prometido')).toBe('Lo prometido es deuda');
+    expect(whole('Dios aprieta')).toBe('Dios aprieta, pero no ahoga');
+    expect(whole('Obras son amores')).toBe('Obras son amores, que no buenas razones');
+  });
+
+  it('los principios sin coma existen todos', () => {
+    for (const r of REFRANES) expect(whole(r.a).startsWith(r.a)).toBe(true);
+    expect(whole('Poco a poco')).toBe('Poco a poco se va lejos');
+  });
+
+  it('los que se cruzarían entre grupos distintos tampoco salen juntos', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const as = pickRefranes(7, new Rng(seed)).map((r) => r.a);
+      expect(as.includes('Al mal paso') && as.includes('A mal tiempo')).toBe(false);
+      expect(as.includes('Barriga llena') && as.includes('Ojos que no ven')).toBe(false);
+      expect(as.includes('El hábito') && as.includes('La práctica')).toBe(false);
+      expect(as.includes('El que la sigue') && as.includes('Quien la hace')).toBe(false);
+    }
   });
 });

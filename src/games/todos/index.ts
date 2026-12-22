@@ -272,10 +272,11 @@ class TodosView extends GameView<TState> implements RemoteGame {
       this.later(this.thinkTime() + 800, () => this.machineTurn());
       return;
     }
-    this.start = null;
+    this.standardActions([]);
+    // Si ya ha elegido la primera mientras se leía el acierto anterior, no se le borra.
+    if (this.start !== null) return;
     this.render();
     this.say(`${this.name(s.turn)}: ${this.spec.how(s, false)}`, '', false);
-    this.standardActions([]);
     const next = this.nextFocus();
     setTimeout(() => next?.isConnected && next.focus({ preventScroll: true }), 30);
   }
@@ -332,7 +333,8 @@ class TodosView extends GameView<TState> implements RemoteGame {
       this.say(`${this.name(seat)}: ${label}.${gold}`, gold ? '' : pick(this.spec.cheers));
       this.turnBox.querySelector('.sub')?.replaceChildren(this.count());
       if (roundDone(r.state)) void this.nextRound();
-      else if (turns) this.later(this.dur(700) || 100, () => void this.flow());
+      // Tiempo para leer el acierto (un refrán entero es largo) antes de que el panel cambie.
+      else if (turns) this.later(this.dur(Math.min(2600, 900 + label.length * 30)) || 100, () => void this.flow());
       return { ok: true, found: true, word: label };
     }
     if (r.kind === 'taken') {
