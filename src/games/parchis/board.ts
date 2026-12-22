@@ -121,7 +121,8 @@ export function boardSvg(n: number, colors: (string | null)[]): string {
     const h = g.home(a);
     if (n === 4) {
       const s = 6.6 * g.c;
-      parts.push(`<rect x="${h.x - s / 2}" y="${h.y - s / 2}" width="${s}" height="${s}" rx="${g.c}" fill="${col}" stroke="${INK}" stroke-width="4"/>`);
+      parts.push(`<rect x="${h.x - s / 2}" y="${h.y - s / 2 + 7}" width="${s}" height="${s}" rx="${g.c}" fill="#3a1d0e" opacity=".55"/>`);
+      parts.push(`<rect x="${h.x - s / 2}" y="${h.y - s / 2}" width="${s}" height="${s}" rx="${g.c}" fill="${col}" stroke="${INK}" stroke-width="4"/><path d="M${h.x - s / 2 + 9} ${h.y + s / 2 - g.c}V${h.y - s / 2 + g.c}q0 ${9 - g.c} ${g.c - 9} ${9 - g.c}H${h.x + s / 2 - g.c}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/>`);
       parts.push(`<circle cx="${h.x}" cy="${h.y}" r="${s * 0.33}" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>`);
     } else {
       parts.push(`<circle cx="${h.x}" cy="${h.y}" r="${2.35 * g.c}" fill="${col}" stroke="${INK}" stroke-width="4"/>`);
@@ -132,6 +133,14 @@ export function boardSvg(n: number, colors: (string | null)[]): string {
 <circle r="${rim}" stroke="#422313" stroke-opacity=".38" stroke-width="9"/>
 <circle r="${rim}" stroke="#ffe8a3" stroke-width="4" stroke-dasharray="14 5"/>
 <path d="M${-rim} 0a${rim} ${rim} 0 0 1 ${rim} ${-rim}" stroke="#fff9dc" stroke-width="5"/></g>`);
+  }
+  // Sombra de la cruz sobre la madera: el recorrido parece una lámina encolada encima.
+  for (let a = 0; a < n; a++) {
+    const d = g.dir(a);
+    const p = g.perp(a);
+    const at = (u: number, k: number) => `${(C0 + d.x * u + p.x * k * g.c).toFixed(1)},${(C0 + d.y * u + p.y * k * g.c).toFixed(1)}`;
+    const end = g.ap + 8 * g.c;
+    parts.push(`<polygon points="${at(0, -1.5)} ${at(end, -1.5)} ${at(end, 1.5)} ${at(0, 1.5)}" transform="translate(3 6)" fill="#4a2410" stroke="#4a2410" stroke-width="8" stroke-linejoin="round" opacity=".32"/>`);
   }
   // Brazos.
   for (let a = 0; a < n; a++) {

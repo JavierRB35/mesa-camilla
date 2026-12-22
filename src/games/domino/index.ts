@@ -1,4 +1,4 @@
-import { finish } from '../../ui/materials';
+import { felt, finish } from '../../ui/materials';
 /** Dominó en pantalla: la fila crece desde la primera ficha, la mano abajo, pasar y robar. */
 import type { App } from '../../app';
 import { IDENTITIES, seatName, type Seat } from '../../core/players';
@@ -155,7 +155,7 @@ class DominoView extends GameView<MState> {
   constructor(app: App, table: SavedTable) {
     super(app, table, 'domino', BW);
     this.panel.classList.add('domino-panel');
-    this.board.append(bakeImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972"><rect x="0" y="0" width="${BW}" height="972" rx="30" fill="#2E6B47" stroke="#2B211B" stroke-width="6"/><rect x="18" y="18" width="${BW - 36}" height="936" rx="22" fill="none" stroke="#8B5A2B" stroke-width="10"/><rect x="40" y="760" width="${BW - 80}" height="190" rx="20" fill="#24573A"/></svg>`, 'board-img'));
+    this.board.append(bakeImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${felt(BW)}${finish('atril', '#8d5a34', '#66391f', '#432314')}<rect x="40" y="764" width="${BW - 80}" height="186" rx="22" fill="#0c2c23" opacity=".5"/><rect x="40" y="758" width="${BW - 80}" height="186" rx="20" fill="url(#atril)" stroke="${INK}" stroke-width="4"/><rect x="54" y="772" width="${BW - 108}" height="158" rx="12" fill="#2b150c" opacity=".38"/><path d="M58 764H${BW - 58}" stroke="#e2ad75" stroke-width="4" stroke-linecap="round" opacity=".7"/></svg>`, 'board-img'));
     this.table2 = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.hand = h('div', { class: 'layer', 'data-cycle-root': 'lr' });
     this.board.append(this.table2, this.hand);

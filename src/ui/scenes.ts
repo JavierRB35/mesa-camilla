@@ -39,6 +39,7 @@ export const PARTY_COLOR: Record<GameId, string> = {
 
 const W = 1920;
 const H = 1080;
+const INK = '#2B211B';
 
 function bunting(y: number, colors: string[], from = 0, to = W, sag = 30, count = 22): string {
   let s = `<path d="M${from} ${y} Q ${(from + to) / 2} ${y + sag * 2} ${to} ${y}" fill="none" stroke="#5a3d2a" stroke-width="4"/>`;
@@ -105,42 +106,129 @@ function pastas(n: number): string {
 function frame(inner: string, bg: string, night: boolean): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <defs><radialGradient id="glow"><stop offset="0" stop-color="#FFE9A0" stop-opacity=".75"/><stop offset="1" stop-color="#FFE9A0" stop-opacity="0"/></radialGradient>
-<radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient></defs>
+<radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".32"/></radialGradient>
+<radialGradient id="sun" cx=".16" cy="0" r=".95"><stop offset="0" stop-color="#fff3cf" stop-opacity=".34"/><stop offset=".55" stop-color="#fff3cf" stop-opacity=".07"/><stop offset="1" stop-color="#fff3cf" stop-opacity="0"/></radialGradient></defs>
 ${finish('clay', '#ffe3b2', '#d99960', '#934523')}
 ${finish('lacquer', '#ffb483', '#e34c3b', '#99251b')}
 ${finish('glass', '#f7ffff', '#9fdfe3', '#3c88a5')}
 ${finish('brass', '#fff6b8', '#dda456', '#966128')}
 ${bg}
+${night ? '' : `<rect width="${W}" height="${H}" fill="url(#sun)"/>`}
 ${inner}
 <rect width="${W}" height="${H}" fill="url(#vig)"/>
 ${night ? `<rect width="${W}" height="${H}" fill="#0b1030" opacity=".22"/>` : ''}
 </svg>`;
 }
 
+/** Azar fijo: la misma mesa sale siempre igual (la imagen se vuelve a pintar al cambiar la escena). */
+function dice(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a * 16807) % 2147483647;
+    return a / 2147483647;
+  };
+}
+
+/** Tablero de tablones: cada uno con su tono, su veta larga y la junta marcada con luz y sombra. */
 function wood(base: string, line: string): string {
+  const r = dice(41);
+  const tall = 180;
   let s = `<rect width="${W}" height="${H}" fill="${base}"/>`;
-  for (let i = 0; i < 26; i++) {
-    const y = i * 44 + (i % 3) * 6;
-    s += `<path d="M0 ${y} C 480 ${y + 14}, 960 ${y - 12}, 1920 ${y + 8}" fill="none" stroke="${line}" stroke-width="${2 + (i % 4)}" opacity=".35"/>`;
+  for (let i = 0; i < H / tall; i++) {
+    const y = i * tall;
+    s += `<rect y="${y}" width="${W}" height="${tall}" fill="${i % 2 ? '#fff0d0' : '#000'}" opacity="${(0.03 + r() * 0.06).toFixed(3)}"/>`;
+    for (let k = 0; k < 9; k++) {
+      const yy = y + 12 + k * 18 + r() * 8;
+      const d = () => ((r() - 0.5) * 22).toFixed(0);
+      s += `<path d="M0 ${yy.toFixed(0)}c480 ${d()} 960 ${d()} ${W} ${d()}" fill="none" stroke="${k % 4 === 3 ? '#ffdca8' : line}" stroke-width="${(1.5 + r() * 3).toFixed(1)}" opacity="${k % 4 === 3 ? '.09' : '.38'}"/>`;
+    }
+    // Un nudo de vez en cuando.
+    if (i % 2) {
+      const x = 200 + r() * 1500;
+      s += `<g transform="translate(${x.toFixed(0)} ${y + 90})" fill="none" stroke="${line}" opacity=".5"><ellipse rx="34" ry="11" stroke-width="3"/><ellipse rx="20" ry="6" stroke-width="3"/><ellipse rx="8" ry="2.5" fill="${line}"/></g>`;
+    }
+    s += `<path d="M0 ${y}H${W}" stroke="#000" stroke-width="4" opacity=".42"/><path d="M0 ${y + 4}H${W}" stroke="#ffe2b5" stroke-width="2" opacity=".16"/>`;
   }
   return s;
 }
 
-function checks(c1: string, c2: string, size = 60): string {
-  return `<defs><pattern id="chk" width="${size * 2}" height="${size * 2}" patternUnits="userSpaceOnUse"><rect width="${size * 2}" height="${size * 2}" fill="${c1}"/><rect width="${size}" height="${size}" fill="${c2}" opacity=".85"/><rect x="${size}" y="${size}" width="${size}" height="${size}" fill="${c2}" opacity=".85"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#chk)"/>`;
+/** Mantel de vichy: las tiras se cruzan y el cuadro doble es más oscuro, como en la tela. */
+function gingham(cloth: string, stripe: string, size = 54): string {
+  const d = size * 2;
+  return `<defs><pattern id="chk" width="${d}" height="${d}" patternUnits="userSpaceOnUse"><rect width="${d}" height="${d}" fill="${cloth}"/><rect width="${size}" height="${d}" fill="${stripe}" opacity=".42"/><rect width="${d}" height="${size}" fill="${stripe}" opacity=".42"/><path d="M0 ${size}H${d}M${size} 0V${d}M0 0H${d}M0 0V${d}" stroke="#5a1a12" stroke-width="1.5" opacity=".18"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#chk)"/>
+<path d="M330 0Q350 540 300 1080M1330 0Q1310 480 1360 1080" fill="none" stroke="#3b1610" stroke-width="10" opacity=".08"/><path d="M340 0Q360 540 310 1080M1340 0Q1320 480 1370 1080" fill="none" stroke="#fff" stroke-width="8" opacity=".16"/>`;
 }
 
+/** Baldosa de barro: cada pieza con su tono y la llaga hundida. */
 function tiles(c1: string, c2: string): string {
-  return `<defs><pattern id="til" width="120" height="120" patternUnits="userSpaceOnUse"><rect width="120" height="120" fill="${c1}"/><rect x="3" y="3" width="114" height="114" fill="${c2}"/><circle cx="60" cy="60" r="16" fill="${c1}" opacity=".6"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#til)"/>`;
+  const r = dice(7);
+  let s = `<rect width="${W}" height="${H}" fill="${c1}"/>`;
+  for (let y = 0; y < H; y += 120)
+    for (let x = 0; x < W; x += 120) {
+      const t = r();
+      s += `<rect x="${x + 4}" y="${y + 4}" width="112" height="112" rx="6" fill="${c2}"/><rect x="${x + 4}" y="${y + 4}" width="112" height="112" rx="6" fill="${t > 0.5 ? '#fff1d0' : '#5a1c08'}" opacity="${(Math.abs(t - 0.5) * 0.26).toFixed(3)}"/><path d="M${x + 8} ${y + 112}V${y + 8}H${x + 112}" fill="none" stroke="#ffd9ad" stroke-width="2.5" opacity=".35"/>`;
+    }
+  return s;
 }
 
+/** Mármol de velador: vetas anchas y suaves con hilos finos que se ramifican. */
 function marble(base: string): string {
+  const r = dice(23);
   let s = `<rect width="${W}" height="${H}" fill="${base}"/>`;
-  for (let i = 0; i < 14; i++) {
-    const x = (i * 157) % 1920;
-    s += `<path d="M${x} 0 C ${x + 200} 300, ${x - 150} 600, ${x + 120} 1080" fill="none" stroke="#9aa0a6" stroke-width="${1 + (i % 3)}" opacity=".35"/>`;
+  for (let i = 0; i < 11; i++) {
+    let x = -300 + i * 210 + r() * 90;
+    let y = -20;
+    let d = `M${x.toFixed(0)} ${y}`;
+    let twigs = '';
+    while (y < H) {
+      const dx = 40 + r() * 110;
+      const dy = 90 + r() * 110;
+      d += `q${(dx * (r() - 0.1)).toFixed(0)} ${(dy * 0.5).toFixed(0)} ${dx.toFixed(0)} ${dy.toFixed(0)}`;
+      x += dx;
+      y += dy;
+      if (r() > 0.45) twigs += `M${x.toFixed(0)} ${y.toFixed(0)}q${(60 + r() * 70).toFixed(0)} ${(r() * 26).toFixed(0)} ${(130 + r() * 130).toFixed(0)} ${(70 + r() * 90).toFixed(0)}`;
+    }
+    s += `<path d="${d}" fill="none" stroke="#8d9499" stroke-width="${(16 + r() * 26).toFixed(0)}" stroke-linejoin="round" opacity=".09"/><path d="${d}" fill="none" stroke="#6f777d" stroke-width="${(1.5 + r() * 2).toFixed(1)}" stroke-linejoin="round" opacity=".42"/><path d="${twigs}" fill="none" stroke="#7d868c" stroke-width="1.6" opacity=".3"/>`;
   }
   return s;
+}
+
+/** Sombra del tablero sobre la mesa, sin filtros: varias capas muy tenues hacia abajo y a la derecha. */
+function boardShadow(boardW: number): string {
+  let s = '';
+  for (let i = 0; i < 6; i++) s += `<rect x="${92 + i * 2}" y="${62 + i * 2}" width="${boardW + 26 - i * 5}" height="${984 - i * 5}" rx="${46 - i * 2}" opacity=".075"/>`;
+  return s;
+}
+
+/** Paño cosido bajo el juego: canto oscuro, caída de luz y pespunte. */
+function mat(boardW: number, light: string, mid: string, dark: string, trim = '#e3dcae'): string {
+  const w = boardW + 68;
+  return `${finish('mat', light, mid, dark)}<rect x="66" y="42" width="${w}" height="1030" rx="42" opacity=".28"/><rect x="60" y="34" width="${w}" height="1030" rx="40" fill="${dark}"/><rect x="60" y="28" width="${w}" height="1028" rx="40" fill="url(#mat)" stroke="${INK}" stroke-width="4"/>
+<rect x="70" y="38" width="${w - 20}" height="1008" rx="31" fill="none" stroke="${trim}" stroke-width="2.5" stroke-dasharray="13 8" opacity=".6"/>`;
+}
+
+/** Aclara (n > 0) u oscurece (n < 0) un color. */
+function tone(hex: string, n: number): string {
+  const v = parseInt(hex.slice(1), 16);
+  return `#${[16, 8, 0].map((b) => Math.max(0, Math.min(255, ((v >> b) & 255) + n)).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Sombra de la estrella de las damas chinas (dos triángulos). */
+function starShadow(): string {
+  const tri = (rot: number) => [0, 1, 2].map((j) => ((rot + j * 120 - 90) * Math.PI) / 180).map((a) => `${(582 + 472 * Math.cos(a)).toFixed(0)},${(540 + 472 * Math.sin(a)).toFixed(0)}`).join(' ');
+  return [10, 16, 22].map((d) => `<g transform="translate(${d * 0.6} ${d})" stroke="#000" stroke-width="${34 - d}" stroke-linejoin="round" opacity=".1"><polygon points="${tri(0)}"/><polygon points="${tri(60)}"/></g>`).join('');
+}
+
+/** Montones de fichas de apostar. */
+function chips(x: number, y: number): string {
+  const pile = (dx: number, n: number, c: string) => Array.from({ length: n }, (_, i) => `<g transform="translate(${dx} ${-i * 15})"><path d="M-48 0v13a48 17 0 0 0 96 0v-13Z" fill="${tone(c, -45)}" stroke="${INK}" stroke-width="3"/><path d="M-26 15v13M0 18v13M26 15v13" stroke="#fff5d9" stroke-width="9"/><ellipse rx="48" ry="17" fill="${c}" stroke="${INK}" stroke-width="3"/><ellipse rx="31" ry="10" fill="none" stroke="#fff5d9" stroke-width="4" stroke-dasharray="9 7"/></g>`).join('');
+  return `<g transform="translate(${x} ${y})"><ellipse cx="66" cy="22" rx="190" ry="30" opacity=".26"/>${pile(-62, 5, '#b3372b')}${pile(58, 3, '#2f5d8a')}${pile(174, 6, '#d9a441')}</g>`;
+}
+
+/** Bote de lápices y goma, para los pasatiempos. */
+function pencils(x: number, y: number): string {
+  const p = (dx: number, rot: number, c: string) => `<g transform="translate(${dx} -30) rotate(${rot})"><rect x="-9" y="-74" width="18" height="88" fill="${c}" stroke="${INK}" stroke-width="3"/><path d="M-9 -74L0 -102L9 -74Z" fill="#f0d3a0" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M-3 -92L0 -102L3 -92Z" fill="${INK}"/></g>`;
+  return `<g transform="translate(${x} ${y + 16}) scale(.8)"><ellipse cx="30" cy="50" rx="120" ry="20" opacity=".26"/>${p(-26, -14, '#d7322b')}${p(0, 2, '#2f9a45')}${p(26, 15, '#e0a92a')}<path d="M-54 -48L-46 48Q0 66 46 48L54 -48Z" fill="url(#clay)" stroke="${INK}" stroke-width="4"/><path d="M-52 -26Q0 -10 52 -26M-49 16Q0 34 49 16" fill="none" stroke="#fff0cf" stroke-width="6"/><g transform="translate(142 34) rotate(-12)"><rect x="-44" y="-20" width="88" height="40" rx="9" fill="#f3f0e6" stroke="${INK}" stroke-width="3"/><rect x="-44" y="-20" width="38" height="40" rx="9" fill="#4a86c4" stroke="${INK}" stroke-width="3"/></g></g>`;
 }
 
 const VIG = { x: 1100, y: 830, w: 724, h: 230 };
@@ -155,12 +243,13 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
   const v = (items: string) => (boardW === 972 ? items : `<g transform="translate(${px} ${VIG.y}) scale(${sc.toFixed(3)}) translate(${-VIG.x} ${-VIG.y})">${items}</g>`);
   const fiesta = ['#26A69A', '#F26B5B', '#F7D046', '#4FA3E0', '#E2557C', '#7CCB8F'];
   const lit = st.night;
+  const shade = boardShadow(boardW);
   const flags = (y: number) => bunting(y, fiesta, 1060, 1920, 26, 14) + (st.tension ? bunting(6, fiesta, 0, 1920, 20, 26) : '');
   switch (game) {
     case 'parchis': {
       const bg = wood('#5a3524', '#3b2216') + `<circle cx="1460" cy="1080" r="520" fill="#7a2a22" opacity=".55"/>` +
         // Tapete de ganchillo bajo el panel.
-        Array.from({ length: 12 }, (_, i) => `<circle cx="${1110 + i * 62}" cy="${VIG.y + 4}" r="34" fill="none" stroke="#f6eed8" stroke-width="5" opacity=".7"/>`).join('');
+        Array.from({ length: 12 }, (_, i) => `<circle cx="${1110 + i * 62}" cy="${VIG.y + 4}" r="34" fill="none" stroke="#f6eed8" stroke-width="5" opacity=".7"/>`).join('') + shade;
       const inner = clock(VIG.x + 100, VIG.y + 90, st.hour, st.minute) + cup(VIG.x + 330, VIG.y + 120, st.level) +
         plate(VIG.x + 560, VIG.y + 130, pastas(2 + st.level * 2)) + flags(2) +
         (lit ? lantern(1880, 70, '#F7D046', true) : '') +
@@ -171,7 +260,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
     case 'oca': {
       const bg = tiles('#b65a32', '#d27a48') +
         // Sombra de parra arriba.
-        Array.from({ length: 16 }, (_, i) => `<ellipse cx="${i * 130 + 40}" cy="${10 + (i % 3) * 18}" rx="90" ry="46" fill="#2f5a22" opacity=".45"/>`).join('');
+        Array.from({ length: 16 }, (_, i) => `<ellipse cx="${i * 130 + 40}" cy="${10 + (i % 3) * 18}" rx="90" ry="46" fill="#2f5a22" opacity=".45"/>`).join('') + shade;
       const botijo = `<g transform="translate(${VIG.x + 110} ${VIG.y + 110})"><ellipse rx="70" ry="80" fill="url(#clay)" stroke="#2B211B" stroke-width="4"/><path d="M-20 -78 Q0 -120 20 -78" fill="none" stroke="#2B211B" stroke-width="8"/><rect x="40" y="-70" width="14" height="44" fill="url(#clay)" stroke="#2B211B" stroke-width="3" transform="rotate(30)"/>
 <path d="M-63 -35L-85 -66L-64 -77L-40 -54" fill="#efb578" stroke="#402214" stroke-width="4"/>
 <path d="M-69 1Q0 32 69 1M-64 30Q0 57 64 30" stroke="#753822" stroke-width="6" fill="none"/>
@@ -184,7 +273,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
     }
     case 'chinas':
     case 'damas': {
-      const bg = marble('#d9d6cf');
+      const bg = marble('#dedacf') + (game === 'damas' ? shade : starShadow());
       const paper = `<g transform="translate(${VIG.x + 130} ${VIG.y + 120}) rotate(-8)"><rect x="-120" y="-80" width="240" height="160" fill="#efeadf" stroke="#2B211B" stroke-width="3"/>${Array.from({ length: 7 }, (_, i) => `<rect x="-100" y="${-60 + i * 18}" width="${i === 0 ? 200 : 90}" height="${i === 0 ? 14 : 6}" fill="#6b6b6b"/>`).join('')}${Array.from({ length: 6 }, (_, i) => `<rect x="10" y="${-36 + i * 18}" width="90" height="6" fill="#6b6b6b"/>`).join('')}</g>`;
       return frame(paper + cup(VIG.x + 420, VIG.y + 120, st.level, '#ffffff') + `<g transform="translate(${VIG.x + 620} ${VIG.y + 120})"><rect x="-50" y="-60" width="100" height="120" rx="8" fill="#8a5a33" stroke="#2B211B" stroke-width="3"/><rect x="-36" y="-46" width="72" height="20" fill="#F6EED8"/></g>` + (lit ? lantern(1870, 70, '#F7D046', true) : '') + flags(2), bg, st.night);
     }
@@ -193,7 +282,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
     case 'chinchon':
     case 'tute':
     case 'domino': {
-      const bg = marble('#cfd2cc') + `<rect x="60" y="30" width="${boardW + 68}" height="1030" rx="40" fill="#2E6B47" opacity=".9"/>`;
+      const bg = marble('#d6d6cd') + (game === 'domino' ? shade : mat(boardW, '#2f7054', '#1f5641', '#123f32'));
       const beer = `<g transform="translate(${VIG.x + 120} ${VIG.y + 100})"><path d="M-44 -80 L44 -80 L36 90 L-36 90 Z" fill="#f2b632" stroke="#2B211B" stroke-width="4" opacity=".92"/><rect x="-46" y="-104" width="92" height="30" rx="14" fill="#ffffff" stroke="#2B211B" stroke-width="3"/>${st.level < 2 ? `<rect x="-40" y="-74" width="80" height="${st.level ? 40 : 90}" fill="#ffffff" opacity=".6"/>` : ''}
 <path d="M-28 -52L-23 68M-34 76H34" stroke="white" opacity=".65" stroke-width="8" stroke-linecap="round"/>
 <path d="M40 -38Q108 -48 88 16Q80 48 39 51" stroke="#6b5034" stroke-width="15" fill="none"/>
@@ -204,7 +293,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
     }
     case 'flota':
     case 'raya': {
-      const bg = checks('#f6f0e6', '#d7322b', 64) + `<rect x="${96 + boardW + 12}" y="0" width="${1920 - 108 - boardW}" height="1080" fill="#26A69A" opacity=".9"/>`;
+      const bg = gingham('#f8efe0', '#c8372c') + (game === 'flota' ? shade : '');
       const fruits = plate(VIG.x + 150, VIG.y + 130, `<circle cx="-40" cy="-10" r="30" fill="#F27A1F" stroke="#2B211B" stroke-width="3"/><circle cx="10" cy="-22" r="30" fill="#D7322B" stroke="#2B211B" stroke-width="3"/><path d="M30 0 C 60 -40, 100 -10, 70 20 C 50 30, 30 20, 30 0 Z" fill="#F7D046" stroke="#2B211B" stroke-width="3"/>`);
       const radio = `<g transform="translate(${VIG.x + 470} ${VIG.y + 110})"><rect x="-130" y="-70" width="260" height="150" rx="24" fill="url(#lacquer)" stroke="#2B211B" stroke-width="4"/><circle cx="-60" cy="5" r="46" fill="#F6EED8" stroke="#2B211B" stroke-width="3"/>${Array.from({ length: 5 }, (_, i) => `<line x1="-95" y1="${-20 + i * 12}" x2="-25" y2="${-20 + i * 12}" stroke="#2B211B" stroke-width="2"/>`).join('')}<rect x="10" y="-40" width="100" height="36" rx="6" fill="#F7D046" stroke="#2B211B" stroke-width="3"/><circle cx="60" cy="40" r="16" fill="#2B211B"/><line x1="100" y1="-70" x2="150" y2="-150" stroke="#2B211B" stroke-width="5"/>
 <path d="M-113 -48Q-111 -57 -97 -57H96" fill="none" stroke="#ffdfab" stroke-width="6" stroke-linecap="round"/>
@@ -215,7 +304,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
       return frame(v(fruits + radio) + flags(2) + (lit ? lantern(1870, 70, '#F7D046', true) : ''), bg, st.night);
     }
     case 'bingo': {
-      const bg = `<rect width="${W}" height="${H}" fill="${st.night ? '#1d2a4a' : '#2a4a6a'}"/>` + `<rect x="60" y="120" width="${boardW + 68}" height="940" rx="30" fill="#2E6B47"/>`;
+      const bg = `<rect width="${W}" height="${H}" fill="${st.night ? '#1d2a4a' : '#2a4a6a'}"/>` + shade;
       let lights = '';
       for (let i = 0; i < 9; i++) lights += lantern(120 + i * 220, 40 + (i % 2) * 20, fiesta[i % 6], st.night);
       const garl = bunting(4, fiesta, 0, 1920, 24, 30) + (st.tension ? bunting(70, fiesta, 0, 1920, 30, 30) : '');
@@ -230,16 +319,21 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
     case 'mercado': case 'partidas': case 'diferencias': case 'sopa':
     case 'impostor': {
       // Mesa camilla con su faldón y un periódico doblado por los pasatiempos.
-      const bg = wood('#6b4a35', '#4a3122') + `<rect x="60" y="30" width="${boardW + 68}" height="1030" rx="40" fill="${PARTY_COLOR[game]}" opacity=".85"/>`;
-      return frame(cup(VIG.x + 160, VIG.y + 120, st.level) + flags(2) + (lit ? lantern(1870, 70, '#F7D046', true) : ''), bg, st.night);
+      const bg = wood('#6b4a35', '#4a3122') + mat(boardW, tone(PARTY_COLOR[game], 26), PARTY_COLOR[game], tone(PARTY_COLOR[game], -44), '#fff0cf');
+      return frame(v(cup(VIG.x + 130, VIG.y + 120, st.level) + pencils(VIG.x + 400, VIG.y + 130)) + flags(2) + (lit ? lantern(1870, 70, '#F7D046', true) : ''), bg, st.night);
     }
     case 'poker':
     case 'mentiroso': {
-      // Mesa de nogal con tapete verde: el cubilete es lo que manda.
-      const bg = wood('#452317', '#29150E') + `<rect x="60" y="30" width="${boardW + 68}" height="1030" rx="40" fill="#104339" stroke="#C9A24A" stroke-width="4"/><ellipse cx="${60 + (boardW + 68) / 3}" cy="330" rx="520" ry="360" fill="#246754" opacity=".45"/>`;
-      return frame(cup(VIG.x + 160, VIG.y + 120, st.level) + flags(2) + (lit ? lantern(1870, 70, '#F7D046', true) : ''), bg, st.night);
+      // Mesa de nogal con tapete verde y pespunte de latón.
+      const bg = wood('#54301f', '#29150E') + mat(boardW, '#1f5c4a', '#164b3f', '#0c332b', '#C9A24A');
+      return frame(v(cup(VIG.x + 130, VIG.y + 120, st.level) + chips(VIG.x + 390, VIG.y + 140)) + flags(2) + (lit ? lantern(1870, 70, '#F7D046', true) : ''), bg, st.night);
     }
   }
+}
+
+/** Lo que de verdad cambia el dibujo: la hora solo se ve en el reloj del parchís, así los demás no se repintan cada minuto. */
+export function sceneKey(game: GameId, st: SceneState): string {
+  return JSON.stringify(game === 'parchis' ? st : { ...st, hour: 0, minute: 0 });
 }
 
 /** Capa de escena con cambio por fundido de 300 ms (y luego quieta). */
@@ -252,7 +346,7 @@ export class SceneLayer {
     this.el.className = 'layer';
   }
   async set(st: SceneState): Promise<void> {
-    const key = JSON.stringify(st);
+    const key = sceneKey(this.game, st);
     if (key === this.key) return;
     this.key = key;
     const img = bakeImg(sceneSvg(this.game, st, this.boardW), 'scene-img');

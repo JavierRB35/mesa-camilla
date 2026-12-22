@@ -668,3 +668,26 @@ button.fl-cell:hover { background: #3C85BA; }
   border-radius: 5%;
 }
 .partidas .reto:not(.sel) { background: linear-gradient(#fffefa, #f8e6bf); border-bottom: 4px solid #aa7645; }
+
+/* ---------- Acabado de los tableros en la tele ----------
+   Todo quieto: degradados e imágenes que se pintan una vez, sin filtros ni animaciones. */
+/* Cartas: el centro es un hueco del mismo paño, con el canto de arriba en sombra. */
+.es-felt, .ci-rows, .ch-center { background: linear-gradient(170deg, #1d5042, #133a30); box-shadow: inset 0 0 0 5px #0d2b23, inset 0 14px 0 -5px rgba(0, 0, 0, .22), 0 3px 0 rgba(255, 255, 255, .16); }
+/* Hundir la flota: carta de navegar con marco de latón, agua con olas y barcos de chapa. */
+.fl-board { background: linear-gradient(165deg, #1d4d77, #10304d); box-shadow: inset 0 0 0 5px #0b2136, inset 0 0 0 9px #c9a24a, inset 0 0 0 11px #0b2136; }
+.fl-side { background: #1b4163; }
+.fl-cell { background: #2f76a8 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M6 22q8-8 16 0t16 0 16 0M6 44q8-8 16 0t16 0 16 0' fill='none' stroke='%239fd0ee' stroke-width='3' stroke-linecap='round' opacity='.38'/%3E%3C/svg%3E") center / 100% 100%; }
+.fl-cell.agua { background: #153550; box-shadow: inset 0 3px 0 rgba(0, 0, 0, .3); }
+.fl-cell.last { box-shadow: 0 0 0 4px #F7D046; }
+.fl-cell.ship { background: linear-gradient(#e3eaee, #a9b7bf 55%, #74848e); box-shadow: inset 0 0 0 2px #37474f; }
+.fl-cell.ship.t, .fl-cell.ship.b, .fl-cell.ship.mv { background: linear-gradient(90deg, #e3eaee, #a9b7bf 55%, #74848e); }
+/* Las casillas de un mismo barco se tocan: la chapa tapa la junta y el casco se lee de una pieza. */
+.fl-cell.ship.l, .fl-cell.ship.mh { box-shadow: inset 0 2px 0 #37474f, inset 0 -2px 0 #37474f, 2px 0 0 #a9b7bf; }
+.fl-cell.ship.t, .fl-cell.ship.mv { box-shadow: inset 2px 0 0 #37474f, inset -2px 0 0 #37474f, 0 2px 0 #a9b7bf; }
+.fl-cell.ship.r { box-shadow: inset 0 2px 0 #37474f, inset 0 -2px 0 #37474f; }
+.fl-cell.ship.b { box-shadow: inset 2px 0 0 #37474f, inset -2px 0 0 #37474f; }
+.fl-cell.ship.tocado { background: #E8833A; }
+.fl-cell.ship.hundido, .fl-cell.hundido { background: #8E1C24; }
+.fl-cell.ship.last { box-shadow: 0 0 0 4px #F7D046; }
+.fl-boat { background: linear-gradient(#e3eaee, #8d9ca5); }
+.fl-boat.gone { background: #8E1C24; }
