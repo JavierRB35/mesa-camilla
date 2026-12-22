@@ -3,6 +3,7 @@
  * mismo tablero que la tele. Se toca una ficha (solo se marca aquí: no reserva nada) y luego su
  * pareja. Directriz de Javi: el tablero ocupa casi toda la pantalla y arriba va lo justo.
  */
+import { dibujo } from '../src/games/todos/dibujos';
 import type { TodosPhoneView } from '../src/remote/protocol';
 import { sendRetry, type GameCtx } from './ctx';
 
@@ -24,7 +25,9 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
     : c.paused
       ? 'Esperad a que la tele siga.'
       : first !== null
-        ? `${g.tiles[first]} y… ¿cuál?`
+        ? g.kind === 'oveja'
+          ? `${g.tiles[first]}… ¿y su pareja?`
+          : `${g.tiles[first]} y… ¿cuál?`
         : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
   const status = el('div', { class: 'dom-status tu-status' }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
 
@@ -34,19 +37,21 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
   const dr = turned ? g.cols : g.rows;
   const board = el('div', { class: 'tu-mgrid', style: `--c:${dc};--r:${dr}` });
   const order = Array.from({ length: g.tiles.length }, (_, k) => (turned ? (k % dc) * g.cols + Math.floor(k / dc) : k));
+  const art = g.kind === 'oveja';
   order.forEach((i) => {
     const t = g.tiles[i];
     const o = g.taken[i];
+    const pic = art ? dibujo(t) : null;
     const b = el(
       'button',
       {
         type: 'button',
-        class: `tu-m${o ? ' done' : ''}${o?.mine ? ' mine' : ''}${o?.gold ? ' gold' : ''}${first === i ? ' sel' : ''}`,
+        class: `tu-m${art ? ' art' : ''}${o ? ' done' : ''}${o?.mine ? ' mine' : ''}${o?.gold ? ' gold' : ''}${first === i ? ' sel' : ''}`,
         style: o ? `--c:${o.color}` : '',
         disabled: !!o || g.over || c.paused,
         'aria-label': t,
       },
-      el('span', {}, t),
+      pic ? el('span', { class: 'tu-pic' }, pic) : el('span', {}, t),
     );
     b.addEventListener('click', () => tap(g, c, i));
     board.append(b);

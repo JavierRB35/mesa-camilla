@@ -360,6 +360,16 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'oveja', family: 'todos', name: 'Cada oveja con su pareja', min: 1, max: 6, start: 4,
+    blurb: 'Toca los dos dibujos iguales. Alguno está suelto.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Tablero', help: 'Pequeño: 5 parejas y 2 sueltos. Mediano: 6 parejas y 4 sueltos. Grande: 8 parejas y 4 sueltos.', options: [{ value: 'facil', label: 'Pequeño' }, { value: 'media', label: 'Mediano' }, { value: 'dificil', label: 'Grande' }], def: 'media' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Pareja de oro', help: 'En cada ronda hay una pareja escondida que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
     id: 'sopa',
     quick: false,
     family: 'todos',

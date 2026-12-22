@@ -18,6 +18,8 @@ import { GameView, type GameDef, pausedMsg } from '../base';
 import { gameGuide } from '../guide';
 import type { Summary, TableConfig } from '../types';
 import { cuentaBoard, targetOf } from './cuenta';
+import { dibujo } from './dibujos';
+import { copies, ovejaBoard } from './oveja';
 import { claim, create, deal, doneCells, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
 
 const BW = 1100;
@@ -25,7 +27,6 @@ const BH = 972;
 const BX = 96;
 const BY = 54;
 const pick = <T>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
-const FOUND = ['¡Bien sumado!', '¡Cuentas claras!', '¡Qué rapidez!', '¡De cabeza!'];
 
 /** Lo propio de cada juego: su generador y cómo se dice un acierto o un fallo. */
 interface KindSpec {
@@ -36,7 +37,18 @@ interface KindSpec {
   miss(s: TState, cells: number[]): string;
   /** Qué hacer, con mando o con móvil. */
   how(s: TState, phone: boolean): string;
+  /** Tras el primer toque con mando: «7… ¿y con cuál?». */
+  first(tile: string): string;
+  /** Para volver a empezar la jugada. */
+  again: string;
+  /** Mientras piensa la máquina. */
+  thinking: string;
+  /** Lo que se oye al acertar. */
+  cheers: string[];
   motto: string;
+  tie: string;
+  /** Fichas con dibujo en vez de texto. */
+  art?: boolean;
 }
 
 const KINDS: Record<TodosKind, KindSpec> = {
@@ -48,9 +60,38 @@ const KINDS: Record<TodosKind, KindSpec> = {
       return cells.length === 2 && cells[0] !== cells[1] ? `${a} y ${b} suman ${a + b}, no ${targetOf(s.goal)}.` : 'Toca dos números distintos.';
     },
     how: (s, phone) => `${phone ? 'Toca' : 'OK en'} dos números que juntos ${s.goal.toLowerCase().replace('suman', 'sumen')}.`,
+    first: (t) => `${t}… ¿y con cuál? Atrás para cambiarlo.`,
+    again: 'Elige otra vez el primer número.',
+    thinking: 'hace cuentas…',
+    cheers: ['¡Bien sumado!', '¡Cuentas claras!', '¡Qué rapidez!', '¡De cabeza!'],
     motto: 'Calculadora humana',
+    tie: 'Empate a cuentas',
+  },
+  oveja: {
+    gen: ovejaBoard,
+    art: true,
+    label: (s, cells) => `pareja de ${s.tiles[cells[0]].toLowerCase()}`,
+    miss: (s, cells) => {
+      if (cells.length !== 2 || cells[0] === cells[1]) return 'Toca dos dibujos distintos.';
+      const [a, b] = cells.map((c) => s.tiles[c]);
+      const alone = [a, b].find((t) => copies(s.tiles, t) === 1);
+      return alone ? `Ese dibujo va suelto: ${alone.toLowerCase()} no tiene pareja.` : `${a} y ${b.toLowerCase()} no son iguales.`;
+    },
+    how: (_s, phone) => `${phone ? 'Toca' : 'OK en'} los dos dibujos iguales. Ojo, que hay alguno suelto.`,
+    first: (t) => `${t}… ¿y su pareja? Atrás para cambiarlo.`,
+    again: 'Elige otra vez el primer dibujo.',
+    thinking: 'mira con lupa…',
+    cheers: ['¡Cada oveja con su pareja!', '¡Qué vista!', '¡Bien visto!', '¡Al vuelo!'],
+    motto: 'Ojo de lince',
+    tie: 'Empate a vista de pájaro',
   },
 };
+
+/** Lo de dentro de una ficha: el número o el dibujo. */
+function face(spec: KindSpec, t: string): HTMLElement {
+  const art = spec.art ? dibujo(t) : null;
+  return art ? h('span', { class: 'tu-pic' }, art) : h('span', {}, t);
+}
 
 class TodosView extends GameView<TState> implements RemoteGame {
   phones: PhoneTable | null = null;
@@ -112,8 +153,9 @@ class TodosView extends GameView<TState> implements RemoteGame {
     const cell = Math.floor(Math.min((BW - 60 - gap * (s.cols - 1)) / s.cols, (BH - 230 - gap * (s.rows - 1)) / s.rows, 230));
     this.gridBox.style.cssText = `--cell:${cell}px;--gap:${gap}px;grid-template-columns:repeat(${s.cols},var(--cell))`;
     this.cells = s.tiles.map((t, i) => {
-      if (this.remote) return h('div', { class: 'tu-tile' }, h('span', {}, t));
-      return h('button', { class: 'tu-tile focusable', type: 'button', 'data-focus-key': `t-${i}`, 'aria-label': t, onclick: () => this.pickCell(i) }, h('span', {}, t));
+      const cls = `tu-tile${this.spec.art ? ' art' : ''}`;
+      if (this.remote) return h('div', { class: cls, 'aria-label': t }, face(this.spec, t));
+      return h('button', { class: `${cls} focusable`, type: 'button', 'data-focus-key': `t-${i}`, 'aria-label': t, onclick: () => this.pickCell(i) }, face(this.spec, t));
     });
     this.gridBox.replaceChildren(...this.cells);
   }
@@ -152,7 +194,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
     if (this.start === null) return false;
     this.start = null;
     this.render();
-    this.say('Elige otra vez el primer número.', '', false);
+    this.say(this.spec.again, '', false);
     return true;
   }
 
@@ -194,7 +236,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
     this.setTurn(s.turn, this.count());
     if (this.isMachine(s.turn)) {
       this.standardActions([]);
-      this.say(`${this.name(s.turn)} hace cuentas…`, '', false);
+      this.say(`${this.name(s.turn)} ${this.spec.thinking}`, '', false);
       this.later(this.thinkTime() + 800, () => this.machineTurn());
       return;
     }
@@ -227,14 +269,14 @@ class TodosView extends GameView<TState> implements RemoteGame {
       this.start = i;
       this.sfx('click');
       this.render();
-      this.say(`${s.tiles[i]}… ¿y con cuál? Atrás para cambiarlo.`, '', false);
+      this.say(this.spec.first(s.tiles[i]), '', false);
       return;
     }
     const a = this.start;
     this.start = null;
     if (a === i) {
       this.render();
-      this.say('Elige otra vez el primer número.', '', false);
+      this.say(this.spec.again, '', false);
       return;
     }
     this.tryClaim(s.turn, [a, i], true);
@@ -255,7 +297,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
         if (el) stars(BX + this.gridBox.offsetLeft + el.offsetLeft + el.offsetWidth / 2, BY + this.gridBox.offsetTop + el.offsetTop + el.offsetHeight / 2, r.points > 1);
       }
       const gold = r.points > 1 ? ` ¡Era la pareja de oro: ${GOLD} puntos!` : '';
-      this.say(`${this.name(seat)}: ${label}.${gold}`, gold ? '' : pick(FOUND));
+      this.say(`${this.name(seat)}: ${label}.${gold}`, gold ? '' : pick(this.spec.cheers));
       this.turnBox.querySelector('.sub')?.replaceChildren(this.count());
       if (roundDone(r.state)) void this.nextRound();
       else if (turns) this.later(this.dur(700) || 100, () => void this.flow());
@@ -357,7 +399,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
     await this.finish({
       winner: winners.map((i) => this.name(i)).join(' y '),
       identity: winners.length === 1 ? this.seat(winners[0]).identity : -1,
-      motto: winners.length > 1 ? 'Empate a cuentas' : this.spec.motto,
+      motto: winners.length > 1 ? this.spec.tie : this.spec.motto,
       facts,
       winners,
     });
@@ -376,7 +418,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
     if ((this.cooldown.get(seat) ?? 0) > now) return { ok: false, msg: 'Despacio, que no se escapan.' };
     const cells = Array.isArray(cmd.cells) ? (cmd.cells as unknown[]).map(Number) : [];
     const r = this.tryClaim(seat, cells, false);
-    // Adelantarse no castiga: solo el fallo de cuentas espera un segundo.
+    // Adelantarse no castiga: solo un fallo de verdad espera un segundo.
     if (!r.ok && r.msg !== '¡Se te han adelantado!') this.cooldown.set(seat, now + 1000);
     return r;
   }
@@ -431,7 +473,9 @@ function thumb(_cfg: TableConfig, s: TState): string {
     .map((t, i) => {
       const x = ox + (i % s.cols) * c;
       const y = 40 + Math.floor(i / s.cols) * c;
-      return `<rect x="${x + 3}" y="${y + 3}" width="${c - 6}" height="${c - 6}" rx="8" fill="#FFF8E7" stroke="#2B211B" stroke-width="2"/><text x="${x + c / 2}" y="${y + c * 0.66}" font-size="${c * 0.42}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#2B211B">${t}</text>`;
+      const box = `<rect x="${x + 3}" y="${y + 3}" width="${c - 6}" height="${c - 6}" rx="8" fill="#FFF8E7" stroke="#2B211B" stroke-width="2"/>`;
+      if (KINDS[s.kind].art) return `${box}<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * 0.22}" fill="${['#fa6755', '#f8ce45', '#5cbfc8', '#ba8edb', '#f49042'][t.length % 5]}" stroke="#2B211B" stroke-width="1.5"/>`;
+      return `${box}<text x="${x + c / 2}" y="${y + c * 0.66}" font-size="${c * 0.42}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#2B211B">${t}</text>`;
     })
     .join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#2F6B55"/><text x="100" y="30" font-size="22" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#F7D046">${s.goal}</text>${tiles}</svg>`;
@@ -453,3 +497,4 @@ function todosGame(kind: TodosKind, name: string): GameDef<TState> {
 }
 
 export const CUENTA_GAME = todosGame('cuenta', 'La cuenta de la vieja');
+export const OVEJA_GAME = todosGame('oveja', 'Cada oveja con su pareja');

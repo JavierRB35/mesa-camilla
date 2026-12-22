@@ -18,6 +18,7 @@ const GAME_NAMES: Record<GameId, string> = {
   mercado: 'El mercadillo',
   diferencias: 'Las siete diferencias',
   cuenta: 'La cuenta de la vieja',
+  oveja: 'Cada oveja con su pareja',
   sopa: 'Sopa de letras',
   poker: 'Póker de dados',
   escoba: 'Escoba',
