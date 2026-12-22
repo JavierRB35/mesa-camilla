@@ -79,7 +79,7 @@ export abstract class GameView<S> implements Screen {
     this.actions = h('div', { class: 'actions' });
     this.side = h('div', { class: 'side-in' });
     this.panel = h('div', { class: boardW > 972 ? 'panel paper narrow' : 'panel paper', style: `left:${96 + boardW + 28}px;width:${1824 - 96 - boardW - 28}px` }, this.turnBox, this.diceBox, this.msgBox, this.side, this.actions);
-    if (game === 'oca' || game === 'parchis' || game === 'mentiroso' || game === 'poker' || game === 'escoba' || game === 'cinquillo' || game === 'siete' || game === 'chinchon' || game === 'impostor' || game === 'flota' || game === 'tute' || game === 'chinas') this.panel.classList.add('with-scores');
+    if (game === 'oca' || game === 'parchis' || game === 'mentiroso' || game === 'poker' || game === 'escoba' || game === 'cinquillo' || game === 'siete' || game === 'cuenta' || game === 'chinchon' || game === 'impostor' || game === 'flota' || game === 'tute' || game === 'chinas') this.panel.classList.add('with-scores');
     this.el = h('div', { class: 'screen' }, this.scene.el, this.board, this.panel, this.fx);
     setFxLayer(this.fx);
     void this.scene.set(nowScene(2, false));

@@ -88,6 +88,10 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
       const tiles = g === 'mercado' ? ['🍎','🎁','🔑','⏰'] : g === 'partidas' ? ['LU','ME','SA','NA'] : ['★','◆','★','●'];
       return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="rotate(-6 150 130)">${tiles.map((v,i)=>`<g transform="translate(${42+i%2*112} ${24+Math.floor(i/2)*110})"><rect width="101" height="100" rx="16" stroke="#39281e" stroke-width="5" fill="${i===3?'#ffdc72':'#fff4d8'}"/><text x="50" y="69" font-family="sans-serif" font-weight="bold" font-size="54" text-anchor="middle" fill="#36251b">${v}</text></g>`).join('')}</g>`;
     }
+    case 'cuenta': {
+      const n = ['7', '13', '4', '16'];
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><rect x="70" y="14" width="160" height="46" rx="12" fill="#F7D046" stroke="${ink}" stroke-width="4"/><text x="150" y="48" font-family="sans-serif" font-weight="bold" font-size="30" text-anchor="middle" fill="${ink}">Suman 20</text><g transform="rotate(-5 150 150)">${n.map((v, i) => `<g transform="translate(${58 + (i % 2) * 96} ${74 + Math.floor(i / 2) * 90})"><rect width="86" height="80" rx="14" stroke="${ink}" stroke-width="5" fill="${i < 2 ? '#ffdc72' : '#fff4d8'}"/><text x="43" y="56" font-family="sans-serif" font-weight="bold" font-size="44" text-anchor="middle" fill="${ink}">${v}</text></g>`).join('')}</g>`;
+    }
     case 'sopa': {
       const L = ['S', 'O', 'P', 'A', 'M', 'E', 'L', 'R', 'T', 'A', 'C', 'I', 'L', 'E', 'T', 'R', 'A', 'S', 'B', 'N'];
       return `<rect width="300" height="260" fill="#7E57C2"/><g transform="rotate(-6 150 130)"><rect x="40" y="36" width="220" height="190" rx="12" fill="#FFF8E7" stroke="${ink}" stroke-width="5"/>

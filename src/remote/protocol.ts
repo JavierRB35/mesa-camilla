@@ -301,6 +301,27 @@ export interface SopaPhoneView {
   result: string;
 }
 
+// ---------- Todos a una (juegos nuevos: La cuenta de la vieja…) ----------
+
+export interface TodosPhoneView {
+  game: 'todos';
+  kind: 'cuenta';
+  round: number;
+  rounds: number;
+  cols: number;
+  rows: number;
+  tiles: string[];
+  /** Lo que se busca: «Suman 20». */
+  goal: string;
+  /** Por ficha: quién la encontró (su color) o null si sigue libre. */
+  taken: ({ color: string; mine: boolean; gold: boolean } | null)[];
+  left: number;
+  players: { name: string; color: string; score: number; me: boolean }[];
+  last: string;
+  over: boolean;
+  result: string;
+}
+
 // ---------- Póker de dados ----------
 
 export interface PokerPhoneView {
