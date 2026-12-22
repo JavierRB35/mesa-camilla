@@ -23,10 +23,12 @@ export function renderSiete(g: SietePhoneView, c: GameCtx): void {
   const { el } = c;
   const can = g.myTurn && !c.paused && !sending;
   const playing = g.phase === 'play' || g.phase === 'bank';
+  // Mientras la tele enseña la carta que has pedido, sigue siendo tu turno: los botones esperan, no se van.
+  const mine = g.myTurn || (playing && g.status === 'play' && !!g.players.find((p) => p.me)?.turn);
 
   let title: string;
   // En tu turno, solo lo que hace falta para decidir: el resto ya está en la tele.
-  let sub = !g.myTurn ? g.last : g.needBet ? '' : g.isBank ? 'Ganas los empates.' : '';
+  let sub = !mine ? g.last : g.needBet ? '' : g.isBank ? 'Ganas los empates.' : '';
   if (c.paused) {
     title = 'Mesa en pausa';
     sub = 'Esperad a que la tele siga.';
@@ -35,16 +37,16 @@ export function renderSiete(g: SietePhoneView, c: GameCtx): void {
     sub = g.result;
   } else if (g.phase === 'hand') {
     title = g.delta > 0 ? `¡Ganas ${g.delta} garbanzo${g.delta > 1 ? 's' : ''}!` : g.delta < 0 ? `Pierdes ${-g.delta} garbanzo${g.delta < -1 ? 's' : ''}` : 'Fin de la mano';
-  } else if (g.myTurn) title = g.needBet ? '¿Cuántos garbanzos pones?' : g.isBank ? 'Juegas la banca' : '¡Te toca!';
+  } else if (mine) title = g.needBet ? '¿Cuántos garbanzos pones?' : g.isBank ? 'Juegas la banca' : '¡Te toca!';
   else if (g.status === 'out') title = 'Sin garbanzos: esta mano miras';
   else title = `Juega ${g.turnName}`;
-  const status = el('div', { class: `dom-status${g.myTurn && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
+  const status = el('div', { class: `dom-status${mine && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
 
   const parts: HTMLElement[] = [status];
   if (g.cards.length) {
     const bust = g.points > 15;
     const ended = g.phase === 'hand' || g.phase === 'over';
-    const mine = g.bet && !ended && !bust ? ` · pones ${g.bet}` : '';
+    const put = g.bet && !ended && !bust ? ` · pones ${g.bet}` : '';
     const label = bust ? `Te has pasado: ${pointsText(g.points)}` : g.points === 15 ? '¡Siete y media!' : `Llevas ${pointsText(g.points)}`;
     parts.push(
       el(
@@ -57,7 +59,7 @@ export function renderSiete(g: SietePhoneView, c: GameCtx): void {
             el('div', { class: `sm-mcard${k === 0 ? ' hidden' : ''}` }, el('img', { src: url(card), alt: k === 0 ? 'Tu carta tapada' : '' }), k === 0 ? el('span', { class: 'sm-tag' }, 'Tapada') : null),
           ),
         ),
-        el('div', { class: `sm-pts${bust ? ' bust' : ''}` }, label + mine),
+        el('div', { class: `sm-pts${bust ? ' bust' : ''}` }, label + put),
       ),
     );
   } else if (playing) parts.push(el('div', { class: 'pk-wait' }, el('p', {}, g.status === 'out' ? 'Te has quedado sin garbanzos. Mira la tele.' : 'Repartiendo…')));
@@ -74,7 +76,7 @@ export function renderSiete(g: SietePhoneView, c: GameCtx): void {
         }),
       ),
     );
-  } else if (playing && g.myTurn) {
+  } else if (playing && mine) {
     const otra = el('button', { type: 'button', class: 'btn claim gold sm-otra', disabled: !can }, sending ? 'Un momento…' : 'Otra');
     otra.addEventListener('click', () => void send(c, { t: 'draw', key: g.key }));
     const planto = el('button', { type: 'button', class: 'btn sec sm-planto', disabled: !can }, 'Me planto');

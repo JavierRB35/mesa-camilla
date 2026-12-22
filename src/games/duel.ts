@@ -23,13 +23,16 @@ export function matchLine(m: Match, name: (i: number) => string): string {
     const tab = m.points.map((p, i) => `${name(i)} ${p}`).join(', ');
     return `Liguilla, partido ${Math.min(m.fixture + 1, m.fixtures.length)} de ${m.fixtures.length}. Puntos: ${tab}`;
   }
+  // Al acabar, gameNo ya apunta a la partida siguiente: se dice cuántas se jugaron.
+  const played = `${m.gameNo - 1} ${m.gameNo === 2 ? 'partida' : 'partidas'}`;
+  if (m.over && m.mode === 'rey') return `Rey de la mesa: ${played}.`;
   if (m.mode === 'rey') {
     const cola = m.queue.map(name).join(', ');
     return `Rey de la mesa (partida ${m.gameNo} de ${m.maxGames}). Esperan: ${cola || 'nadie'}`;
   }
   if (m.bestOf <= 1) return '';
   const sides = m.sides.map((s, i) => `${s.map(name).join(' y ')} ${m.sideWins[i]}`).join(', ');
-  return `Partida ${m.gameNo} de ${m.bestOf}: ${sides}`;
+  return m.over ? `${played}: ${sides}` : `Partida ${m.gameNo} de ${m.bestOf}: ${sides}`;
 }
 
 export function matchResultText(m: Match, name: (i: number) => string): { winner: string; winners: number[] } {

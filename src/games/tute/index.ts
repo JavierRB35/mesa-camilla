@@ -131,7 +131,7 @@ class TuteView extends GameView<TState> implements RemoteGame {
           'div',
           { class: `es-p${playing && s.turn === i && s.trick.length < s.n ? ' turn' : ''}`, style: `--c:${IDENTITIES[seat.identity].color}` },
           h('span', { class: 'es-tok', html: tokenSvg(seat.identity, 44) }),
-          h('span', { class: 'es-name' }, this.name(i)),
+          h('span', { class: 'es-name' }, this.slotName(i)),
           h('span', { class: 'ci-count' }, `${s.hands[i].length}`),
         ),
       ),
