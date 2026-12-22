@@ -111,5 +111,5 @@ export async function readyToStart(app: { confirm(title: string, text: string, y
   const names = pendingPhones();
   if (!names.length) return true;
   const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`;
-  return app.confirm(`${who} aún no ${names.length === 1 ? 'ha' : 'han'} contestado`, 'Su móvil está preguntando «¿Te sientas?». Si empezáis ya, esta partida será sin ' + (names.length === 1 ? 'esa persona' : 'esas personas') + ', que siguen en la mesa para la siguiente.', 'Empezar ya', 'Esperar');
+  return app.confirm(`${who} aún no ${names.length === 1 ? 'ha' : 'han'} contestado`, 'Su móvil está preguntando «¿Te sientas?». Si empezáis ya, esta partida será sin ' + (names.length === 1 ? 'esa persona, que sigue' : 'esas personas, que siguen') + ' en la mesa para la siguiente.', 'Empezar ya', 'Esperar');
 }
