@@ -248,8 +248,12 @@ export function hubScreen(app: App): Screen {
       'div',
       { class: 'safe setup-page' },
       h('div', { class: 'setup-head' }, h('h1', {}, 'La tarde de juegos'), h('h2', {}, sub)),
-      h('div', { class: 'tarde-hub' }, games, table),
-      h('div', { class: 'light tarde-note' }, 'Ganar una partida da 100 puntos; los demás se reparten lo que queda según cuántos sean.'),
+      h(
+        'div',
+        { class: 'tarde-hub' },
+        games,
+        h('div', {}, table, h('div', { class: 'light tarde-note' }, 'Ganar una partida da 100 puntos; los demás se reparten lo que queda según cuántos sean.')),
+      ),
       h('div', { class: 'setup-bottom' }, h('button', { class: 'btn sec', type: 'button', onclick: () => app.goHome() }, 'Volver al inicio'), end, primary),
     ),
   );
