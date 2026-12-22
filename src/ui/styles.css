@@ -774,3 +774,23 @@ button.fl-cell:hover { background: #3C85BA; }
 .partidas .reto.done { opacity: 1; color: #1d5636; }
 .partidas .reto.done::after { top: 5%; right: 6%; width: 1.4em; height: 1.4em; line-height: 1.4em; text-align: center; font-size: .5em; }
 .partidas .reto:not(.sel, .done) { background: linear-gradient(#fffefa, #f8e6bf); border-bottom: 4px solid #aa7645; }
+
+/* ---------- Todos a una: La cuenta de la vieja… ----------
+   Arriba lo que se busca, debajo las fichas grandes; lo encontrado toma el color de quien lo
+   encontró, con su ficha en la esquina. La pareja de oro lleva un borde dorado. */
+.tu-board { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; }
+.tu-goal { display: flex; align-items: baseline; gap: 24px; padding: 14px 40px; border-radius: 26px; background: #F7D046; color: #2B211B; box-shadow: 0 0 0 5px #2B211B, 0 8px 0 rgba(0, 0, 0, .3); }
+.tu-goal-txt { font: 700 78px/1 Lora, serif; }
+.tu-round { font-size: 36px; font-weight: 700; }
+.tu-grid { position: relative; display: grid; gap: var(--gap); grid-auto-rows: var(--cell); }
+.tu-tile { position: relative; display: grid; place-items: center; width: var(--cell); height: var(--cell); padding: 0; margin: 0; border: 5px solid #2B211B; border-radius: 26px; background: #FFF8E7; color: #2B211B; font: 700 calc(var(--cell) * .46)/1 Lora, serif; box-shadow: 0 7px 0 rgba(0, 0, 0, .3); transition: transform 200ms ease-out, opacity 300ms ease-out; }
+.tu-tile:focus { outline: 7px solid #E2557C; outline-offset: 3px; }
+.tu-tile.sel { background: #F7D046; transform: translateY(-8px); }
+.tu-tile > span { position: relative; }
+/* Lo encontrado: el color de quien lo encontró por encima del papel, y el número apagado pero legible. */
+.tu-tile.done { border-color: var(--c); box-shadow: none; }
+.tu-tile.done::before { content: ''; position: absolute; inset: 0; border-radius: 20px; background: var(--c); opacity: .42; }
+.tu-tile.done > span { opacity: .55; }
+.tu-tile.done.gold { box-shadow: 0 0 0 8px #F7D046; }
+.tu-tile > .tu-who { position: absolute; right: 6px; top: 6px; line-height: 0; }
+.tu-who svg { display: block; }

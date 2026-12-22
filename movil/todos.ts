@@ -1,0 +1,96 @@
+/**
+ * Juegos nuevos de «Todos a una» en el móvil (La cuenta de la vieja…): todos a la vez sobre el
+ * mismo tablero que la tele. Se toca una ficha (solo se marca aquí: no reserva nada) y luego su
+ * pareja. Directriz de Javi: el tablero ocupa casi toda la pantalla y arriba va lo justo.
+ */
+import type { TodosPhoneView } from '../src/remote/protocol';
+import { sendRetry, type GameCtx } from './ctx';
+
+let boardKey = '';
+let first: number | null = null;
+let sending = false;
+
+export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
+  const { el } = c;
+  const key = `${g.round}:${g.tiles.join(',')}`;
+  if (key !== boardKey || g.over || c.paused) first = null;
+  boardKey = key;
+  if (first !== null && g.taken[first]) first = null;
+  const me = g.players.find((p) => p.me);
+
+  const title = g.over ? g.result : c.paused ? 'Mesa en pausa' : g.goal;
+  const sub = g.over
+    ? ''
+    : c.paused
+      ? 'Esperad a que la tele siga.'
+      : first !== null
+        ? `${g.tiles[first]} y… ¿cuál?`
+        : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
+  const status = el('div', { class: 'dom-status tu-status' }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
+
+  // En vertical, un tablero apaisado se enseña girado (filas por columnas): fichas más grandes.
+  const turned = window.innerHeight > window.innerWidth && g.cols > g.rows;
+  const dc = turned ? g.rows : g.cols;
+  const dr = turned ? g.cols : g.rows;
+  const board = el('div', { class: 'tu-mgrid', style: `--c:${dc};--r:${dr}` });
+  const order = Array.from({ length: g.tiles.length }, (_, k) => (turned ? (k % dc) * g.cols + Math.floor(k / dc) : k));
+  order.forEach((i) => {
+    const t = g.tiles[i];
+    const o = g.taken[i];
+    const b = el(
+      'button',
+      {
+        type: 'button',
+        class: `tu-m${o ? ' done' : ''}${o?.mine ? ' mine' : ''}${o?.gold ? ' gold' : ''}${first === i ? ' sel' : ''}`,
+        style: o ? `--c:${o.color}` : '',
+        disabled: !!o || g.over || c.paused,
+        'aria-label': t,
+      },
+      el('span', {}, t),
+    );
+    b.addEventListener('click', () => tap(g, c, i));
+    board.append(b);
+  });
+
+  const people = el(
+    'div',
+    { class: 'dom-people' },
+    // Los demás: tus puntos ya están arriba y así el tablero gana sitio.
+    ...g.players.filter((p) => !p.me).map((p) => el('span', { class: 'dom-p', style: `--c:${p.color}` }, el('i'), `${p.name} · ${p.score}`)),
+  );
+  c.screen(
+    c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.score} ${me.score === 1 ? 'punto' : 'puntos'}`)) : undefined),
+    status,
+    el('div', { class: 'tu-mwrap' }, board),
+    people,
+  );
+  document.getElementById('app')!.className = 'oca todos';
+}
+
+function tap(g: TodosPhoneView, c: GameCtx, i: number): void {
+  if (sending || g.taken[i]) return;
+  if (first === null || first === i) {
+    first = first === i ? null : i;
+    c.buzz(15);
+    c.rerender();
+    return;
+  }
+  const cells = [first, i];
+  first = null;
+  void send(c, { t: 'claim', cells, round: g.round });
+}
+
+async function send(c: GameCtx, cmd: Record<string, unknown> & { t: string }): Promise<void> {
+  sending = true;
+  c.rerender();
+  try {
+    const r = await sendRetry(c, cmd);
+    if (r.ok) {
+      c.buzz(40);
+      c.toast('¡Bien!', 'good');
+    } else if (r.msg) c.toast(r.msg, 'bad');
+  } finally {
+    sending = false;
+    c.rerender();
+  }
+}

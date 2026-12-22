@@ -350,6 +350,16 @@ export const GAMES: GameMeta[] = [
     variants: [escenario, { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
   },
   {
+    id: 'cuenta', family: 'todos', name: 'La cuenta de la vieja', min: 1, max: 6, start: 4,
+    blurb: 'Toca dos números que sumen lo que pide la tele.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Cuentas', help: 'Fácil: sumar 10, 12 o 15 con 10 números. Media: 20 a 40 con 16. Difícil: 50, 75 o 100 con 20.', options: [{ value: 'facil', label: 'Fáciles' }, { value: 'media', label: 'Medias' }, { value: 'dificil', label: 'Difíciles' }], def: 'facil' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Pareja de oro', help: 'En cada ronda hay una pareja escondida que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
     id: 'sopa',
     quick: false,
     family: 'todos',

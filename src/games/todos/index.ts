@@ -1,0 +1,455 @@
+/**
+ * Juegos nuevos de «Todos a una» en la tele (hoja de ruta 9.5). Arriba lo que se busca («Suman
+ * 20»), debajo el tablero de fichas. Con mando: por turnos, OK en una ficha y OK en su compañera
+ * (o clic y clic); si no es, pasa el turno. Con móviles: todos a la vez y quien toca primero se la
+ * lleva. La primera ficha de cada uno es privada y no reserva nada; si otro se adelanta, «¡Se te
+ * han adelantado!» y se sigue sin espera.
+ */
+import type { App } from '../../app';
+import { IDENTITIES, seatName, type Seat } from '../../core/players';
+import type { SavedTable } from '../../core/save';
+import type { RemoteGame } from '../../remote/hub';
+import { PhoneTable } from '../../remote/phones';
+import type { Command, CommandReply, TodosPhoneView } from '../../remote/protocol';
+import { h } from '../../ui/dom';
+import { stars } from '../../ui/fx';
+import { tokenSvg } from '../../ui/shapes';
+import { GameView, type GameDef, pausedMsg } from '../base';
+import { gameGuide } from '../guide';
+import type { Summary, TableConfig } from '../types';
+import { cuentaBoard, targetOf } from './cuenta';
+import { claim, create, deal, doneCells, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
+
+const BW = 1100;
+const BH = 972;
+const BX = 96;
+const BY = 54;
+const pick = <T>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
+const FOUND = ['¡Bien sumado!', '¡Cuentas claras!', '¡Qué rapidez!', '¡De cabeza!'];
+
+/** Lo propio de cada juego: su generador y cómo se dice un acierto o un fallo. */
+interface KindSpec {
+  gen: Generator;
+  /** Texto de una pieza encontrada («7 y 13»). */
+  label(s: TState, cells: number[]): string;
+  /** Por qué no vale lo tocado. */
+  miss(s: TState, cells: number[]): string;
+  /** Qué hacer, con mando o con móvil. */
+  how(s: TState, phone: boolean): string;
+  motto: string;
+}
+
+const KINDS: Record<TodosKind, KindSpec> = {
+  cuenta: {
+    gen: cuentaBoard,
+    label: (s, cells) => cells.map((c) => s.tiles[c]).join(' y '),
+    miss: (s, cells) => {
+      const [a, b] = cells.map((c) => Number(s.tiles[c]));
+      return cells.length === 2 && cells[0] !== cells[1] ? `${a} y ${b} suman ${a + b}, no ${targetOf(s.goal)}.` : 'Toca dos números distintos.';
+    },
+    how: (s, phone) => `${phone ? 'Toca' : 'OK en'} dos números que juntos ${s.goal.toLowerCase().replace('suman', 'sumen')}.`,
+    motto: 'Calculadora humana',
+  },
+};
+
+class TodosView extends GameView<TState> implements RemoteGame {
+  phones: PhoneTable | null = null;
+  goalBox: HTMLElement;
+  gridBox: HTMLElement;
+  cells: HTMLElement[] = [];
+  start: number | null = null;
+  lastPick = 0;
+  lastText = '';
+  flowing = false;
+  cooldown = new Map<number, number>();
+  bots = new Set<number>();
+
+  constructor(app: App, table: SavedTable) {
+    super(app, table, table.game, BW);
+    this.goalBox = h('div', { class: 'tu-goal' });
+    this.gridBox = h('div', { class: 'tu-grid' });
+    this.board.append(h('div', { class: 'tu-board' }, this.goalBox, this.gridBox));
+    this.panel.classList.add('sopa-panel');
+    if (this.remote) this.phones = new PhoneTable(this);
+    this.buildCells();
+    this.render();
+  }
+
+  get spec(): KindSpec {
+    return KINDS[this.state.kind];
+  }
+
+  get remote(): boolean {
+    return this.cfg.variants.movil === 'si';
+  }
+
+  live(): boolean {
+    return this.alive;
+  }
+
+  phonesChanged(): void {
+    if (this.alive) this.phones?.hub.publish();
+  }
+
+  commit(state: TState): void {
+    super.commit(state);
+    this.phones?.hub.publish();
+  }
+
+  say(text: string, saying = '', voice = true): void {
+    super.say(text, saying, voice);
+    if (!/^(Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
+    this.phones?.hub.publish();
+  }
+
+  color(seat: number): string {
+    return IDENTITIES[this.seat(seat).identity].color;
+  }
+
+  buildCells(): void {
+    const s = this.state;
+    const gap = 18;
+    const cell = Math.floor(Math.min((BW - 60 - gap * (s.cols - 1)) / s.cols, (BH - 230 - gap * (s.rows - 1)) / s.rows, 230));
+    this.gridBox.style.cssText = `--cell:${cell}px;--gap:${gap}px;grid-template-columns:repeat(${s.cols},var(--cell))`;
+    this.cells = s.tiles.map((t, i) => {
+      if (this.remote) return h('div', { class: 'tu-tile' }, h('span', {}, t));
+      return h('button', { class: 'tu-tile focusable', type: 'button', 'data-focus-key': `t-${i}`, 'aria-label': t, onclick: () => this.pickCell(i) }, h('span', {}, t));
+    });
+    this.gridBox.replaceChildren(...this.cells);
+  }
+
+  render(): void {
+    const s = this.state;
+    this.goalBox.replaceChildren(
+      h('span', { class: 'tu-goal-txt' }, s.goal),
+      s.rounds > 1 ? h('span', { class: 'tu-round' }, `Ronda ${s.round} de ${s.rounds}`) : '',
+    );
+    const owner = new Map<number, { by: number; gold: boolean }>();
+    for (const p of s.pieces) if (p.by !== null) for (const c of p.cells) owner.set(c, { by: p.by, gold: p.gold });
+    this.cells.forEach((el, i) => {
+      const o = owner.get(i);
+      el.classList.toggle('done', !!o);
+      el.classList.toggle('gold', !!o?.gold);
+      el.classList.toggle('sel', this.start === i);
+      el.style.setProperty('--c', o ? this.color(o.by) : '');
+      el.querySelector('.tu-who')?.remove();
+      if (o) el.append(h('span', { class: 'tu-who', html: tokenSvg(this.seat(o.by).identity, 44) }));
+      if (el instanceof HTMLButtonElement) el.disabled = !!o;
+    });
+    this.setScores(
+      this.cfg.seats.map((_, i) => ({ seat: i, name: this.name(i), score: String(s.scores[i]) })),
+      this.remote ? -1 : s.turn,
+    );
+  }
+
+  count(): string {
+    const s = this.state;
+    const n = remaining(s);
+    return (s.rounds > 1 ? `Ronda ${s.round}/${s.rounds} · ` : '') + (n === 0 ? '¡Todo encontrado!' : n === 1 ? 'Falta 1' : `Faltan ${n}`);
+  }
+
+  cancelSelection(): boolean {
+    if (this.start === null) return false;
+    this.start = null;
+    this.render();
+    this.say('Elige otra vez el primer número.', '', false);
+    return true;
+  }
+
+  // ---------- Flujo ----------
+
+  resume(): void {
+    if (!this.alive) return;
+    void this.flow();
+  }
+
+  async flow(): Promise<void> {
+    if (this.flowing || !this.alive) return;
+    const s = this.state;
+    if (roundDone(s)) {
+      void this.nextRound();
+      return;
+    }
+    if (this.phones) {
+      this.flowing = true;
+      let ok = false;
+      try {
+        ok = await this.phones.ensure();
+      } finally {
+        this.flowing = false;
+      }
+      if (!this.alive) return;
+      if (!ok) {
+        this.pause();
+        return;
+      }
+      this.setTurn(null);
+      this.turnBox.replaceChildren(h('div', {}, h('div', { class: 'who' }, 'Todos a la vez'), h('div', { class: 'sub' }, this.count())));
+      this.say(this.spec.how(s, true), '', false);
+      this.standardActions([]);
+      this.scheduleBots();
+      return;
+    }
+    this.turnTick(remaining(s) <= 1);
+    this.setTurn(s.turn, this.count());
+    if (this.isMachine(s.turn)) {
+      this.standardActions([]);
+      this.say(`${this.name(s.turn)} hace cuentas…`, '', false);
+      this.later(this.thinkTime() + 800, () => this.machineTurn());
+      return;
+    }
+    this.start = null;
+    this.render();
+    this.say(`${this.name(s.turn)}: ${this.spec.how(s, false)}`, '', false);
+    this.standardActions([]);
+    const next = this.nextFocus();
+    setTimeout(() => next?.isConnected && next.focus({ preventScroll: true }), 30);
+  }
+
+  /** Ficha libre más cercana a la última pulsada. */
+  nextFocus(): HTMLElement | undefined {
+    const { cols } = this.state;
+    const done = doneCells(this.state);
+    const far = (i: number) => Math.abs((i % cols) - (this.lastPick % cols)) + Math.abs(Math.floor(i / cols) - Math.floor(this.lastPick / cols));
+    let best = -1;
+    this.cells.forEach((_, i) => {
+      if (done.has(i)) return;
+      if (best < 0 || far(i) < far(best)) best = i;
+    });
+    return this.cells[Math.max(0, best)];
+  }
+
+  pickCell(i: number): void {
+    const s = this.state;
+    if (this.busy || this.remote || this.isMachine(s.turn) || doneCells(s).has(i)) return;
+    this.lastPick = i;
+    if (this.start === null) {
+      this.start = i;
+      this.sfx('click');
+      this.render();
+      this.say(`${s.tiles[i]}… ¿y con cuál? Atrás para cambiarlo.`, '', false);
+      return;
+    }
+    const a = this.start;
+    this.start = null;
+    if (a === i) {
+      this.render();
+      this.say('Elige otra vez el primer número.', '', false);
+      return;
+    }
+    this.tryClaim(s.turn, [a, i], true);
+  }
+
+  /** Comprueba lo tocado. Con turnos, si falla pasa al siguiente. */
+  tryClaim(seat: number, cells: number[], turns: boolean): CommandReply {
+    const before = this.state;
+    const r = claim(before, seat, cells);
+    if (r.kind === 'found') {
+      const label = this.spec.label(before, before.pieces[r.index].cells);
+      // Con mando, una pareja por turno: así la máquina no se lleva el tablero de un tirón.
+      this.commit(turns && !roundDone(r.state) ? passTurn(r.state) : r.state);
+      this.render();
+      this.sfx(r.points > 1 ? 'bell' : 'xylo');
+      for (const c of before.pieces[r.index].cells) {
+        const el = this.cells[c];
+        if (el) stars(BX + this.gridBox.offsetLeft + el.offsetLeft + el.offsetWidth / 2, BY + this.gridBox.offsetTop + el.offsetTop + el.offsetHeight / 2, r.points > 1);
+      }
+      const gold = r.points > 1 ? ` ¡Era la pareja de oro: ${GOLD} puntos!` : '';
+      this.say(`${this.name(seat)}: ${label}.${gold}`, gold ? '' : pick(FOUND));
+      this.turnBox.querySelector('.sub')?.replaceChildren(this.count());
+      if (roundDone(r.state)) void this.nextRound();
+      else if (turns) this.later(this.dur(700) || 100, () => void this.flow());
+      return { ok: true, found: true, word: label };
+    }
+    if (r.kind === 'taken') {
+      if (turns) this.say(`Esa pareja ya es de ${this.name(before.pieces[r.index].by!)}.`, 'Busca otra.', false);
+      return { ok: false, msg: '¡Se te han adelantado!' };
+    }
+    const why = this.spec.miss(before, cells);
+    if (turns) {
+      this.sfx('nope');
+      this.commit(passTurn(before));
+      this.render();
+      this.say(why, this.cfg.seats.length > 1 ? 'Pasa el turno.' : 'Prueba otra vez.');
+      this.later(this.dur(1300) || 200, () => void this.flow());
+    }
+    return { ok: false, msg: why };
+  }
+
+  machineTurn(): void {
+    if (!this.alive || this.busy) return;
+    const s = this.state;
+    const seat = s.turn;
+    if (!this.isMachine(seat) || roundDone(s)) return;
+    const cells = machineTry(s, (this.seat(seat).level ?? 'tertulia') as Level, Math.random);
+    if (!cells.length) return;
+    this.start = cells[0];
+    this.render();
+    this.later(this.dur(600) || 60, () => {
+      this.start = null;
+      this.tryClaim(seat, cells, true);
+    });
+  }
+
+  /** Con móviles, las máquinas también juegan, cada una a su ritmo. */
+  scheduleBots(): void {
+    this.cfg.seats.forEach((x, seat) => {
+      if (x.kind !== 'maquina' || this.bots.has(seat)) return;
+      this.bots.add(seat);
+      const lvl = (x.level ?? 'tertulia') as Level;
+      const tick = () => {
+        if (!this.alive || gameOver(this.state)) return;
+        if (!this.phones?.hub.paused && !this.busy && !roundDone(this.state)) {
+          const cells = machineTry(this.state, lvl, Math.random);
+          if (cells.length) this.tryClaim(seat, cells, false);
+        }
+        this.later(machinePace(lvl) * (0.7 + Math.random() * 0.6), tick);
+      };
+      this.later(machinePace(lvl) * (0.8 + Math.random() * 0.6), tick);
+    });
+  }
+
+  async nextRound(): Promise<void> {
+    if (this.busy) return;
+    const s = this.state;
+    if (gameOver(s)) {
+      void this.end();
+      return;
+    }
+    this.busy = true;
+    this.phones?.hub.publish();
+    await this.wait(this.dur(1400) || 300);
+    if (!this.alive) return;
+    const next = deal(s, this.spec.gen);
+    this.commit({ ...next, turn: s.turn });
+    this.buildCells();
+    this.render();
+    this.sfx('shuffle');
+    this.say(`Ronda ${next.round} de ${next.rounds}: ${next.goal.toLowerCase()}.`, '', true);
+    await this.wait(this.dur(900) || 200);
+    this.busy = false;
+    if (this.alive) void this.flow();
+  }
+
+  pause(): void {
+    if (this.phones) this.phones.pause([], () => this.resume());
+    else super.pause();
+  }
+
+  swapSeat(i: number, seat: Seat): void {
+    this.phones?.swapSeat(i, seat);
+    super.swapSeat(i, seat);
+  }
+
+  async end(): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    const s = this.state;
+    this.phones?.hub.publish();
+    await this.wait(this.dur(1500) || 300);
+    const winners = leaders(s);
+    const order = this.cfg.seats.map((_, i) => i).sort((a, b) => s.scores[b] - s.scores[a]);
+    // El diploma enseña tres líneas como mucho: con más de tres, todos en una sola.
+    const facts =
+      order.length > 3
+        ? [order.map((i) => `${this.name(i)} ${s.scores[i]}`).join(' · ') + ' puntos']
+        : order.map((i) => `${this.name(i)} · ${s.scores[i]} ${s.scores[i] === 1 ? 'punto' : 'puntos'}`);
+    await this.finish({
+      winner: winners.map((i) => this.name(i)).join(' y '),
+      identity: winners.length === 1 ? this.seat(winners[0]).identity : -1,
+      motto: winners.length > 1 ? 'Empate a cuentas' : this.spec.motto,
+      facts,
+      winners,
+    });
+  }
+
+  // ---------- Móviles ----------
+
+  onCommand(seat: number, cmd: Command): CommandReply {
+    if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
+    if (this.phones?.hub.paused || this.app.hasDialog()) return { ok: false, msg: pausedMsg(this.app) };
+    if (gameOver(this.state)) return { ok: false, msg: 'La partida ha terminado.' };
+    if (this.busy) return { ok: false, msg: 'Un momento, que llega otro tablero.' };
+    if (cmd.t !== 'claim') return { ok: false, msg: 'Orden desconocida.' };
+    if (Number(cmd.round) !== this.state.round) return { ok: false, msg: 'Ya ha empezado otra ronda.' };
+    const now = Date.now();
+    if ((this.cooldown.get(seat) ?? 0) > now) return { ok: false, msg: 'Despacio, que no se escapan.' };
+    const cells = Array.isArray(cmd.cells) ? (cmd.cells as unknown[]).map(Number) : [];
+    const r = this.tryClaim(seat, cells, false);
+    // Adelantarse no castiga: solo el fallo de cuentas espera un segundo.
+    if (!r.ok && r.msg !== '¡Se te han adelantado!') this.cooldown.set(seat, now + 1000);
+    return r;
+  }
+
+  viewFor(seat: number): TodosPhoneView {
+    const s = this.state;
+    const over = gameOver(s);
+    const owner = new Map<number, { by: number; gold: boolean }>();
+    for (const p of s.pieces) if (p.by !== null) for (const c of p.cells) owner.set(c, { by: p.by, gold: p.gold });
+    const top = leaders(s);
+    return {
+      game: 'todos',
+      kind: s.kind,
+      round: s.round,
+      rounds: s.rounds,
+      cols: s.cols,
+      rows: s.rows,
+      tiles: s.tiles,
+      goal: s.goal,
+      taken: s.tiles.map((_, i) => {
+        const o = owner.get(i);
+        return o ? { color: this.color(o.by), mine: o.by === seat, gold: o.gold } : null;
+      }),
+      left: remaining(s),
+      players: this.cfg.seats.map((_, i) => ({ name: this.name(i), color: this.color(i), score: s.scores[i], me: i === seat })),
+      last: this.lastText,
+      over,
+      result: over ? `${top.length > 1 ? 'Ganan' : 'Gana'} ${top.map((i) => this.name(i)).join(' y ')}` : '',
+    };
+  }
+
+  destroy(): void {
+    super.destroy();
+    this.phones?.destroy();
+  }
+}
+
+function summary(cfg: TableConfig, s: TState): Summary {
+  const names = cfg.seats.map((x) => seatName(x, cfg.seats));
+  const best = Math.max(...s.scores);
+  return {
+    line: names.map((n, i) => `${n} ${s.scores[i]}`).join(', '),
+    leader: best > 0 ? `Va primero ${names[s.scores.indexOf(best)]}` : null,
+    facts: [gameGuide(cfg.game).title + (s.rounds > 1 ? ` · ronda ${s.round} de ${s.rounds}` : ''), s.goal],
+  };
+}
+
+function thumb(_cfg: TableConfig, s: TState): string {
+  const c = 200 / Math.max(s.cols, s.rows + 1);
+  const ox = (200 - c * s.cols) / 2;
+  const tiles = s.tiles
+    .map((t, i) => {
+      const x = ox + (i % s.cols) * c;
+      const y = 40 + Math.floor(i / s.cols) * c;
+      return `<rect x="${x + 3}" y="${y + 3}" width="${c - 6}" height="${c - 6}" rx="8" fill="#FFF8E7" stroke="#2B211B" stroke-width="2"/><text x="${x + c / 2}" y="${y + c * 0.66}" font-size="${c * 0.42}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#2B211B">${t}</text>`;
+    })
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#2F6B55"/><text x="100" y="30" font-size="22" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#F7D046">${s.goal}</text>${tiles}</svg>`;
+}
+
+/** Definición de un juego de este motor (el id del juego es su `kind`). */
+function todosGame(kind: TodosKind, name: string): GameDef<TState> {
+  return {
+    id: kind,
+    name,
+    min: 1,
+    max: 6,
+    create: (cfg, seed) =>
+      create(kind, KINDS[kind].gen, cfg.seats.length, { level: cfg.variants.nivel ?? 'facil', rounds: Number(cfg.quick ? 1 : (cfg.variants.rondas ?? 1)), gold: cfg.variants.oro !== 'no' }, seed),
+    summary,
+    thumb,
+    view: TodosView,
+  };
+}
+
+export const CUENTA_GAME = todosGame('cuenta', 'La cuenta de la vieja');
