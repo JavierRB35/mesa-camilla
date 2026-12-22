@@ -506,5 +506,4 @@ export const TUTE: GameDef<TState> = {
   summary,
   thumb,
   view: TuteView,
-  cards: true,
 };

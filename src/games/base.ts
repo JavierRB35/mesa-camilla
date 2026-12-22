@@ -31,8 +31,6 @@ export interface GameDef<S = unknown> {
   boardW?: number;
   /** Dibujos grandes del tablero (SVG, ancho, alto), para trazarlos antes de entrar. */
   art?(cfg: TableConfig, state: S): [string, number, number][];
-  /** Juega con la baraja: las cartas también se preparan antes. */
-  cards?: boolean;
 }
 
 /**
@@ -52,7 +50,6 @@ export function warmTable(def: GameDef<any>, cfg: TableConfig): void {
     }
     for (const [svg, w, hh] of art) jobs.push(() => prebake(svg, w, hh));
   }
-  if (def.cards) jobs.push(() => void import('../cards/img').then((m) => m.warmCards(() => turn === warming)));
   const step = () => {
     if (turn !== warming) return;
     jobs.shift()?.();

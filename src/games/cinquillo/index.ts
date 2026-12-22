@@ -383,6 +383,5 @@ export const CINQUILLO: GameDef<CState> = {
   summary,
   thumb,
   view: CinquilloView,
-  cards: true,
 };
 

@@ -1,6 +1,6 @@
 /** Cartas para la tele: cada una se traza una vez, se guarda como mapa de bits y luego se clona. */
 import { bakeCanvas, bakeImg, ready } from '../ui/bake';
-import { cardName, cardSvg, DECK, type Card } from './baraja';
+import { cardName, cardSvg, type Card } from './baraja';
 
 /** Mayor tamaño al que se ve una carta en la tele (184 × 276), con algo de margen. */
 const PW = 200;
@@ -43,21 +43,4 @@ export function cardImg(c: Card | null, cls: string): HTMLImageElement {
   img.className = cls;
   e.waiting?.push(img);
   return img;
-}
-
-/**
- * La baraja entera, preparada de antemano y de carta en carta (pantalla de reglas): así, al
- * repartir, las cartas ya son mapas de bits. `go` deja de valer si se elige otro juego.
- */
-export function warmCards(go: () => boolean): void {
-  const todo: (Card | null)[] = [null, ...DECK];
-  const step = () => {
-    if (!go()) return;
-    let c = todo.shift();
-    while (c !== undefined && cache.has(String(c))) c = todo.shift();
-    if (c === undefined) return;
-    cardImg(c, '');
-    setTimeout(step, 60);
-  };
-  step();
 }

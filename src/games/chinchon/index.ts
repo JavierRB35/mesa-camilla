@@ -457,5 +457,4 @@ export const CHINCHON: GameDef<HState> = {
   summary,
   thumb,
   view: ChinchonView,
-  cards: true,
 };
