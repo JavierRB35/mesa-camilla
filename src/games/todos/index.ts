@@ -18,7 +18,7 @@ import { GameView, type GameDef, pausedMsg } from '../base';
 import { gameGuide } from '../guide';
 import type { Summary, TableConfig } from '../types';
 import { cuentaBoard, targetOf } from './cuenta';
-import { dibujo } from './dibujos';
+import { dibujo, dibujoSvg } from './dibujos';
 import { copies, ovejaBoard } from './oveja';
 import { entendedorBoard, REFRANES, whole } from './refranes';
 import { claim, create, deal, doneCells, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
@@ -507,11 +507,12 @@ function thumb(_cfg: TableConfig, s: TState): string {
       const y = 40 + Math.floor(i / s.cols) * c;
       const box = `<rect x="${x + 3}" y="${y + 3}" width="${c - 6}" height="${c - 6}" rx="8" fill="#FFF8E7" stroke="#2B211B" stroke-width="2"/>`;
       if (KINDS[s.kind].words) return `<rect x="${12 + (i % 2) * 92}" y="${44 + Math.floor(i / 2) * (150 / s.rows)}" width="84" height="${150 / s.rows - 6}" rx="6" fill="#FFF8E7" stroke="#2B211B" stroke-width="2"/><rect x="${20 + (i % 2) * 92}" y="${44 + Math.floor(i / 2) * (150 / s.rows) + (150 / s.rows - 6) / 2 - 2}" width="${40 + (t.length % 5) * 7}" height="4" rx="2" fill="#2B211B" opacity=".5"/>`;
-      if (KINDS[s.kind].art) return `${box}<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * 0.22}" fill="${['#fa6755', '#f8ce45', '#5cbfc8', '#ba8edb', '#f49042'][t.length % 5]}" stroke="#2B211B" stroke-width="1.5"/>`;
+      if (KINDS[s.kind].art)
+        return box + (dibujoSvg(t, x + c * 0.16, y + c * 0.16, c * 0.68) || `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * 0.22}" fill="#F7D046" stroke="#2B211B" stroke-width="1.5"/>`);
       return `${box}<text x="${x + c / 2}" y="${y + c * 0.66}" font-size="${c * 0.42}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#2B211B">${t}</text>`;
     })
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#2F6B55"/><text x="100" y="30" font-size="22" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#F7D046">${s.goal}</text>${tiles}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#2F6B55"/><text x="100" y="30" font-size="${Math.min(22, 330 / s.goal.length)}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#F7D046">${s.goal}</text>${tiles}</svg>`;
 }
 
 /** Definición de un juego de este motor (el id del juego es su `kind`). */
