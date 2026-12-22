@@ -1052,3 +1052,23 @@ main.sopa .dom-status .sopa-preview { color: #ffe27a; font-weight: 700; opacity:
 .zoom-scene { position: absolute; right: 0; top: 0; padding: 8px 12px; border-radius: 12px; background: #ffe27a; color: #301d10; font: bold 16px sans-serif; }
 .sopa-wrap.ampliada { display: block; overflow: auto; overscroll-behavior: contain; }
 .sopa-wrap.ampliada .sopa-frame { width: min(185cqw, calc(185cqh * var(--c) / var(--r))); margin: auto; }
+
+/* ---------- Cartas con el móvil tumbado, mientras juegan los demás ----------
+   Sin mando en pantalla sobra la mitad derecha: la mano ocupa todo el ancho y las cartas crecen.
+   Al llegar el turno (.mine) vuelve el reparto de siempre, con el mando a la derecha. */
+@media (orientation: landscape) {
+  #app.oca:has(> .dom-status:not(.mine)) > :is(.es-mano, .ci-mano, .ch-mano, .tu-mano) {
+    grid-column: 1 / -1; grid-row: 3 / -1; min-height: 0; padding: 4px; overflow: hidden;
+    container-type: size; display: flex; flex-wrap: nowrap; justify-content: center; align-content: center; align-items: center; gap: 8px;
+    --alto: 100cqh;
+  }
+  #app.oca:has(> .dom-status:not(.mine)) > :is(.es-mano, .ci-mano, .ch-mano, .tu-mano) > button {
+    flex: 0 1 calc(var(--alto) * .64); min-width: 0; min-height: 0; max-height: none; height: auto; align-self: center;
+  }
+  #app.oca:has(> .dom-status:not(.mine)) > :is(.es-mano, .ci-mano, .ch-mano, .tu-mano) > button img { position: static; display: block; width: 100%; height: auto; }
+  /* Más de diez cartas (Cinquillo con pocos jugadores): dos filas de diez como mucho. */
+  #app.oca:has(> .dom-status:not(.mine)) > .ci-mano:has(> :nth-child(11)) { flex-wrap: wrap; gap: 6px; --alto: calc(50cqh - 5px); }
+  #app.oca:has(> .dom-status:not(.mine)) > .ci-mano:has(> :nth-child(11)) > button { flex: 0 0 min(calc(var(--alto) * .64), calc((100cqw - 56px) / 10)); }
+  /* En tu turno, a dos jugadores hay 20 cartas: tres filas de ocho para que no se corte la última. */
+  main.oca.cinquillo > .ci-mano:has(> :nth-child(15)) { grid-template-columns: repeat(8, 1fr); }
+}
