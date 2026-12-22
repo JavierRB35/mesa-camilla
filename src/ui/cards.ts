@@ -97,6 +97,11 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
       const t = [['#fff4d8', '#fa6755'], ['#ffdc72', '#5cbfc8'], ['#fff4d8', '#fa6755'], ['#ffdc72', '#5cbfc8']];
       return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="rotate(-5 150 130)">${t.map(([bg, fg], i) => `<g transform="translate(${50 + (i % 2) * 106} ${26 + Math.floor(i / 2) * 106})"><rect width="94" height="94" rx="16" stroke="${ink}" stroke-width="5" fill="${bg}"/><circle cx="47" cy="47" r="24" fill="${fg}" stroke="${ink}" stroke-width="4"/></g>`).join('')}</g>`;
     }
+    case 'entendedor': {
+      // Dos columnas: principios y finales, con una línea que une un refrán.
+      const row = (x: number, y: number, w: number, hi: boolean) => `<rect x="${x}" y="${y}" width="${w}" height="44" rx="10" fill="${hi ? '#ffdc72' : '#fff4d8'}" stroke="${ink}" stroke-width="4"/><rect x="${x + 14}" y="${y + 19}" width="${w - 40}" height="6" rx="3" fill="${ink}" opacity=".55"/>`;
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${[0, 1, 2, 3].map((i) => row(26, 34 + i * 54, 112, i === 1) + row(162, 34 + i * 54, 112, i === 3)).join('')}<path d="M138 109 C150 109 150 217 162 217" stroke="#F7D046" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+    }
     case 'sopa': {
       const L = ['S', 'O', 'P', 'A', 'M', 'E', 'L', 'R', 'T', 'A', 'C', 'I', 'L', 'E', 'T', 'R', 'A', 'S', 'B', 'N'];
       return `<rect width="300" height="260" fill="#7E57C2"/><g transform="rotate(-6 150 130)"><rect x="40" y="36" width="220" height="190" rx="12" fill="#FFF8E7" stroke="${ink}" stroke-width="5"/>

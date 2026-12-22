@@ -370,6 +370,16 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'entendedor', family: 'todos', name: 'A buen entendedor', min: 1, max: 6, start: 4,
+    blurb: 'Une el principio de cada refrán con su final.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Refranes', help: 'Cuántos refranes hay en cada tablero.', options: [{ value: 'facil', label: 'Cuatro' }, { value: 'media', label: 'Seis' }, { value: 'dificil', label: 'Siete' }], def: 'media' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas, sin repetir refranes; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Refrán de oro', help: 'En cada ronda hay un refrán escondido que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
     id: 'sopa',
     quick: false,
     family: 'todos',

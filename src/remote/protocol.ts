@@ -311,7 +311,7 @@ export interface SopaPhoneView {
 
 export interface TodosPhoneView {
   game: 'todos';
-  kind: 'cuenta' | 'oveja';
+  kind: 'cuenta' | 'oveja' | 'entendedor';
   round: number;
   rounds: number;
   cols: number;

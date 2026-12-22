@@ -8,7 +8,7 @@
  */
 import { Rng } from '../../core/rng';
 
-export type TodosKind = 'cuenta' | 'oveja';
+export type TodosKind = 'cuenta' | 'oveja' | 'entendedor';
 
 export interface Piece {
   cells: number[];
@@ -48,11 +48,13 @@ export interface TState {
   turn: number;
   rev: number;
   seed: number;
+  /** Fichas ya vistas en rondas anteriores (para no repetir refranes). */
+  used?: string[];
 }
 
 export const GOLD = 3;
 
-export type Generator = (level: string, round: number, rng: Rng) => Board;
+export type Generator = (level: string, round: number, rng: Rng, used?: ReadonlySet<string>) => Board;
 
 export function create(kind: TodosKind, gen: Generator, n: number, opts: { level: string; rounds: number; gold: boolean }, seed: number): TState {
   const base: TState = {
@@ -80,8 +82,9 @@ export function deal(s: TState, gen: Generator): TState {
   const rng = new Rng(s.seed);
   const round = s.round + 1;
   // Que no se repita lo que se buscaba en la ronda anterior (si el juego tiene alternativas).
-  let b = gen(s.level, round, rng);
-  for (let k = 0; k < 6 && s.goal && b.goal === s.goal; k++) b = gen(s.level, round, rng);
+  const used = new Set(s.used ?? []);
+  let b = gen(s.level, round, rng, used);
+  for (let k = 0; k < 6 && s.goal && b.goal === s.goal && s.kind === 'cuenta'; k++) b = gen(s.level, round, rng, used);
   const gold = s.goldOn ? rng.int(b.groups.length) : -1;
   return {
     ...s,
@@ -93,6 +96,7 @@ export function deal(s: TState, gen: Generator): TState {
     pieces: b.groups.map((cells, i) => ({ cells: [...cells], by: null, gold: i === gold })),
     rev: s.rev + 1,
     seed: rng.seed,
+    used: [...used, ...b.tiles].slice(-400),
   };
 }
 

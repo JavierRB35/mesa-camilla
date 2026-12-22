@@ -20,6 +20,7 @@ import type { Summary, TableConfig } from '../types';
 import { cuentaBoard, targetOf } from './cuenta';
 import { dibujo } from './dibujos';
 import { copies, ovejaBoard } from './oveja';
+import { entendedorBoard, REFRANES, whole } from './refranes';
 import { claim, create, deal, doneCells, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
 
 const BW = 1100;
@@ -49,7 +50,13 @@ interface KindSpec {
   tie: string;
   /** Fichas con dibujo en vez de texto. */
   art?: boolean;
+  /** Fichas con frases: anchas, en columnas. */
+  words?: boolean;
+  /** Cómo se llama la pieza de oro. */
+  gold?: string;
 }
+
+const isStart = (t: string) => REFRANES.some((r) => r.a === t);
 
 const KINDS: Record<TodosKind, KindSpec> = {
   cuenta: {
@@ -84,6 +91,24 @@ const KINDS: Record<TodosKind, KindSpec> = {
     cheers: ['¡Cada oveja con su pareja!', '¡Qué vista!', '¡Bien visto!', '¡Al vuelo!'],
     motto: 'Ojo de lince',
     tie: 'Empate a vista de pájaro',
+  },
+  entendedor: {
+    gen: entendedorBoard,
+    words: true,
+    gold: 'el refrán de oro',
+    label: (s, cells) => `«${whole(s.tiles[cells.find((c) => c % 2 === 0) ?? cells[0]])}»`,
+    miss: (s, cells) => {
+      if (cells.length !== 2 || cells[0] % 2 === cells[1] % 2) return 'Une un principio (izquierda) con un final (derecha).';
+      const [a, b] = [...cells].sort((x, y) => (x % 2) - (y % 2)).map((c) => s.tiles[c]);
+      return `«${a}, ${b}»: así no dice el refrán.`;
+    },
+    how: (_s, phone) => `${phone ? 'Toca' : 'OK en'} un principio y luego su final.`,
+    first: (t) => (isStart(t) ? `«${t}…» ¿y cómo acaba? Atrás para cambiarlo.` : `«…${t}» ¿y cómo empieza? Atrás para cambiarlo.`),
+    again: 'Elige otra vez por dónde empezar.',
+    thinking: 'hace memoria…',
+    cheers: ['¡Sabiduría popular!', '¡Eso decía mi abuela!', '¡Bien dicho!', '¡Como dice el refrán!'],
+    motto: 'Sabiduría popular',
+    tie: 'Empate de refranero',
   },
 };
 
@@ -150,10 +175,17 @@ class TodosView extends GameView<TState> implements RemoteGame {
   buildCells(): void {
     const s = this.state;
     const gap = 18;
-    const cell = Math.floor(Math.min((BW - 60 - gap * (s.cols - 1)) / s.cols, (BH - 230 - gap * (s.rows - 1)) / s.rows, 230));
-    this.gridBox.style.cssText = `--cell:${cell}px;--gap:${gap}px;grid-template-columns:repeat(${s.cols},var(--cell))`;
+    if (this.spec.words) {
+      // Frases: dos columnas anchas y filas tan altas como quepan (dos líneas de letra grande).
+      const w = Math.floor((BW - 60 - gap * (s.cols - 1)) / s.cols);
+      const ht = Math.floor(Math.min((BH - 200 - 14 * (s.rows - 1)) / s.rows, 130));
+      this.gridBox.style.cssText = `--cw:${w}px;--ch:${ht}px;--gap:14px;grid-template-columns:repeat(${s.cols},var(--cw));grid-auto-rows:var(--ch);column-gap:${gap}px`;
+    } else {
+      const cell = Math.floor(Math.min((BW - 60 - gap * (s.cols - 1)) / s.cols, (BH - 230 - gap * (s.rows - 1)) / s.rows, 230));
+      this.gridBox.style.cssText = `--cell:${cell}px;--gap:${gap}px;grid-template-columns:repeat(${s.cols},var(--cell))`;
+    }
     this.cells = s.tiles.map((t, i) => {
-      const cls = `tu-tile${this.spec.art ? ' art' : ''}`;
+      const cls = `tu-tile${this.spec.art ? ' art' : ''}${this.spec.words ? ` words ${i % 2 ? 'fin' : 'ini'}` : ''}`;
       if (this.remote) return h('div', { class: cls, 'aria-label': t }, face(this.spec, t));
       return h('button', { class: `${cls} focusable`, type: 'button', 'data-focus-key': `t-${i}`, 'aria-label': t, onclick: () => this.pickCell(i) }, face(this.spec, t));
     });
@@ -296,7 +328,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
         const el = this.cells[c];
         if (el) stars(BX + this.gridBox.offsetLeft + el.offsetLeft + el.offsetWidth / 2, BY + this.gridBox.offsetTop + el.offsetTop + el.offsetHeight / 2, r.points > 1);
       }
-      const gold = r.points > 1 ? ` ¡Era la pareja de oro: ${GOLD} puntos!` : '';
+      const gold = r.points > 1 ? ` ¡Era ${this.spec.gold ?? 'la pareja de oro'}: ${GOLD} puntos!` : '';
       this.say(`${this.name(seat)}: ${label}.${gold}`, gold ? '' : pick(this.spec.cheers));
       this.turnBox.querySelector('.sub')?.replaceChildren(this.count());
       if (roundDone(r.state)) void this.nextRound();
@@ -474,6 +506,7 @@ function thumb(_cfg: TableConfig, s: TState): string {
       const x = ox + (i % s.cols) * c;
       const y = 40 + Math.floor(i / s.cols) * c;
       const box = `<rect x="${x + 3}" y="${y + 3}" width="${c - 6}" height="${c - 6}" rx="8" fill="#FFF8E7" stroke="#2B211B" stroke-width="2"/>`;
+      if (KINDS[s.kind].words) return `<rect x="${12 + (i % 2) * 92}" y="${44 + Math.floor(i / 2) * (150 / s.rows)}" width="84" height="${150 / s.rows - 6}" rx="6" fill="#FFF8E7" stroke="#2B211B" stroke-width="2"/><rect x="${20 + (i % 2) * 92}" y="${44 + Math.floor(i / 2) * (150 / s.rows) + (150 / s.rows - 6) / 2 - 2}" width="${40 + (t.length % 5) * 7}" height="4" rx="2" fill="#2B211B" opacity=".5"/>`;
       if (KINDS[s.kind].art) return `${box}<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * 0.22}" fill="${['#fa6755', '#f8ce45', '#5cbfc8', '#ba8edb', '#f49042'][t.length % 5]}" stroke="#2B211B" stroke-width="1.5"/>`;
       return `${box}<text x="${x + c / 2}" y="${y + c * 0.66}" font-size="${c * 0.42}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#2B211B">${t}</text>`;
     })
@@ -498,3 +531,4 @@ function todosGame(kind: TodosKind, name: string): GameDef<TState> {
 
 export const CUENTA_GAME = todosGame('cuenta', 'La cuenta de la vieja');
 export const OVEJA_GAME = todosGame('oveja', 'Cada oveja con su pareja');
+export const ENTENDEDOR_GAME = todosGame('entendedor', 'A buen entendedor');

@@ -1149,6 +1149,10 @@ main.todos .tu-m { display: grid; place-items: center; }
 /* El dibujo se mide por la ficha, no al revés: en fichas anchas y bajas (móvil tumbado) se salía. */
 main.todos .tu-m > .tu-pic { position: absolute; inset: 8%; }
 main.todos .tu-m .tu-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* A buen entendedor: dos columnas de frases que llenan el hueco. */
+main.todos .tu-mgrid.words { width: 100cqw; height: 100cqh; gap: 6px; }
+main.todos .tu-m.words { padding: 2px 8px; border-radius: 12px; font: 700 clamp(14px, min(5cqw, calc(100cqh / var(--r) * .27)), 26px)/1.12 Lora, serif; text-align: left; place-items: center start; }
+main.todos .tu-m.words.fin { font-style: italic; }
 .tu-status strong { color: #F7D046; font-size: 32px; }
 /* El aviso («¡Bien!») sale sobre la barra del nombre: no tapa lo que hay que sumar. */
 body:has(main.todos) .toast { top: calc(4px + env(safe-area-inset-top)); padding: 8px 18px; }

@@ -27,15 +27,20 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
       : first !== null
         ? g.kind === 'oveja'
           ? `${g.tiles[first]}… ¿y su pareja?`
-          : `${g.tiles[first]} y… ¿cuál?`
-        : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
+          : g.kind === 'entendedor'
+            ? first % 2 === 0
+              ? `«${g.tiles[first]}…» ¿y cómo acaba?`
+              : `«…${g.tiles[first]}» ¿y cómo empieza?`
+            : `${g.tiles[first]} y… ¿cuál?`
+        : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.kind === 'entendedor' ? (g.left === 1 ? 'Queda 1 refrán' : `Quedan ${g.left} refranes`) : g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
   const status = el('div', { class: 'dom-status tu-status' }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
 
   // En vertical, un tablero apaisado se enseña girado (filas por columnas): fichas más grandes.
   const turned = window.innerHeight > window.innerWidth && g.cols > g.rows;
   const dc = turned ? g.rows : g.cols;
   const dr = turned ? g.cols : g.rows;
-  const board = el('div', { class: 'tu-mgrid', style: `--c:${dc};--r:${dr}` });
+  const words = g.kind === 'entendedor';
+  const board = el('div', { class: `tu-mgrid${words ? ' words' : ''}`, style: `--c:${dc};--r:${dr}` });
   const order = Array.from({ length: g.tiles.length }, (_, k) => (turned ? (k % dc) * g.cols + Math.floor(k / dc) : k));
   const art = g.kind === 'oveja';
   order.forEach((i) => {
@@ -46,7 +51,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
       'button',
       {
         type: 'button',
-        class: `tu-m${art ? ' art' : ''}${o ? ' done' : ''}${o?.mine ? ' mine' : ''}${o?.gold ? ' gold' : ''}${first === i ? ' sel' : ''}`,
+        class: `tu-m${art ? ' art' : ''}${words ? ` words ${i % 2 ? 'fin' : 'ini'}` : ''}${o ? ' done' : ''}${o?.mine ? ' mine' : ''}${o?.gold ? ' gold' : ''}${first === i ? ' sel' : ''}`,
         style: o ? `--c:${o.color}` : '',
         disabled: !!o || g.over || c.paused,
         'aria-label': t,
