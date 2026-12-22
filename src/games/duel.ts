@@ -24,7 +24,9 @@ export function matchLine(m: Match, name: (i: number) => string): string {
     return `Liguilla, partido ${Math.min(m.fixture + 1, m.fixtures.length)} de ${m.fixtures.length}. Puntos: ${tab}`;
   }
   if (m.mode === 'rey') {
-    const cola = m.queue.map(name).join(', ');
+    // Con seis jugadores la cola entera no cabe en el panel: los dos siguientes y cuántos más.
+    const wait = m.queue.map(name);
+    const cola = wait.length > 3 ? `${wait.slice(0, 2).join(', ')} y ${wait.length - 2} más` : wait.join(', ');
     return `Rey de la mesa (partida ${m.gameNo} de ${m.maxGames}). Esperan: ${cola || 'nadie'}`;
   }
   if (m.bestOf <= 1) return '';

@@ -86,6 +86,7 @@ class DamasView extends GameView<DamasState> {
 
   constructor(app: App, table: SavedTable) {
     super(app, table, 'damas');
+    this.panel.classList.add('duelo');
     this.n = this.state.g.n;
     this.cell = (972 - 2 * M) / this.n;
     this.ps = Math.round(this.cell * 0.82);
