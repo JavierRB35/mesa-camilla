@@ -172,6 +172,20 @@ Cuatro juegos, uno por versión, en este orden. Cada uno se prueba con Javi en l
 - **Variantes:** 6, 8 o 10 fallos; tema; palabra corta o larga.
 - **Grupo:** «De salón». 1 a 6 jugadores.
 
-### 9.5 Para más adelante (sin aprobar)
+### 9.5 Propuestas para «Todos a una» (sin aprobar)
+
+Van después de los cuatro juegos aprobados y no cambian su orden. Todos aprovechan el motor de los retos de la Sopa de letras (`src/games/sopa/retos.ts`): el mismo tablero en la tele y en cada móvil, quien toca primero se lo lleva, turnos con el mando y máquina en tres niveles.
+
+| Orden | Juego | Cómo se juega | Qué hace falta |
+|---:|---|---|---|
+| 1 | Veo, veo | Sobre un escenario del mercadillo, la tele dice «Veo, veo una cosa que empieza por la P» y gana quien toca antes cada objeto con esa letra | Nada nuevo: los objetos y escenarios que ya hay, y la letra inicial de cada uno |
+| 2 | Refranes partidos | Como Palabras partidas, pero con dos mitades de un refrán («A quien madruga» + «Dios le ayuda») | Unos 120 refranes populares escritos a mano; casillas más anchas (3 × 4) para que quepa el texto a 36 px |
+| 3 | Las sombras | La lista enseña siluetas y hay que tocar el objeto que encaja con cada una | Las siluetas salen de los mismos dibujos rellenos de un solo color |
+| 4 | Suma diez | Rejilla de números; quien antes toca dos que sumen 10 (o 15, como en la Escoba) se los lleva | Nada: se genera al azar y siempre hay solución |
+| 5 | Del 1 al 30 | Los números del 1 al 30 desordenados; solo vale el siguiente que toca, y el primero que lo pulsa se lo lleva | Nada: se genera al azar |
+
+Se pidió además a un creativo externo que proponga juegos de este tipo (prompt en el hilo del proyecto del 22-12). Sus propuestas se valorarán con los mismos criterios.
+
+### 9.6 Para más adelante (sin aprobar)
 
 Parejas (memoria), Ajedrez, Diez mil (dados) y Molino. Siguen fuera los formatos de concursos de TV, Pictionary, las trivias, los juegos con marca registrada y el Mus.
