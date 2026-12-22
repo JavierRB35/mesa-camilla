@@ -102,6 +102,14 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
       const word = (y: number, txt: string, c: string, r: number) => `<g transform="rotate(${r} 150 ${y})"><rect x="40" y="${y - 34}" width="220" height="56" rx="12" fill="#fff4d8" stroke="${ink}" stroke-width="5"/><text x="150" y="${y + 8}" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="36" fill="${c}">${txt}</text></g>`;
       return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${word(70, 'ROJO', '#1F4E9C', -4)}${word(140, 'AZUL', '#1E6B32', 3)}${word(210, 'VERDE', '#B3261E', -2)}`;
     }
+    case 'cambio': {
+      // Dos estantes, antes y después: la misma fila con una cosa cambiada y unas flechas.
+      const shelf = (y: number) => `<rect x="22" y="${y}" width="256" height="10" rx="3" fill="#905030" stroke="${ink}" stroke-width="3"/>`;
+      const ball = (x: number, y: number, c: string) => `<circle cx="${x}" cy="${y}" r="19" fill="${c}" stroke="${ink}" stroke-width="4"/>`;
+      const box = (x: number, y: number, c: string) => `<rect x="${x - 18}" y="${y - 18}" width="36" height="36" rx="6" fill="${c}" stroke="${ink}" stroke-width="4"/>`;
+      const row = (y: number, odd: string) => `${shelf(y + 22)}${ball(70, y, '#fa6755')}${odd}${ball(230, y, '#5cbfc8')}`;
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${row(62, ball(150, 62, '#f8ce45'))}${row(186, box(150, 186, '#ba8edb'))}<path d="M150 104v34" stroke="#F7D046" stroke-width="7" stroke-linecap="round"/><path d="M138 128l12 14l12 -14" fill="none" stroke="#F7D046" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="150" cy="186" r="34" fill="none" stroke="#F7D046" stroke-width="6"/>`;
+    }
     case 'intruso': {
       // Una fila de cuatro: tres círculos iguales y un triángulo que sobra, señalado.
       const tile = (x: number, inner: string) => `<g transform="translate(${x} 84)"><rect width="56" height="56" rx="10" fill="#fff4d8" stroke="${ink}" stroke-width="4"/>${inner}</g>`;

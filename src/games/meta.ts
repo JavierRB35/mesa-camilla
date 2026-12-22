@@ -390,6 +390,16 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'cambio', family: 'todos', name: '¿Qué ha cambiado?', min: 1, max: 6, start: 4,
+    blurb: 'Mira bien la estantería; cuando todos lo tengan, cambian unas cosas. ¿Cuáles?',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Estantería', help: 'Cuántas cosas hay que recordar y cuántas cambian.', options: [{ value: 'facil', label: 'Pequeña (9, 2 cambios)' }, { value: 'media', label: 'Mediana (16, 3 cambios)' }, { value: 'dificil', label: 'Grande (25, 4 cambios)' }], def: 'media' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas, con otra estantería; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Cambio de oro', help: 'En cada ronda hay un cambio escondido que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
     id: 'intruso', family: 'todos', name: 'El intruso', min: 1, max: 6, start: 4,
     blurb: 'Filas de cuatro dibujos: en cada una sobra uno. ¿Cuál?',
     variants: [

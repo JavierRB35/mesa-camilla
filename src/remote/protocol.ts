@@ -311,7 +311,7 @@ export interface SopaPhoneView {
 
 export interface TodosPhoneView {
   game: 'todos';
-  kind: 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso';
+  kind: 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso' | 'cambio';
   round: number;
   rounds: number;
   cols: number;
@@ -321,6 +321,12 @@ export interface TodosPhoneView {
   goal: string;
   /** Por ficha: quién la encontró (su color) o null si sigue libre. */
   taken: ({ color: string; mine: boolean; gold: boolean; settled?: boolean } | null)[];
+  /** ¿Qué ha cambiado?: la estantería que se miró (para el mismo escenario), la fase y quién ya lo tiene. */
+  before?: string[];
+  phase?: 'mira' | 'busca';
+  ready?: boolean;
+  readyCount?: number;
+  readyNeed?: number;
   left: number;
   players: { name: string; color: string; score: number; me: boolean }[];
   last: string;

@@ -24,8 +24,9 @@ import { entendedorBoard, REFRANES, whole } from './refranes';
 import { letterOf, nameOf, sceneOf, veoBoard } from './veo';
 import { askOf, fichaHtml, INKS, parse, sampleHtml, SHAPES, tintaBoard, whatIs, wordOf } from './tinta';
 import { filaOf, intrusoBoard, POR_QUE } from './intruso';
+import { cambioBoard, LOOK_GOAL, sayChange } from './cambio';
 import { stageScene } from '../sopa/escenas';
-import { claim, create, deal, doneCells, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
+import { claim, create, deal, doneCells, markReady, startSearch, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
 
 const BW = 1100;
 const BH = 972;
@@ -70,6 +71,8 @@ interface KindSpec {
   rows?: boolean;
   /** Al tocar lo que ya es de otro, con mando. */
   taken?: (who: string) => string;
+  /** Hay una fase de mirar, sin reloj, antes de buscar (¿Qué ha cambiado?). */
+  look?: boolean;
 }
 
 /** Los cuatro dibujos de la fila de esa casilla (El intruso). */
@@ -147,6 +150,24 @@ const KINDS: Record<TodosKind, KindSpec> = {
     cheers: ['¡Veo, veo!', '¡Bien visto!', '¡Ahí estaba!', '¡Qué buena vista!'],
     motto: 'Vista de lince',
     tie: 'Empate a la vista',
+  },
+  cambio: {
+    gen: cambioBoard,
+    art: true,
+    single: true,
+    scene: true,
+    look: true,
+    gold: 'el cambio de oro',
+    label: (s, cells) => sayChange(s.before?.[cells[0]] ?? '', s.tiles[cells[0]] ?? ''),
+    miss: (s, cells) => (s.tiles[cells[0]] ? `${s.tiles[cells[0]]} no ha cambiado.` : 'Ese hueco ya estaba vacío.'),
+    how: (s, phone) => `${phone ? 'Toca' : 'OK en'} lo que ha cambiado: ${s.pieces.length === 1 ? 'hay un cambio' : `hay ${s.pieces.length} cambios`}.`,
+    first: (t) => t,
+    again: 'Elige otra cosa.',
+    thinking: 'repasa la estantería…',
+    cheers: ['¡Eso ha cambiado!', '¡Qué memoria!', '¡Bien visto!', '¡Pillado!'],
+    motto: 'Memoria de elefante',
+    tie: 'Empate de memoria',
+    taken: (who) => `Ese cambio ya lo ha encontrado ${who}.`,
   },
   intruso: {
     gen: intrusoBoard,
@@ -253,6 +274,12 @@ class TodosView extends GameView<TState> implements RemoteGame {
     return IDENTITIES[this.seat(seat).identity].color;
   }
 
+  /** Lo que se ve: en ¿Qué ha cambiado?, mientras se mira, la estantería de antes. */
+  shown(): string[] {
+    const s = this.state;
+    return s.phase === 'mira' && s.before ? s.before : s.tiles;
+  }
+
   buildCells(): void {
     const s = this.state;
     const gap = 18;
@@ -281,19 +308,20 @@ class TodosView extends GameView<TState> implements RemoteGame {
       const cell = Math.floor(Math.min((BW - 60 - gap * (s.cols - 1)) / s.cols, (BH - 230 - gap * (s.rows - 1)) / s.rows, 230));
       this.gridBox.style.cssText = `--cell:${cell}px;--gap:${gap}px;grid-template-columns:repeat(${s.cols},var(--cell))`;
     }
-    this.cells = s.tiles.map((t, i) => {
+    const shown = this.shown();
+    this.cells = shown.map((t, i) => {
       const cls = `tu-tile${this.spec.art ? ' art' : ''}${this.spec.words ? ` words ${i % 2 ? 'fin' : 'ini'}` : ''}${this.spec.html ? ' ink' : ''}${this.spec.badge ? ' insignia' : ''}`;
-      if (this.remote) return h('div', { class: cls, 'aria-label': t }, face(this.spec, t));
-      return h('button', { class: `${cls} focusable`, type: 'button', 'data-focus-key': `t-${i}`, 'aria-label': t, onclick: () => this.pickCell(i) }, face(this.spec, t));
+      if (this.remote) return h('div', { class: cls, 'aria-label': t || 'Hueco' }, face(this.spec, t));
+      return h('button', { class: `${cls} focusable`, type: 'button', 'data-focus-key': `t-${i}`, 'aria-label': t || 'Hueco', onclick: () => this.pickCell(i) }, face(this.spec, t));
     });
     if (this.spec.scene) {
       this.cells.forEach((el, i) => {
         el.classList.add('reto');
-        const pic = dibujo(s.tiles[i], true);
+        const pic = shown[i] ? dibujo(shown[i], true) : null;
         el.replaceChildren(...(pic ? [pic] : []));
       });
       this.gridBox.replaceChildren(...this.cells);
-      stageScene(this.gridBox, sceneOf(s.tiles), false, false, 600, s.rows);
+      stageScene(this.gridBox, sceneOf(s.before ?? s.tiles), false, false, 600, s.rows);
       return;
     }
     this.gridBox.className = `tu-grid${this.spec.rows ? ' in-filas' : ''}`;
@@ -303,7 +331,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
   render(): void {
     const s = this.state;
     this.goalBox.replaceChildren(
-      h('span', { class: 'tu-goal-txt' }, s.goal),
+      h('span', { class: 'tu-goal-txt' }, s.phase === 'mira' ? LOOK_GOAL : s.goal),
       this.spec.badge ? h('span', { class: 'tu-goal-muestra', html: sampleHtml(s.goal) }) : '',
       s.rounds > 1 ? h('span', { class: 'tu-round' }, `Ronda ${s.round} de ${s.rounds}`) : '',
     );
@@ -320,7 +348,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
       el.style.setProperty('--c', o ? this.color(o.by) : '');
       el.querySelector('.tu-who')?.remove();
       if (o) el.append(h('span', { class: 'tu-who', html: tokenSvg(this.seat(o.by).identity, 44) }));
-      if (el instanceof HTMLButtonElement) el.disabled = !!o || !!settled?.has(i);
+      if (el instanceof HTMLButtonElement) el.disabled = !!o || !!settled?.has(i) || s.phase === 'mira';
     });
     this.setScores(
       this.cfg.seats.map((_, i) => ({ seat: i, name: this.name(i), score: String(s.scores[i]) })),
@@ -354,6 +382,10 @@ class TodosView extends GameView<TState> implements RemoteGame {
     const s = this.state;
     if (roundDone(s)) {
       void this.nextRound();
+      return;
+    }
+    if (s.phase === 'mira') {
+      await this.lookFlow();
       return;
     }
     if (this.phones) {
@@ -393,6 +425,57 @@ class TodosView extends GameView<TState> implements RemoteGame {
     setTimeout(() => next?.isConnected && next.focus({ preventScroll: true }), 30);
   }
 
+  // ---------- ¿Qué ha cambiado?: mirar sin reloj ----------
+
+  /** Quiénes tienen que decir «Ya lo tengo»: las personas (las máquinas no hacen esperar). */
+  lookers(): number[] {
+    return this.cfg.seats.map((x, i) => (x.kind === 'persona' ? i : -1)).filter((i) => i >= 0);
+  }
+
+  async lookFlow(): Promise<void> {
+    const s = this.state;
+    this.render();
+    if (this.phones) {
+      this.flowing = true;
+      let ok = false;
+      try {
+        ok = await this.phones.ensure();
+      } finally {
+        this.flowing = false;
+      }
+      if (!this.alive) return;
+      if (!ok) {
+        this.pause();
+        return;
+      }
+      const need = this.lookers();
+      const done = need.filter((i) => s.ready?.[i]).length;
+      this.setTurn(null);
+      this.turnBox.replaceChildren(h('div', {}, h('div', { class: 'who' }, 'A mirar'), h('div', { class: 'sub' }, `Ya lo tienen ${done} de ${need.length}`)));
+      this.say('Mirad bien la estantería, sin prisa. Cuando lo tengáis, pulsad «Ya lo tengo» en el móvil.', '', false);
+      this.standardActions([]);
+      return;
+    }
+    this.setTurn(null);
+    this.turnBox.replaceChildren(h('div', {}, h('div', { class: 'who' }, 'A mirar'), h('div', { class: 'sub' }, 'Sin prisa: no hay reloj')));
+    this.say('Mirad bien la estantería. Cuando todos lo tengáis, «Ya lo tengo».', '', false);
+    this.standardActions([{ label: 'Ya lo tengo', key: 'qc-listo', primary: true, onClick: () => void this.lookDone() }], 'qc-listo');
+  }
+
+  /** Se acabó mirar: la estantería cambia y a buscar. */
+  async lookDone(): Promise<void> {
+    if (this.busy || this.state.phase !== 'mira') return;
+    this.busy = true;
+    this.commit(startSearch(this.state));
+    this.sfx('shuffle');
+    this.buildCells();
+    this.render();
+    this.say(`¡A buscar! ${this.state.goal}.`, '', true);
+    await this.wait(this.dur(900) || 200);
+    this.busy = false;
+    if (this.alive) void this.flow();
+  }
+
   /** Ficha libre más cercana a la última pulsada. */
   nextFocus(): HTMLElement | undefined {
     const { cols } = this.state;
@@ -408,7 +491,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
 
   pickCell(i: number): void {
     const s = this.state;
-    if (this.busy || this.remote || this.isMachine(s.turn) || doneCells(s).has(i)) return;
+    if (this.busy || this.remote || this.isMachine(s.turn) || doneCells(s).has(i) || s.phase === 'mira') return;
     this.lastPick = i;
     if (this.spec.single) {
       this.tryClaim(s.turn, [i], true);
@@ -518,7 +601,8 @@ class TodosView extends GameView<TState> implements RemoteGame {
     this.buildCells();
     this.render();
     this.sfx('shuffle');
-    this.say(`Ronda ${next.round} de ${next.rounds}: ${next.goal[0].toLowerCase()}${next.goal.slice(1)}.`, '', true);
+    const goal = next.phase === 'mira' ? LOOK_GOAL : next.goal;
+    this.say(`Ronda ${next.round} de ${next.rounds}: ${goal[0].toLowerCase()}${goal.slice(1)}.`, '', true);
     await this.wait(this.dur(900) || 200);
     this.busy = false;
     if (this.alive) void this.flow();
@@ -563,8 +647,16 @@ class TodosView extends GameView<TState> implements RemoteGame {
     if (this.phones?.hub.paused || this.app.hasDialog()) return { ok: false, msg: pausedMsg(this.app) };
     if (gameOver(this.state)) return { ok: false, msg: 'La partida ha terminado.' };
     if (this.busy) return { ok: false, msg: 'Un momento, que llega otro tablero.' };
+    if (cmd.t === 'ready') {
+      if (Number(cmd.round) !== this.state.round || this.state.phase !== 'mira') return { ok: true };
+      this.commit(markReady(this.state, seat));
+      if (this.lookers().every((i) => this.state.ready?.[i])) void this.lookDone();
+      else void this.lookFlow();
+      return { ok: true };
+    }
     if (cmd.t !== 'claim') return { ok: false, msg: 'Orden desconocida.' };
     if (Number(cmd.round) !== this.state.round) return { ok: false, msg: 'Ya ha empezado otra ronda.' };
+    if (this.state.phase === 'mira') return { ok: false, msg: 'Primero, a mirar: pulsa «Ya lo tengo».' };
     const now = Date.now();
     if ((this.cooldown.get(seat) ?? 0) > now) return { ok: false, msg: 'Despacio, que no se escapan.' };
     const cells = Array.isArray(cmd.cells) ? (cmd.cells as unknown[]).map(Number) : [];
@@ -588,8 +680,13 @@ class TodosView extends GameView<TState> implements RemoteGame {
       rounds: s.rounds,
       cols: s.cols,
       rows: s.rows,
-      tiles: s.tiles,
-      goal: s.goal,
+      tiles: this.shown(),
+      goal: s.phase === 'mira' ? LOOK_GOAL : s.goal,
+      before: s.before,
+      phase: s.phase,
+      ready: !!s.ready?.[seat],
+      readyCount: this.lookers().filter((i) => s.ready?.[i]).length,
+      readyNeed: this.lookers().length,
       taken: s.tiles.map((_, i) => {
         const o = owner.get(i);
         if (!o && settled.has(i)) return { color: '', mine: false, gold: false, settled: true };
@@ -662,3 +759,4 @@ export const ENTENDEDOR_GAME = todosGame('entendedor', 'A buen entendedor');
 export const VEO_GAME = todosGame('veo', 'Veo, veo');
 export const TINTA_GAME = todosGame('tinta', 'Al pie de la letra');
 export const INTRUSO_GAME = todosGame('intruso', 'El intruso');
+export const CAMBIO_GAME = todosGame('cambio', '¿Qué ha cambiado?');

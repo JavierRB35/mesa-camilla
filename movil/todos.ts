@@ -22,11 +22,16 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
   if (first !== null && g.taken[first]) first = null;
   const me = g.players.find((p) => p.me);
 
+  const looking = g.phase === 'mira' && !g.over && !c.paused;
   const title = g.over ? g.result : c.paused ? 'Mesa en pausa' : g.goal;
   const sub = g.over
     ? ''
     : c.paused
       ? 'Esperad a que la tele siga.'
+      : looking
+        ? g.ready
+          ? `Esperando a los demás · ${g.readyCount ?? 0} de ${g.readyNeed ?? 0}`
+          : 'Sin prisa: no hay reloj'
       : first !== null
         ? g.kind === 'oveja'
           ? `${g.tiles[first]}… ¿y su pareja?`
@@ -35,7 +40,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
               ? `«${g.tiles[first]}…» ¿y cómo acaba?`
               : `«…${g.tiles[first]}» ¿y cómo empieza?`
             : `${g.tiles[first]} y… ¿cuál?`
-        : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.kind === 'veo' ? (g.left === 1 ? 'Queda 1 cosa' : `Quedan ${g.left} cosas`) : g.kind === 'tinta' ? (g.left === 1 ? 'Queda 1 ficha' : `Quedan ${g.left} fichas`) : g.kind === 'intruso' ? (g.left === 1 ? 'Queda 1 fila' : `Quedan ${g.left} filas`) : g.kind === 'entendedor' ? (g.left === 1 ? 'Queda 1 refrán' : `Quedan ${g.left} refranes`) : g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
+        : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.kind === 'veo' ? (g.left === 1 ? 'Queda 1 cosa' : `Quedan ${g.left} cosas`) : g.kind === 'tinta' ? (g.left === 1 ? 'Queda 1 ficha' : `Quedan ${g.left} fichas`) : g.kind === 'intruso' ? (g.left === 1 ? 'Queda 1 fila' : `Quedan ${g.left} filas`) : g.kind === 'cambio' ? (g.left === 1 ? 'Queda 1 cambio' : `Quedan ${g.left} cambios`) : g.kind === 'entendedor' ? (g.left === 1 ? 'Queda 1 refrán' : `Quedan ${g.left} refranes`) : g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
   const status = el('div', { class: 'dom-status tu-status' }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
   // Al pie de la letra: una muestra de la tinta (o la figura) pedida, para comparar a ojo.
   if (g.kind === 'tinta' && !g.over && !c.paused) {
@@ -51,7 +56,8 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
   let dr = turned ? g.cols : g.rows;
   // Veo, veo con el móvil tumbado: los estantes cuadrados dejan fichas diminutas (6 × 6 en 250 px
   // de alto). Ahí las cosas van en una rejilla apaisada, sin estantes, del tamaño que más cunda.
-  const flat = g.kind === 'veo' && window.innerWidth > window.innerHeight;
+  const shelf = g.kind === 'veo' || g.kind === 'cambio';
+  const flat = shelf && window.innerWidth > window.innerHeight;
   const fit = (w: number, hgt: number) => {
     let best = 0;
     for (let cc = 1; cc <= g.tiles.length; cc++) {
@@ -64,15 +70,15 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
   const words = g.kind === 'entendedor';
   const board = el('div', { class: `tu-mgrid${words ? ' words' : ''}${g.kind === 'intruso' ? ' in-filas' : ''}`, style: `--c:${dc};--r:${dr}` });
   const order = Array.from({ length: g.tiles.length }, (_, k) => (turned ? (k % dc) * g.cols + Math.floor(k / dc) : k));
-  const scene = g.kind === 'veo' && !flat;
+  const scene = shelf && !flat;
   const ink = g.kind === 'tinta';
-  const art = g.kind === 'oveja' || g.kind === 'veo' || g.kind === 'intruso';
+  const art = g.kind === 'oveja' || shelf || g.kind === 'intruso';
   order.forEach((i) => {
     const t = g.tiles[i];
     const settled = !!g.taken[i]?.settled;
     // El intruso: los otros tres de una fila resuelta solo se apagan; no son de nadie.
     const o = settled ? null : g.taken[i];
-    const pic = art ? dibujo(t, scene) : null;
+    const pic = art && t ? dibujo(t, scene) : null;
     const b = el(
       'button',
       {
@@ -80,8 +86,8 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
         class: `tu-m${settled ? ' in-hecha' : ''}${art ? ' art' : ''}${words ? ` words ${i % 2 ? 'fin' : 'ini'}` : ''}${o ? ' done' : ''}${o?.mine ? ' mine' : ''}${o?.gold ? ' gold' : ''}${first === i ? ' sel' : ''}`,
         // Al pie de la letra: quien acierta no deja su color (se confundiría con las tintas).
         style: o && !ink ? `--c:${o.color}` : '',
-        disabled: !!o || settled || g.over || c.paused,
-        'aria-label': t,
+        disabled: !!o || settled || looking || g.over || c.paused,
+        'aria-label': t || 'Hueco',
       },
       scene ? pic : pic ? el('span', { class: 'tu-pic' }, pic) : el('span', {}, t),
     );
@@ -99,7 +105,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
   if (scene) {
     // Los estantes de la tele, tal cual: el móvil no gira el tablero.
     board.className = 'tu-mgrid scene';
-    stageScene(board, sceneOf(g.tiles), false, false, 600, g.rows);
+    stageScene(board, sceneOf(g.before ?? g.tiles), false, false, 600, g.rows);
     // El escenario reescribe el estilo de cada ficha: el color de quien la encontró va después.
     board.querySelectorAll<HTMLElement>('.tu-m').forEach((b, i) => {
       const o = g.taken[i];
@@ -117,6 +123,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
     c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.score} ${me.score === 1 ? 'punto' : 'puntos'}`)) : undefined),
     status,
     el('div', { class: 'tu-mwrap' }, board),
+    looking ? readyButton(g, c) : null,
     people,
   );
   if (flat) {
@@ -133,7 +140,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
 
 function tap(g: TodosPhoneView, c: GameCtx, i: number): void {
   if (sending || g.taken[i]) return;
-  if (g.kind === 'veo' || g.kind === 'tinta' || g.kind === 'intruso') {
+  if (g.kind === 'veo' || g.kind === 'tinta' || g.kind === 'intruso' || g.kind === 'cambio') {
     void send(c, { t: 'claim', cells: [i], round: g.round });
     return;
   }
@@ -146,6 +153,25 @@ function tap(g: TodosPhoneView, c: GameCtx, i: number): void {
   const cells = [first, i];
   first = null;
   void send(c, { t: 'claim', cells, round: g.round });
+}
+
+/** ¿Qué ha cambiado?: el botón de «Ya lo tengo», grande y aparte de la estantería. */
+function readyButton(g: TodosPhoneView, c: GameCtx): HTMLElement {
+  const b = c.el('button', { type: 'button', class: 'qc-listo', disabled: !!g.ready || sending }, g.ready ? 'Esperando a los demás…' : 'Ya lo tengo');
+  b.addEventListener('click', async () => {
+    if (sending || g.ready) return;
+    sending = true;
+    c.buzz(30);
+    c.rerender();
+    try {
+      const r = await sendRetry(c, { t: 'ready', round: g.round });
+      if (!r.ok && r.msg) c.toast(r.msg, 'bad');
+    } finally {
+      sending = false;
+      c.rerender();
+    }
+  });
+  return b;
 }
 
 async function send(c: GameCtx, cmd: Record<string, unknown> & { t: string }): Promise<void> {

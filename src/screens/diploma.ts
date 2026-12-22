@@ -23,6 +23,7 @@ const GAME_NAMES: Record<GameId, string> = {
   veo: 'Veo, veo',
   tinta: 'Al pie de la letra',
   intruso: 'El intruso',
+  cambio: '¿Qué ha cambiado?',
   sopa: 'Sopa de letras',
   poker: 'Póker de dados',
   escoba: 'Escoba',

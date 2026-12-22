@@ -8,7 +8,7 @@
  */
 import { Rng } from '../../core/rng';
 
-export type TodosKind = 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso';
+export type TodosKind = 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso' | 'cambio';
 
 export interface Piece {
   cells: number[];
@@ -27,6 +27,8 @@ export interface Board {
   groups: number[][];
   /** Lo que se busca, dicho para la tele: «Suman 20». */
   goal: string;
+  /** ¿Qué ha cambiado?: la estantería que se mira antes de buscar (con '' en los huecos). */
+  before?: string[];
 }
 
 export interface TState {
@@ -50,6 +52,10 @@ export interface TState {
   seed: number;
   /** Fichas y objetivos ya vistos en rondas anteriores (para no repetir refranes ni letras). */
   used?: string[];
+  /** ¿Qué ha cambiado?: lo que se miró, la fase («mira» sin reloj, luego «busca») y quién ya lo tiene. */
+  before?: string[];
+  phase?: 'mira' | 'busca';
+  ready?: boolean[];
 }
 
 export const GOLD = 3;
@@ -96,8 +102,24 @@ export function deal(s: TState, gen: Generator): TState {
     pieces: b.groups.map((cells, i) => ({ cells: [...cells], by: null, gold: i === gold })),
     rev: s.rev + 1,
     seed: rng.seed,
-    used: [...used, ...b.tiles, b.goal].slice(-400),
+    used: [...used, ...b.tiles, ...(b.before ?? []), b.goal].filter(Boolean).slice(-400),
+    before: b.before,
+    phase: b.before ? 'mira' : undefined,
+    ready: b.before ? s.scores.map(() => false) : undefined,
   };
+}
+
+/** ¿Qué ha cambiado?: alguien dice «Ya lo tengo». */
+export function markReady(s: TState, seat: number): TState {
+  if (s.phase !== 'mira' || !s.ready || s.ready[seat]) return s;
+  const ready = [...s.ready];
+  ready[seat] = true;
+  return { ...s, ready, rev: s.rev + 1 };
+}
+
+/** Se acabó mirar: la estantería cambia y empieza la búsqueda. */
+export function startSearch(s: TState): TState {
+  return s.phase === 'mira' ? { ...s, phase: 'busca', rev: s.rev + 1 } : s;
 }
 
 export type ClaimResult = { kind: 'found'; state: TState; index: number; points: number } | { kind: 'taken'; index: number } | { kind: 'miss' };
@@ -110,6 +132,7 @@ export function pieceAt(s: TState, cells: number[]): number {
 
 export function claim(s: TState, seat: number, cells: number[]): ClaimResult {
   const n = s.tiles.length;
+  if (s.phase === 'mira') return { kind: 'miss' };
   if (!cells.length || cells.some((c) => !Number.isInteger(c) || c < 0 || c >= n)) return { kind: 'miss' };
   const index = pieceAt(s, cells);
   if (index < 0) {
@@ -167,7 +190,7 @@ export type Level = 'paseo' | 'tertulia' | 'maestro';
  */
 export function machineTry(s: TState, level: Level, rnd: () => number): number[] {
   const open = s.pieces.filter((p) => p.by === null);
-  if (!open.length) return [];
+  if (!open.length || s.phase === 'mira') return [];
   const p = open[Math.floor(rnd() * open.length)];
   const miss = rnd() < (level === 'paseo' ? 0.35 : level === 'tertulia' ? 0.15 : 0.05);
   if (!miss) return p.cells;
