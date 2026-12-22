@@ -9,6 +9,7 @@ import { newSeed } from '../core/rng';
 import { MAX_TABLES, relativeDate, type SavedTable } from '../core/save';
 import { defaultVariants, meta } from '../games/meta';
 import { REGISTRY } from '../games/registry';
+import { warmTable } from '../games/base';
 import { gameGuide } from '../games/guide';
 import type { GameId, TableConfig } from '../games/types';
 import { h, setText } from '../ui/dom';
@@ -361,6 +362,13 @@ function rulesScreen(app: App, d: Draft): Screen {
     updateHint();
   };
   draw();
+  // Mientras se leen las reglas, la tele va trazando la mesa y el tablero: entrar tarda menos.
+  const warmNow = () => {
+    const seats = filled(d);
+    warmTable(REGISTRY[d.game], { game: d.game, seats: seats.map((s) => ({ ...s })), teams: m.teams?.(seats.length, d.variants) ?? null, variants: { ...d.variants }, quick: d.quick });
+  };
+  warmNow();
+  list.addEventListener('click', warmNow);
   const start = async () => {
     // Si alguien contestó mientras se elegían las reglas, revisar el reparto antes de crear la partida.
     if (seatPhones(d.seats)) {
