@@ -6,6 +6,12 @@ import { EXTRA, MAS } from '../src/games/todos/dibujos';
 import { claim, create, deal, machineTry, roundDone, type TState } from '../src/games/todos/rules';
 
 describe('El intruso', () => {
+  it('nadie puede decir «el único animal» o «lo único fabricado» contra el intruso', () => {
+    // El pájaro entre un avión, un cohete y un martillo sería el único ser vivo: fila discutible.
+    expect(dudas({ tema: 'vuela', nivel: 3, buenos: ['Avión', 'Pájaro', 'Cohete'], intruso: 'Martillo' })).toContain('«hecho»: sobraría Pájaro');
+    expect(dudas({ tema: 'caliente', nivel: 3, buenos: ['Sopa', 'Fuego', 'Sol'], intruso: 'Copo de nieve' })).toContain('«natural»: sobraría Sopa');
+  });
+
   it('tiene unas 120 filas y ninguna se puede discutir', () => {
     expect(FILAS.length).toBeGreaterThanOrEqual(115);
     const malas = FILAS.map((f) => [`${f.buenos.join(', ')} | ${f.intruso}`, dudas(f)] as const).filter(([, d]) => d.length);

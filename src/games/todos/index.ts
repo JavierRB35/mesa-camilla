@@ -274,8 +274,9 @@ class TodosView extends GameView<TState> implements RemoteGame {
       this.gridBox.style.cssText = `--cw:${w}px;--ch:${ht}px;--gap:14px;grid-template-columns:repeat(${s.cols},var(--cw));grid-auto-rows:var(--ch);column-gap:${gap}px`;
     } else if (this.spec.rows) {
       // Filas bien separadas: cada una es una pregunta.
-      const rowGap = 34;
-      const cell = Math.floor(Math.min((BW - 60 - gap * (s.cols - 1)) / s.cols, (BH - 230 - rowGap * (s.rows - 1)) / s.rows, 220));
+      // El cartel va en una línea (ver .tu-board:has(.in-filas)): con 5 filas los dibujos ganan un 15 %.
+      const rowGap = 30;
+      const cell = Math.floor(Math.min((BW - 60 - gap * (s.cols - 1)) / s.cols, (BH - 160 - rowGap * (s.rows - 1)) / s.rows, 220));
       this.gridBox.style.cssText = `--cell:${cell}px;--gap:${gap}px;grid-template-columns:repeat(${s.cols},var(--cell));column-gap:${gap}px;row-gap:${rowGap}px`;
     } else {
       const cell = Math.floor(Math.min((BW - 60 - gap * (s.cols - 1)) / s.cols, (BH - 230 - gap * (s.rows - 1)) / s.rows, 230));

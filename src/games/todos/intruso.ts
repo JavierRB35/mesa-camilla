@@ -256,7 +256,7 @@ export const FILAS: Fila[] = [
   F('dulce', 1, 'Galleta, Rosquilla, Helado', 'Pala'),
   F('dulce', 1, 'Tarta, Polo, Piruleta', 'Tren'),
   F('dulce', 2, 'Caramelo, Piruleta, Rosquilla', 'Jamón'),
-  F('dulce', 2, 'Polo, Croissant, Tarta', 'Bocadillo'),
+  F('dulce', 2, 'Polo, Croissant, Tarta', 'Jamón'),
   F('dulce', 2, 'Piruleta, Tarta, Caramelo', 'Sopa'),
   F('bebida', 1, 'Café, Leche, Vaso', 'Tijeras'),
   F('bebida', 1, 'Refresco, Café, Copa', 'Libro'),
@@ -266,7 +266,7 @@ export const FILAS: Fila[] = [
   F('cuerpo', 1, 'Ojo, Hueso, Mano', 'Bombilla'),
   F('cuerpo', 1, 'Ojo, Oreja, Hueso', 'Estrella'),
   F('comida', 1, 'Pizza, Jamón, Bocadillo', 'Martillo'),
-  F('comida', 1, 'Huevo, Sopa, Muslo', 'Pala'),
+  F('comida', 1, 'Huevo, Sopa, Muslo', 'Flor'),
   F('comida', 1, 'Pescado, Pizza, Huevo', 'Sillón'),
   F('herramienta', 2, 'Martillo, Pala, Hacha', 'Manzana'),
   F('herramienta', 2, 'Llave inglesa, Martillo, Tijeras', 'Conejo'),
@@ -303,21 +303,21 @@ export const FILAS: Fila[] = [
   F('viaje', 2, 'Maleta, Mapa, Brújula', 'Sopa'),
   F('viaje', 2, 'Bola del mundo, Maleta, Mapa', 'Cama'),
   F('viaje', 2, 'Brújula, Tienda de campaña, Mapa', 'Tarta'),
-  F('juego', 2, 'Dado, Puzle, Mando', 'Pala'),
+  F('juego', 2, 'Dado, Puzle, Mando', 'Nevera'),
   F('juego', 2, 'Balón, Dado, Puzle', 'Cama'),
   F('juego', 2, 'Mando, Balón, Dado', 'Sopa'),
   F('escribir', 2, 'Lápiz, Bolígrafo, Pluma', 'Plátano'),
   F('escribir', 2, 'Pincel, Lápiz, Bolígrafo', 'Gato'),
   F('escribir', 2, 'Pluma, Pincel, Lápiz', 'Reloj'),
   F('mar', 2, 'Ancla, Barco, Concha', 'Árbol'),
-  F('mar', 2, 'Pescado, Velero, Ancla', 'Tractor'),
+  F('mar', 2, 'Pescado, Velero, Ancla', 'Árbol'),
   F('mar', 2, 'Concha, Pescado, Barco', 'Casa'),
   F('cocina', 2, 'Olla, Cubiertos, Microondas', 'Pala'),
   F('cocina', 2, 'Nevera, Olla, Cubiertos', 'Bicicleta'),
   F('colegio', 2, 'Lápiz, Regla, Libro', 'Pizza'),
   F('colegio', 2, 'Mochila, Tijeras, Regla', 'Nube'),
   F('colegio', 2, 'Libro, Mochila, Bolígrafo', 'Perro'),
-  F('vuela', 3, 'Avión, Pájaro, Cohete', 'Martillo'),
+  F('vuela', 3, 'Avión, Pájaro, Cohete', 'Perro'),
   F('vuela', 3, 'Cohete, Pájaro, Avión', 'Caracol'),
   F('ruedas', 3, 'Bicicleta, Carrito, Maleta', 'Sofá'),
   F('ruedas', 3, 'Coche, Carrito, Tractor', 'Cama'),
@@ -325,16 +325,16 @@ export const FILAS: Fila[] = [
   F('electrico', 3, 'Bombilla, Móvil, Linterna', 'Libro'),
   F('electrico', 3, 'Portátil, Radio, Pila', 'Tambor'),
   F('electrico', 3, 'Enchufe, Televisión, Linterna', 'Paraguas'),
-  F('luz', 3, 'Bombilla, Linterna, Fuego', 'Pala'),
+  F('luz', 3, 'Bombilla, Linterna, Fuego', 'Hoja'),
   F('luz', 3, 'Sol, Bombilla, Lámpara', 'Nube'),
   F('luz', 3, 'Linterna, Estrella, Lámpara', 'Gota'),
   F('frio', 3, 'Helado, Polo, Copo de nieve', 'Fuego'),
-  F('frio', 3, 'Nevera, Helado, Copo de nieve', 'Sopa'),
+  F('frio', 3, 'Nevera, Helado, Copo de nieve', 'Sol'),
   F('caliente', 3, 'Fuego, Sol, Café', 'Helado'),
-  F('caliente', 3, 'Sopa, Fuego, Sol', 'Copo de nieve'),
-  F('agua', 3, 'Gota, Lluvia, Vaso', 'Fuego'),
-  F('agua', 3, 'Bañera, Gota, Lluvia', 'Sol'),
-  F('agua', 3, 'Vaso, Bañera, Gota', 'Galleta'),
+  F('caliente', 3, 'Sopa, Fuego, Sol', 'Polo'),
+  F('agua', 3, 'Gota, Lluvia, Vaso', 'Tambor'),
+  F('agua', 3, 'Bañera, Gota, Lluvia', 'Sofá'),
+  F('agua', 3, 'Vaso, Bañera, Gota', 'Gato'),
   F('ver', 3, 'Gafas, Microscopio, Telescopio', 'Tambor'),
   F('ver', 3, 'Cámara, Gafas, Telescopio', 'Pala'),
   F('suena', 3, 'Campana, Despertador, Teléfono', 'Libro'),
@@ -343,7 +343,18 @@ export const FILAS: Fila[] = [
   F('pantalla', 3, 'Portátil, Cámara, Televisión', 'Pila'),
 ];
 
-export const rasgos = (d: string): string[] => (RASGOS[d] ?? '').split(' ').filter(Boolean);
+/**
+ * Lo que no ha hecho nadie: animales, plantas, frutas, cosas del cielo y del cuerpo. Todo lo demás
+ * lo ha fabricado o cocinado alguien. Sirve para cazar la otra respuesta clásica: «el pájaro,
+ * porque es el único animal y los demás son cosas» o «la sopa, porque lo demás es de la naturaleza».
+ */
+const NATURAL = new Set(
+  ('Manzana Flor Cereza Zanahoria Uvas Plátano Limón Pescado Huevo Sol Luna Estrella Nube Hoja Árbol Gato Perro Pájaro Conejo ' +
+    'Caracol Ardilla Ratón Palmera Pino Lluvia Arcoíris Rayo Concha Fuego Gota Hueso Oreja Ojo Mano').split(' ').concat('Copo de nieve'),
+);
+
+export const rasgos = (d: string): string[] =>
+  d in RASGOS ? [...RASGOS[d].split(' ').filter(Boolean), NATURAL.has(d) ? 'natural' : 'hecho'] : [];
 
 /**
  * Por qué se podría discutir una fila (vacío si no hay nada que discutir): el intruso debe ser el
