@@ -928,6 +928,8 @@ button.fl-cell:not(:disabled):hover { background: #3C85BA; }
 .po-bids.many .po-bidbtn { width: 72px; }
 .po-bidbtn:disabled { opacity: .3; text-decoration: line-through; }
 .po-bidbtn:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform: translateY(-6px); }
+/* La Pocha con 5 o 6: la ficha bajo cada carta de la baza, más grande, para saber de quién es. */
+.po-trick .po-tok svg { width: 56px; height: 56px; display: block; }
 
 /* ---------- Ahorcado (tele): la palabra grande, la figura y el abecedario. Nada por debajo de 36 px. ---------- */
 .ah-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 26px 20px; }

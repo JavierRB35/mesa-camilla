@@ -1237,12 +1237,15 @@ main.oca.burro > .bu-burro.now { background: linear-gradient(180deg, #ffe27a, va
 .po-mplay { display: flex; flex-direction: column; align-items: center; font-size: 12px; min-width: 0; max-width: 64px; }
 .po-mplay img { width: 40px; height: 60px; border-radius: 4px; }
 .po-mplay span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-main.oca.pocha > .po-mhand { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: center; padding: 12px 2px 4px; }
-main.oca.pocha > .po-mhand.mid { grid-template-columns: repeat(3, 1fr); gap: 6px; }
-main.oca.pocha > .po-mhand.mid:has(> :nth-child(7)) { grid-template-columns: repeat(4, 1fr); }
-main.oca.pocha > .po-mhand.many { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+/* La mano siempre cabe entera: cada carta mide lo que dejan el ancho y el alto del hueco (--pc columnas, --pr filas).
+   Antes, al tocarte, el mando empujaba la mano y la segunda fila quedaba cortada. */
+main.oca.pocha > .po-mhand { --pc: 2; --pr: 2; flex: 1 1 0; min-height: 0; container-type: size; overflow: hidden; display: grid; grid-template-columns: repeat(var(--pc), auto); gap: 6px; justify-content: center; align-content: center; padding: 12px 2px 4px; }
+main.oca.pocha > .po-mhand:not(:has(> :nth-child(3))) { --pr: 1; }
+main.oca.pocha > .po-mhand.mid { --pc: 3; }
+main.oca.pocha > .po-mhand.mid:has(> :nth-child(7)) { --pc: 4; }
+main.oca.pocha > .po-mhand.many { --pc: 5; }
 main.oca.pocha > .raya-pad { flex: 0 0 auto; height: clamp(110px, 20vh, 170px); }
-.po-mcard { padding: 0; border: 0; background: none; border-radius: 8px; transition: transform 200ms ease-out; }
+.po-mcard { width: min(calc((100cqw - 6px * (var(--pc) - 1)) / var(--pc)), calc((100cqh - 6px * (var(--pr) - 1)) / var(--pr) / 1.5)); padding: 0; border: 0; background: none; border-radius: 8px; transition: transform 200ms ease-out; }
 .po-mcard img { width: 100%; height: auto; display: block; border-radius: 8px; }
 .po-mcard:disabled { opacity: 1; }
 .po-mcard.off { opacity: .45; }
@@ -1251,18 +1254,22 @@ main.oca.pocha > .raya-pad { flex: 0 0 auto; height: clamp(110px, 20vh, 170px); 
 .po-mbid { min-height: 72px; font-size: 34px; border-radius: 18px; padding: 0; }
 .po-mbids.many .po-mbid { min-height: 60px; font-size: 28px; }
 .po-mbid:disabled { opacity: .35; text-decoration: line-through; }
+/* El botón de echar: letra que quepa en un móvil estrecho («Echar cinco de copas»). */
+#app.pocha > .raya-pad .drop { font-size: clamp(18px, 5.6vw, 26px); overflow-wrap: normal; word-break: normal; hyphens: none; }
 @media (orientation: landscape) {
-  main.oca.pocha { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr); }
-  main.oca.pocha > .po-mtrick { grid-column: 2; grid-row: 4; }
-  main.oca.pocha .po-mplay img { width: 34px; height: 51px; }
+  /* Tumbado: a la izquierda el triunfo y la mano; a la derecha el aviso, la baza y el mando, que se queda con el alto que sobra. */
+  main.oca.pocha { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }
+  main.oca.pocha > .po-mmesa { grid-column: 1; grid-row: 2; padding-block: 3px; }
+  main.oca.pocha > .po-mhand { grid-column: 1; grid-row: 3 / -1; --pc: 4; --pr: 1; padding-top: 12px; }
+  main.oca.pocha > .po-mhand.mid { --pc: 4; --pr: 2; }
+  main.oca.pocha > .po-mhand.mid:not(:has(> :nth-child(5))) { --pr: 1; }
+  main.oca.pocha > .po-mhand.many { --pc: 5; --pr: 2; }
   main.oca.pocha > .dom-status { grid-column: 2; grid-row: 2; }
-  main.oca.pocha > .po-mmesa { grid-column: 2; grid-row: 3; }
-  main.oca.pocha > .po-mhand { grid-column: 1; grid-row: 2 / -1; grid-template-columns: repeat(5, 1fr); padding-top: 12px; }
-  main.oca.pocha > .po-mbids, main.oca.pocha > .raya-pad { grid-column: 2; grid-row: 5; min-height: 0; height: auto; align-self: stretch; }
-  main.oca.pocha > .po-mhand.mid:has(> :nth-child(1)), main.oca.pocha > .po-mhand.many { grid-template-columns: repeat(5, 1fr); gap: 5px; }
-  main.oca.pocha > .po-mhand:not(.mid):not(.many) { grid-template-columns: repeat(4, 1fr); }
-  main.oca.pocha > .raya-pad .drop { font-size: 21px; overflow-wrap: normal; word-break: normal; hyphens: none; }
+  main.oca.pocha > .po-mtrick { grid-column: 2; grid-row: 3; }
+  main.oca.pocha .po-mplay img { width: 34px; height: 51px; }
+  main.oca.pocha > .po-mbids, main.oca.pocha > .raya-pad { grid-column: 2; grid-row: 4; min-height: 0; height: auto; align-self: stretch; }
   main.oca.pocha > .po-mbids { grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: 6px; align-content: start; }
+  #app.pocha > .raya-pad .drop { font-size: 20px; }
   main.oca.pocha .po-mbid, main.oca.pocha .po-mbids.many .po-mbid { min-height: 50px; font-size: 26px; border-radius: 14px; }
 }
 
