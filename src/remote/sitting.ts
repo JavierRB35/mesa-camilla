@@ -90,15 +90,28 @@ export function seatPhones(seats: (Seat | null)[]): boolean {
   return changed;
 }
 
-/** Una línea para la tele: quién de la mesa juega y a quién se espera todavía. */
+/** Letras que caben en las dos líneas del aviso de la tele (36 px, entre los botones de abajo). */
+const LINE_MAX = 64;
+
+/**
+ * Aviso para la tele mientras prepara partida: a quién se espera todavía. Quien ya juega se ve en su
+ * asiento, así que aquí solo salen los nombres que faltan; si no caben, «y 3 más». Nunca se corta.
+ */
 export function phonesLine(seats: readonly (Seat | null)[]): string {
   const list = getHub().tablePhones();
   if (!list.length) return '';
-  const parts = list.map((p) => {
-    const sat = seats.some((s) => seatOf(s, p));
-    return sat ? `${p.name} ✓` : `${p.name} ${p.state === 'pregunta' ? 'contestando…' : 'esta vez no'}`;
-  });
-  return `Móviles: ${parts.join(' · ')}`;
+  const waiting = list.filter((p) => p.state === 'pregunta' && !seats.some((s) => seatOf(s, p))).map((p) => p.name);
+  if (!waiting.length) return 'Móviles: todos han contestado ✓';
+  const head = 'Contestando en su móvil: ';
+  const join = (names: string[], more: number) => {
+    const all = more ? [...names, `${more} más`] : names;
+    return all.length === 1 ? all[0] : `${all.slice(0, -1).join(', ')} y ${all.at(-1)}`;
+  };
+  for (let n = waiting.length; n > 0; n--) {
+    const text = head + join(waiting.slice(0, n), waiting.length - n);
+    if (text.length <= LINE_MAX || n === 1) return text;
+  }
+  return '';
 }
 
 /** Nombres de quienes aún no han contestado a «¿Te sientas?». */

@@ -77,7 +77,7 @@ describe('móviles sin identidad', () => {
     // «¡A jugar!» vuelve a mirar: ya no cambia nada (antes devolvía a «¿Quién juega?» sin fin).
     expect(seatPhones(seats)).toBe(false);
     const { phonesLine } = await import('../src/remote/sitting');
-    expect(phonesLine(seats)).toContain('Javi ✓ · Marta contestando…');
+    expect(phonesLine(seats)).toMatch(/^Contestando en su móvil: .*Marta/);
     hub.callTable(null);
   });
 });
