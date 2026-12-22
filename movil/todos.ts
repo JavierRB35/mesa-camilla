@@ -3,7 +3,9 @@
  * mismo tablero que la tele. Se toca una ficha (solo se marca aquí: no reserva nada) y luego su
  * pareja. Directriz de Javi: el tablero ocupa casi toda la pantalla y arriba va lo justo.
  */
+import { stageScene } from '../src/games/sopa/escenas';
 import { dibujo } from '../src/games/todos/dibujos';
+import { sceneOf } from '../src/games/todos/veo';
 import type { TodosPhoneView } from '../src/remote/protocol';
 import { sendRetry, type GameCtx } from './ctx';
 
@@ -32,7 +34,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
               ? `«${g.tiles[first]}…» ¿y cómo acaba?`
               : `«…${g.tiles[first]}» ¿y cómo empieza?`
             : `${g.tiles[first]} y… ¿cuál?`
-        : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.kind === 'entendedor' ? (g.left === 1 ? 'Queda 1 refrán' : `Quedan ${g.left} refranes`) : g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
+        : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.kind === 'veo' ? (g.left === 1 ? 'Queda 1 cosa' : `Quedan ${g.left} cosas`) : g.kind === 'entendedor' ? (g.left === 1 ? 'Queda 1 refrán' : `Quedan ${g.left} refranes`) : g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
   const status = el('div', { class: 'dom-status tu-status' }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
 
   // En vertical, un tablero apaisado se enseña girado (filas por columnas): fichas más grandes.
@@ -42,11 +44,12 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
   const words = g.kind === 'entendedor';
   const board = el('div', { class: `tu-mgrid${words ? ' words' : ''}`, style: `--c:${dc};--r:${dr}` });
   const order = Array.from({ length: g.tiles.length }, (_, k) => (turned ? (k % dc) * g.cols + Math.floor(k / dc) : k));
-  const art = g.kind === 'oveja';
+  const scene = g.kind === 'veo';
+  const art = g.kind === 'oveja' || scene;
   order.forEach((i) => {
     const t = g.tiles[i];
     const o = g.taken[i];
-    const pic = art ? dibujo(t) : null;
+    const pic = art ? dibujo(t, scene) : null;
     const b = el(
       'button',
       {
@@ -56,11 +59,23 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
         disabled: !!o || g.over || c.paused,
         'aria-label': t,
       },
-      pic ? el('span', { class: 'tu-pic' }, pic) : el('span', {}, t),
+      scene ? pic : pic ? el('span', { class: 'tu-pic' }, pic) : el('span', {}, t),
     );
+    if (scene) b.classList.add('reto');
     b.addEventListener('click', () => tap(g, c, i));
     board.append(b);
   });
+
+  if (scene) {
+    // Los estantes de la tele, tal cual: el móvil no gira el tablero.
+    board.className = 'tu-mgrid scene';
+    stageScene(board, sceneOf(g.tiles), false, false, 600, g.rows);
+    // El escenario reescribe el estilo de cada ficha: el color de quien la encontró va después.
+    board.querySelectorAll<HTMLElement>('.tu-m').forEach((b, i) => {
+      const o = g.taken[i];
+      if (o) b.style.setProperty('--c', o.color);
+    });
+  }
 
   const people = el(
     'div',
@@ -79,6 +94,10 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
 
 function tap(g: TodosPhoneView, c: GameCtx, i: number): void {
   if (sending || g.taken[i]) return;
+  if (g.kind === 'veo') {
+    void send(c, { t: 'claim', cells: [i], round: g.round });
+    return;
+  }
   if (first === null || first === i) {
     first = first === i ? null : i;
     c.buzz(15);

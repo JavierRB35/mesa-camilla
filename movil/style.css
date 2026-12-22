@@ -1149,6 +1149,12 @@ main.todos .tu-m { display: grid; place-items: center; }
 /* El dibujo se mide por la ficha, no al revés: en fichas anchas y bajas (móvil tumbado) se salía. */
 main.todos .tu-m > .tu-pic { position: absolute; inset: 8%; }
 main.todos .tu-m .tu-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* Veo, veo: los estantes de la tele, cuadrados y tan grandes como quepan. */
+main.todos .tu-mgrid.scene { display: block; position: relative; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); border-radius: 12px; }
+main.todos .tu-mgrid.scene .tu-m.reto { padding: 0; border: 0; background: none; box-shadow: none; }
+main.todos .tu-mgrid.scene .tu-m.reto.done { opacity: 1; background: none; }
+main.todos .tu-mgrid.scene .tu-m.reto.done::after { content: ''; position: absolute; left: 10%; top: 8%; width: 80%; height: 80%; border-radius: 50%; background: var(--c); opacity: .45; }
+main.todos .tu-mgrid.scene .tu-m.reto.done.gold { box-shadow: inset 0 0 0 4px #F7D046; }
 /* A buen entendedor: dos columnas de frases que llenan el hueco. */
 main.todos .tu-mgrid.words { width: 100cqw; height: 100cqh; gap: 6px; }
 main.todos .tu-m.words { padding: 2px 8px; border-radius: 12px; font: 700 clamp(14px, min(5cqw, calc(100cqh / var(--r) * .27)), 26px)/1.12 Lora, serif; text-align: left; place-items: center start; }
