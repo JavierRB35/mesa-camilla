@@ -85,6 +85,12 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Si puedes poner carta, debes hacerlo; si no, pasa.',
     'Gana la ronda quien se queda antes sin cartas, y la partida quien alcanza las rondas pactadas.',
   ] },
+  burro: { title: 'El Burro', steps: [
+    'Cada uno tiene cuatro cartas en su móvil. Se trata de juntar cuatro iguales: cuatro reyes, cuatro sotas…',
+    'A la vez, todos tocan la carta que pasan al de su derecha. Cuando han pasado todos, llegan las nuevas.',
+    'Quien junta cuatro iguales pulsa «¡Burro!», y entonces todos a pulsarlo cuanto antes.',
+    'El último se lleva una letra de B-U-R-R-O, y pulsar sin tener cuatro iguales también. Quien la completa es el burro.',
+  ] },
   siete: { title: 'Siete y media', steps: [
     'Del as al siete, cada carta vale lo que marca; la sota, el caballo y el rey, medio punto.',
     'Cada uno recibe una carta tapada y dice cuántos garbanzos pone, de 1 a 3.',

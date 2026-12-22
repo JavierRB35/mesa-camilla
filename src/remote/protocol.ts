@@ -391,6 +391,34 @@ export interface CinquilloPhoneView {
   result: string;
 }
 
+// ---------- El Burro ----------
+
+export interface BurroPhoneView {
+  game: 'burro';
+  /** «mano.pase»: un toque de un pase viejo ya no vale. */
+  key: string;
+  phase: 'pass' | 'burro' | 'hand' | 'over';
+  /** Solo las cartas de este asiento. */
+  cards: number[];
+  /** La que acaba de llegar (o null). */
+  fresh: number | null;
+  /** La que ha elegido para pasar y aún no se ha ido (o null). */
+  picked: number | null;
+  passed: number;
+  players: { name: string; color: string; letters: number; me: boolean; called: number }[];
+  letters: number;
+  word: string;
+  /** Puesto en que ha pulsado «¡Burro!» en esta mano (0: aún no). */
+  called: number;
+  firstName: string;
+  lostName: string;
+  lostWhy: '' | 'ultimo' | 'falso';
+  lostMe: boolean;
+  busy: boolean;
+  last: string;
+  result: string;
+}
+
 // ---------- Siete y media ----------
 
 export interface SietePhoneView {

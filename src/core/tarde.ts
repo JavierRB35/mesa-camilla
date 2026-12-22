@@ -85,6 +85,7 @@ export function whyNot(game: GameId, seats: Seat[], movil: boolean): string | nu
   if (n < m.min) return `Hacen falta al menos ${m.min}.`;
   if (n > m.max) return `Es de ${m.min} a ${m.max}.`;
   if (m.humansOnly && seats.some((s) => s.kind === 'maquina')) return 'Solo personas, cada una con su móvil.';
+  if (m.phones && !movil && seats.some((s) => s.kind === 'persona')) return 'Se juega con el móvil de cada uno.';
   const v = tardeVariants(game, n, movil);
   if (m.teams?.(n, v)) return 'Con este número se juega por parejas.';
   const c = m.check?.(n, v, seats);

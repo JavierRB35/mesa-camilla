@@ -16,6 +16,8 @@ export interface GameMeta {
   check?: (n: number, v: Record<string, string>, seats?: { kind: string }[]) => string | null;
   /** Solo personas (se juega con el móvil de cada uno). */
   humansOnly?: boolean;
+  /** Las personas juegan siempre con su móvil (la máquina puede rellenar asientos). */
+  phones?: boolean;
   /** Grupo en el que sale en el inicio. */
   family: FamilyId;
   /** `false`: la partida rápida no cambia nada en este juego y no se ofrece la regla «Duración». */
@@ -265,6 +267,19 @@ export const GAMES: GameMeta[] = [
       { key: 'banca', label: 'Banca', help: 'La mesa lleva siempre la banca, o la banca pasa a quien gana con siete y media de dos cartas.', options: [{ value: 'mesa', label: 'La lleva la mesa' }, { value: 'pasa', label: 'Pasa de mano' }], def: 'mesa' },
       { key: 'garbanzos', label: 'Garbanzos', help: 'Los que tiene cada uno al empezar. Son de mentira.', options: [{ value: '20', label: '20' }, { value: '40', label: '40' }], def: '20' },
       { key: 'manos', label: 'Manos', help: 'Al acabar, gana quien tenga más garbanzos.', options: [{ value: '8', label: '8 manos' }, { value: '5', label: '5 manos' }, { value: '12', label: '12 manos' }], def: '8' },
+    ],
+  },
+  {
+    id: 'burro',
+    family: 'cartas',
+    name: 'El Burro',
+    min: 3,
+    max: 6,
+    start: 4,
+    blurb: 'Junta cuatro iguales y pulsa «¡Burro!». El último, burro.',
+    phones: true,
+    variants: [
+      { key: 'partida', label: 'Partida', help: 'Larga: hasta completar B-U-R-R-O. Corta: todos empiezan ya con B-U.', options: [{ value: 'larga', label: 'Larga' }, { value: 'corta', label: 'Corta' }], def: 'larga' },
     ],
   },
   {
