@@ -1265,3 +1265,27 @@ main.oca.pocha > .raya-pad { flex: 0 0 auto; height: clamp(110px, 20vh, 170px); 
   main.oca.pocha > .po-mbids { grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: 6px; align-content: start; }
   main.oca.pocha .po-mbid, main.oca.pocha .po-mbids.many .po-mbid { min-height: 50px; font-size: 26px; border-radius: 14px; }
 }
+
+/* ---------- Ahorcado en el móvil: un mando con el abecedario lo más grande posible. ---------- */
+.ah-mtop { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px; background: rgba(0, 0, 0, .2); color: #FFF5D9; }
+.ah-mword { display: flex; gap: 4px; justify-content: center; }
+.ah-mword span { width: 30px; height: 38px; display: grid; place-items: center; border-bottom: 4px solid #FFF5D9; font: 700 26px/1 Lora, serif; color: #2B211B; }
+.ah-mword span.on { background: #FFF5D9; border-radius: 6px; border-bottom-color: #c9b48a; }
+.ah-mword.long { gap: 3px; }
+.ah-mword.long span { width: 26px; font-size: 22px; }
+.ah-minfo { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+.ah-minfo b.warn { color: #FFC1B6; }
+main.oca.ahorcado > .ah-mabc { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 1fr; gap: 6px; }
+.ah-mkey { position: relative; min-height: 0; padding: 0; border: 0; border-radius: 14px; background: #FFF5D9; color: #2B211B; font: 700 30px/1 Lora, serif; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
+.ah-mkey small { position: absolute; right: 5px; bottom: 3px; font: 700 12px/1 'Atkinson Hyperlegible', sans-serif; color: #8E1C24; }
+.ah-mkey:disabled { opacity: 1; }
+main.oca.ahorcado .ah-mkey:disabled:not(.ah-ok):not(.ah-ko) { opacity: .55; }
+.ah-mkey.ah-ok { background: #3E7D32; color: #fff; opacity: .75; box-shadow: none; }
+.ah-mkey.ah-ko { background: rgba(0, 0, 0, .3); color: #FFF5D9; opacity: .5; text-decoration: line-through; box-shadow: none; }
+@media (orientation: landscape) {
+  main.oca.ahorcado { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  main.oca.ahorcado > .dom-status { grid-column: 1; grid-row: 2; }
+  main.oca.ahorcado > .ah-mtop { grid-column: 2; grid-row: 2; padding: 4px 8px; }
+  main.oca.ahorcado > .ah-mabc { grid-column: 1 / -1; grid-row: 3; grid-template-columns: repeat(9, 1fr); }
+  .ah-mkey { font-size: 26px; }
+}

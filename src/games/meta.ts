@@ -346,6 +346,23 @@ export const GAMES: GameMeta[] = [
     check: (n) => (n === 5 ? 'Se juega a 2, 3, 4 o 6: con 5 una punta se quedaría sin rival enfrente.' : null),
   },
   {
+    id: 'ahorcado',
+    family: 'salon',
+    name: 'Ahorcado',
+    min: 1,
+    max: 6,
+    start: 3,
+    blurb: 'Letra a letra, antes de que se complete la figura.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno elige su letra en un abecedario grande en su móvil. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'modo', label: 'Modo', help: 'Por turnos con puntos, o todos a una contra la figura.', options: [{ value: 'turnos', label: 'Por turnos' }, { value: 'juntos', label: 'Todos a una' }], def: 'turnos' },
+      { key: 'fallos', label: 'Fallos', help: 'Cuántos fallos completan la figura.', options: ['6', '8', '10'].map((value) => ({ value, label: `${value} fallos` })), def: '8' },
+      { key: 'tema', label: 'Tema', help: 'De qué son las palabras.', options: [{ value: 'variado', label: 'Variado' }, { value: 'comida', label: 'Comida' }, { value: 'animales', label: 'Animales' }, { value: 'casa', label: 'La casa' }, { value: 'pueblos', label: 'Fiestas y pueblo' }, { value: 'oficios', label: 'Oficios' }, { value: 'viaje', label: 'España' }, { value: 'mar', label: 'El mar' }], def: 'variado' },
+      { key: 'largo', label: 'Palabras', help: 'Cortas (hasta 5 letras), largas (7 o más) o de todo.', options: [{ value: 'todas', label: 'De todo' }, { value: 'corta', label: 'Cortas' }, { value: 'larga', label: 'Largas' }], def: 'todas' },
+      { key: 'palabras', label: 'Partida', help: 'Cuántas palabras tiene la partida.', options: ['3', '5', '8'].map((value) => ({ value, label: `${value} palabras` })), def: '5' },
+    ],
+  },
+  {
     id: 'impostor',
     family: 'salon',
     name: 'El Impostor',

@@ -11,7 +11,7 @@ export type Sfx =
   | 'xylo' | 'horn' | 'applause' | 'nope' | 'rebuzno';
 
 export type Tune = 'pasodoble' | 'fanfare' | 'short';
-export type Ambient = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'partidas' | 'mercado' | 'diferencias' | 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso' | 'cambio' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'siete' | 'burro' | 'pocha' | 'chinchon' | 'impostor' | 'flota' | 'tute' | 'chinas' | null;
+export type Ambient = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'partidas' | 'mercado' | 'diferencias' | 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso' | 'cambio' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'siete' | 'burro' | 'pocha' | 'chinchon' | 'impostor' | 'ahorcado' | 'flota' | 'tute' | 'chinas' | null;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -367,6 +367,7 @@ function ambEvent(kind: Exclude<Ambient, null>, at: number): void {
     case 'poker':
     case 'flota':
     case 'impostor':
+    case 'ahorcado':
     case 'mentiroso':
       // Sobremesa tranquila: alguna cucharilla en la taza.
       if (Math.random() < 0.2) bell(3200 + Math.random() * 400, at, 0.12, 0.015, d);
@@ -392,7 +393,7 @@ export function startAmbient(kind: Ambient): void {
   const f = c.createBiquadFilter();
   f.type = 'bandpass';
   const conf: Record<string, [number, number, number]> = {
-    parchis: [500, 0.6, 0.05], oca: [3000, 0.5, 0.02], damas: [450, 0.9, 0.12], domino: [600, 0.8, 0.14], raya: [300, 0.7, 0.05], bingo: [700, 0.7, 0.14], mentiroso: [800, 0.8, 0.1], partidas: [900, 0.8, 0.1], mercado: [900, 0.8, 0.1], diferencias: [900, 0.8, 0.1], cuenta: [900, 0.8, 0.1], oveja: [900, 0.8, 0.1], entendedor: [900, 0.8, 0.1], veo: [900, 0.8, 0.1], tinta: [900, 0.8, 0.1], intruso: [900, 0.8, 0.1], cambio: [900, 0.8, 0.1], sopa: [900, 0.8, 0.1], poker: [800, 0.8, 0.1], escoba: [600, 0.8, 0.14], cinquillo: [600, 0.8, 0.14], siete: [600, 0.8, 0.14], burro: [600, 0.8, 0.14], pocha: [600, 0.8, 0.14], chinchon: [600, 0.8, 0.14], impostor: [800, 0.8, 0.1], flota: [300, 0.7, 0.05], tute: [600, 0.8, 0.14], chinas: [450, 0.9, 0.12],
+    parchis: [500, 0.6, 0.05], oca: [3000, 0.5, 0.02], damas: [450, 0.9, 0.12], domino: [600, 0.8, 0.14], raya: [300, 0.7, 0.05], bingo: [700, 0.7, 0.14], mentiroso: [800, 0.8, 0.1], partidas: [900, 0.8, 0.1], mercado: [900, 0.8, 0.1], diferencias: [900, 0.8, 0.1], cuenta: [900, 0.8, 0.1], oveja: [900, 0.8, 0.1], entendedor: [900, 0.8, 0.1], veo: [900, 0.8, 0.1], tinta: [900, 0.8, 0.1], intruso: [900, 0.8, 0.1], cambio: [900, 0.8, 0.1], sopa: [900, 0.8, 0.1], poker: [800, 0.8, 0.1], escoba: [600, 0.8, 0.14], cinquillo: [600, 0.8, 0.14], siete: [600, 0.8, 0.14], burro: [600, 0.8, 0.14], pocha: [600, 0.8, 0.14], chinchon: [600, 0.8, 0.14], impostor: [800, 0.8, 0.1], ahorcado: [800, 0.8, 0.1], flota: [300, 0.7, 0.05], tute: [600, 0.8, 0.14], chinas: [450, 0.9, 0.12],
   };
   const [freq, q, g0] = conf[kind];
   f.frequency.value = freq;

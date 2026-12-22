@@ -419,6 +419,30 @@ export interface BurroPhoneView {
   result: string;
 }
 
+// ---------- Ahorcado ----------
+
+export interface AhorcadoPhoneView {
+  game: 'ahorcado';
+  key: string;
+  phase: 'play' | 'round' | 'over';
+  mode: 'turnos' | 'juntos';
+  myTurn: boolean;
+  turnName: string;
+  /** La palabra: cada letra descubierta, o null en los huecos. */
+  shown: (string | null)[];
+  themeName: string;
+  used: string[];
+  /** Las usadas que sí estaban. */
+  hits: string[];
+  misses: number;
+  maxMiss: number;
+  score: number;
+  round: number;
+  rounds: number;
+  last: string;
+  result: string;
+}
+
 // ---------- La Pocha ----------
 
 export interface PochaPhoneView {

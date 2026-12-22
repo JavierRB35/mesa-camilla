@@ -9,6 +9,7 @@ import { cupSvg, pokerDie } from '../games/mentiroso/art';
 import { maskSvg } from '../games/impostor';
 import { fleetArt } from '../games/flota';
 import { cardSvg } from '../cards/baraja';
+import { figureSvg } from '../games/ahorcado/art';
 
 const ink = '#30201a';
 const series = (n: number, draw: (i: number) => string) => Array.from({length: n}, (_, i) => draw(i)).join('');
@@ -188,6 +189,11 @@ ${[11, 12, 13, 14, 15].map((c, k) => `<g transform="translate(${30 + k * 50} ${5
     case 'flota': {
       const waves = [0, 1, 2].map((k) => `<path d="M0 ${200 + k * 22} Q 25 ${190 + k * 22} 50 ${200 + k * 22} T 100 ${200 + k * 22} T 150 ${200 + k * 22} T 200 ${200 + k * 22} T 250 ${200 + k * 22} T 300 ${200 + k * 22}" fill="none" stroke="#7FB3D5" stroke-width="5"/>`).join('');
       return `<rect width="300" height="260" fill="#1F4E79"/>${fleetArt()}${waves}`;
+    }
+    case 'ahorcado': {
+      const fig = figureSvg(4, 6, '#FFF5D9').replace(/<\/?svg[^>]*>/g, '');
+      const tiles = ['O', '', 'A'].map((c, i) => `<rect x="${60 + i * 64}" y="196" width="54" height="50" rx="8" fill="#FFF5D9" stroke="${ink}" stroke-width="4"/><text x="${87 + i * 64}" y="234" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="38" fill="${ink}">${c}</text>`).join('');
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="translate(78 8) scale(.76)">${fig}</g>${tiles}`;
     }
     case 'impostor': {
       const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');

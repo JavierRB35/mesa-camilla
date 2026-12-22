@@ -109,6 +109,12 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Cierra cuando los puntos de cartas sueltas lo permitan. La mesa cuenta las combinaciones.',
     'Superar el límite de puntos elimina, salvo reenganche si se permite. Una escalera de siete es chinchón.',
   ] },
+  ahorcado: { title: 'Ahorcado', steps: [
+    'La tele elige una palabra del tema. Cada uno, en su turno, dice una letra con el mando o con su móvil.',
+    'Si está, se descubre y suma un punto por cada vez que sale. Si no, se dibuja una parte de la figura.',
+    'Las vocales cuestan un punto. Quien descubre la última letra gana la palabra y 5 puntos más.',
+    'Todos a una: jugáis juntos contra la figura y contáis las palabras salvadas.',
+  ] },
   impostor: { title: 'El Impostor', steps: [
     'Todos reciben una palabra en privado salvo el impostor, que recibe la categoría.',
     'Por turnos, dad una pista en voz alta sin decir la palabra ni enseñar el móvil.',

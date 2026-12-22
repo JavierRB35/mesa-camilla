@@ -928,3 +928,35 @@ button.fl-cell:not(:disabled):hover { background: #3C85BA; }
 .po-bids.many .po-bidbtn { width: 72px; }
 .po-bidbtn:disabled { opacity: .3; text-decoration: line-through; }
 .po-bidbtn:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform: translateY(-6px); }
+
+/* ---------- Ahorcado (tele): la palabra grande, la figura y el abecedario. Nada por debajo de 36 px. ---------- */
+.ah-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 26px 20px; }
+.ah-head { flex: none; display: flex; gap: 14px; align-items: center; justify-content: center; color: #FFF5D9; font-size: 36px; white-space: nowrap; }
+.ah-theme { font: 700 42px/1.1 Lora, serif; color: #F7D046; margin-right: auto; }
+.ah-word { flex: none; display: flex; gap: 12px; justify-content: center; align-items: flex-end; min-height: 116px; }
+.ah-tile { width: 86px; height: 110px; display: grid; place-items: center; border-bottom: 8px solid #FFF5D9; color: #2B211B; font: 700 78px/1 Lora, serif; }
+.ah-tile.on { border-radius: 12px; background: #FFF5D9; border-bottom-color: #c9b48a; }
+.ah-tile.new { box-shadow: 0 0 0 6px #F7D046; }
+.ah-word.long { gap: 8px; }
+.ah-word.long .ah-tile { width: 78px; font-size: 70px; }
+.ah-word.won .ah-tile.on { background: #DDF0C8; }
+.ah-word.lost .ah-tile.on { background: #F6D2CB; color: #8E1C24; }
+.ah-mid { flex: 1; min-height: 0; display: flex; gap: 40px; align-items: center; justify-content: center; }
+.ah-fig { height: 100%; max-height: 400px; aspect-ratio: 200 / 240; flex: none; }
+.ah-figimg { width: 100%; height: 100%; display: block; border-radius: 18px; box-shadow: 0 6px 0 rgba(0, 0, 0, .3); }
+.ah-news { flex: 0 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px; color: #FFF5D9; font-size: 36px; }
+.ah-count strong { font: 700 84px/1 Lora, serif; color: #F7D046; }
+.ah-missed { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ah-missed b { min-width: 54px; padding: 0 8px; border-radius: 10px; background: rgba(142, 28, 36, .85); color: #fff; font: 700 40px/54px Lora, serif; text-align: center; text-decoration: line-through; }
+.ah-missed.none { opacity: .8; }
+.ah-last { font: 700 40px/1.2 Lora, serif; }
+.ah-last.good { color: #C8EBA8; }
+.ah-last.bad { color: #FFC1B6; }
+.ah-abc { flex: none; display: grid; grid-template-columns: repeat(9, 1fr); gap: 10px; }
+.ah-key { height: 84px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 14px; background: #FFF5D9; color: #2B211B; font: 700 50px/1 Lora, serif; box-shadow: 0 4px 0 rgba(0, 0, 0, .3); }
+.ah-key.vowel { background: #F9DF8C; }
+.ah-key.ah-ok { background: #3E7D32; color: #fff; opacity: .8; box-shadow: none; }
+.ah-key.ah-ko { background: rgba(0, 0, 0, .28); color: #FFF5D9; opacity: .55; text-decoration: line-through; box-shadow: none; }
+.ah-abc:not(.live) .ah-key:not(.ah-ok):not(.ah-ko) { opacity: .85; }
+button.ah-key:disabled { cursor: default; }
+button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform: translateY(-4px); }
