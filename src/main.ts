@@ -13,6 +13,8 @@ import './ui/home.css';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { App } from './app';
+import { getHub } from './remote/hub';
+import { startServer } from './remote/transport';
 import { suspendAll, unlockAudio } from './core/audio';
 import { checkForUpdate } from './core/updates';
 import { homeScreen } from './screens/home';
@@ -126,3 +128,7 @@ setTimeout(() => void checkForUpdate(app.save).then(() => app.current?.refresh?.
 
 // Acceso para pruebas automáticas en el navegador.
 (window as unknown as { __mesa: App }).__mesa = app;
+
+// Si la app se cerró con móviles en la mesa, se abre ya el servidor: los móviles dejan de ver
+// «Reconectando…» y vuelven a «Sigues en la mesa» sin esperar a que se prepare otra partida.
+if (getHub().hasCarry()) void startServer(getHub()).catch(() => undefined);

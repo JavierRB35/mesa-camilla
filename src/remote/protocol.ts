@@ -53,8 +53,14 @@ export interface PhoneView<G = unknown> {
   waiting?: boolean;
   /** El juego de este asiento se ve mejor en apaisado (bingo con un cartón). */
   landscape?: boolean;
-  /** Sobremesa: la tele prepara este juego y pregunta «¿Te sientas?». */
+  /** Sobremesa: la tele prepara este juego y esta vez no estás (asiento quitado o mesa llena). */
   ask?: string;
+  /** Sobremesa: la tele ha quitado su asiento o no le cabe; puede pedir sitio otra vez. */
+  benched?: boolean;
+  /** Sobremesa: juego que prepara la tele. */
+  next?: string;
+  /** Sobremesa: la tele empezó este juego sin este móvil (sigue en la mesa para el siguiente). */
+  missed?: string;
   /** Sobremesa: ya ha dicho «Sí, me siento»; espera a que empiece. */
   sitting?: boolean;
 }
@@ -301,6 +307,27 @@ export interface SopaPhoneView {
   result: string;
 }
 
+// ---------- Todos a una (juegos nuevos: La cuenta de la vieja…) ----------
+
+export interface TodosPhoneView {
+  game: 'todos';
+  kind: 'cuenta' | 'oveja' | 'entendedor';
+  round: number;
+  rounds: number;
+  cols: number;
+  rows: number;
+  tiles: string[];
+  /** Lo que se busca: «Suman 20». */
+  goal: string;
+  /** Por ficha: quién la encontró (su color) o null si sigue libre. */
+  taken: ({ color: string; mine: boolean; gold: boolean } | null)[];
+  left: number;
+  players: { name: string; color: string; score: number; me: boolean }[];
+  last: string;
+  over: boolean;
+  result: string;
+}
+
 // ---------- Póker de dados ----------
 
 export interface PokerPhoneView {
@@ -354,6 +381,35 @@ export interface CinquilloPhoneView {
   rows: ([number, number] | null)[];
   players: { name: string; color: string; cards: number; me: boolean; turn: boolean; wins: number }[];
   target: number;
+  last: string;
+  result: string;
+}
+
+// ---------- Siete y media ----------
+
+export interface SietePhoneView {
+  game: 'siete';
+  key: string;
+  phase: 'play' | 'bank' | 'hand' | 'over';
+  myTurn: boolean;
+  /** Le toca decir cuántos garbanzos pone (de 1 a maxBet). */
+  needBet: boolean;
+  maxBet: number;
+  isBank: boolean;
+  turnName: string;
+  /** Solo las cartas de este asiento: la primera es la tapada. */
+  cards: number[];
+  /** Puntos propios, en medios (siete y media = 15). */
+  points: number;
+  status: 'out' | 'wait' | 'play' | 'stand' | 'bust';
+  bet: number;
+  chips: number;
+  /** Lo ganado o perdido en la mano que acaba de terminar. */
+  delta: number;
+  bankName: string;
+  hand: number;
+  hands: number;
+  players: { name: string; color: string; chips: number; bet: number; me: boolean; turn: boolean; bank: boolean }[];
   last: string;
   result: string;
 }

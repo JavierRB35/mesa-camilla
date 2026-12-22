@@ -123,7 +123,7 @@ export class EscobaView extends GameView<EState> implements RemoteGame {
           'div',
           { class: `es-p${i === s.turn && s.phase === 'play' ? ' turn' : ''}`, style: `--c:${IDENTITIES[seat.identity].color}` },
           h('span', { class: 'es-tok', html: tokenSvg(seat.identity, 44) }),
-          h('span', { class: 'es-name' }, this.name(i)),
+          h('span', { class: 'es-name' }, this.slotName(i)),
           h('span', { class: 'es-backs', 'aria-label': `${s.hands[i].length} cartas en la mano` }, ...s.hands[i].map(() => cardImg(null, 'es-back'))),
         ),
       ),

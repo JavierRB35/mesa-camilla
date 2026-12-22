@@ -18,6 +18,8 @@ export interface GameMeta {
   humansOnly?: boolean;
   /** Grupo en el que sale en el inicio. */
   family: FamilyId;
+  /** `false`: la partida rápida no cambia nada en este juego y no se ofrece la regla «Duración». */
+  quick?: false;
 }
 
 /**
@@ -174,6 +176,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'flota',
+    quick: false,
     family: 'tablero',
     name: 'Hundir la flota',
     min: 2,
@@ -194,6 +197,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'mentiroso',
+    quick: false,
     family: 'fichas',
     name: 'El Mentiroso',
     min: 2,
@@ -205,6 +209,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'poker',
+    quick: false,
     family: 'fichas',
     name: 'Póker de dados',
     min: 2,
@@ -248,6 +253,21 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'siete',
+    family: 'cartas',
+    name: 'Siete y media',
+    min: 2,
+    max: 6,
+    start: 4,
+    blurb: 'Acércate a siete y media sin pasarte. Con garbanzos.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno ve su carta tapada en su móvil y pide desde ahí. La mesa se ve en la tele. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'banca', label: 'Banca', help: 'La mesa lleva siempre la banca, o la banca pasa a quien gana con siete y media de dos cartas.', options: [{ value: 'mesa', label: 'La lleva la mesa' }, { value: 'pasa', label: 'Pasa de mano' }], def: 'mesa' },
+      { key: 'garbanzos', label: 'Garbanzos', help: 'Los que tiene cada uno al empezar. Son de mentira.', options: [{ value: '20', label: '20' }, { value: '40', label: '40' }], def: '20' },
+      { key: 'manos', label: 'Manos', help: 'Al acabar, gana quien tenga más garbanzos.', options: [{ value: '8', label: '8 manos' }, { value: '5', label: '5 manos' }, { value: '12', label: '12 manos' }], def: '8' },
+    ],
+  },
+  {
     id: 'chinchon',
     family: 'cartas',
     name: 'Chinchón',
@@ -282,6 +302,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'chinas',
+    quick: false,
     family: 'tablero',
     name: 'Damas chinas',
     min: 2,
@@ -308,22 +329,59 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
-    id: 'partidas', family: 'todos', name: 'Palabras partidas', min: 1, max: 6, start: 4,
+    id: 'partidas',
+    quick: false,
+    family: 'todos', name: 'Palabras partidas', min: 1, max: 6, start: 4,
     blurb: 'Une dos fragmentos para formar una palabra de la lista.',
     variants: [{ key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
   },
   {
-    id: 'mercado', family: 'todos', name: 'El mercadillo', min: 1, max: 6, start: 4,
+    id: 'mercado',
+    quick: false,
+    family: 'todos', name: 'El mercadillo', min: 1, max: 6, start: 4,
     blurb: 'Encuentra los objetos de la lista y toca cada uno.',
     variants: [escenario, { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
   },
   {
-    id: 'diferencias', family: 'todos', name: 'Las siete diferencias', min: 1, max: 6, start: 4,
+    id: 'diferencias',
+    quick: false,
+    family: 'todos', name: 'Las siete diferencias', min: 1, max: 6, start: 4,
     blurb: 'Compara los dos dibujos. Toca cualquier lado de cada pareja diferente.',
     variants: [escenario, { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' }],
   },
   {
+    id: 'cuenta', family: 'todos', name: 'La cuenta de la vieja', min: 1, max: 6, start: 4,
+    blurb: 'Toca dos números que sumen lo que pide la tele.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Cuentas', help: 'Fácil: sumar 10, 12 o 15 con 10 números. Media: 20 a 40 con 16. Difícil: 50, 75 o 100 con 20.', options: [{ value: 'facil', label: 'Fáciles' }, { value: 'media', label: 'Medias' }, { value: 'dificil', label: 'Difíciles' }], def: 'facil' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Pareja de oro', help: 'En cada ronda hay una pareja escondida que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
+    id: 'oveja', family: 'todos', name: 'Cada oveja con su pareja', min: 1, max: 6, start: 4,
+    blurb: 'Toca los dos dibujos iguales. Alguno está suelto.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Tablero', help: 'Pequeño: 5 parejas y 2 sueltos. Mediano: 6 parejas y 4 sueltos. Grande: 8 parejas y 4 sueltos.', options: [{ value: 'facil', label: 'Pequeño' }, { value: 'media', label: 'Mediano' }, { value: 'dificil', label: 'Grande' }], def: 'media' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Pareja de oro', help: 'En cada ronda hay una pareja escondida que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
+    id: 'entendedor', family: 'todos', name: 'A buen entendedor', min: 1, max: 6, start: 4,
+    blurb: 'Une el principio de cada refrán con su final.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Refranes', help: 'Cuántos refranes hay en cada tablero.', options: [{ value: 'facil', label: 'Cuatro' }, { value: 'media', label: 'Seis' }, { value: 'dificil', label: 'Siete' }], def: 'media' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas, sin repetir refranes; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Refrán de oro', help: 'En cada ronda hay un refrán escondido que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
     id: 'sopa',
+    quick: false,
     family: 'todos',
     name: 'Sopa de letras',
     min: 1,

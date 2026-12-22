@@ -19,7 +19,7 @@ import { tokenSvg } from '../ui/shapes';
 import { showDiploma } from './diploma';
 import { openTable } from './home';
 import { defaultSeats, saveNewTable, seatPicker } from './setup';
-import { callTable, onSitting, seatPhones } from '../remote/sitting';
+import { callTable, onSitting, phonesLine, readyToStart, seatPhones } from '../remote/sitting';
 
 interface TDraft {
   game: GameId;
@@ -52,6 +52,9 @@ function playersScreen(app: App, d: TDraft): Screen {
   };
   sitPhones();
   const { grid, count, draw } = seatPicker(app, d, 2);
+  const line = h('div', { class: 'mesa-moviles', 'aria-live': 'polite' });
+  const showLine = () => (line.textContent = phonesLine(d.seats));
+  showLine();
   const back = () => app.goHome();
   const el = h(
     'div',
@@ -65,6 +68,7 @@ function playersScreen(app: App, d: TDraft): Screen {
         'div',
         { class: 'setup-bottom' },
         h('button', { class: 'btn sec', type: 'button', onclick: back }, 'Volver'),
+        line,
         h(
           'button',
           {
@@ -86,9 +90,11 @@ function playersScreen(app: App, d: TDraft): Screen {
     ),
   );
   const off = onSitting(() => {
-    if (sitPhones()) draw();
+    sitPhones();
+    draw();
+    showLine();
   });
-  return { el, back, refresh: draw, destroy: off };
+  return { el, back, refresh: () => (draw(), showLine()), destroy: off };
 }
 
 function gamesScreen(app: App, d: TDraft): Screen {
@@ -141,11 +147,12 @@ function gamesScreen(app: App, d: TDraft): Screen {
   };
   draw();
   const back = () => app.show(playersScreen(app, d));
-  const start = () => {
+  const start = async () => {
     if (d.games.length < MIN_GAMES) {
       void app.notice('Faltan juegos', `Elige al menos ${MIN_GAMES} juegos para la tarde.`);
       return;
     }
+    if (!(await readyToStart(app))) return;
     play('click');
     app.save.update((s) => (s.tarde = newTarde(seats, d.games, d.quick, d.movil)));
     app.show(hubScreen(app));
@@ -248,8 +255,12 @@ export function hubScreen(app: App): Screen {
       'div',
       { class: 'safe setup-page' },
       h('div', { class: 'setup-head' }, h('h1', {}, 'La tarde de juegos'), h('h2', {}, sub)),
-      h('div', { class: 'tarde-hub' }, games, table),
-      h('div', { class: 'light tarde-note' }, 'Ganar una partida da 100 puntos; los demás se reparten lo que queda según cuántos sean.'),
+      h(
+        'div',
+        { class: 'tarde-hub' },
+        games,
+        h('div', {}, table, h('div', { class: 'light tarde-note' }, 'Ganar una partida da 100 puntos; los demás se reparten lo que queda según cuántos sean.')),
+      ),
       h('div', { class: 'setup-bottom' }, h('button', { class: 'btn sec', type: 'button', onclick: () => app.goHome() }, 'Volver al inicio'), end, primary),
     ),
   );

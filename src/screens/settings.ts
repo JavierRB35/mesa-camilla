@@ -81,7 +81,7 @@ export function openSettings(app: App): Promise<void> {
         { style: 'display:flex;flex-direction:column;gap:16px;width:1500px' },
         h('h2', {}, 'Ajustes'),
         grid,
-        h('p', { class: 'muted', style: 'font-size:34px;margin:0' }, `La Mesa Camilla, versión ${INSTALLED_VERSION}. Los juegos de siempre, para jugar en familia.`),
+        h('p', { class: 'muted', style: 'font-size:36px;margin:0' }, `La Mesa Camilla, versión ${INSTALLED_VERSION}. Los juegos de siempre, para jugar en familia.`),
         h('div', { class: 'actions' }, updBtn, h('button', { class: 'btn big', type: 'button', onclick: () => close(true) }, 'Listo')),
       );
     })

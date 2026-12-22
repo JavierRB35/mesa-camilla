@@ -191,7 +191,7 @@ class DominoView extends GameView<MState> {
         if (s.teamOf[i] !== team) return;
         rows.push(h('div', { class: 'domino-row', 'aria-current': i === s.turn ? 'true' : undefined },
           h('span', { html: tokenSvg(this.seat(i).identity, 40) }),
-          h('span', { class: 'domino-name' }, this.name(i)),
+          h('span', { class: 'domino-name' }, this.slotName(i)),
           h('span', {}, `${hand.length} ${hand.length === 1 ? 'ficha' : 'fichas'}`),
           pairs ? null : h('strong', { 'aria-label': `${score} puntos` }, score),
         ));

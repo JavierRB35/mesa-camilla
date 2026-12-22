@@ -3,6 +3,7 @@
  * clic y clic con el ratón); si no es una palabra de la lista, pasa el turno. Con móviles: todos a
  * la vez, cada uno en su móvil marcando con el dedo; quien la encuentra primero se la lleva.
  */
+import { dibujoSvg } from '../todos/dibujos';
 import type { App } from '../../app';
 import { IDENTITIES, type Seat } from '../../core/players';
 import type { SavedTable } from '../../core/save';
@@ -34,6 +35,16 @@ const MISS = [
 ];
 const FOUND = ['¡Bien visto!', '¡Qué vista!', 'Ni con gafas se encuentra tan rápido.', '¡Esa estaba escondida!'];
 
+/** Qué hacer con el mando de la tele (en el móvil se toca). */
+const CON_MANDO = {
+  partidas: 'OK en una mitad y OK en la otra.',
+  mercado: 'OK en un objeto de la lista.',
+  diferencias: 'OK en un dibujo que no sea igual en los dos lados.',
+} as const;
+
+/** Lo encontrado, dicho con palabras: en las diferencias, los dos dibujos que no coinciden. */
+const label = (s: SState, w: SState['words'][number]) => (s.mode === 'diferencias' ? `${s.grid[w.cells[0]]} y ${s.grid[w.cells[1]]}` : w.w);
+
 class SopaView extends GameView<SState> implements RemoteGame {
   phones: PhoneTable | null = null;
   grid: HTMLElement;
@@ -45,6 +56,8 @@ class SopaView extends GameView<SState> implements RemoteGame {
   /** Alto del dibujo. Las diferencias son dos láminas de pie que aprovechan todo el alto de la tele. */
   tall = 0;
   start: number | null = null;
+  /** Última casilla que pulsó una persona: el cursor sigue por ahí en el turno siguiente. */
+  lastPick = 0;
   lastText = '';
   flowing = false;
   cooldown = new Map<number, number>();
@@ -160,7 +173,8 @@ class SopaView extends GameView<SState> implements RemoteGame {
           'span',
           { class: `sopa-score${!this.remote && i === s.turn ? ' on' : ''}` },
           h('span', { html: tokenSvg(this.seat(i).identity, 36) }),
-          `${this.name(i)} ${s.scores[i]}`,
+          h('span', { class: 'sopa-name' }, this.name(i)),
+          h('strong', {}, String(s.scores[i])),
         ),
       ),
     );
@@ -172,8 +186,10 @@ class SopaView extends GameView<SState> implements RemoteGame {
       ),
     );
     if (s.mode === 'diferencias') {
-      words.style.display = 'block';
-      words.textContent = 'Diferencias · ' + (7 - remaining(s)) + ' de 7';
+      // Siete huecos: cada uno se llena con la ficha de quien encuentra la diferencia.
+      const found = s.words.filter((w) => w.by !== null);
+      words.className = 'sopa-huecos';
+      words.replaceChildren(...s.words.map((_, i) => h('span', found[i] ? { html: tokenSvg(this.seat(found[i].by!).identity, 64) } : {})));
     }
     this.setSide(scores, words);
     this.side.classList.remove('two');
@@ -182,7 +198,21 @@ class SopaView extends GameView<SState> implements RemoteGame {
   count(): string {
     const s = this.state;
     const rounds = Number(this.cfg.variants.rondas ?? 1);
-    return (rounds > 1 ? `Ronda ${s.round ?? 1}/${rounds} · ` : '') + 'Faltan ' + remaining(s);
+    const n = remaining(s);
+    return (rounds > 1 ? `Ronda ${s.round ?? 1}/${rounds} · ` : '') + (n === 0 ? '¡Todo encontrado!' : n === 1 ? 'Falta 1' : `Faltan ${n}`);
+  }
+
+  /** Casilla libre más cercana a la última pulsada (y no siempre la primera del tablero). */
+  nextFocus(): HTMLElement | undefined {
+    const { cols } = this.state;
+    const far = (i: number) => Math.abs((i % cols) - (this.lastPick % cols)) + Math.abs(Math.floor(i / cols) - Math.floor(this.lastPick / cols));
+    let best = -1;
+    // En la sopa las letras se cruzan: una casilla ya usada también sirve.
+    this.cells.forEach((c, i) => {
+      if (this.state.mode && c.classList.contains('done')) return;
+      if (best < 0 || far(i) < far(best)) best = i;
+    });
+    return this.cells[Math.max(0, best)];
   }
 
   cancelSelection(): boolean {
@@ -242,14 +272,15 @@ class SopaView extends GameView<SState> implements RemoteGame {
       return;
     }
     this.start = null;
-    this.say(s.mode ? gameGuide(s.mode).steps[0] : `${this.name(s.turn)}: OK en la primera letra de una palabra y OK en la última.`, '', false);
+    this.say(s.mode ? `${this.name(s.turn)}: ${CON_MANDO[s.mode]}` : `${this.name(s.turn)}: OK en la primera letra de una palabra y OK en la última.`, '', false);
     this.standardActions([]);
-    const first = this.cells.find((c) => !c.classList.contains('done')) ?? this.cells[0];
+    const first = this.nextFocus();
     setTimeout(() => first?.isConnected && first.focus({ preventScroll: true }), 30);
   }
 
   pickCell(i: number): void {
     if (this.busy || this.remote || this.isMachine(this.state.turn)) return;
+    this.lastPick = i;
     if (this.state.mode && this.state.mode !== 'partidas') {
       this.tryClaim(this.state.turn, i, i, true);
       return;
@@ -302,16 +333,17 @@ class SopaView extends GameView<SState> implements RemoteGame {
       const hit = this.cells[a];
       if (hit.parentElement?.classList.contains('escena')) stars(BX + this.ox + hit.parentElement!.offsetLeft + hit.offsetLeft + hit.offsetWidth/2, BY + this.oy + hit.parentElement!.offsetTop + hit.offsetTop + hit.offsetHeight/2);
       else stars(BX + c.x, BY + c.y);
-      this.say(`${this.name(seat)} encuentra ${w.w}.`, pick(FOUND));
+      this.say(`${this.name(seat)} encuentra ${label(r.state, w)}.`, pick(FOUND));
+      this.turnBox.querySelector('.sub')?.replaceChildren(this.count());
       if (finished(r.state)) void this.end();
       else if (turns) this.later(this.dur(700) || 100, () => this.flow());
-      else this.turnBox.querySelector('.sub')?.replaceChildren(this.count());
-      return { ok: true, found: true, word: w.w };
+      return { ok: true, found: true, word: label(r.state, w) };
     }
     if (r.kind === 'taken') {
       const w = this.state.words[r.index];
-      if (turns) this.say(`${w.w} ya la encontró ${this.name(w.by!)}.`, 'Busca otra.', false);
-      return { ok: false, msg: `${w.w} ya la encontró ${this.name(w.by!)}.` };
+      const msg = `${this.name(w.by!)} ya encontró ${label(this.state, w)}.`;
+      if (turns) this.say(msg, 'Busca otra.', false);
+      return { ok: false, msg };
     }
     if (turns) {
       this.sfx('nope');
@@ -386,7 +418,9 @@ class SopaView extends GameView<SState> implements RemoteGame {
     await this.wait(this.dur(1500) || 300);
     const best = Math.max(...s.scores);
     const winners = this.cfg.seats.map((_, i) => i).filter((i) => s.scores[i] === best);
-    const facts = this.cfg.seats.map((_, i) => `${this.name(i)} · ${s.scores[i]} puntos`);
+    // En una línea y por orden: el diploma enseña tres datos como mucho y con seis faltaba gente.
+    const order = this.cfg.seats.map((_, i) => i).sort((a, b) => s.scores[b] - s.scores[a]);
+    const facts = ['Puntos: ' + order.map((i) => `${this.name(i)} ${s.scores[i]}`).join(' · ')];
     await this.finish({
       winner: winners.map((i) => this.name(i)).join(' y '),
       identity: winners.length === 1 ? this.seat(winners[0]).identity : -1,
@@ -437,7 +471,7 @@ class SopaView extends GameView<SState> implements RemoteGame {
       last: this.lastText,
       over,
       result: over
-        ? `Gana ${this.cfg.seats
+        ? `${s.scores.filter((x) => x === best).length > 1 ? 'Ganan' : 'Gana'} ${this.cfg.seats
             .map((_, i) => i)
             .filter((i) => s.scores[i] === best)
             .map((i) => this.name(i))
@@ -464,11 +498,20 @@ function summary(cfg: TableConfig, s: SState): Summary {
 
 function thumb(_cfg: TableConfig, s: SState): string {
   const c = 200 / Math.max(s.cols, s.rows);
+  const ox = (200 - c * s.cols) / 2;
+  const oy = (200 - c * s.rows) / 2;
+  // En los retos cada casilla lleva una palabra entera, no una letra: se pinta su dibujo
+  // (mercadillo, diferencias) o la sílaba en pequeño (palabras partidas).
+  const size = s.mode ? Math.min(c * 0.7, (c * 1.2) / Math.max(...s.grid.map((g) => [...g].length))) : c * 0.7;
   const txt = s.grid
-    .map(
-      (ch, i) =>
-        `<text x="${(i % s.cols) * c + c / 2}" y="${Math.floor(i / s.cols) * c + c * 0.75}" font-size="${c * 0.7}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#2B211B">${ch}</text>`,
-    )
+    .map((ch, i) => {
+      const x = ox + (i % s.cols) * c;
+      const y = oy + Math.floor(i / s.cols) * c;
+      const pic = s.mode && s.mode !== 'partidas' ? dibujoSvg(ch, x + c * 0.1, y + c * 0.1, c * 0.8) : '';
+      if (pic) return pic;
+      if (s.mode && s.mode !== 'partidas') return `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * 0.28}" fill="#F7D046" stroke="#2B211B" stroke-width="2"/>`;
+      return `<text x="${x + c / 2}" y="${y + c / 2 + size * 0.36}" font-size="${size}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#2B211B">${ch}</text>`;
+    })
     .join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#FFF8E7"/>${txt}</svg>`;
 }

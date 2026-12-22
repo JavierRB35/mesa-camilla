@@ -97,6 +97,7 @@ class RayaView extends GameView<RayaState> {
 
   constructor(app: App, table: SavedTable) {
     super(app, table, 'raya', BW);
+    this.panel.classList.add('duelo');
     this.hits = h('div', { class: 'layer', 'data-cycle-root': 'lr' });
     this.marks = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.over = h('div', { class: 'layer', style: 'pointer-events:none' });

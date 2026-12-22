@@ -108,7 +108,7 @@ export class CinquilloView extends GameView<CState> implements RemoteGame {
           'div',
           { class: `es-p${i === s.turn && s.phase === 'play' ? ' turn' : ''}`, style: `--c:${IDENTITIES[seat.identity].color}` },
           h('span', { class: 'es-tok', html: tokenSvg(seat.identity, 44) }),
-          h('span', { class: 'es-name' }, this.name(i)),
+          h('span', { class: 'es-name' }, this.slotName(i)),
           h('span', { class: 'ci-count', 'aria-label': `${s.hands[i].length} cartas` }, String(s.hands[i].length)),
         ),
       ),
