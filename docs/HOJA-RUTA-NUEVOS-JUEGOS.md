@@ -174,17 +174,23 @@ Cuatro juegos, uno por versión, en este orden. Cada uno se prueba con Javi en l
 
 ### 9.5 Propuestas para «Todos a una» (sin aprobar)
 
-Van después de los cuatro juegos aprobados y no cambian su orden. Todos aprovechan el motor de los retos de la Sopa de letras (`src/games/sopa/retos.ts`): el mismo tablero en la tele y en cada móvil, quien toca primero se lo lleva, turnos con el mando y máquina en tres niveles.
+Junta las propuestas propias con las del creativo externo (22-12). Todos aprovechan el motor de los retos de la Sopa de letras (`src/games/sopa/retos.ts`): el mismo tablero en la tele y en cada móvil, quien toca primero se lo lleva, turnos con el mando y máquina en tres niveles (Paseo, Tertulia, Maestro). Van detrás de los cuatro juegos aprobados, o intercalados con ellos si Javi lo decide, sin cambiar el orden entre esos cuatro.
 
-| Orden | Juego | Cómo se juega | Qué hace falta |
-|---:|---|---|---|
-| 1 | Veo, veo | Sobre un escenario del mercadillo, la tele dice «Veo, veo una cosa que empieza por la P» y gana quien toca antes cada objeto con esa letra | Nada nuevo: los objetos y escenarios que ya hay, y la letra inicial de cada uno |
-| 2 | Refranes partidos | Como Palabras partidas, pero con dos mitades de un refrán («A quien madruga» + «Dios le ayuda») | Unos 120 refranes populares escritos a mano; casillas más anchas (3 × 4) para que quepa el texto a 36 px |
-| 3 | Las sombras | La lista enseña siluetas y hay que tocar el objeto que encaja con cada una | Las siluetas salen de los mismos dibujos rellenos de un solo color |
-| 4 | Suma diez | Rejilla de números; quien antes toca dos que sumen 10 (o 15, como en la Escoba) se los lleva | Nada: se genera al azar y siempre hay solución |
-| 5 | Del 1 al 30 | Los números del 1 al 30 desordenados; solo vale el siguiente que toca, y el primero que lo pulsa se lo lleva | Nada: se genera al azar |
+| Orden | Juego | Cómo se juega | Coste | Nota |
+|---:|---|---|---|---|
+| 1 | La cuenta de la vieja | Rejilla de números; se tocan dos que sumen el objetivo (10, 20, 50…) | Muy bajo | Números distintos y sin la mitad del objetivo: así cada número tiene un único compañero y el tablero siempre se resuelve |
+| 2 | Cada oveja con su pareja | Rejilla de 4 × 4 con seis parejas y cuatro sueltos; se tocan las dos iguales | Bajo | Empieza con los dibujos del mercadillo; la variante «Parecidos razonables» necesita dibujos nuevos y va después |
+| 3 | A buen entendedor | Dos columnas, principios y finales de refranes; se une cada pareja | Bajo + contenido | Sustituye a «Refranes partidos». Unos 150 refranes escritos y revisados a mano, sin finales que encajen con dos principios |
+| 4 | Veo, veo | La tele dice la letra; se tocan en el escenario los objetos que empiezan por ella | Muy bajo | Escenarios y objetos que ya existen |
+| 5 | Al pie de la letra | Palabras de colores escritas con otra tinta; se toca la tinta pedida | Bajo | Tintas con contraste suficiente sobre el fondo claro y nada de amarillo; el jugador se marca con una insignia, no con el color; la variante de formas va desde el principio |
+| 6 | El intruso | Filas de cuatro dibujos; se toca el que no pertenece | Medio | Unas 120 agrupaciones revisadas para que no haya dos respuestas defendibles |
+| 7 | ¿Qué ha cambiado? | Se mira una estantería; cuando todos pulsan «Ya lo tengo», se buscan los cambios | Medio | Fase nueva de observación sin reloj; se parece a Las siete diferencias, así que va al final |
 
-Se pidió además a un creativo externo que proponga juegos de este tipo (prompt en el hilo del proyecto del 22-12). Sus propuestas se valorarán con los mismos criterios.
+**Apartados por ahora:** El azulejo perdido (60–80 azulejos y 40 mosaicos con solución única; detalles finos difíciles de leer a 3 m y en el móvil) y Menudo lío (cordones enredados que cuesta seguir en un móvil, y 30 plantillas de recorridos). Las sombras y Del 1 al 30 se retiran: aportan poco frente a los anteriores.
+
+**La sobremesa:** «La tarde de juegos» ya mezcla de 2 a 6 juegos con puntos por puesto y diploma (`src/core/tarde.ts`). No hace falta un modo nuevo: basta con una tarde preparada de «Todos a una» y añadir al diploma los reconocimientos que propone el creativo (Vista de lince, Calculadora humana, Sabiduría popular…). Se hace cuando haya al menos tres juegos nuevos de este apartado.
+
+**Normas comunes que se adoptan del creativo:** en los juegos de dos toques, el primero es privado y no reserva la casilla; si otro se adelanta, el aviso «¡Se te han adelantado!» no lleva el segundo de bloqueo. Sin reloj, festejos de 1,5 s como mucho, campeonato de 3 o 5 rondas y pieza de oro en todos.
 
 ### 9.6 Para más adelante (sin aprobar)
 
