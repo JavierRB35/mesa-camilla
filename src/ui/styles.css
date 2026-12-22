@@ -796,6 +796,9 @@ button.fl-cell:not(:disabled):hover { background: #3C85BA; }
 .tu-grid.in-filas .tu-tile.in-hecha { opacity: .38; box-shadow: none; }
 /* El intruso: el cartel en una sola línea deja más alto para las filas. */
 .tu-board:has(.in-filas) .tu-goal-txt { font-size: 64px; white-space: nowrap; }
+.tu-goal.una .tu-goal-txt { font-size: 60px; white-space: nowrap; }
+/* La ronda va en el panel («Ronda 2/3 · …»): en el cartel no cabe en una línea. */
+.tu-goal.una .tu-round { display: none; }
 /* Cada oveja con su pareja: el dibujo llena la ficha. */
 .tu-tile > .tu-pic { position: relative; display: grid; place-items: center; width: 84%; height: 84%; }
 .tu-art { width: 100%; height: 100%; overflow: visible; }

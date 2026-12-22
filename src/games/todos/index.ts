@@ -331,6 +331,8 @@ class TodosView extends GameView<TState> implements RemoteGame {
 
   render(): void {
     const s = this.state;
+    // ¿Qué ha cambiado?: cartel de una línea al mirar y al buscar, para que la estantería no se mueva.
+    this.goalBox.classList.toggle('una', !!s.phase);
     this.goalBox.replaceChildren(
       h('span', { class: 'tu-goal-txt' }, s.phase === 'mira' ? LOOK_GOAL : s.goal),
       this.spec.badge ? h('span', { class: 'tu-goal-muestra', html: sampleHtml(s.goal) }) : '',
@@ -452,13 +454,14 @@ class TodosView extends GameView<TState> implements RemoteGame {
       const need = this.lookers();
       const done = need.filter((i) => s.ready?.[i]).length;
       this.setTurn(null);
-      this.turnBox.replaceChildren(h('div', {}, h('div', { class: 'who' }, 'A mirar'), h('div', { class: 'sub' }, `Ya lo tienen ${done} de ${need.length}`)));
+      this.turnBox.replaceChildren(h('div', {}, h('div', { class: 'who' }, 'A mirar'), h('div', { class: 'sub' }, `${s.rounds > 1 ? `Ronda ${s.round}/${s.rounds} · ` : ''}Ya lo tienen ${done} de ${need.length}`)));
       this.say('Mirad bien la estantería, sin prisa. Cuando lo tengáis, pulsad «Ya lo tengo» en el móvil.', '', false);
-      this.standardActions([]);
+      // Si alguien no encuentra el botón en su móvil, desde la tele se puede seguir (sin foco: no se pulsa sin querer).
+      this.standardActions([{ label: 'Empezar ya', key: 'qc-ya', onClick: () => void this.lookDone() }], 'menu');
       return;
     }
     this.setTurn(null);
-    this.turnBox.replaceChildren(h('div', {}, h('div', { class: 'who' }, 'A mirar'), h('div', { class: 'sub' }, 'Sin prisa: no hay reloj')));
+    this.turnBox.replaceChildren(h('div', {}, h('div', { class: 'who' }, 'A mirar'), h('div', { class: 'sub' }, `${s.rounds > 1 ? `Ronda ${s.round}/${s.rounds} · ` : ''}Sin prisa: no hay reloj`)));
     this.say('Mirad bien la estantería. Cuando todos lo tengáis, «Ya lo tengo».', '', false);
     this.standardActions([{ label: 'Ya lo tengo', key: 'qc-listo', primary: true, onClick: () => void this.lookDone() }], 'qc-listo');
   }
