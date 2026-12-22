@@ -32,6 +32,7 @@ export const PARTY_COLOR: Record<GameId, string> = {
   cinquillo: '#2F5D8A',
   siete: '#C08A16',
   burro: '#8A5A33',
+  pocha: '#2F5D8A',
   chinchon: '#B3261E',
   impostor: '#5E3D8F',
   flota: '#1F4E79',
@@ -283,6 +284,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
     case 'cinquillo':
     case 'siete':
     case 'burro':
+    case 'pocha':
     case 'chinchon':
     case 'tute':
     case 'domino': {

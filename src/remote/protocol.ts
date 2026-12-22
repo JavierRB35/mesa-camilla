@@ -419,6 +419,35 @@ export interface BurroPhoneView {
   result: string;
 }
 
+// ---------- La Pocha ----------
+
+export interface PochaPhoneView {
+  game: 'pocha';
+  key: string;
+  phase: 'bid' | 'play' | 'round' | 'over';
+  myTurn: boolean;
+  turnName: string;
+  /** Le toca decir cuántas bazas hará (de 0 a `cards`), sin poder decir `forbid`. */
+  needBid: boolean;
+  forbid: number | null;
+  cards: number;
+  round: number;
+  rounds: number;
+  hand: number[];
+  legal: number[];
+  trick: { card: number; name: string }[];
+  trumpCard: number;
+  trumpName: string;
+  mount: boolean;
+  players: { name: string; color: string; bid: number | null; won: number; score: number; me: boolean; turn: boolean }[];
+  myBid: number | null;
+  myWon: number;
+  score: number;
+  delta: number | null;
+  last: string;
+  result: string;
+}
+
 // ---------- Siete y media ----------
 
 export interface SietePhoneView {

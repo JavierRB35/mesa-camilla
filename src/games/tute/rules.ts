@@ -18,16 +18,14 @@
  * quede mazo. Se juegan manos hasta que un lado gane las pactadas.
  */
 import { shuffled, suitOf, type Card } from '../../cards/baraja';
+import { beats, followLegal, idx, sortHand, strength, trickWinner } from '../../cards/bazas';
 
 export type Mode = 'brisca' | 'tute';
 export type Level = 'paseo' | 'tertulia' | 'maestro';
 
-/** Índice de la carta dentro del palo: 0 as, 1 dos, 2 tres, …, 6 siete, 7 sota, 8 caballo, 9 rey. */
-const idx = (c: Card) => c % 10;
 const POINTS = [11, 0, 10, 0, 0, 0, 0, 2, 3, 4];
-const STRENGTH = [9, 0, 8, 1, 2, 3, 4, 5, 6, 7];
 export const points = (c: Card) => POINTS[idx(c)];
-export const strength = (c: Card) => STRENGTH[idx(c)];
+export { strength, beats, trickWinner, sortHand };
 const KING = 9;
 const KNIGHT = 8;
 const SEVEN = 6;
@@ -121,51 +119,15 @@ function deal(s: TState): TState {
   };
 }
 
-/** Mano ordenada por palos (el triunfo al final) y de menor a mayor. */
-export const sortHand = (trump: number) => (h: Card[]) =>
-  [...h].sort((a, b) => {
-    const sa = suitOf(a) === trump ? 9 : suitOf(a);
-    const sb = suitOf(b) === trump ? 9 : suitOf(b);
-    return sa - sb || strength(a) - strength(b);
-  });
-
 export function create(mode: Mode, n: number, target: number, seed: number): TState {
   return deal({ mode, n, hands: [], deck: [], trumpCard: null, trump: 0, trick: [], turn: 0, lastTrick: null, won: [], cantes: [], sung: [], canSing: null, event: null, phase: 'play', end: null, wins: Array(n === 4 ? 2 : n).fill(0), target, round: 1, dealer: n - 1, seed, rev: 0 });
-}
-
-/** ¿Gana `a` a `b`, dado el triunfo? (b va primero.) */
-export function beats(a: Card, b: Card, trump: number): boolean {
-  if (suitOf(a) === suitOf(b)) return strength(a) > strength(b);
-  return suitOf(a) === trump;
-}
-
-export function trickWinner(plays: { seat: number; card: Card }[], trump: number): number {
-  let best = plays[0];
-  for (const p of plays.slice(1)) if (beats(p.card, best.card, trump)) best = p;
-  return best.seat;
 }
 
 /** ¿Hay que asistir y montar? En el tute, cuando ya no queda mazo. */
 export const strict = (s: TState) => s.mode === 'tute' && s.deck.length === 0 && s.trumpCard === null;
 
 export function legal(s: TState, seat: number): Card[] {
-  const hand = s.hands[seat];
-  if (!strict(s) || !s.trick.length) return hand;
-  const lead = suitOf(s.trick[0].card);
-  const bestSeat = trickWinner(s.trick, s.trump);
-  const best = s.trick.find((p) => p.seat === bestSeat)!.card;
-  const follow = hand.filter((c) => suitOf(c) === lead);
-  if (follow.length) {
-    const over = follow.filter((c) => beats(c, best, s.trump));
-    return over.length ? over : follow;
-  }
-  const trumps = hand.filter((c) => suitOf(c) === s.trump);
-  if (trumps.length) {
-    const over = trumps.filter((c) => beats(c, best, s.trump));
-    if (over.length) return over;
-    if (suitOf(best) !== s.trump) return trumps;
-  }
-  return hand;
+  return strict(s) ? followLegal(s.hands[seat], s.trick, s.trump, true) : s.hands[seat];
 }
 
 /** Cantes que puede hacer `seat` ahora: palos con rey y caballo, y si tiene tute. */

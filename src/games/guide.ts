@@ -91,6 +91,12 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Quien junta cuatro iguales pulsa «¡Burro!», y entonces todos a pulsarlo cuanto antes.',
     'El último se lleva una letra de B-U-R-R-O, y pulsar sin tener cuatro iguales también. Quien la completa es el burro.',
   ] },
+  pocha: { title: 'La Pocha', steps: [
+    'Cada ronda se reparte una carta más (y, si se juega así, luego una menos). Una carta descubierta marca el triunfo.',
+    'Antes de jugar, cada uno dice cuántas bazas hará.',
+    'Hay que asistir al palo que sale. Gana la baza el triunfo más alto o, si no, la más alta del palo.',
+    'Acertar da 10 puntos más 5 por baza; fallar resta 5 por cada baza de diferencia.',
+  ] },
   siete: { title: 'Siete y media', steps: [
     'Del as al siete, cada carta vale lo que marca; la sota, el caballo y el rey, medio punto.',
     'Cada uno recibe una carta tapada y dice cuántos garbanzos pone, de 1 a 3.',

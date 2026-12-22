@@ -147,6 +147,11 @@ ${series(20, i => `<text x="${74 + 38 * (i % 5)}" y="${86 + 38 * Math.floor(i / 
 ${[3, 4, 5].map((p, k) => `<g transform="translate(${46 + k * 70} 40) scale(.52)">${inner(p)}</g>`).join('')}
 ${[4, 5].map((p, k) => `<g transform="translate(${81 + k * 70} 120) scale(.52)">${inner(20 + p)}</g>`).join('')}`;
     }
+    case 'pocha': {
+      // Tres cartas en abanico y un círculo con las bazas pedidas.
+      const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${[0, 1, 2].map((k) => `<g transform="translate(${48 + k * 52} ${36 + Math.abs(k - 1) * 10}) rotate(${(k - 1) * 12} 50 75) scale(.62)">${inner([0, 12, 29][k])}</g>`).join('')}<circle cx="236" cy="196" r="40" fill="#F7D046" stroke="${ink}" stroke-width="6"/><text x="236" y="214" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="52" fill="${ink}">3</text>`;
+    }
     case 'burro': {
       // Cuatro reyes en abanico y la palabra BURRO a medio completar.
       const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');

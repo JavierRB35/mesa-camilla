@@ -1224,3 +1224,35 @@ main.oca.burro > .bu-burro.now { background: linear-gradient(180deg, #ffe27a, va
   main.oca.burro > .bu-gap { display: none; }
   main.oca.burro > .bu-burro { grid-column: 2; grid-row: 3 / 5; min-height: 0; }
 }
+
+/* ---------- La Pocha en el móvil ----------
+   La mano ocupa lo que sobra; al pedir, números grandes; al jugar, el mando de siempre. */
+.po-mmesa { flex: none; display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 14px; background: rgba(0, 0, 0, .2); color: #FFF5D9; overflow: hidden; }
+.po-mtrump { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.1; }
+.po-mtrump img { width: 34px; height: 51px; border-radius: 4px; box-shadow: 0 0 0 2px #F7D046; }
+.po-mtrump b { color: #F7D046; font-size: 15px; }
+.po-mme { display: flex; flex-direction: column; margin-right: auto; font-size: 13px; }
+.po-mme b { font-size: 17px; }
+.po-mplay { display: flex; flex-direction: column; align-items: center; font-size: 11px; max-width: 46px; }
+.po-mplay img { width: 34px; height: 51px; border-radius: 4px; }
+.po-mplay span { max-width: 46px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+main.oca.pocha > .po-mhand { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: center; padding: 12px 2px 4px; }
+.po-mhand.mid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.po-mhand.many { grid-template-columns: repeat(5, 1fr); gap: 5px; }
+main.oca.pocha > .raya-pad { flex: 0 0 auto; height: clamp(110px, 20vh, 170px); }
+.po-mcard { padding: 0; border: 0; background: none; border-radius: 8px; transition: transform 200ms ease-out; }
+.po-mcard img { width: 100%; height: auto; display: block; border-radius: 8px; }
+.po-mcard:disabled { opacity: 1; }
+.po-mcard.off { opacity: .45; }
+.po-mcard.sel { box-shadow: 0 0 0 4px #F7D046; transform: translateY(-10px); }
+.po-mbids { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 8px; }
+.po-mbid { min-height: 72px; font-size: 34px; border-radius: 18px; padding: 0; }
+.po-mbids.many .po-mbid { min-height: 60px; font-size: 28px; }
+.po-mbid:disabled { opacity: .35; text-decoration: line-through; }
+@media (orientation: landscape) {
+  main.oca.pocha { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }
+  main.oca.pocha > .dom-status { grid-column: 2; grid-row: 2; }
+  main.oca.pocha > .po-mmesa { grid-column: 2; grid-row: 3; }
+  main.oca.pocha > .po-mhand { grid-column: 1; grid-row: 2 / -1; grid-template-columns: repeat(5, 1fr); padding-top: 12px; }
+  main.oca.pocha > .po-mbids, main.oca.pocha > .raya-pad { grid-column: 2; grid-row: 4; min-height: 0; height: auto; align-self: stretch; }
+}

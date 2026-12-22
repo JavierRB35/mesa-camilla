@@ -13,6 +13,7 @@ import { ESCOBA } from './escoba';
 import { CINQUILLO } from './cinquillo';
 import { SIETE } from './siete';
 import { BURRO } from './burro';
+import { POCHA } from './pocha';
 import { CUENTA_GAME, ENTENDEDOR_GAME, OVEJA_GAME, CAMBIO_GAME, INTRUSO_GAME, TINTA_GAME, VEO_GAME } from './todos';
 import { CHINCHON } from './chinchon';
 import { IMPOSTOR } from './impostor';
@@ -46,6 +47,7 @@ export const REGISTRY: Record<GameId, GameDef<any>> = {
   cinquillo: CINQUILLO,
   siete: SIETE,
   burro: BURRO,
+  pocha: POCHA,
   chinchon: CHINCHON,
   impostor: IMPOSTOR,
   flota: FLOTA,

@@ -283,6 +283,22 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'pocha',
+    family: 'cartas',
+    name: 'La Pocha',
+    min: 3,
+    max: 6,
+    start: 4,
+    blurb: 'Di cuántas bazas harás y acierta. Sube y baja una carta cada ronda.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno ve sus cartas solo en su móvil y pide y juega desde ahí. La mesa se ve en la tele. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'vista', label: 'Cartas', help: 'La cortinilla oculta la mano hasta pulsar OK. Los demás deben apartar la vista.', options: [{ value: 'abierta', label: 'A la vista' }, { value: 'cortinilla', label: 'Cortinilla' }], def: 'cortinilla', when: (_n, v) => v.movil !== 'si' },
+      { key: 'rondas', label: 'Rondas', help: 'Sube de una carta hasta el máximo y vuelve a bajar, o solo sube.', options: [{ value: 'subebaja', label: 'Sube y baja' }, { value: 'sube', label: 'Solo sube' }], def: 'subebaja' },
+      { key: 'cuadrar', label: 'Que no cuadre', help: 'El último en pedir no puede hacer que la suma de lo pedido sea igual a las cartas de la ronda.', options: SI_NO, def: 'si' },
+      { key: 'montar', label: 'Montar', help: 'Además de asistir al palo, hay que ganar la baza si se puede y, sin el palo, fallar con triunfo.', options: SI_NO, def: 'no' },
+    ],
+  },
+  {
     id: 'chinchon',
     family: 'cartas',
     name: 'Chinchón',

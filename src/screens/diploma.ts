@@ -30,6 +30,7 @@ const GAME_NAMES: Record<GameId, string> = {
   cinquillo: 'Cinquillo',
   siete: 'Siete y media',
   burro: 'El Burro',
+  pocha: 'La Pocha',
   chinchon: 'Chinchón',
   impostor: 'El Impostor',
   flota: 'Hundir la flota',

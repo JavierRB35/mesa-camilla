@@ -873,3 +873,39 @@ button.fl-cell:not(:disabled):hover { background: #3C85BA; }
 .bu-ring.pocos .bu-back:first-child { margin-left: 0; }
 .bu-ring.pocos .bu-word span { width: 58px; height: 66px; font-size: 44px; }
 .bu-ring.pocos .bu-state { font-size: 32px; }
+
+/* ---------- La Pocha (tele): lo pedido y lo hecho de cada uno, la baza y el triunfo. ---------- */
+.po-people { flex: none; display: grid; gap: 10px; }
+.po-p { min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; border-radius: 18px; background: #FFF5D9; color: #2B211B; box-shadow: inset 0 6px 0 var(--c), 0 4px 0 rgba(0, 0, 0, .25); }
+.po-p.now { box-shadow: inset 0 6px 0 var(--c), 0 0 0 7px #F7D046, 0 4px 0 rgba(0, 0, 0, .25); }
+.po-who { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 30px; }
+.po-people:has(> :nth-child(5)) .po-who .es-tok { display: none; }
+.po-bw { display: flex; gap: 6px; justify-content: center; }
+.po-chip { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; padding: 2px 4px; border-radius: 12px; background: rgba(0, 0, 0, .07); line-height: 1; }
+.po-chip small { font-size: 20px; color: #583d25; }
+.po-chip b { font: 700 40px/1.1 Lora, serif; }
+.po-chip.po-ok { background: #3E7D32; color: #fff; }
+.po-chip.po-ok small, .po-chip.po-bust small { color: inherit; }
+.po-chip.po-bust { background: #8E1C24; color: #fff; }
+.po-bidding { display: flex; align-items: center; gap: 60px; color: #FFF5D9; }
+.po-trumpbig { display: flex; flex-direction: column; align-items: center; gap: 8px; font: 700 34px/1.2 Lora, serif; }
+.po-trumpbig small { font: 400 24px/1.2 'Atkinson Hyperlegible', sans-serif; opacity: .9; }
+.po-trumpcard { width: 150px; height: 225px; display: block; border-radius: 12px; box-shadow: 0 0 0 6px #F7D046; }
+.po-bidtext { display: flex; flex-direction: column; gap: 8px; font-size: 40px; }
+.po-bidtext strong { font: 700 72px/1 Lora, serif; color: #F7D046; }
+.po-trumpmini { width: 36px; height: 54px; display: block; border-radius: 4px; }
+.po-trick.many { gap: 16px; }
+.po-trick.many .tu-card { width: 128px; height: 192px; }
+.po-trick.many .tu-play span { font-size: 28px; max-width: 150px; }
+.po-result .es-line strong.po-plus { color: #2E6B2A; }
+.po-result .es-line strong.po-minus { color: #8E1C24; }
+.po-hand { flex-direction: column; align-items: center; gap: 12px; }
+.po-hview { display: flex; }
+.po-hcard { width: 128px; height: 192px; display: block; border-radius: 10px; margin-left: -10px; }
+.po-hview .po-hcard:first-child { margin-left: 0; }
+.po-hview.many .po-hcard { margin-left: -30px; }
+.po-bids { display: flex; gap: 12px; }
+.po-bidbtn { width: 84px; height: 84px; border-radius: 18px; border: 4px solid #2B211B; background: #FFF5D9; color: #2B211B; font: 700 46px/1 Lora, serif; box-shadow: 0 5px 0 rgba(0, 0, 0, .3); }
+.po-bids.many .po-bidbtn { width: 72px; }
+.po-bidbtn:disabled { opacity: .3; text-decoration: line-through; }
+.po-bidbtn:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform: translateY(-6px); }
