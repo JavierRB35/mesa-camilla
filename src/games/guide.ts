@@ -52,6 +52,9 @@ const GUIDES: Record<GameId, GameGuide> = {
   ] },
   partidas: { title: 'Palabras partidas', steps: ['Une dos fragmentos para formar una palabra de la lista.', 'Con mando, pulsa OK. Con móviles, todos a la vez.', 'Cada acierto vale un punto. Gana quien más sume.'] },
   mercado: { title: 'El mercadillo', steps: ['Encuentra los objetos de la lista y toca cada uno.', 'Con mando, pulsa OK. Con móviles, todos a la vez.', 'Cada acierto vale un punto. Gana quien más sume.'] },
+  cuenta: { title: 'La cuenta de la vieja', steps: ['Toca dos números que juntos sumen lo que pide la tele.', 'Con mando, por turnos: OK en uno y OK en su pareja. Con móviles, todos a la vez.', 'Cada pareja vale un punto; la de oro, tres. Gana quien más sume.'] },
+  oveja: { title: 'Cada oveja con su pareja', steps: ['Busca los dos dibujos iguales y tócalos. Ojo: alguno está suelto y no tiene pareja.', 'Con mando, por turnos: OK en uno y OK en su pareja. Con móviles, todos a la vez.', 'Cada pareja vale un punto; la de oro, tres. Gana quien más sume.'] },
+  entendedor: { title: 'A buen entendedor', steps: ['A la izquierda, principios de refranes; a la derecha, finales. Une cada principio con su final.', 'Con mando, por turnos: OK en uno y OK en el otro. Con móviles, todos a la vez.', 'Cada refrán vale un punto; el de oro, tres. Gana quien más sume.'] },
   diferencias: { title: 'Las siete diferencias', steps: ['Compara los dos dibujos. Toca cualquier lado de cada pareja diferente.', 'Con mando, pulsa OK. Con móviles, todos a la vez.', 'Cada acierto vale un punto. Gana quien más sume.'] },
   sopa: { title: 'Sopa de letras', steps: [
     'Encuentra en la cuadrícula las palabras de la lista.',
@@ -77,6 +80,12 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Cada cinco abre su palo. Coloca cartas consecutivas a partir de sus extremos.',
     'Si puedes poner carta, debes hacerlo; si no, pasa.',
     'Gana la ronda quien se queda antes sin cartas, y la partida quien alcanza las rondas pactadas.',
+  ] },
+  siete: { title: 'Siete y media', steps: [
+    'Del as al siete, cada carta vale lo que marca; la sota, el caballo y el rey, medio punto.',
+    'Cada uno recibe una carta tapada y dice cuántos garbanzos pone, de 1 a 3.',
+    'Pide «Otra» para sumar o «Me planto». Quien pasa de siete y media pierde sus garbanzos.',
+    'La banca juega la última y gana los empates. Siete y media con dos cartas cobra el doble.',
   ] },
   chinchon: { title: 'Chinchón', steps: [
     'Roba una carta del mazo o del descarte y tira otra.',

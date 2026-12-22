@@ -12,14 +12,15 @@ import { REGISTRY } from '../games/registry';
 import { warmTable } from '../games/base';
 import { gameGuide } from '../games/guide';
 import type { GameId, TableConfig } from '../games/types';
-import { h } from '../ui/dom';
+import { h, setText } from '../ui/dom';
 import { bakeImg } from '../ui/bake';
 import { cardArt } from '../ui/cards';
 import { show } from '../ui/nav';
 import { tokenSvg } from '../ui/shapes';
 import { openTable } from './home';
 import { arrangeDomino, dominoTables, type DominoTable } from './dominoTables';
-import { callTable, onSitting, seatPhones } from '../remote/sitting';
+import { callTable, onSitting, phonesLine, readyToStart, seatPhones } from '../remote/sitting';
+import { getHub } from '../remote/hub';
 
 interface Draft {
   game: GameId;
@@ -90,7 +91,12 @@ export function seatPicker(app: App, d: Pick<Draft, 'game' | 'seats'>, min: numb
             'data-focus-key': `seat-${i}`,
             onclick: () => {
               play('click');
-              void editSeat(app, d, i).then(draw);
+              // Si la tele quita el asiento de un móvil, su móvil lo sabe al momento (sigue en la mesa).
+              const before = d.seats[i]?.device;
+              void editSeat(app, d, i).then(() => {
+                if (before && !d.seats.some((x) => x?.device === before)) getHub().unsit(before);
+                draw();
+              });
             },
           },
           s ? h('span', { class: 'tk', html: tokenSvg(s.identity, 140) }) : h('span', { class: 'tk', 'aria-hidden': true }, '+'),
@@ -122,6 +128,9 @@ function playersScreen(app: App, d: Draft): Screen {
   sitPhones();
   const back = () => d.dominoTable ? startSetup(app, d.game, d.dominoTable) : app.goHome();
   const { grid, count, draw } = seatPicker(app, d, m.min);
+  const line = h('div', { class: 'mesa-moviles', 'aria-live': 'polite' });
+  const showLine = () => setText(line, phonesLine(d.seats));
+  showLine();
   const el = h(
     'div',
     {},
@@ -135,6 +144,7 @@ function playersScreen(app: App, d: Draft): Screen {
         { class: 'setup-bottom' },
         h('button', { class: 'btn sec', type: 'button', onclick: back }, 'Volver'),
         h('button', { class: 'btn sec', type: 'button', onclick: () => showGuide(app, d) }, 'Cómo jugar'),
+        line,
         h(
           'button',
           {
@@ -157,9 +167,11 @@ function playersScreen(app: App, d: Draft): Screen {
     ),
   );
   const off = onSitting(() => {
-    if (sitPhones()) draw();
+    sitPhones();
+    draw();
+    showLine();
   });
-  return { el, back, refresh: draw, destroy: off };
+  return { el, back, refresh: () => (draw(), showLine()), destroy: off };
 }
 
 export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: number): Promise<void> {
@@ -323,7 +335,8 @@ function rulesScreen(app: App, d: Draft): Screen {
     const rows: HTMLElement[] = [];
     const row = (key: string, label: string, value: string, help: string, onClick: () => void) =>
       h('button', { class: 'rule paper focusable', type: 'button', 'data-focus-key': `rule-${key}`, onclick: onClick }, h('span', { style: 'font-weight:700' }, label), h('span', { class: 'val' }, value), h('span', { class: 'help' }, help));
-    rows.push(
+    // Solo donde cambia algo: en los demás juegos no hacía nada.
+    if (m.quick !== false) rows.push(
       row('dur', 'Duración', d.quick ? 'Partida rápida' : 'Partida completa', d.quick ? 'Unos 15 minutos.' : 'La de toda la vida.', () => {
         play('click');
         d.quick = !d.quick;
@@ -369,6 +382,8 @@ function rulesScreen(app: App, d: Draft): Screen {
       void app.notice('Así no se puede', warn);
       return;
     }
+    // Alguien de la mesa no ha contestado en su móvil: ¿empezar sin esperarle?
+    if (!(await readyToStart(app))) return;
     play('click');
     const cfg: TableConfig = { game: d.game, seats: seats.map((s) => ({ ...s })), teams: m.teams?.(seats.length, d.variants) ?? null, variants: { ...d.variants }, quick: d.quick };
     const def = REGISTRY[d.game];

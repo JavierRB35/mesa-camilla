@@ -165,7 +165,7 @@ class FlotaView extends GameView<FState> implements RemoteGame {
           'div',
           { class: `es-p${s.phase === 'play' && s.turn === i ? ' turn' : ''}`, style: `--c:${IDENTITIES[seat.identity].color}` },
           h('span', { class: 'es-tok', html: tokenSvg(seat.identity, 44) }),
-          h('span', { class: 'es-name' }, name(i)),
+          h('span', { class: 'es-name' }, this.slotName(i)),
           h('span', { class: 'ch-pts' }, s.phase === 'place' ? (s.ready[i] ? '✓' : '…') : `${shipsLeft(s, i).length}`),
         ),
       ),

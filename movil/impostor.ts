@@ -138,7 +138,7 @@ export function renderImpostor(g: ImpostorPhoneView, c: GameCtx): void {
   }
   parts.push(el('div', { class: 'dom-people' }, ...g.players.map((p) => el('span', { class: `dom-p${p.speaking ? ' is-turn' : ''}`, style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.score}`))));
   const me = g.players.find((p) => p.me);
-  c.screen(c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.score} pts`)) : undefined), ...parts);
+  c.screen(c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.score} ${me.score === 1 ? 'punto' : 'puntos'}`)) : undefined), ...parts);
   document.getElementById('app')!.className = 'oca impostor';
 }
 

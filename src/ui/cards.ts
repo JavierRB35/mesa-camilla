@@ -88,6 +88,20 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
       const tiles = g === 'mercado' ? ['🍎','🎁','🔑','⏰'] : g === 'partidas' ? ['LU','ME','SA','NA'] : ['★','◆','★','●'];
       return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="rotate(-6 150 130)">${tiles.map((v,i)=>`<g transform="translate(${42+i%2*112} ${24+Math.floor(i/2)*110})"><rect width="101" height="100" rx="16" stroke="#39281e" stroke-width="5" fill="${i===3?'#ffdc72':'#fff4d8'}"/><text x="50" y="69" font-family="sans-serif" font-weight="bold" font-size="54" text-anchor="middle" fill="#36251b">${v}</text></g>`).join('')}</g>`;
     }
+    case 'cuenta': {
+      const n = ['7', '13', '4', '16'];
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><rect x="70" y="14" width="160" height="46" rx="12" fill="#F7D046" stroke="${ink}" stroke-width="4"/><text x="150" y="48" font-family="sans-serif" font-weight="bold" font-size="30" text-anchor="middle" fill="${ink}">Suman 20</text><g transform="rotate(-5 150 150)">${n.map((v, i) => `<g transform="translate(${58 + (i % 2) * 96} ${74 + Math.floor(i / 2) * 90})"><rect width="86" height="80" rx="14" stroke="${ink}" stroke-width="5" fill="${i < 2 ? '#ffdc72' : '#fff4d8'}"/><text x="43" y="56" font-family="sans-serif" font-weight="bold" font-size="44" text-anchor="middle" fill="${ink}">${v}</text></g>`).join('')}</g>`;
+    }
+    case 'oveja': {
+      // Dos parejas y un suelto: oveja, oveja, flor, flor y una campana.
+      const t = [['#fff4d8', '#fa6755'], ['#ffdc72', '#5cbfc8'], ['#fff4d8', '#fa6755'], ['#ffdc72', '#5cbfc8']];
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="rotate(-5 150 130)">${t.map(([bg, fg], i) => `<g transform="translate(${50 + (i % 2) * 106} ${26 + Math.floor(i / 2) * 106})"><rect width="94" height="94" rx="16" stroke="${ink}" stroke-width="5" fill="${bg}"/><circle cx="47" cy="47" r="24" fill="${fg}" stroke="${ink}" stroke-width="4"/></g>`).join('')}</g>`;
+    }
+    case 'entendedor': {
+      // Dos columnas: principios y finales, con una línea que une un refrán.
+      const row = (x: number, y: number, w: number, hi: boolean) => `<rect x="${x}" y="${y}" width="${w}" height="44" rx="10" fill="${hi ? '#ffdc72' : '#fff4d8'}" stroke="${ink}" stroke-width="4"/><rect x="${x + 14}" y="${y + 19}" width="${w - 40}" height="6" rx="3" fill="${ink}" opacity=".55"/>`;
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${[0, 1, 2, 3].map((i) => row(26, 34 + i * 54, 112, i === 1) + row(162, 34 + i * 54, 112, i === 3)).join('')}<path d="M138 109 C150 109 150 217 162 217" stroke="#F7D046" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+    }
     case 'sopa': {
       const L = ['S', 'O', 'P', 'A', 'M', 'E', 'L', 'R', 'T', 'A', 'C', 'I', 'L', 'E', 'T', 'R', 'A', 'S', 'B', 'N'];
       return `<rect width="300" height="260" fill="#7E57C2"/><g transform="rotate(-6 150 130)"><rect x="40" y="36" width="220" height="190" rx="12" fill="#FFF8E7" stroke="${ink}" stroke-width="5"/>
@@ -107,6 +121,14 @@ ${series(20, i => `<text x="${74 + 38 * (i % 5)}" y="${86 + 38 * Math.floor(i / 
       return `<rect width="300" height="260" fill="#1F5A44"/>
 ${[3, 4, 5].map((p, k) => `<g transform="translate(${46 + k * 70} 40) scale(.52)">${inner(p)}</g>`).join('')}
 ${[4, 5].map((p, k) => `<g transform="translate(${81 + k * 70} 120) scale(.52)">${inner(20 + p)}</g>`).join('')}`;
+    }
+    case 'siete': {
+      const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');
+      const pea = (x: number, y: number) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="12" fill="#E9C77B" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 6} ${y - 4} Q${x} ${y - 9} ${x + 5} ${y - 5}" stroke="#FFF1C9" stroke-width="3" fill="none"/>`;
+      return `<rect width="300" height="260" fill="#1F5A44"/><ellipse cx="150" cy="150" rx="180" ry="110" fill="#2E6B47"/>
+<g transform="translate(62 30) rotate(-10 50 75) scale(.62)">${inner(6)}</g>
+<g transform="translate(140 36) rotate(9 50 75) scale(.62)">${inner(17)}</g>
+${[[84, 214], [112, 222], [140, 212], [168, 222], [196, 214], [126, 198], [154, 200]].map(([x, y]) => pea(x, y)).join('')}`;
     }
     case 'tute': {
       const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');

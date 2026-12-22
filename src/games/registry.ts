@@ -11,6 +11,8 @@ import { SOPA } from './sopa';
 import { POKER } from './poker';
 import { ESCOBA } from './escoba';
 import { CINQUILLO } from './cinquillo';
+import { SIETE } from './siete';
+import { CUENTA_GAME, ENTENDEDOR_GAME, OVEJA_GAME } from './todos';
 import { CHINCHON } from './chinchon';
 import { IMPOSTOR } from './impostor';
 import { FLOTA } from './flota';
@@ -29,11 +31,15 @@ export const REGISTRY: Record<GameId, GameDef<any>> = {
   partidas: { ...SOPA, id: 'partidas', name: 'Palabras partidas' },
   mercado: { ...SOPA, id: 'mercado', name: 'El mercadillo' },
   diferencias: { ...SOPA, id: 'diferencias', name: 'Las siete diferencias' },
+  cuenta: CUENTA_GAME,
+  oveja: OVEJA_GAME,
+  entendedor: ENTENDEDOR_GAME,
 
   bingo: BINGO,
   poker: POKER,
   escoba: ESCOBA,
   cinquillo: CINQUILLO,
+  siete: SIETE,
   chinchon: CHINCHON,
   impostor: IMPOSTOR,
   flota: FLOTA,

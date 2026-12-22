@@ -116,7 +116,7 @@ class ChinchonView extends GameView<HState> implements RemoteGame {
           'div',
           { class: `es-p${i === s.turn && (s.phase === 'draw' || s.phase === 'discard') ? ' turn' : ''}${s.out[i] ? ' out' : ''}`, style: `--c:${IDENTITIES[seat.identity].color}` },
           h('span', { class: 'es-tok', html: tokenSvg(seat.identity, 44) }),
-          h('span', { class: 'es-name' }, this.name(i)),
+          h('span', { class: 'es-name' }, this.slotName(i)),
           h('span', { class: 'ch-pts' }, s.out[i] ? 'Fuera' : `${s.scores[i]}`),
         ),
       ),

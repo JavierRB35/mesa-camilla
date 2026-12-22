@@ -7,7 +7,7 @@ import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lora/700.css';
 import './style.css';
-import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, EscobaPhoneView, CinquilloPhoneView, ChinchonPhoneView, ImpostorPhoneView, FlotaPhoneView, TutePhoneView, ChinasPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
+import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, EscobaPhoneView, CinquilloPhoneView, SietePhoneView, TodosPhoneView, ChinchonPhoneView, ImpostorPhoneView, FlotaPhoneView, TutePhoneView, ChinasPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
 import { renderDomino } from './domino';
 import { renderOca } from './oca';
 import { renderRaya } from './raya';
@@ -18,6 +18,8 @@ import { renderSopa } from './sopa';
 import { renderPoker } from './poker';
 import { renderEscoba } from './escoba';
 import { renderCinquillo } from './cinquillo';
+import { renderSiete } from './siete';
+import { renderTodos } from './todos';
 import { renderChinchon } from './chinchon';
 import { renderImpostor } from './impostor';
 import { renderFlota } from './flota';
@@ -32,6 +34,8 @@ const KEY_CMD = 'mc.cmd';
 /** Identidad de este móvil: la tele lo recuerda (y su nombre) para sentarlo sin escanear otra vez. */
 const KEY_DEVICE = 'mc.device';
 const KEY_KNOWN = 'mc.known';
+/** Esta persona se ha levantado de la mesa a propósito: no se vuelve a sentar sola. */
+const KEY_STOOD = 'mc.stood';
 const device = (() => {
   let d = localStorage.getItem(KEY_DEVICE) ?? '';
   if (!/^[0-9a-f]{32}$/.test(d)) {
@@ -329,6 +333,7 @@ async function joinWith(path: string, body: Record<string, unknown>, back = fals
     session = direct.session;
     localStorage.setItem(KEY_SESSION, session);
     localStorage.setItem(KEY_KNOWN, '1');
+    localStorage.removeItem(KEY_STOOD);
     buzz(40);
     rev = 0;
     void loop();
@@ -360,6 +365,7 @@ async function joinWith(path: string, body: Record<string, unknown>, back = fals
       session = (c.data as { session: string }).session;
       localStorage.setItem(KEY_SESSION, session);
       localStorage.setItem(KEY_KNOWN, '1');
+    localStorage.removeItem(KEY_STOOD);
       buzz(40);
       rev = 0;
       void loop();
@@ -411,6 +417,7 @@ function home(msg = ''): void {
       standalone() ? null : el('button', { class: 'btn plain', type: 'button', onclick: iconHelp }, 'Añadir a la pantalla de inicio'),
     ),
   );
+  retryComeBack(gen);
 }
 
 function standalone(): boolean {
@@ -457,6 +464,39 @@ function lost(): void {
   localStorage.removeItem(KEY_SESSION);
   view = null;
   home('Este móvil ya no está unido a la partida. Cuando la tele te llame, vuelve a entrar: no perderás lo tuyo.');
+}
+
+/**
+ * Vuelta sola a la mesa: un móvil que la tele conoce recupera su asiento (o su sitio en la mesa, o se
+ * sienta si la tele prepara partida) sin que nadie toque nada. Nunca si se levantó a propósito.
+ */
+async function comeBack(my: number): Promise<boolean> {
+  if (localStorage.getItem(KEY_KNOWN) !== '1' || localStorage.getItem(KEY_STOOD) === '1') return false;
+  let r: { status: number; data: unknown };
+  try {
+    r = await api('POST', '/v1/back', { device }, '');
+  } catch {
+    return false;
+  }
+  const s = (r.data as { session?: string } | null)?.session;
+  if (my !== gen || r.status !== 200 || typeof s !== 'string' || !s) return false;
+  gen++;
+  session = s;
+  localStorage.setItem(KEY_SESSION, session);
+  rev = 0;
+  void loop();
+  return true;
+}
+
+/** En la portada, un móvil conocido sigue intentando volver solo cada pocos segundos. */
+function retryComeBack(my: number): void {
+  if (localStorage.getItem(KEY_KNOWN) !== '1' || localStorage.getItem(KEY_STOOD) === '1') return;
+  void (async () => {
+    while (my === gen) {
+      if (document.visibilityState === 'visible' && (await comeBack(my))) return;
+      await sleep(4000);
+    }
+  })();
 }
 
 // ---------- Escuchar a la tele ----------
@@ -516,6 +556,18 @@ function online(): void {
   document.getElementById('net')?.remove();
 }
 
+// Vuelve la wifi o el navegador restaura la página: se pregunta a la tele al momento, sin esperar.
+const wake = () => {
+  if (!session) return;
+  rev = 0;
+  polling?.abort();
+  if (loopGen !== gen) void loop();
+};
+window.addEventListener('online', wake);
+window.addEventListener('pageshow', (e) => {
+  if ((e as PageTransitionEvent).persisted) wake();
+});
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || !session) return;
   // Al desbloquear: pedir el estado completo, por si algo cambió mientras dormía.
@@ -538,17 +590,23 @@ function render(): void {
     return;
   }
   if (view.waiting && view.ask) {
-    renderAsk(view.seat, view.ask);
+    renderAsk(view.seat, view.ask, !!view.benched);
     return;
   }
   if (view.waiting) {
+    const who = view.seat.name || view.seat.label;
+    const [title, text] = view.sitting
+      ? [`¡Juegas a ${view.next ?? 'la siguiente'}!`, 'Ya tienes sitio. En cuanto la tele empiece, entrarás directamente.']
+      : view.missed
+        ? [`${view.missed} ha empezado sin ti`, 'Sigues en la mesa. Cuando la tele prepare el siguiente juego, te preguntaré si te sientas.']
+        : [`¡Hola, ${who}!`, 'Sigues en la mesa. Cuando la tele prepare otro juego, te preguntaré si te sientas.'];
     screen(
       header(view.seat),
       el(
         'section',
         { class: 'paper center' },
-        el('h1', {}, `¡Hola, ${view.seat.name || view.seat.label}!`),
-        el('p', { class: 'lead' }, view.sitting ? 'Ya tienes sitio. En cuanto la tele empiece la partida, entrarás directamente.' : 'La partida ha terminado. Cuando la tele prepare otra, te preguntaré si te sientas.'),
+        el('h1', {}, title),
+        el('p', { class: 'lead' }, text),
         el('button', { class: 'btn sec', type: 'button', onclick: () => void sit(false) }, 'Me levanto de la mesa'),
         standalone() ? null : el('button', { class: 'btn sec', type: 'button', onclick: iconHelp }, 'Poner la mesa en la pantalla de inicio'),
       ),
@@ -578,6 +636,8 @@ function render(): void {
   else if (g.game === 'poker') renderPoker(view.game as PokerPhoneView, ctx);
   else if (g.game === 'escoba') renderEscoba(view.game as EscobaPhoneView, ctx);
   else if (g.game === 'cinquillo') renderCinquillo(view.game as CinquilloPhoneView, ctx);
+  else if (g.game === 'siete') renderSiete(view.game as SietePhoneView, ctx);
+  else if (g.game === 'todos') renderTodos(view.game as TodosPhoneView, ctx);
   else if (g.game === 'chinchon') renderChinchon(view.game as ChinchonPhoneView, ctx);
   else if (g.game === 'impostor') renderImpostor(view.game as ImpostorPhoneView, ctx);
   else if (g.game === 'flota') renderFlota(view.game as FlotaPhoneView, ctx);
@@ -586,16 +646,27 @@ function render(): void {
 }
 
 /** La tele prepara otra partida: «¿Te sientas a jugar a…?». */
-function renderAsk(s: SeatInfo, game: string): void {
+/** Juego por el que ya se ha avisado (vibración), para no repetirlo en cada vista. */
+let askedFor = '';
+
+/**
+ * La tele prepara otro juego: «¿Te sientas a jugar a…?», al momento y con un aviso en el móvil.
+ * `benched`: la tele ha quitado su asiento o no le cabe; puede volver a pedir sitio.
+ */
+function renderAsk(s: SeatInfo, game: string, benched: boolean): void {
+  if (askedFor !== game + benched) {
+    askedFor = game + benched;
+    buzz(benched ? 40 : 250);
+  }
   screen(
     header(s),
     el(
       'section',
       { class: 'paper center' },
-      el('h1', {}, `¿Te sientas a jugar a ${game}?`),
-      el('p', { class: 'lead' }, 'Si dices que sí, entrarás directamente, con tu color y tu forma, sin escanear nada.'),
-      el('button', { class: 'btn big', type: 'button', onclick: () => void sit(true) }, 'Sí, me siento'),
-      el('button', { class: 'btn sec', type: 'button', onclick: () => void sit(false) }, 'Hoy no'),
+      el('h1', {}, benched ? `Esta vez no estás en ${game}` : `¿Te sientas a jugar a ${game}?`),
+      el('p', { class: 'lead' }, benched ? 'La tele ha quitado tu asiento o la mesa está llena. Sigues en la mesa para el siguiente juego.' : 'Si dices que sí, entrarás directamente, con tu color y tu forma, sin escanear nada.'),
+      el('button', { class: 'btn big', type: 'button', onclick: () => void sit(true) }, benched ? 'Quiero jugar' : 'Sí, me siento'),
+      el('button', { class: 'btn sec', type: 'button', onclick: () => void sit(false) }, benched ? 'Me levanto de la mesa' : 'Hoy no'),
     ),
   );
 }
@@ -616,6 +687,7 @@ async function sit(yes: boolean): Promise<void> {
   }
   session = '';
   localStorage.removeItem(KEY_SESSION);
+  localStorage.setItem(KEY_STOOD, '1');
   view = null;
   home('Te has levantado de la mesa. Cuando quieras volver, abre la mesa y toca «Sentarme».');
 }
@@ -679,6 +751,8 @@ function renderBingo(g: BingoPhoneView): void {
   }
   const cards = g.cards.map((c) => ({ ...c, marked: c.marked.map((m, i) => optimistic.get(`${c.idx}:${i}`) ?? m) }));
 
+  // Junto al bombo, no en la barra: allí tapaba el nombre en los móviles estrechos.
+  const turn = cards.length === 1 && portrait() && window.screen.orientation && document.fullscreenEnabled ? el('button', { class: 'turn', type: 'button', 'aria-label': 'Poner el móvil en apaisado', onclick: () => void landscape() }, '⟲ Girar') : null;
   const top = el(
     'section',
     { class: 'drum' },
@@ -690,6 +764,7 @@ function renderBingo(g: BingoPhoneView): void {
       el('div', { class: 'recent' }, ...g.recent.slice(0, 5).map((n) => ball(n, 'small'))),
       el('div', { class: 'stage' }, g.phase === 'over' ? g.result : `Se juega: ${STAGE_TXT[g.stage]}`),
     ),
+    turn,
   );
 
   const cardEls = cards.map((c, k) => {
@@ -731,9 +806,8 @@ function renderBingo(g: BingoPhoneView): void {
   const paused = view!.paused ? el('div', { class: 'muted-box' }, 'La tele está en pausa.') : null;
 
   const ducks = g.ducks ? el('div', { class: 'pts ducks', title: 'Cantos falsos' }, `🦆 ${g.ducks}`) : null;
-  const turn = cards.length === 1 && portrait() && window.screen.orientation && document.fullscreenEnabled ? el('button', { class: 'turn', type: 'button', 'aria-label': 'Poner el móvil en apaisado', onclick: () => void landscape() }, '⟲ Girar') : null;
   screen(
-    header(s, el('div', { class: 'bar-right' }, turn, ducks, el('div', { class: 'pts' }, `${g.points} ${g.points === 1 ? 'punto' : 'puntos'}`))),
+    header(s, el('div', { class: 'bar-right' }, ducks, el('div', { class: 'pts' }, `${g.points} ${g.points === 1 ? 'punto' : 'puntos'}`))),
     // En vertical, todo en una columna; en apaisado, bombo y botones a la izquierda y cartones a la derecha.
     el(
       'div',
