@@ -50,3 +50,30 @@ export function prefersReducedMotion(): boolean {
 export function setText(el: Node, text: string): void {
   if (el.textContent !== text) el.textContent = text;
 }
+
+/**
+ * Deja `old` igual que `next` tocando solo lo que cambia (clases, atributos, textos). Rehacer un
+ * tablero entero para cambiar una casilla obliga a la tele a recolocar y repintar las doscientas.
+ * Los elementos que siguen en su sitio conservan sus escuchas: `next` debe traer las mismas.
+ */
+export function morph(old: Element, next: Element): void {
+  if (old.tagName !== next.tagName) {
+    old.replaceWith(next);
+    return;
+  }
+  for (const a of [...old.attributes]) if (!next.hasAttribute(a.name)) old.removeAttribute(a.name);
+  for (const a of [...next.attributes]) if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
+  const a = old.childNodes;
+  const b = next.childNodes;
+  let same = a.length === b.length;
+  for (let i = 0; same && i < a.length; i++) same = a[i].nodeType === b[i].nodeType;
+  if (!same) {
+    old.replaceChildren(...b);
+    return;
+  }
+  const pairs = [...a].map((x, i) => [x, b[i]] as const);
+  for (const [x, y] of pairs) {
+    if (x instanceof Element) morph(x, y as Element);
+    else if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue;
+  }
+}

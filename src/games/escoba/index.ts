@@ -445,4 +445,5 @@ export const ESCOBA: GameDef<EState> = {
   summary,
   thumb,
   view: EscobaView,
+  cards: true,
 };

@@ -542,4 +542,5 @@ export const RAYA: GameDef<RayaState> = {
   summary,
   thumb,
   view: RayaAnyView,
+  art: (_cfg, s) => [[backSvg(s.g), BW, 972], [frameSvg(s.g), BW, 972]],
 };

@@ -576,7 +576,7 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .fl-cell .x { width: 60%; height: 60%; background: linear-gradient(45deg, transparent 42%, #fff 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, #fff 42% 58%, transparent 58%); }
 .fl-cell.last { box-shadow: 0 0 0 4px #F7D046; z-index: 1; }
 button.fl-cell:focus { outline: 6px solid #F7D046; outline-offset: 1px; z-index: 2; }
-button.fl-cell:hover { background: #3C85BA; }
+button.fl-cell:not(:disabled):hover { background: #3C85BA; }
 .fl-left { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 520px; }
 .fl-boat { height: 16px; border-radius: 8px; background: #B0BEC5; }
 .fl-boat.gone { background: #8E1C24; opacity: .55; }
