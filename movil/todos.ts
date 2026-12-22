@@ -6,7 +6,7 @@
 import { stageScene } from '../src/games/sopa/escenas';
 import { dibujo } from '../src/games/todos/dibujos';
 import { sceneOf } from '../src/games/todos/veo';
-import { fichaHtml } from '../src/games/todos/tinta';
+import { fichaHtml, sampleHtml } from '../src/games/todos/tinta';
 import type { TodosPhoneView } from '../src/remote/protocol';
 import { sendRetry, type GameCtx } from './ctx';
 
@@ -37,6 +37,13 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
             : `${g.tiles[first]} y… ¿cuál?`
         : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.kind === 'veo' ? (g.left === 1 ? 'Queda 1 cosa' : `Quedan ${g.left} cosas`) : g.kind === 'tinta' ? (g.left === 1 ? 'Queda 1 ficha' : `Quedan ${g.left} fichas`) : g.kind === 'entendedor' ? (g.left === 1 ? 'Queda 1 refrán' : `Quedan ${g.left} refranes`) : g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
   const status = el('div', { class: 'dom-status tu-status' }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
+  // Al pie de la letra: una muestra de la tinta (o la figura) pedida, para comparar a ojo.
+  if (g.kind === 'tinta' && !g.over && !c.paused) {
+    const m = document.createElement('span');
+    m.className = 'tu-muestra-m';
+    m.innerHTML = sampleHtml(g.goal);
+    status.firstElementChild?.append(m);
+  }
 
   // En vertical, un tablero apaisado se enseña girado (filas por columnas): fichas más grandes.
   const turned = window.innerHeight > window.innerWidth && g.cols > g.rows;

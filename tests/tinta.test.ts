@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { claim, create, deal, gameOver, machineTry, passTurn, roundDone } from '../src/games/todos/rules';
-import { contrast, goalFor, INKS, parse, SHAPES, targetOf, TINTA, tintaBoard, type TintaLevel } from '../src/games/todos/tinta';
+import { contrast, distance, goalFor, INKS, parse, SHAPES, targetOf, TINTA, tintaBoard, type TintaLevel } from '../src/games/todos/tinta';
 
 const mk = (level = 'media', rounds = 1, seed = 7) => create('tinta', tintaBoard, 2, { level, rounds, gold: true }, seed);
 
@@ -12,6 +12,17 @@ describe('Al pie de la letra · tintas', () => {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(INKS[k].color.slice(i, i + 2), 16));
       expect(r > 150 && g > 150 && b < 120, `${k} parece amarillo`).toBe(false);
     }
+  });
+
+  it('las seis tintas se separan entre sí, también para quien confunde rojo y verde', () => {
+    const ks = Object.keys(INKS);
+    for (const a of ks)
+      for (const b of ks) {
+        if (a >= b) continue;
+        expect(distance(INKS[a].color, INKS[b].color), `${a}-${b}`).toBeGreaterThanOrEqual(40);
+        expect(distance(INKS[a].color, INKS[b].color, 'deutan'), `${a}-${b} deutan`).toBeGreaterThanOrEqual(11);
+        expect(distance(INKS[a].color, INKS[b].color, 'protan'), `${a}-${b} protan`).toBeGreaterThanOrEqual(11);
+      }
   });
 
   it('el objetivo dice qué se pide y se puede leer al revés', () => {

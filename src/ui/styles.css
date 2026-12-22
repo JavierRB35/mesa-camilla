@@ -795,16 +795,26 @@ button.fl-cell:hover { background: #3C85BA; }
 /* Cada oveja con su pareja: el dibujo llena la ficha. */
 .tu-tile > .tu-pic { position: relative; display: grid; place-items: center; width: 84%; height: 84%; }
 .tu-art { width: 100%; height: 100%; overflow: visible; }
-/* Al pie de la letra: fichas apaisadas; quien acierta lleva su insignia, no su color. */
+/* Al pie de la letra: fichas apaisadas; quien acierta lleva su insignia, no su color.
+   La clase es .insignia: .badge ya es de las fichas de los tableros y quitaba el ratón a estas. */
 .tu-tile.ink { width: var(--cw); height: var(--ch); border-radius: 22px; }
 .tu-tile.ink > .tu-face { position: absolute; inset: 0; display: grid; place-items: center; }
-.tu-tile.ink .tu-ink { font: 800 calc(var(--cw) * .17)/1 Lora, serif; letter-spacing: .02em; }
+.tu-tile.ink .tu-ink { font: 800 max(36px, calc(var(--cw) * .175))/1 Lora, serif; }
+/* Una raya gruesa de la misma tinta bajo la palabra: más color a la vista para reconocerlo de lejos. */
+.tu-tile.ink .tu-ink:first-child { padding-bottom: .14em; border-bottom: .2em solid currentColor; }
 .tu-tile.ink .tu-shape { position: absolute; left: 50%; top: 6%; width: 88%; height: 88%; transform: translateX(-50%); }
 .tu-tile.ink .tu-shape + .tu-ink { position: relative; color: #2B211B; font-size: calc(var(--cw) * .115); paint-order: stroke; -webkit-text-stroke: 7px #FFF8E7; }
-.tu-tile.badge.done { border-color: #2B211B; }
-.tu-tile.badge.done::before { background: #2B211B; opacity: .16; }
-.tu-tile.badge.done > .tu-face { opacity: .45; }
-.tu-tile.badge > .tu-who { right: 8px; top: 8px; z-index: 1; }
+/* Muestra de lo que se pide, al lado del título: se compara a ojo sin tener que poner nombre al color. */
+.tu-goal-muestra { align-self: center; display: flex; }
+.tu-muestra { display: grid; place-items: center; width: 120px; height: 72px; border-radius: 16px; background: #FFF8E7; box-shadow: 0 0 0 4px #2B211B; }
+.tu-muestra > i { display: block; width: 88px; height: 28px; border-radius: 14px; }
+.tu-goal:has(.tu-goal-muestra) { align-items: center; }
+.tu-goal:has(.tu-goal-muestra) .tu-goal-txt { font-size: 64px; white-space: nowrap; }
+.tu-muestra > svg { width: 66px; height: 66px; }
+.tu-tile.insignia.done { border-color: #2B211B; }
+.tu-tile.insignia.done::before { background: #2B211B; opacity: .16; }
+.tu-tile.insignia.done > .tu-face { opacity: .45; }
+.tu-tile.insignia > .tu-who { right: 8px; top: 8px; z-index: 1; }
 /* Veo, veo: las fichas van sueltas en los estantes de la Sopa. */
 .tu-grid.tu-scene { display: block; position: relative; border-radius: 20px; box-shadow: 0 0 0 5px #2B211B, 0 8px 0 rgba(0, 0, 0, .3); }
 .tu-grid.tu-scene .escena .tu-tile { padding: 0; border-radius: 16%; }

@@ -22,7 +22,7 @@ import { dibujo, dibujoSvg } from './dibujos';
 import { copies, ovejaBoard } from './oveja';
 import { entendedorBoard, REFRANES, whole } from './refranes';
 import { letterOf, nameOf, sceneOf, veoBoard } from './veo';
-import { askOf, fichaHtml, INKS, parse, SHAPES, tintaBoard, whatIs, wordOf } from './tinta';
+import { askOf, fichaHtml, INKS, parse, sampleHtml, SHAPES, tintaBoard, whatIs, wordOf } from './tinta';
 import { stageScene } from '../sopa/escenas';
 import { claim, create, deal, doneCells, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
 
@@ -249,7 +249,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
       this.gridBox.style.cssText = `--cell:${cell}px;--gap:${gap}px;grid-template-columns:repeat(${s.cols},var(--cell))`;
     }
     this.cells = s.tiles.map((t, i) => {
-      const cls = `tu-tile${this.spec.art ? ' art' : ''}${this.spec.words ? ` words ${i % 2 ? 'fin' : 'ini'}` : ''}${this.spec.html ? ' ink' : ''}${this.spec.badge ? ' badge' : ''}`;
+      const cls = `tu-tile${this.spec.art ? ' art' : ''}${this.spec.words ? ` words ${i % 2 ? 'fin' : 'ini'}` : ''}${this.spec.html ? ' ink' : ''}${this.spec.badge ? ' insignia' : ''}`;
       if (this.remote) return h('div', { class: cls, 'aria-label': t }, face(this.spec, t));
       return h('button', { class: `${cls} focusable`, type: 'button', 'data-focus-key': `t-${i}`, 'aria-label': t, onclick: () => this.pickCell(i) }, face(this.spec, t));
     });
@@ -271,6 +271,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
     const s = this.state;
     this.goalBox.replaceChildren(
       h('span', { class: 'tu-goal-txt' }, s.goal),
+      this.spec.badge ? h('span', { class: 'tu-goal-muestra', html: sampleHtml(s.goal) }) : '',
       s.rounds > 1 ? h('span', { class: 'tu-round' }, `Ronda ${s.round} de ${s.rounds}`) : '',
     );
     const owner = new Map<number, { by: number; gold: boolean }>();

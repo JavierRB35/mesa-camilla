@@ -1152,10 +1152,17 @@ main.todos .tu-m .tu-art { position: absolute; inset: 0; width: 100%; height: 10
 /* Al pie de la letra: fichas apaisadas; lo tuyo lleva un visto, sin color de jugador. */
 main.todos .tu-m.ink { position: relative; padding: 0; }
 main.todos .tu-m.ink .tu-face { position: absolute; inset: 0; display: grid; place-items: center; }
-main.todos .tu-m.ink .tu-ink { font: 800 clamp(13px, calc(min(100cqw / var(--c), 140cqh / var(--r)) * .17), 34px)/1 Lora, serif; }
+main.todos .tu-m.ink .tu-ink { font: 800 clamp(13px, calc(min(100cqw / var(--c), 140cqh / var(--r)) * .17), 40px)/1 Lora, serif; }
+main.todos .tu-m.ink .tu-ink:first-child { padding-bottom: .12em; border-bottom: .2em solid currentColor; }
 main.todos .tu-m.ink .tu-shape { position: absolute; left: 50%; top: 7%; width: 86%; height: 86%; transform: translateX(-50%); }
 main.todos .tu-m.ink .tu-shape + .tu-ink { position: relative; color: #2B211B; font-size: clamp(11px, calc(min(100cqw / var(--c), 140cqh / var(--r)) * .13), 26px); paint-order: stroke; -webkit-text-stroke: 4px #FFF8E7; }
-main.todos .tu-m.ink.done { --c: #2B211B; }
+.tu-muestra-m { display: inline-flex; vertical-align: middle; margin-left: 10px; }
+.tu-muestra-m .tu-muestra { display: grid; place-items: center; width: 64px; height: 34px; border-radius: 8px; background: #FFF8E7; }
+.tu-muestra-m .tu-muestra > i { display: block; width: 46px; height: 14px; border-radius: 7px; }
+.tu-muestra-m .tu-muestra > svg { width: 28px; height: 28px; }
+/* Sin tocar --c: aquí es el número de columnas y de él sale el tamaño de la letra. */
+main.todos .tu-m.ink.done { border-color: #2B211B; }
+main.todos .tu-m.ink.done::before { background: #2B211B; }
 main.todos .tu-m.ink.done .tu-face { opacity: .4; }
 main.todos .tu-m.ink .tu-mine { position: absolute; right: 6%; top: 6%; display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: #2B211B; color: #FFF8E7; font: 700 14px/1 sans-serif; }
 /* Veo, veo: los estantes de la tele, cuadrados y tan grandes como quepan. */

@@ -13,14 +13,20 @@
 import type { Rng } from '../../core/rng';
 import type { Board } from './rules';
 
-/** `ink`: cómo se dice la tinta («tinta roja»). */
+/**
+ * `ink`: cómo se dice la tinta («tinta roja»).
+ * Los tonos están elegidos para que se separen también por claridad, no solo por matiz: quien
+ * confunde rojo y verde (o azul y morado) distingue el rojo claro del marrón oscuro y el azul
+ * claro del morado oscuro. `tests/tinta.test.ts` mide la distancia entre todos, con vista normal
+ * y simulando las dos formas corrientes de daltonismo.
+ */
 export const INKS: Record<string, { word: string; ink: string; color: string }> = {
-  rojo: { word: 'ROJO', ink: 'roja', color: '#B3261E' },
-  azul: { word: 'AZUL', ink: 'azul', color: '#1F4E9C' },
-  verde: { word: 'VERDE', ink: 'verde', color: '#1E6B32' },
-  morado: { word: 'MORADO', ink: 'morada', color: '#6B3FA0' },
-  marron: { word: 'MARRÓN', ink: 'marrón', color: '#7A4A1E' },
-  negro: { word: 'NEGRO', ink: 'negra', color: '#222222' },
+  rojo: { word: 'ROJO', ink: 'roja', color: '#DC1F1A' },
+  azul: { word: 'AZUL', ink: 'azul', color: '#1565C0' },
+  verde: { word: 'VERDE', ink: 'verde', color: '#15803D' },
+  morado: { word: 'MORADO', ink: 'morada', color: '#6A1B9A' },
+  marron: { word: 'MARRÓN', ink: 'marrón', color: '#6D3B12' },
+  negro: { word: 'NEGRO', ink: 'negra', color: '#111111' },
 };
 
 /** Figuras en un cuadro de 100 × 100. */
@@ -113,6 +119,41 @@ export function fichaHtml(t: string): string {
   const f = parse(t);
   if (!f.shapes) return `<span class="tu-ink" style="color:${INKS[f.is].color}">${INKS[f.says].word}</span>`;
   return `<svg class="tu-shape" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"><path d="${SHAPES[f.is].path}" fill="#F3E3C0" stroke="#2B211B" stroke-width="5" stroke-linejoin="round"/></svg><span class="tu-ink">${SHAPES[f.says].word}</span>`;
+}
+
+/** Muestra de lo que se pide, para comparar a ojo: una mancha de la tinta o la figura vacía. */
+export function sampleHtml(goal: string): string {
+  const k = targetOf(goal);
+  if (INKS[k]) return `<span class="tu-muestra" aria-hidden="true"><i style="background:${INKS[k].color}"></i></span>`;
+  if (SHAPES[k]) return `<span class="tu-muestra" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="${SHAPES[k].path}" fill="#F3E3C0" stroke="#2B211B" stroke-width="7" stroke-linejoin="round"/></svg></span>`;
+  return '';
+}
+
+const linear = (hex: string) => [1, 3, 5].map((i) => {
+  const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+});
+
+/** Matrices de Machado (2009) para simular cómo ve un color quien no distingue bien rojo y verde. */
+export const CVD: Record<string, number[][]> = {
+  normal: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+  deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+  protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+};
+
+/** Distancia entre dos colores (ΔE de CIE Lab) vistos con una de esas matrices. Menos de 10 apenas se nota. */
+export function distance(a: string, b: string, how: keyof typeof CVD = 'normal'): number {
+  const lab = (hex: string) => {
+    const l = linear(hex);
+    const [r, g, bl] = CVD[how].map((row) => Math.min(1, Math.max(0, row[0] * l[0] + row[1] * l[1] + row[2] * l[2])));
+    const f = (v: number) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+    const x = f((0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.95047);
+    const y = f(0.2126 * r + 0.7152 * g + 0.0722 * bl);
+    const z = f((0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  };
+  const [p, q] = [lab(a), lab(b)];
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 
 /** Contraste WCAG entre dos colores «#rrggbb». */

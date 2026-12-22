@@ -394,7 +394,7 @@ export const GAMES: GameMeta[] = [
     blurb: 'Palabras de colores escritas con otra tinta: toca la tinta pedida, no lo que dice.',
     variants: [
       { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
-      { key: 'tipo', label: 'Juego', help: 'Colores: se mira la tinta. Figuras: se mira la figura, no la palabra que lleva dentro.', options: [{ value: 'colores', label: 'Colores' }, { value: 'formas', label: 'Figuras' }], def: 'colores' },
+      { key: 'tipo', label: 'Se juega con', help: 'Colores: se mira la tinta. Figuras: se mira el dibujo; mejor si alguien confunde los colores.', options: [{ value: 'colores', label: 'Colores' }, { value: 'formas', label: 'Figuras' }], def: 'colores' },
       { key: 'nivel', label: 'Fichas', help: 'Cuántas fichas hay en el tablero.', options: [{ value: 'facil', label: 'Pocas (12)' }, { value: 'media', label: 'Bastantes (16)' }, { value: 'dificil', label: 'Muchas (20)' }], def: 'media' },
       { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas, cada una pidiendo otra cosa; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
       { key: 'oro', label: 'Ficha de oro', help: 'En cada ronda hay una ficha escondida que vale 3 puntos.', options: SI_NO, def: 'si' },
