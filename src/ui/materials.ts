@@ -19,6 +19,11 @@ export function felt(w: number): string {
 <rect x="24" y="24" width="${w - 48}" height="924" rx="21" stroke="#ced4a8" stroke-opacity=".65" stroke-dasharray="9 7" fill="none" stroke-width="2"/>`;
 }
 
+/** El tapete solo, como dibujo entero (bingo). */
+export function feltArt(w: number): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="972" viewBox="0 0 ${w} 972">${felt(w)}</svg>`;
+}
+
 /** Oca de plumaje marfil, con un pañuelo rojo. Dibujo centrado en 0,0. */
 export function goose(): string {
   return `<g stroke="#36251b" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">

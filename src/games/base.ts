@@ -11,9 +11,9 @@ import type { SavedTable } from '../core/save';
 import { speak } from '../core/voice';
 import { h } from '../ui/dom';
 import { confetti, setFxLayer } from '../ui/fx';
-import { SceneLayer, nowScene, type SceneState } from '../ui/scenes';
+import { SceneLayer, nowScene, sceneSvg, type SceneState } from '../ui/scenes';
 import { dieSvg, tokenSvg } from '../ui/shapes';
-import { bakeImg, ready } from '../ui/bake';
+import { bakeImg, prebake, ready } from '../ui/bake';
 import type { Diploma, GameId, PanelButton, Summary, TableConfig } from './types';
 import { showDiploma } from '../screens/diploma';
 import { openPause } from '../screens/pause';
@@ -27,6 +27,35 @@ export interface GameDef<S = unknown> {
   summary(cfg: TableConfig, state: S): Summary;
   thumb(cfg: TableConfig, state: S): string;
   view: new (app: App, table: SavedTable) => GameView<S>;
+  /** Ancho del tablero si no es el de 1100 (los cuadrados: 972). Lo usa la mesa de fondo. */
+  boardW?: number;
+  /** Dibujos grandes del tablero (SVG, ancho, alto), para trazarlos antes de entrar. */
+  art?(cfg: TableConfig, state: S): [string, number, number][];
+}
+
+/**
+ * Prepara la mesa y el tablero de una partida que está a punto de empezar (pantalla de reglas,
+ * diploma con «Otra partida»). Poco a poco, para que el mando siga respondiendo mientras tanto.
+ */
+let warming = 0;
+export function warmTable(def: GameDef<any>, cfg: TableConfig): void {
+  const turn = ++warming;
+  const jobs: (() => void)[] = [() => prebake(sceneSvg(def.id, nowScene(2, false), def.boardW ?? 1100), 1920, 1080)];
+  if (def.art) {
+    let art: [string, number, number][] = [];
+    try {
+      art = def.art(cfg, def.create(cfg, 1));
+    } catch {
+      // Una mesa a medio elegir (faltan jugadores): se trazará al entrar, como siempre.
+    }
+    for (const [svg, w, hh] of art) jobs.push(() => prebake(svg, w, hh));
+  }
+  const step = () => {
+    if (turn !== warming) return;
+    jobs.shift()?.();
+    if (jobs.length) setTimeout(step, 250);
+  };
+  setTimeout(step, 350);
 }
 
 /**
@@ -322,6 +351,7 @@ export abstract class GameView<S> implements Screen {
       return;
     }
     const cfg = this.cfg;
+    void import('./registry').then((m) => warmTable(m.REGISTRY[cfg.game], cfg));
     showDiploma(this.app, cfg, this.table.game, d, { again: { label: 'Otra partida', go: () => void import('../screens/setup').then((m) => m.playAgain(this.app, cfg)) } });
   }
 

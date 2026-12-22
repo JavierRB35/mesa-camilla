@@ -30,6 +30,33 @@ export function ready(img: HTMLImageElement): Promise<void> {
 export interface Baked extends HTMLCanvasElement {
   ready: Promise<void>;
 }
+/**
+ * Dibujos ya trazados antes de hacer falta. Trazar una mesa entera le cuesta a la Xiaomi un cuarto
+ * de segundo: se hace mientras se eligen las reglas y, al entrar en el juego, solo queda copiarla.
+ * Se guardan pocos y cada uno se suelta al usarlo: en reposo no ocupan memoria.
+ */
+const early = new Map<string, Promise<ImageBitmap | null>>();
+const WARM_MAX = 4;
+const earlyKey = (svg: string, w: number, hh: number) => `${w}x${hh}:${svg}`;
+
+export function prebake(svg: string, w: number, hh: number): void {
+  const key = earlyKey(svg, w, hh);
+  if (early.has(key) || typeof createImageBitmap !== 'function') return;
+  while (early.size >= WARM_MAX) {
+    const [old, p] = early.entries().next().value as [string, Promise<ImageBitmap | null>];
+    early.delete(old);
+    void p.then((b) => b?.close());
+  }
+  const img = new Image();
+  img.src = svgUrl(svg);
+  early.set(
+    key,
+    ready(img)
+      .then(() => createImageBitmap(img, { resizeWidth: w, resizeHeight: hh }))
+      .catch(() => null),
+  );
+}
+
 export function bakeCanvas(svg: string, w: number, hh: number, cls = '', alt = '', opaque = false): Baked {
   const c = document.createElement('canvas') as Baked;
   c.width = w;
@@ -39,11 +66,23 @@ export function bakeCanvas(svg: string, w: number, hh: number, cls = '', alt = '
     c.setAttribute('role', 'img');
     c.setAttribute('aria-label', alt);
   } else c.setAttribute('aria-hidden', 'true');
-  const img = new Image();
-  img.src = svgUrl(svg);
-  c.ready = ready(img).then(() => {
-    c.getContext('2d', { alpha: !opaque })?.drawImage(img, 0, 0, w, hh);
-  });
+  const trace = (): Promise<void> => {
+    const img = new Image();
+    img.src = svgUrl(svg);
+    return ready(img).then(() => {
+      c.getContext('2d', { alpha: !opaque })?.drawImage(img, 0, 0, w, hh);
+    });
+  };
+  const key = earlyKey(svg, w, hh);
+  const done = early.get(key);
+  if (done) {
+    early.delete(key);
+    c.ready = done.then((bmp) => {
+      if (!bmp) return trace();
+      c.getContext('2d', { alpha: !opaque })?.drawImage(bmp, 0, 0, w, hh);
+      bmp.close();
+    });
+  } else c.ready = trace();
   return c;
 }
 
