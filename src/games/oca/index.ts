@@ -6,7 +6,7 @@ import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, OcaPhoneView } from '../../remote/protocol';
 import type { SavedTable } from '../../core/save';
-import { bakeImg } from '../../ui/bake';
+import { bakeCanvas, bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { bubble, cloud, feathers, hop, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
@@ -209,7 +209,7 @@ class OcaView extends GameView<OState> {
     super(app, table, 'oca', BW);
     this.panel.classList.add('oca-panel');
     this.sides = sidesOf(this.cfg);
-    this.board.append(bakeImg(boardSvg(), 'board-img', 'Tablero de la oca'));
+    this.board.append(bakeCanvas(boardSvg(), BW, 972, 'board-img', 'Tablero de la oca'));
     const layer = h('div', { class: 'layer oca-pieces', style: 'pointer-events:none' });
     this.board.append(layer);
     this.els = this.sides.map((m) => {
