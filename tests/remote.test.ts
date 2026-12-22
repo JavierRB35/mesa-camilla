@@ -477,6 +477,28 @@ describe('cambiar de juego sin reconectar', () => {
     expect(v.missed).toBeUndefined();
   });
 
+  it('volver atrás en la tele no borra el «Sí»: con el siguiente juego sigue sentado', async () => {
+    globalThis.localStorage?.clear?.();
+    let t = 1_000_000;
+    const hub = new RemoteHub(() => t);
+    hub.seatInfo = info(['Javi']);
+    hub.open('c6');
+    const a = await linked(hub, 0, A);
+    hub.close();
+    hub.callTable('Damas');
+    await hub.handle(req('POST', '/v1/sit', { sit: true }, a));
+    hub.callTable(null);
+    expect((await view(hub, a)).sitting).toBe(true);
+    hub.callTable('La Oca');
+    expect((await view(hub, a)).sitting).toBe(true);
+    expect(hub.sittingPhones().map((p) => p.device)).toEqual([A]);
+    // Mucho después, en otra preparación, se le vuelve a preguntar.
+    hub.callTable(null);
+    t += 11 * 60_000;
+    hub.callTable('Parchís');
+    expect((await view(hub, a)).ask).toBe('Parchís');
+  });
+
   it('si la tele quita su asiento, el móvil lo sabe y puede pedir sitio otra vez', async () => {
     globalThis.localStorage?.clear?.();
     const hub = new RemoteHub();

@@ -87,8 +87,13 @@ export class App {
 
   goHome(): void {
     stopAmbient();
-    getHub().callTable(null);
+    const hub = getHub();
+    hub.callTable(null);
     if (this.homeFactory) this.show(this.homeFactory());
+    // Al volver al inicio, los móviles dejan la partida anterior al momento y pasan a «Sigues en la
+    // mesa» (antes se quedaban en la pausa o en el final). Si se vuelve a la partida guardada, cada uno
+    // entra solo en su asiento.
+    if (hub.tableId) hub.close();
   }
 
   show(s: Screen): void {
