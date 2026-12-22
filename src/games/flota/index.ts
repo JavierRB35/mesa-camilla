@@ -10,7 +10,7 @@ import type { SavedTable } from '../../core/save';
 import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, FlotaPhoneView } from '../../remote/protocol';
-import { h } from '../../ui/dom';
+import { h, morph } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
 import { GameView, pausedMsg, type GameDef } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
@@ -130,8 +130,11 @@ class FlotaView extends GameView<FState> implements RemoteGame {
         if (res) cls += ` ${res}`;
         if (s.last && s.last.cell === i && s.last.seat === other(owner)) cls += ' last';
         const mark = res === 'agua' ? h('i', { class: 'dot' }) : res ? h('i', { class: 'x' }) : null;
-        if (opt.aim && !res) cells.push(h('button', { class: `${cls} focusable`, type: 'button', 'data-cell': String(i), 'aria-label': cellName(i), onclick: () => void this.shoot(i), onfocus: () => (this.aim = i) }, mark));
-        else cells.push(h('span', { class: cls }, mark));
+        // Donde se apunta, las casillas son siempre botones: al disparar solo se apagan, no se rehacen.
+        if (opt.aim !== undefined) {
+          const on = opt.aim && !res;
+          cells.push(h('button', { class: on ? `${cls} focusable` : cls, type: 'button', disabled: !on, 'data-cell': String(i), 'aria-label': cellName(i), onclick: () => void this.shoot(i), onfocus: () => (this.aim = i) }, mark));
+        } else cells.push(h('span', { class: cls }, mark));
       }
     }
     const left = shipsLeft(s, owner);
@@ -146,10 +149,17 @@ class FlotaView extends GameView<FState> implements RemoteGame {
     );
   }
 
+  /** Como `replaceChildren`, pero si la forma no cambia solo retoca lo distinto. */
+  fill(box: HTMLElement, ...kids: HTMLElement[]): void {
+    const old = [...box.children];
+    if (old.length !== kids.length) box.replaceChildren(...kids);
+    else kids.forEach((k, i) => morph(old[i], k));
+  }
+
   render(): void {
     const s = this.s;
     const name = (i: number) => this.name(i);
-    this.people.replaceChildren(
+    this.fill(this.people, 
       ...this.cfg.seats.map((seat, i) =>
         h(
           'div',
@@ -164,25 +174,25 @@ class FlotaView extends GameView<FState> implements RemoteGame {
     const me = this.local;
     if (me !== null && s.phase === 'place') {
       this.boardBox.className = 'fl-waters solo';
-      this.boardBox.replaceChildren(this.grid(me, 58, { ships: true, title: "Tu flota", sub: "Colocada al azar" }));
+      this.fill(this.boardBox, this.grid(me, 58, { ships: true, title: "Tu flota", sub: "Colocada al azar" }));
     } else if (me !== null && !over) {
       const foe = other(me);
       const aim = s.phase === 'play' && s.turn === me && !this.busy;
       this.boardBox.className = 'fl-waters solo';
-      this.boardBox.replaceChildren(
+      this.fill(this.boardBox, 
         this.grid(foe, 58, { aim, title: `Aguas de ${name(foe)}`, sub: aim ? 'Elige casilla y pulsa OK' : '', active: s.phase === 'play' && s.turn === me }),
         this.grid(me, 24, { ships: true, title: 'Tu flota', sub: '', active: s.phase === 'play' && s.turn === foe }),
       );
       if (aim) {
         // Si la casilla ya tiene disparo, el foco pasa a la libre más cercana.
         const dist = (c: number) => Math.abs(Math.floor(c / SIZE) - Math.floor(this.aim / SIZE)) + Math.abs((c % SIZE) - (this.aim % SIZE));
-        const free = [...this.boardBox.querySelectorAll<HTMLElement>('button[data-cell]')];
+        const free = [...this.boardBox.querySelectorAll<HTMLElement>('button[data-cell]:not([disabled])')];
         const b = free.sort((x, y) => dist(Number(x.dataset.cell)) - dist(Number(y.dataset.cell)))[0];
         setTimeout(() => b?.isConnected && b.focus({ preventScroll: true }), 30);
       }
     } else {
       this.boardBox.className = 'fl-waters';
-      this.boardBox.replaceChildren(
+      this.fill(this.boardBox, 
         ...[0, 1].map((i) =>
           this.grid(i, 41, {
             ships: over,

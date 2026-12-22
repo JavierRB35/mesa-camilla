@@ -24,6 +24,13 @@ const HOW = [
   '4. Nada se come: las fichas saltadas se quedan. Una ficha que ya ha entrado en su punta no vuelve a salir.',
 ].join('\n');
 
+/** La estrella con cada punta del color de quien sale de ella. */
+function boardArt(cfg: TableConfig, s: CState): string {
+  const tint: (string | null)[] = [null, null, null, null, null, null];
+  s.homes.forEach((p, seat) => (tint[p] = IDENTITIES[cfg.seats[seat].identity].color));
+  return starSvg(tint);
+}
+
 class ChinasView extends GameView<CState> implements RemoteGame {
   phones: PhoneTable | null = null;
   flowing = false;
@@ -37,9 +44,7 @@ class ChinasView extends GameView<CState> implements RemoteGame {
   constructor(app: App, table: SavedTable) {
     super(app, table, 'chinas');
     this.panel.classList.add('cn-panel');
-    const tint: (string | null)[] = [null, null, null, null, null, null];
-    this.s.homes.forEach((p, seat) => (tint[p] = IDENTITIES[this.seat(seat).identity].color));
-    this.board.append(bakeCanvas(starSvg(tint), W, W, 'board-img', 'Tablero de damas chinas'));
+    this.board.append(bakeCanvas(boardArt(this.cfg, this.s), W, W, 'board-img', 'Tablero de damas chinas'));
     this.marks = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.pieces = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.hits = h('div', { class: 'layer cn-hits' });
@@ -441,5 +446,7 @@ export const CHINAS: GameDef<CState> = {
   summary,
   thumb,
   view: ChinasView,
+  boardW: 972,
+  art: (cfg, s) => [[boardArt(cfg, s), W, W]],
 };
 

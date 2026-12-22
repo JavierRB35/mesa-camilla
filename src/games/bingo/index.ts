@@ -1,4 +1,4 @@
-import { felt } from '../../ui/materials';
+import { feltArt } from '../../ui/materials';
 import { ballSvg, STAGE_NAME } from './art';
 import { BingoRemoteView } from './remote';
 /** Bingo de salón en pantalla: cartones, bola grande con su canto, «¡a una!» y premios compartidos. */
@@ -68,7 +68,7 @@ class BingoView extends GameView<BState> {
 
   constructor(app: App, table: SavedTable) {
     super(app, table, 'bingo', BW);
-    this.board.append(bakeCanvas(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${felt(BW)}</svg>`, BW, 972, 'board-img'));
+    this.board.append(bakeCanvas(feltArt(BW), BW, 972, 'board-img'));
     this.cardsLayer = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.hits = h('div', { class: 'layer' });
     this.board.append(this.cardsLayer, this.hits);
@@ -372,4 +372,5 @@ export const BINGO: GameDef<BState> = {
   summary,
   thumb,
   view: BingoAnyView,
+  art: () => [[feltArt(BW), BW, 972]],
 };

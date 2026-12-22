@@ -632,4 +632,6 @@ export const DAMAS: GameDef<DamasState> = {
   summary,
   thumb,
   view: DamasAnyView,
+  boardW: 972,
+  art: (_cfg, s) => [[boardSvg(s.g.n), 972, 972]],
 };
