@@ -115,7 +115,8 @@ class PochaView extends GameView<PState> implements RemoteGame {
     this.people.replaceChildren(
       ...this.cfg.seats.map((seat, i) => {
         const b = s.bids[i];
-        const hit = s.phase !== 'bid' && b !== null && s.won[i] === b;
+        // Quien pide 0 no se pinta de verde hasta acabar la ronda: «va justo» desde la primera baza confunde.
+        const hit = s.phase !== 'bid' && b !== null && s.won[i] === b && (b > 0 || s.phase === 'round' || s.phase === 'over');
         const over = b !== null && s.won[i] > b;
         return h(
           'div',
