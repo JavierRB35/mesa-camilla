@@ -6,7 +6,7 @@ import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, DamasPhoneView } from '../../remote/protocol';
 import type { SavedTable } from '../../core/save';
-import { bakeImg } from '../../ui/bake';
+import { bakeCanvas, bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { confetti, hop, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
@@ -90,7 +90,7 @@ class DamasView extends GameView<DamasState> {
     this.n = this.state.g.n;
     this.cell = (972 - 2 * M) / this.n;
     this.ps = Math.round(this.cell * 0.82);
-    this.board.append(bakeImg(boardSvg(this.n), 'board-img', 'Tablero de damas'));
+    this.board.append(bakeCanvas(boardSvg(this.n), 972, 972, 'board-img', 'Tablero de damas'));
     this.marks = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.pieces = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.over = h('div', { class: 'layer', style: 'pointer-events:none' });

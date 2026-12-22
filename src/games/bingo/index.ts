@@ -5,7 +5,7 @@ import { BingoRemoteView } from './remote';
 import type { App } from '../../app';
 import { IDENTITIES, seatName } from '../../core/players';
 import type { SavedTable } from '../../core/save';
-import { bakeImg, svgUrl } from '../../ui/bake';
+import { bakeCanvas, bakeImg, svgUrl } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { confetti, stars } from '../../ui/fx';
 import { GameView, type GameDef } from '../base';
@@ -68,7 +68,7 @@ class BingoView extends GameView<BState> {
 
   constructor(app: App, table: SavedTable) {
     super(app, table, 'bingo', BW);
-    this.board.append(bakeImg(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${felt(BW)}</svg>`, 'board-img'));
+    this.board.append(bakeCanvas(`<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${felt(BW)}</svg>`, BW, 972, 'board-img'));
     this.cardsLayer = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.hits = h('div', { class: 'layer' });
     this.board.append(this.cardsLayer, this.hits);

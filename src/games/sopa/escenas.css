@@ -8,3 +8,6 @@
 .escena .done svg { opacity:.4; }
 .escenario .escena .reto.done::after { display:grid; place-items:center; width:54%; height:66%; font:bold 24px sans-serif; color:white; background:#174732; border:2px solid white; }
 .sopa-grid.escenario .escena .reto.done::after { font-size:42px; }
+/* Las siete diferencias en la tele: huecos altos, dibujo a todo el ancho y el visto redondo. */
+.sopa-grid.diferencias .reto svg { width:96%; }
+.sopa-grid.escenario.diferencias .escena .reto.done::after { width:54%; height:34%; }

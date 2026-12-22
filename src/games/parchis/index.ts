@@ -5,7 +5,7 @@ import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, ParchisPhoneMove, ParchisPhoneView } from '../../remote/protocol';
 import type { SavedTable } from '../../core/save';
-import { bakeImg } from '../../ui/bake';
+import { bakeCanvas, bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { bubble, hop, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
@@ -60,7 +60,7 @@ class ParchisView extends GameView<PState> {
     this.ps = Math.round(this.g.c * 0.8);
     const colors: (string | null)[] = Array.from({ length: s.v.board }, () => null);
     s.arms.forEach((a, seat) => (colors[a] = IDENTITIES[this.seat(seat).identity].color));
-    this.board.append(bakeImg(boardSvg(s.v.board, colors), 'board-img', 'Tablero de parchís'));
+    this.board.append(bakeCanvas(boardSvg(s.v.board, colors), 972, 972, 'board-img', 'Tablero de parchís'));
     this.marks = h('div', { class: 'layer', style: 'pointer-events:none' });
     const pieces = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.hits = h('div', { class: 'layer', 'data-cycle-root': 'lr' });

@@ -52,6 +52,8 @@ class SopaView extends GameView<SState> implements RemoteGame {
   cell = 60;
   ox = 0;
   oy = 0;
+  /** Alto del dibujo. Las diferencias son dos láminas de pie que aprovechan todo el alto de la tele. */
+  tall = 0;
   start: number | null = null;
   /** Última casilla que pulsó una persona: el cursor sigue por ahí en el turno siguiente. */
   lastPick = 0;
@@ -65,7 +67,8 @@ class SopaView extends GameView<SState> implements RemoteGame {
     const s = this.state;
     this.cell = Math.floor(Math.min((BW - 40) / s.cols, (972 - 40) / s.rows));
     this.ox = Math.round((BW - this.cell * s.cols) / 2);
-    this.oy = Math.round((972 - this.cell * s.rows) / 2);
+    this.tall = s.mode === 'diferencias' ? 900 : this.cell * s.rows;
+    this.oy = Math.round((972 - this.tall) / 2);
     this.marks = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.marks.setAttribute('class', 'sopa-marks');
     this.marks.setAttribute('width', String(BW));
@@ -74,7 +77,7 @@ class SopaView extends GameView<SState> implements RemoteGame {
     this.board.append(
       h('div', {
         class: 'sopa-paper',
-        style: `left:${this.ox - 14}px;top:${this.oy - 14}px;width:${this.cell * s.cols + 28}px;height:${this.cell * s.rows + 28}px`,
+        style: `left:${this.ox - 14}px;top:${this.oy - 14}px;width:${this.cell * s.cols + 28}px;height:${this.tall + 28}px`,
       }),
       this.marks,
       this.grid,
@@ -137,8 +140,8 @@ class SopaView extends GameView<SState> implements RemoteGame {
     if (s.mode) this.cells.forEach((cell, i) => decorate(cell, s.grid[i], i, s.mode!));
     this.grid.replaceChildren(...this.cells);
     if (s.mode === 'mercado' || s.mode === 'diferencias') {
-      this.grid.style.cssText = `left:${this.ox}px;top:${this.oy}px;width:${s.cols*this.cell}px;height:${s.rows*this.cell}px`;
-      stageScene(this.grid, s.scene ?? 'plaza', s.mode === 'diferencias');
+      this.grid.style.cssText = `left:${this.ox}px;top:${this.oy}px;width:${s.cols*this.cell}px;height:${this.tall}px`;
+      stageScene(this.grid, s.scene ?? 'plaza', s.mode === 'diferencias', false, s.mode === 'diferencias' ? Math.round((600 * this.tall) / (s.cols * this.cell * 0.495)) : 600);
     }
   }
 

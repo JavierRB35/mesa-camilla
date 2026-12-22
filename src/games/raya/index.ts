@@ -6,7 +6,7 @@ import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, RayaPhoneView } from '../../remote/protocol';
 import type { SavedTable } from '../../core/save';
-import { bakeImg } from '../../ui/bake';
+import { bakeCanvas, bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { confetti, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
@@ -53,7 +53,7 @@ function frameSvg(g: RState): string {
       lines.push(`<path d="M${x0 + i * cell} ${y0 + 20} V${y0 + hh - 20}" stroke="#FFF8E7" stroke-width="12" stroke-linecap="round"/>`);
       lines.push(`<path d="M${x0 + 20} ${y0 + i * cell} H${x0 + w - 20}" stroke="#FFF8E7" stroke-width="12" stroke-linecap="round"/>`);
     }
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972"><rect x="${x0 - 20}" y="${y0 - 20}" width="${w + 40}" height="${hh + 40}" rx="30" fill="#2E6B47" stroke="${INK}" stroke-width="6"/>${lines.join('')}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${finish('oak', '#c58d54', '#94602f', '#643b1c')}${finish('slate', '#35705a', '#265a47', '#1a4537')}<rect x="${x0 - 14}" y="${y0 - 14}" width="${w + 28}" height="${hh + 28}" rx="26" fill="url(#oak)" stroke="${INK}" stroke-width="5"/><rect x="${x0 + 8}" y="${y0 + 8}" width="${w - 16}" height="${hh - 16}" rx="10" fill="url(#slate)" stroke="#3a2213" stroke-width="5"/><path d="M${x0 + 60} ${y0 + 90}q${w * 0.3} -50 ${w * 0.62} 6M${x0 + w * 0.3} ${y0 + hh - 70}q${w * 0.3} 40 ${w * 0.55} -30" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" opacity=".05"/>${lines.join('')}</svg>`;
   }
   let holes = '';
   let rims = '';
@@ -68,21 +68,29 @@ function frameSvg(g: RState): string {
 <path d="M${-radius} 0a${radius} ${radius} 0 0 0 ${2 * radius} 0" stroke="#83caff"/></g>`;
       holes += ` M${cx - rr} ${cy} a${rr} ${rr} 0 1 0 ${2 * rr} 0 a${rr} ${rr} 0 1 0 ${-2 * rr} 0 Z`;
     }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${finish('blue', '#418be9', '#1d5bc8', '#123782')}<path fill-rule="evenodd" d="M${x0 + 10} ${y0 - 14} h${w - 20} q24 0 24 24 v${hh - 20} q0 24 -24 24 h${20 - w} q-24 0 -24 -24 v${20 - hh} q0 -24 24 -24Z${holes}" fill="url(#blue)" stroke="${INK}" stroke-width="5"/>${rims}<rect x="${x0 - 30}" y="${y0 + hh - 2}" width="${w + 60}" height="16" rx="8" fill="#123577" stroke="${INK}" stroke-width="4"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972">${finish('blue', '#418be9', '#1d5bc8', '#123782')}<path fill-rule="evenodd" d="M${x0 + 10} ${y0 - 14} h${w - 20} q24 0 24 24 v${hh - 20} q0 24 -24 24 h${20 - w} q-24 0 -24 -24 v${20 - hh} q0 -24 24 -24Z${holes}" fill="url(#blue)" stroke="${INK}" stroke-width="5"/><path d="M${x0 + 4} ${y0 + hh - 30}V${y0 + 14}q0 -20 20 -20H${x0 + w - 30}" fill="none" stroke="#b9dcff" stroke-width="5" stroke-linecap="round" opacity=".75"/>${rims}<rect x="${x0 - 30}" y="${y0 + hh - 2}" width="${w + 60}" height="16" rx="8" fill="#123577" stroke="${INK}" stroke-width="4"/><path d="M${x0 - 20} ${y0 + hh + 3}H${x0 + w + 20}" stroke="#6fa8f0" stroke-width="3" stroke-linecap="round"/></svg>`;
 }
 
 function backSvg(g: RState): string {
   if (!g.gravity) return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972"></svg>`;
   const { cell, x0, y0 } = geo(g);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972"><rect x="${x0}" y="${y0}" width="${cell * g.cols}" height="${cell * g.rows}" fill="#F3E6C8"/></svg>`;
+  // Fondo de cada hueco: arriba, la sombra que echa el marco; el resto, crema.
+  let wells = '';
+  for (let r = 0; r < g.rows; r++)
+    for (let c = 0; c < g.cols; c++) {
+      const cx = x0 + (c + 0.5) * cell;
+      const cy = y0 + (r + 0.5) * cell;
+      wells += `<circle cx="${cx}" cy="${cy + cell * 0.045}" r="${cell * 0.4}" fill="#dfcba0"/><circle cx="${cx}" cy="${cy + cell * 0.09}" r="${cell * 0.4}" fill="#F6EACF"/>`;
+    }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${BW}" height="972" viewBox="0 0 ${BW} 972"><rect x="${x0}" y="${y0}" width="${cell * g.cols}" height="${cell * g.rows}" fill="#b89b68"/>${wells}</svg>`;
 }
 
 const pick = <T,>(a: readonly T[]): T => a[Math.floor(Math.random() * a.length)];
 
 class RayaView extends GameView<RayaState> {
   pieces!: HTMLElement;
-  frame!: HTMLImageElement;
-  backImg!: HTMLImageElement;
+  frame!: HTMLElement;
+  backImg!: HTMLElement;
   hits: HTMLElement;
   marks: HTMLElement;
   over: HTMLElement;
@@ -98,8 +106,8 @@ class RayaView extends GameView<RayaState> {
 
   build(): void {
     const g = this.g;
-    this.backImg = bakeImg(backSvg(g), 'board-img');
-    this.frame = bakeImg(frameSvg(g), 'board-img', 'Tablero');
+    this.backImg = bakeCanvas(backSvg(g), BW, 972, 'board-img');
+    this.frame = bakeCanvas(frameSvg(g), BW, 972, 'board-img', 'Tablero');
     this.pieces = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.board.replaceChildren(this.backImg, this.marks, this.pieces, this.frame, this.over, this.hits);
   }
