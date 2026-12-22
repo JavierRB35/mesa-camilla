@@ -1,8 +1,9 @@
 /**
- * La mesa de la tarde: al preparar una partida, los móviles que siguen en la sobremesa preguntan
- * «¿Te sientas a jugar a…?». Quien dice «Sí» aparece solo en «¿Quién juega?», con su nombre, su
- * color y su forma, y al empezar entra sin códigos. Quien dice «Hoy no» se levanta de la mesa (la
- * tele recuerda su móvil: la próxima vez entra con «Sentarme»).
+ * La mesa de la tarde: al preparar una partida, los móviles que siguen en la sobremesa preguntan al
+ * momento «¿Te sientas a jugar a…?». Quien dice «Sí» aparece solo en «¿Quién juega?», con su nombre,
+ * su color y su forma, y al empezar entra sin códigos. Quien dice «Hoy no» se levanta de la mesa (la
+ * tele recuerda su móvil: la próxima vez entra con «Sentarme»). La tele enseña quién falta por
+ * contestar y avisa antes de empezar sin esperar a alguien.
  */
 import { getHub, sameName, type HubListener } from './hub';
 import { startServer } from './transport';
@@ -66,11 +67,39 @@ export function seatPhones(seats: (Seat | null)[]): boolean {
   for (const p of fresh) {
     let i = seats.findIndex((s) => s?.kind === 'persona' && !s.device && sameName(s.name, p.name));
     if (i < 0) i = seats.findIndex((s) => !s);
-    if (i < 0) continue; // Mesa llena: espera en su móvil a la siguiente.
+    if (i < 0) {
+      // Mesa llena: su móvil le dice que esta vez no hay sitio y sigue en la mesa para la siguiente.
+      hub.unsit(p.device);
+      continue;
+    }
     const taken = used(i);
     const identity = !taken.has(p.identity) ? p.identity : [0, 1, 2, 3, 4, 5].find((k) => !taken.has(k)) ?? 0;
     seats[i] = { kind: 'persona', name: p.name, identity, fromPhone: true, device: p.device };
     changed = true;
   }
   return changed;
+}
+
+/** Una línea para la tele: quién de la mesa juega y a quién se espera todavía. */
+export function phonesLine(seats: readonly (Seat | null)[]): string {
+  const list = getHub().tablePhones();
+  if (!list.length) return '';
+  const parts = list.map((p) => {
+    const sat = seats.some((s) => s?.device === p.device);
+    return sat ? `${p.name} ✓` : `${p.name} ${p.state === 'pregunta' ? 'contestando…' : 'esta vez no'}`;
+  });
+  return `Móviles: ${parts.join(' · ')}`;
+}
+
+/** Nombres de quienes aún no han contestado a «¿Te sientas?». */
+export function pendingPhones(): string[] {
+  return getHub().tablePhones().filter((p) => p.state === 'pregunta').map((p) => p.name);
+}
+
+/** Antes de empezar: si alguien no ha contestado, la tele pregunta si se empieza sin esperar. */
+export async function readyToStart(app: { confirm(title: string, text: string, yes: string, no: string): Promise<boolean> }): Promise<boolean> {
+  const names = pendingPhones();
+  if (!names.length) return true;
+  const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`;
+  return app.confirm(`${who} aún no ${names.length === 1 ? 'ha' : 'han'} contestado`, 'Su móvil está preguntando «¿Te sientas?». Si empezáis ya, esta partida será sin ' + (names.length === 1 ? 'esa persona' : 'esas personas') + ', que siguen en la mesa para la siguiente.', 'Empezar ya', 'Esperar');
 }

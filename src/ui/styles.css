@@ -114,6 +114,8 @@ button, .btn {
 .setup-page h1 { font-size: 66px; color: #ffdfa3; }
 .setup-page h2 { font-size: 48px; padding-left: 30px; border-left: 3px solid #bc965c; }
 .setup-page .setup-head > :is(span, .seat-count) { margin-left: auto; font-size: 36px; }
+/* Móviles de la mesa: quién juega y a quién se espera (entre los botones de abajo). */
+.setup-page .mesa-moviles { flex: 1; min-width: 0; text-align: center; font-size: 36px; color: #ffdfa3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .seats {
   position: absolute; inset: 122px 0 170px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr; gap: 38px; padding: 58px; background: var(--fieltro);

@@ -158,6 +158,10 @@ interface Carry {
   identity?: number;
   /** Ha dicho «Sí, me siento» a la partida que prepara la tele. */
   sits?: boolean;
+  /** Ha contestado (sí o no) a la partida que prepara la tele. */
+  answered?: boolean;
+  /** La tele empezó este juego sin él: sigue en la mesa para el siguiente. */
+  missed?: string;
 }
 
 /** Índice en IDENTITIES de un asiento, por su forma (cada forma es de un solo color). */
@@ -310,7 +314,7 @@ export class RemoteHub {
     c.seen = this.now();
     c.waitingRev ??= ++this.rev;
     if (after !== c.waitingRev) {
-      const v: PhoneView = { rev: c.waitingRev, seat: c.info, phase: 'lobby', askName: false, paused: false, game: null, waiting: true, ...(this.calling ? (c.sits ? { sitting: true, next: this.calling } : { ask: this.calling, next: this.calling }) : {}) };
+      const v: PhoneView = { rev: c.waitingRev, seat: c.info, phase: 'lobby', askName: false, paused: false, game: null, waiting: true, ...(this.calling ? (c.sits ? { sitting: true, next: this.calling } : { ask: this.calling, next: this.calling, ...(c.answered ? { benched: true } : {}) }) : c.missed ? { missed: c.missed } : {}) };
       return { status: 200, body: v };
     }
     for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 204 });
@@ -331,10 +335,35 @@ export class RemoteHub {
     this.calling = game;
     for (const c of this.carry.values()) {
       c.sits = false;
+      c.answered = false;
+      if (game) c.missed = undefined;
       c.waitingRev = undefined;
     }
     for (const p of [...this.carryPolls]) this.endCarryPoll(p, { status: 204 });
     for (const l of this.listeners) l.table?.();
+  }
+
+  /**
+   * Empieza la partida que se preparaba. Los móviles que van a sentarse (`devices`) siguen esperando
+   * un instante a que la partida los recoja; a los demás se les dice que esta vez juegan sin ellos.
+   */
+  begin(game: string, devices: string[]): void {
+    const was = this.calling;
+    this.calling = null;
+    for (const c of this.carry.values()) {
+      const joins = !!c.device && devices.includes(c.device);
+      c.missed = was && !joins ? game : undefined;
+      c.sits = joins;
+      c.waitingRev = undefined;
+    }
+    for (const p of [...this.carryPolls]) this.endCarryPoll(p, { status: 204 });
+    for (const l of this.listeners) l.table?.();
+  }
+
+  /** Los móviles de la mesa mientras la tele prepara partida, para enseñarlo en la tele. */
+  tablePhones(): { device: string; name: string; state: 'pregunta' | 'si' | 'fuera' }[] {
+    if (!this.calling) return [];
+    return [...this.carry.values()].map((c) => ({ device: c.device, name: c.name, state: c.sits ? 'si' : c.answered ? 'fuera' : 'pregunta' }));
   }
 
   /** Quienes han dicho «Sí, me siento», por orden de llegada. */
@@ -351,6 +380,8 @@ export class RemoteHub {
     const yes = this.body(req).sit === true;
     if (yes) {
       c.sits = !!this.calling;
+      c.answered = !!this.calling;
+      c.missed = undefined;
       c.seen = this.now();
       c.waitingRev = undefined;
     } else this.carry.delete(tok);
@@ -368,8 +399,10 @@ export class RemoteHub {
     for (const [tok, c] of this.carry) {
       if (c.device !== device || !c.sits) continue;
       c.sits = false;
+      c.answered = true;
       c.waitingRev = undefined;
       for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 204 });
+      for (const l of this.listeners) l.table?.();
     }
   }
 

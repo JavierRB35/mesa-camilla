@@ -236,8 +236,9 @@ export async function resumeTable(app: App, t: SavedTable): Promise<void> {
 }
 
 export function openTable(app: App, t: SavedTable): void {
-  // Ya no se prepara partida: los móviles que no han contestado vuelven a esperar.
-  getHub().callTable(null);
+  // Empieza la partida: los móviles que juegan entran solos; a los demás se les dice que esta vez no.
+  const phones = t.cfg.variants.movil === 'si' || !!meta(t.game).humansOnly;
+  getHub().begin(meta(t.game).name, phones ? t.cfg.seats.flatMap((s) => (s.device ? [s.device] : [])) : []);
   const def = REGISTRY[t.game];
   const view = new def.view(app, t);
   app.show(view);

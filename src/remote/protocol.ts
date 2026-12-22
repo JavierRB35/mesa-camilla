@@ -55,8 +55,12 @@ export interface PhoneView<G = unknown> {
   landscape?: boolean;
   /** Sobremesa: la tele prepara este juego y esta vez no estás (asiento quitado o mesa llena). */
   ask?: string;
+  /** Sobremesa: la tele ha quitado su asiento o no le cabe; puede pedir sitio otra vez. */
+  benched?: boolean;
   /** Sobremesa: juego que prepara la tele. */
   next?: string;
+  /** Sobremesa: la tele empezó este juego sin este móvil (sigue en la mesa para el siguiente). */
+  missed?: string;
   /** Sobremesa: ya ha dicho «Sí, me siento»; espera a que empiece. */
   sitting?: boolean;
 }
