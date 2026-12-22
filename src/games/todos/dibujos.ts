@@ -13,7 +13,6 @@ import {
   Bed,
   Candy,
   Cloud,
-  Clover,
   Cookie,
   Dice5,
   Dog,
@@ -55,10 +54,8 @@ import {
   TreeDeciduous,
   TreePalm,
   Truck,
-  Turtle,
   Tv,
   Wand,
-  Worm,
   Ham,
   Puzzle,
   Lollipop,
@@ -81,7 +78,6 @@ export const EXTRA: Record<string, IconNode> = {
   Pájaro: Bird,
   Conejo: Rabbit,
   Caracol: Snail,
-  Tortuga: Turtle,
   Ardilla: Squirrel,
   Ratón: Rat,
   Pluma: Feather,
@@ -121,14 +117,16 @@ export const EXTRA: Record<string, IconNode> = {
   Mochila: Backpack,
   Maleta: Luggage,
   Piruleta: Lollipop,
-  Trébol: Clover,
   Palmera: TreePalm,
-  Gusano: Worm,
   Espada: Sword,
   Escudo: Shield,
   Varita: Wand,
 };
 const extraNames = Object.keys(EXTRA);
+
+/** Colores que ayudan a reconocer la cosa: con el del reparto, el árbol parecía una nube y el candado, un bolso. */
+const COLOR: Record<string, string> = { Árbol: '#8fce7e', Hoja: '#9bd27f', Palmera: '#8fce7e', Candado: '#f8ce45', Bomba: '#6b5a55', Nube: '#d6edf7' };
+
 
 /** El dibujo de una ficha. `shelf`: tal cual va en el estante (abajo y al 88 %), sin la clase de ficha. */
 export function dibujo(label: string, shelf = false): SVGElement | null {
@@ -141,6 +139,7 @@ export function dibujo(label: string, shelf = false): SVGElement | null {
     svg = tmp.querySelector('svg');
   }
   if (!svg) return null;
+  if (COLOR[label]) svg.firstElementChild?.setAttribute('fill', COLOR[label]);
   if (shelf) return svg;
   svg.removeAttribute('width');
   svg.removeAttribute('height');

@@ -808,6 +808,9 @@ button.fl-cell:hover { background: #3C85BA; }
 /* Veo, veo: las fichas van sueltas en los estantes de la Sopa. */
 .tu-grid.tu-scene { display: block; position: relative; border-radius: 20px; box-shadow: 0 0 0 5px #2B211B, 0 8px 0 rgba(0, 0, 0, .3); }
 .tu-grid.tu-scene .escena .tu-tile { padding: 0; border-radius: 16%; }
+/* Cada cosa sobre su cartela clara: sin ella, los dibujos de color crema se perdían contra el fondo del puesto. */
+.tu-grid.tu-scene .escena .tu-tile::before { content: ''; position: absolute; left: 7%; top: 4%; width: 86%; height: 90%; border-radius: 16%; background: #FFF8E7; opacity: .82; }
+.tu-grid.tu-scene .escena .tu-tile > svg { position: relative; }
 .tu-grid.tu-scene .escena .tu-tile.done::after { content: ''; position: absolute; left: 10%; top: 8%; width: 80%; height: 80%; border-radius: 50%; background: var(--c); opacity: .4; }
 .tu-grid.tu-scene .escena .tu-tile.done.gold { box-shadow: inset 0 0 0 7px #F7D046; }
 .tu-grid.tu-scene .escena .tu-tile.sel { background: #F7D046; transform: none; }

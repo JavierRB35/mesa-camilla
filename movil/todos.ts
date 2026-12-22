@@ -40,14 +40,26 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
 
   // En vertical, un tablero apaisado se enseña girado (filas por columnas): fichas más grandes.
   const turned = window.innerHeight > window.innerWidth && g.cols > g.rows;
-  const dc = turned ? g.rows : g.cols;
-  const dr = turned ? g.cols : g.rows;
+  let dc = turned ? g.rows : g.cols;
+  let dr = turned ? g.cols : g.rows;
+  // Veo, veo con el móvil tumbado: los estantes cuadrados dejan fichas diminutas (6 × 6 en 250 px
+  // de alto). Ahí las cosas van en una rejilla apaisada, sin estantes, del tamaño que más cunda.
+  const flat = g.kind === 'veo' && window.innerWidth > window.innerHeight;
+  const fit = (w: number, hgt: number) => {
+    let best = 0;
+    for (let cc = 1; cc <= g.tiles.length; cc++) {
+      const rr = Math.ceil(g.tiles.length / cc);
+      const size = Math.min(w / cc, hgt / rr);
+      if (size > best) [best, dc, dr] = [size, cc, rr];
+    }
+  };
+  if (flat) fit(window.innerWidth * 0.66, window.innerHeight - 70);
   const words = g.kind === 'entendedor';
   const board = el('div', { class: `tu-mgrid${words ? ' words' : ''}`, style: `--c:${dc};--r:${dr}` });
   const order = Array.from({ length: g.tiles.length }, (_, k) => (turned ? (k % dc) * g.cols + Math.floor(k / dc) : k));
-  const scene = g.kind === 'veo';
+  const scene = g.kind === 'veo' && !flat;
   const ink = g.kind === 'tinta';
-  const art = g.kind === 'oveja' || scene;
+  const art = g.kind === 'oveja' || g.kind === 'veo';
   order.forEach((i) => {
     const t = g.tiles[i];
     const o = g.taken[i];
@@ -98,6 +110,15 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
     el('div', { class: 'tu-mwrap' }, board),
     people,
   );
+  if (flat) {
+    // Ya colocada la pantalla, se reparte la rejilla con el hueco de verdad.
+    const r = board.parentElement!.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      fit(r.width, r.height);
+      board.style.setProperty('--c', String(dc));
+      board.style.setProperty('--r', String(dr));
+    }
+  }
   document.getElementById('app')!.className = 'oca todos';
 }
 
