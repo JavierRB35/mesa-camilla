@@ -78,6 +78,12 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Si puedes poner carta, debes hacerlo; si no, pasa.',
     'Gana la ronda quien se queda antes sin cartas, y la partida quien alcanza las rondas pactadas.',
   ] },
+  siete: { title: 'Siete y media', steps: [
+    'Del as al siete, cada carta vale lo que marca; la sota, el caballo y el rey, medio punto.',
+    'Cada uno recibe una carta tapada y dice cuántos garbanzos pone, de 1 a 3.',
+    'Pide «Otra» para sumar o «Me planto». Quien pasa de siete y media pierde sus garbanzos.',
+    'La banca juega la última y gana los empates. Siete y media con dos cartas cobra el doble.',
+  ] },
   chinchon: { title: 'Chinchón', steps: [
     'Roba una carta del mazo o del descarte y tira otra.',
     'Agrupa cartas del mismo número o escaleras de tres o más del mismo palo.',

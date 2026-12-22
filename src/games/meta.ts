@@ -248,6 +248,21 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'siete',
+    family: 'cartas',
+    name: 'Siete y media',
+    min: 2,
+    max: 6,
+    start: 4,
+    blurb: 'Acércate a siete y media sin pasarte. Con garbanzos.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno ve su carta tapada en su móvil y pide desde ahí. La mesa se ve en la tele. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'banca', label: 'Banca', help: 'La mesa lleva siempre la banca, o la banca pasa a quien gana con siete y media de dos cartas.', options: [{ value: 'mesa', label: 'La lleva la mesa' }, { value: 'pasa', label: 'Pasa de mano' }], def: 'mesa' },
+      { key: 'garbanzos', label: 'Garbanzos', help: 'Los que tiene cada uno al empezar. Son de mentira.', options: [{ value: '20', label: '20' }, { value: '40', label: '40' }], def: '20' },
+      { key: 'manos', label: 'Manos', help: 'Al acabar, gana quien tenga más garbanzos.', options: [{ value: '8', label: '8 manos' }, { value: '5', label: '5 manos' }, { value: '12', label: '12 manos' }], def: '8' },
+    ],
+  },
+  {
     id: 'chinchon',
     family: 'cartas',
     name: 'Chinchón',

@@ -1052,3 +1052,40 @@ main.sopa .dom-status .sopa-preview { color: #ffe27a; font-weight: 700; opacity:
 .zoom-scene { position: absolute; right: 0; top: 0; padding: 8px 12px; border-radius: 12px; background: #ffe27a; color: #301d10; font: bold 16px sans-serif; }
 .sopa-wrap.ampliada { display: block; overflow: auto; overscroll-behavior: contain; }
 .sopa-wrap.ampliada .sopa-frame { width: min(185cqw, calc(185cqh * var(--c) / var(--r))); margin: auto; }
+
+/* ---------- Siete y media en el móvil ----------
+   Directriz de Javi: las cartas propias (con la tapada, que solo se ve aquí) ocupan lo que sobra
+   y los botones son pocos y grandes: tres para los garbanzos y luego «Otra» y «Me planto». */
+main.oca.siete > .sm-tray { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.sm-mcards { display: flex; justify-content: center; align-items: center; width: 100%; height: min(100%, 260px); min-height: 120px; padding-top: 18px; }
+.sm-mcard { position: relative; height: 100%; aspect-ratio: 2 / 3; margin-left: -18%; flex: none; }
+.sm-mcard:first-child { margin-left: 0; }
+.sm-tray.many .sm-mcard { margin-left: -34%; }
+.sm-tray.many .sm-mcard:first-child { margin-left: 0; }
+.sm-mcard img { width: 100%; height: 100%; display: block; border-radius: 10px; box-shadow: 0 4px 0 rgba(0, 0, 0, .3); }
+.sm-mcard.hidden img { box-shadow: 0 0 0 4px #F7D046, 0 4px 0 rgba(0, 0, 0, .3); }
+.sm-tag { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); padding: 1px 10px; border-radius: 999px; background: #F7D046; color: #2B211B; border: 2px solid #2B211B; font: 700 15px/1.3 'Atkinson Hyperlegible', sans-serif; white-space: nowrap; }
+.sm-pts { flex: none; padding: 6px 18px; border-radius: 14px; background: #FFF5D9; color: #2B211B; font: 700 26px/1.2 Lora, serif; }
+.sm-pts.bust { background: #8E1C24; color: #fff; }
+.sm-bets { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; min-height: 120px; }
+.sm-betbtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 20px; padding: 8px 4px; }
+.sm-betbtn strong { font-size: 40px; line-height: 1; }
+.sm-peas { display: flex; justify-content: center; }
+.sm-peas svg { width: 26px; height: 26px; margin-left: -6px; }
+.sm-peas svg:first-child { margin-left: 0; }
+.sm-btns { flex: none; display: flex; gap: 10px; min-height: 104px; }
+.sm-btns .sm-otra { flex: 2 1 0; font-size: 36px; border-radius: 22px; }
+.sm-btns .sm-planto { flex: 1 1 0; font-size: 22px; border-radius: 22px; }
+.sm-wait { flex: none; color: #FFF5D9; text-align: center; font-size: 20px; padding: 8px; }
+.sm-chipbar { display: flex; align-items: center; gap: 4px; }
+.sm-chipbar svg { width: 22px; height: 22px; display: block; }
+@media (orientation: landscape) {
+  main.oca.siete { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  main.oca.siete > .dom-status { grid-column: 1; grid-row: 2; }
+  main.oca.siete > .sm-tray, main.oca.siete > .pk-wait { grid-column: 1; grid-row: 3; }
+  main.oca.siete > .sm-bets, main.oca.siete > .sm-btns, main.oca.siete > .sm-wait { grid-column: 2; grid-row: 2 / 4; min-height: 0; }
+  main.oca.siete > .sm-btns { flex-direction: column; }
+  main.oca.siete > .sm-bets { grid-template-columns: 1fr; }
+  main.oca.siete > .sm-wait { align-self: center; }
+  .sm-mcards { height: 100%; }
+}

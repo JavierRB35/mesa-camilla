@@ -21,6 +21,7 @@ const GAME_NAMES: Record<GameId, string> = {
   poker: 'Póker de dados',
   escoba: 'Escoba',
   cinquillo: 'Cinquillo',
+  siete: 'Siete y media',
   chinchon: 'Chinchón',
   impostor: 'El Impostor',
   flota: 'Hundir la flota',

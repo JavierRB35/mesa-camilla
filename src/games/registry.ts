@@ -11,6 +11,7 @@ import { SOPA } from './sopa';
 import { POKER } from './poker';
 import { ESCOBA } from './escoba';
 import { CINQUILLO } from './cinquillo';
+import { SIETE } from './siete';
 import { CHINCHON } from './chinchon';
 import { IMPOSTOR } from './impostor';
 import { FLOTA } from './flota';
@@ -34,6 +35,7 @@ export const REGISTRY: Record<GameId, GameDef<any>> = {
   poker: POKER,
   escoba: ESCOBA,
   cinquillo: CINQUILLO,
+  siete: SIETE,
   chinchon: CHINCHON,
   impostor: IMPOSTOR,
   flota: FLOTA,

@@ -358,6 +358,35 @@ export interface CinquilloPhoneView {
   result: string;
 }
 
+// ---------- Siete y media ----------
+
+export interface SietePhoneView {
+  game: 'siete';
+  key: string;
+  phase: 'play' | 'bank' | 'hand' | 'over';
+  myTurn: boolean;
+  /** Le toca decir cuántos garbanzos pone (de 1 a maxBet). */
+  needBet: boolean;
+  maxBet: number;
+  isBank: boolean;
+  turnName: string;
+  /** Solo las cartas de este asiento: la primera es la tapada. */
+  cards: number[];
+  /** Puntos propios, en medios (siete y media = 15). */
+  points: number;
+  status: 'out' | 'wait' | 'play' | 'stand' | 'bust';
+  bet: number;
+  chips: number;
+  /** Lo ganado o perdido en la mano que acaba de terminar. */
+  delta: number;
+  bankName: string;
+  hand: number;
+  hands: number;
+  players: { name: string; color: string; chips: number; bet: number; me: boolean; turn: boolean; bank: boolean }[];
+  last: string;
+  result: string;
+}
+
 // ---------- Chinchón ----------
 
 export interface ChinchonPhoneView {

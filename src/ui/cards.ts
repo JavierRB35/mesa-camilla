@@ -108,6 +108,14 @@ ${series(20, i => `<text x="${74 + 38 * (i % 5)}" y="${86 + 38 * Math.floor(i / 
 ${[3, 4, 5].map((p, k) => `<g transform="translate(${46 + k * 70} 40) scale(.52)">${inner(p)}</g>`).join('')}
 ${[4, 5].map((p, k) => `<g transform="translate(${81 + k * 70} 120) scale(.52)">${inner(20 + p)}</g>`).join('')}`;
     }
+    case 'siete': {
+      const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');
+      const pea = (x: number, y: number) => `<ellipse cx="${x}" cy="${y}" rx="13" ry="12" fill="#E9C77B" stroke="${ink}" stroke-width="2.5"/><path d="M${x - 6} ${y - 4} Q${x} ${y - 9} ${x + 5} ${y - 5}" stroke="#FFF1C9" stroke-width="3" fill="none"/>`;
+      return `<rect width="300" height="260" fill="#1F5A44"/><ellipse cx="150" cy="150" rx="180" ry="110" fill="#2E6B47"/>
+<g transform="translate(62 30) rotate(-10 50 75) scale(.62)">${inner(6)}</g>
+<g transform="translate(140 36) rotate(9 50 75) scale(.62)">${inner(17)}</g>
+${[[84, 214], [112, 222], [140, 212], [168, 222], [196, 214], [126, 198], [154, 200]].map(([x, y]) => pea(x, y)).join('')}`;
+    }
     case 'tute': {
       const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');
       return `<rect width="300" height="260" fill="#2E6B47"/>
