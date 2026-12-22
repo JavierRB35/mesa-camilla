@@ -98,6 +98,11 @@ export abstract class GameView<S> implements Screen {
     return seatName(this.seat(i), this.cfg.seats);
   }
 
+  /** Nombre para sitios estrechos con la ficha al lado: sin el «(azul)» de las máquinas repetidas, que ya lo dice la ficha. */
+  slotName(i: number): string {
+    return this.isMachine(i) ? this.name(i).replace(/ \([^)]*\)$/, '') : this.name(i);
+  }
+
   isMachine(i: number): boolean {
     return this.seat(i)?.kind === 'maquina';
   }

@@ -147,11 +147,6 @@ export class SieteView extends GameView<SState> implements RemoteGame {
     return cs.length > 1 ? `Se ve ${pointsText(shown)}` : '';
   }
 
-  /** Nombre en el hueco: sin el «(azul)» de las máquinas repetidas, que ya lo dicen la ficha y el borde. */
-  slotName(i: number): string {
-    return this.isMachine(i) ? this.name(i).replace(/ \([^)]*\)$/, '') : this.name(i);
-  }
-
   render(): void {
     const s = this.s;
     const bankTurn = s.phase === 'bank';

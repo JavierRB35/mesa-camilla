@@ -137,7 +137,7 @@ class ImpostorView extends GameView<IState> implements RemoteGame {
           'div',
           { class: `im-p${cls}${s.phase === 'see' && s.seen[i] ? ' done' : ''}${s.phase === 'vote' && s.votes[i] !== null ? ' done' : ''}`, style: `--c:${IDENTITIES[seat.identity].color}` },
           h('span', { class: 'im-tok', html: tokenSvg(seat.identity, 64) }),
-          h('span', { class: 'im-name' }, this.name(i)),
+          h('span', { class: 'im-name' }, this.slotName(i)),
           h('span', { class: 'im-state' }, state),
           end && i === s.impostor ? h('span', { class: 'im-badge' }, 'Impostor') : null,
         );
