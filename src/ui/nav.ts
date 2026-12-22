@@ -8,7 +8,7 @@
 const FOCUSABLE = 'button:not([disabled]), [role="button"][tabindex]:not([aria-disabled="true"]), [tabindex="0"]';
 const DIRS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
-type Box = { x: number; y: number; w: number; h: number };
+export type Box = { x: number; y: number; w: number; h: number };
 
 export function scope(doc: Document = document): ParentNode {
   const modals = [...doc.querySelectorAll<HTMLElement>('[aria-modal="true"]')];
@@ -24,19 +24,26 @@ export function focusables(doc: Document = document): HTMLElement[] {
   return [...scope(doc).querySelectorAll<HTMLElement>(FOCUSABLE)].filter(visible);
 }
 
-/** El siguiente en la dirección `d`: menor distancia en la dirección + 2 × desvío lateral. */
+/**
+ * El siguiente en la dirección `d`: menor distancia en la dirección + 2 × desvío lateral. Lo que solo
+ * roza de lado paga un poco: en las rejillas las casillas se tocan y la diagonal empataba con la de enfrente.
+ */
 export function pickNext(from: Box, d: [number, number], cands: { box: Box; id: number }[]): number | null {
   const cx = from.x + from.w / 2;
   const cy = from.y + from.h / 2;
   const horiz = d[0] !== 0;
   let best: number | null = null;
   let bestScore = Infinity;
+  // Lo enfocado crece un 8 % y pisa a su vecina: eso no la saca de la lista.
+  const overlap = -Math.max(8, 0.1 * (horiz ? from.w : from.h));
   for (const c of cands) {
     const b = c.box;
     const gap = horiz ? (d[0] > 0 ? b.x - (from.x + from.w) : from.x - (b.x + b.w)) : d[1] > 0 ? b.y - (from.y + from.h) : from.y - (b.y + b.h);
-    if (gap < -8) continue;
+    if (gap < overlap) continue;
     const side = horiz ? Math.max(0, b.y - (from.y + from.h), from.y - (b.y + b.h)) : Math.max(0, b.x - (from.x + from.w), from.x - (b.x + b.w));
-    const score = Math.max(0, gap) + 2 * side;
+    const shared = horiz ? Math.min(from.y + from.h, b.y + b.h) - Math.max(from.y, b.y) : Math.min(from.x + from.w, b.x + b.w) - Math.max(from.x, b.x);
+    const graze = shared < 0.15 * (horiz ? Math.min(from.h, b.h) : Math.min(from.w, b.w));
+    const score = Math.max(0, gap) + 2 * side + (graze ? 8 : 0);
     if (score < bestScore) {
       bestScore = score;
       best = c.id;
