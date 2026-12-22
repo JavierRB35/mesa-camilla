@@ -348,7 +348,12 @@ class TodosView extends GameView<TState> implements RemoteGame {
     this.phones?.hub.publish();
     await this.wait(this.dur(1500) || 300);
     const winners = leaders(s);
-    const facts = this.cfg.seats.map((_, i) => `${this.name(i)} · ${s.scores[i]} ${s.scores[i] === 1 ? 'punto' : 'puntos'}`);
+    const order = this.cfg.seats.map((_, i) => i).sort((a, b) => s.scores[b] - s.scores[a]);
+    // El diploma enseña tres líneas como mucho: con más de tres, todos en una sola.
+    const facts =
+      order.length > 3
+        ? [order.map((i) => `${this.name(i)} ${s.scores[i]}`).join(' · ') + ' puntos']
+        : order.map((i) => `${this.name(i)} · ${s.scores[i]} ${s.scores[i] === 1 ? 'punto' : 'puntos'}`);
     await this.finish({
       winner: winners.map((i) => this.name(i)).join(' y '),
       identity: winners.length === 1 ? this.seat(winners[0]).identity : -1,

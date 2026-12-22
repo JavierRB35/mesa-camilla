@@ -738,5 +738,5 @@ button.fl-cell:hover { background: #3C85BA; }
 .tu-tile.done::before { content: ''; position: absolute; inset: 0; border-radius: 20px; background: var(--c); opacity: .42; }
 .tu-tile.done > span { opacity: .55; }
 .tu-tile.done.gold { box-shadow: 0 0 0 8px #F7D046; }
-.tu-who { position: absolute; right: 6px; top: 6px; line-height: 0; }
+.tu-tile > .tu-who { position: absolute; right: 6px; top: 6px; line-height: 0; }
 .tu-who svg { display: block; }

@@ -55,7 +55,8 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
   const people = el(
     'div',
     { class: 'dom-people' },
-    ...g.players.map((p) => el('span', { class: 'dom-p', style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.score}`)),
+    // Los demás: tus puntos ya están arriba y así el tablero gana sitio.
+    ...g.players.filter((p) => !p.me).map((p) => el('span', { class: 'dom-p', style: `--c:${p.color}` }, el('i'), `${p.name} · ${p.score}`)),
   );
   c.screen(
     c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.score} ${me.score === 1 ? 'punto' : 'puntos'}`)) : undefined),
