@@ -1,1 +1,3 @@
 Nuevo juego de «Todos a una»: A buen entendedor. En la tele salen principios de refranes a la izquierda y finales a la derecha; gana quien une antes cada principio con su final. Hay 148 refranes y en un campeonato no se repiten. Con el mando se juega por turnos; con móvil, todos a la vez. Cada ronda esconde un refrán de oro que vale 3 puntos.
+
+También trae dos arreglos: la línea de los móviles que faltan por contestar ya no se corta en la tele, y las miniaturas de «Seguir jugando» enseñan dibujos en vez de nombres amontonados.
