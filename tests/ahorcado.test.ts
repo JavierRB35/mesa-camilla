@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { THEMES } from '../src/games/sopa/words';
-import { base, BONUS, candidates, create, guess, leaders, letters, machineGuess, nextWord, pool, shown, type HState, type Level } from '../src/games/ahorcado/rules';
+import { base, BONUS, candidates, create, guess, leaders, letters, machineGuess, nextWord, pool, shown, themeWords, type HState, type Level } from '../src/games/ahorcado/rules';
 
 function rnd(seed: number): () => number {
   let x = seed;
@@ -30,7 +30,7 @@ describe('Ahorcado', () => {
   });
 
   it('la palabra sale de los temas, con su tilde, y respeta corta o larga', () => {
-    const all = Object.values(THEMES).flatMap((t) => t.words);
+    const all = Object.keys(THEMES).flatMap((k) => themeWords(k).map((w) => letters(w).join('')));
     for (const { word } of pool('variado', 'todas')) expect(all).toContain(letters(word).join(''));
     expect(pool('comida', 'corta').every((p) => p.word.length <= 5)).toBe(true);
     expect(pool('comida', 'larga').every((p) => p.word.length >= 7)).toBe(true);
@@ -102,4 +102,20 @@ describe('Ahorcado', () => {
         expect(s.round).toBe(5);
         expect(leaders(s).length).toBeGreaterThan(0);
       });
+});
+
+describe('Ahorcado · palabras de sobra', () => {
+  it('cada tema tiene al menos 8 cortas y 8 largas, sin repetir', async () => {
+    const { pool, themeWords } = await import('../src/games/ahorcado/rules');
+    for (const key of Object.keys(THEMES)) {
+      const all = themeWords(key);
+      expect(new Set(all).size, key).toBe(all.length);
+      const cortas = pool(key, 'corta');
+      const largas = pool(key, 'larga');
+      expect(cortas.length, `${key} cortas`).toBeGreaterThanOrEqual(8);
+      expect(largas.length, `${key} largas`).toBeGreaterThanOrEqual(8);
+      expect(cortas.every((p) => p.word.length <= 5)).toBe(true);
+      expect(largas.every((p) => p.word.length >= 7)).toBe(true);
+    }
+  });
 });

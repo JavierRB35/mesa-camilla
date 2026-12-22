@@ -27,7 +27,23 @@ const ACCENTED: Record<string, string> = {
   SOFA: 'SOFÁ', LAMPARA: 'LÁMPARA', COJIN: 'COJÍN', SARTEN: 'SARTÉN', BALCON: 'BALCÓN',
   ROMERIA: 'ROMERÍA', TOMBOLA: 'TÓMBOLA', FRONTON: 'FRONTÓN',
   MEDICO: 'MÉDICO', CHOFER: 'CHÓFER', MUSICO: 'MÚSICO', POLICIA: 'POLICÍA',
+  LOGROÑO: 'LOGROÑO', TIBURON: 'TIBURÓN', BAÑADOR: 'BAÑADOR', GUIA: 'GUÍA',
 };
+
+/**
+ * Palabras de más, solo para el Ahorcado (la Sopa no las usa): así cada tema tiene de sobra
+ * cortas y largas para una partida de 8 palabras.
+ */
+const EXTRA: Record<string, string[]> = {
+  viaje: ['ELCHE', 'LORCA', 'ALCOY', 'JACA', 'IBIZA', 'VALENCIA', 'ZARAGOZA', 'ALICANTE', 'SALAMANCA', 'PAMPLONA', 'LOGROÑO'],
+  mar: ['CANGREJO', 'TIBURON', 'BALLENA', 'SOMBRILLA', 'BAÑADOR', 'SALVAVIDAS', 'ACANTILADO', 'CARACOLA', 'SUBMARINO'],
+  oficios: ['CURA', 'MOZO', 'CHEF', 'GUIA', 'MIMO', 'MONJA', 'BUZO', 'PAJE'],
+};
+
+/** Palabras del tema, ya con sus tildes. */
+export function themeWords(key: string): string[] {
+  return [...THEMES[key].words, ...(EXTRA[key] ?? [])].map((w) => ACCENTED[w] ?? w);
+}
 
 /** Letra base: sin tilde ni diéresis; la Ñ se queda. */
 export function base(ch: string): string {
@@ -84,7 +100,7 @@ function rng(seed: number): () => number {
 
 export function pool(theme: string, length: Length): { word: string; theme: string }[] {
   const keys = theme === 'variado' || !THEMES[theme] ? Object.keys(THEMES) : [theme];
-  const all = keys.flatMap((k) => THEMES[k].words.map((w) => ({ word: ACCENTED[w] ?? w, theme: k })));
+  const all = keys.flatMap((k) => themeWords(k).map((word) => ({ word, theme: k })));
   const fit = all.filter(({ word }) => (length === 'corta' ? word.length <= 5 : length === 'larga' ? word.length >= 7 : word.length >= 3));
   return fit.length >= 3 ? fit : all;
 }
@@ -222,8 +238,8 @@ export function machineGuess(s: HState, seat: number, level: Level, r: () => num
 export function candidates(s: HState): string[] {
   const view = shown(s);
   const missed = s.used.filter((l) => !letters(s.word).includes(l));
-  const theme = Object.values(THEMES).find((t) => t.name === s.themeName);
-  const words = (theme ? theme.words : []).map((w) => ACCENTED[w] ?? w);
+  const key = Object.keys(THEMES).find((k) => THEMES[k].name === s.themeName);
+  const words = key ? themeWords(key) : [];
   return words.filter((w) => {
     if (w.length !== view.length) return false;
     for (let i = 0; i < w.length; i++) {
