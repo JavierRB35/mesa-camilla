@@ -128,7 +128,21 @@ Elegir 2 o 3 juegos del catálogo, jugarlos seguidos con los mismos jugadores y 
 
 ## 9. Segunda tanda (aprobada por Javi el 22-12-2026)
 
-Cuatro juegos, uno por versión, en este orden. Cada uno se prueba con Javi en la Xiaomi antes de empezar el siguiente. Siguen valiendo las reglas de la sección 1 y los criterios de la sección 8.
+Orden de entrega decidido por Javi el 22-12: Todos a una va antes que el resto de cartas. Uno por versión, y cada uno se prueba con Javi en la Xiaomi antes de empezar el siguiente:
+
+1. Siete y media con garbanzos (9.1)
+2. La cuenta de la vieja (9.5)
+3. Cada oveja con su pareja (9.5)
+4. A buen entendedor (9.5)
+5. Veo, veo (9.5)
+6. Al pie de la letra (9.5)
+7. El intruso (9.5)
+8. ¿Qué ha cambiado? (9.5)
+9. El Burro (9.2)
+10. La Pocha (9.3)
+11. Ahorcado (9.4)
+
+La sobremesa (9.5) se monta en cuanto estén los tres primeros de Todos a una. Siguen valiendo las reglas de la sección 1 y los criterios de la sección 8.
 
 ### 9.1 Siete y media con garbanzos
 
@@ -172,9 +186,9 @@ Cuatro juegos, uno por versión, en este orden. Cada uno se prueba con Javi en l
 - **Variantes:** 6, 8 o 10 fallos; tema; palabra corta o larga.
 - **Grupo:** «De salón». 1 a 6 jugadores.
 
-### 9.5 Propuestas para «Todos a una» (sin aprobar)
+### 9.5 Todos a una (aprobado por Javi el 22-12)
 
-Junta las propuestas propias con las del creativo externo (22-12). Todos aprovechan el motor de los retos de la Sopa de letras (`src/games/sopa/retos.ts`): el mismo tablero en la tele y en cada móvil, quien toca primero se lo lleva, turnos con el mando y máquina en tres niveles (Paseo, Tertulia, Maestro). Van detrás de los cuatro juegos aprobados, o intercalados con ellos si Javi lo decide, sin cambiar el orden entre esos cuatro.
+Junta las propuestas propias con las del creativo externo (22-12). Todos aprovechan el motor de los retos de la Sopa de letras (`src/games/sopa/retos.ts`): el mismo tablero en la tele y en cada móvil, quien toca primero se lo lleva, turnos con el mando y máquina en tres niveles (Paseo, Tertulia, Maestro). Su lugar en la entrega está en la lista del principio de esta sección.
 
 | Orden | Juego | Cómo se juega | Coste | Nota |
 |---:|---|---|---|---|
