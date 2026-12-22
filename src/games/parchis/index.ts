@@ -46,6 +46,13 @@ const LINES = {
   barrierOld: ['Ahí no pasa ni el cartero.', 'Esa barrera ya tiene raíces.'],
 };
 
+/** El tablero con cada brazo del color de quien lo ocupa. */
+function boardArt(cfg: TableConfig, s: PState): string {
+  const colors: (string | null)[] = Array.from({ length: s.v.board }, () => null);
+  s.arms.forEach((a, seat) => (colors[a] = IDENTITIES[cfg.seats[seat].identity].color));
+  return boardSvg(s.v.board, colors);
+}
+
 class ParchisView extends GameView<PState> {
   g: Geom;
   ps: number;
@@ -58,9 +65,7 @@ class ParchisView extends GameView<PState> {
     const s = this.state;
     this.g = geom(s.v.board);
     this.ps = Math.round(this.g.c * 0.8);
-    const colors: (string | null)[] = Array.from({ length: s.v.board }, () => null);
-    s.arms.forEach((a, seat) => (colors[a] = IDENTITIES[this.seat(seat).identity].color));
-    this.board.append(bakeCanvas(boardSvg(s.v.board, colors), 972, 972, 'board-img', 'Tablero de parchís'));
+    this.board.append(bakeCanvas(boardArt(this.cfg, s), 972, 972, 'board-img', 'Tablero de parchís'));
     this.marks = h('div', { class: 'layer', style: 'pointer-events:none' });
     const pieces = h('div', { class: 'layer', style: 'pointer-events:none' });
     this.hits = h('div', { class: 'layer', 'data-cycle-root': 'lr' });
@@ -614,4 +619,6 @@ export const PARCHIS: GameDef<PState> = {
   summary,
   thumb,
   view: ParchisAnyView,
+  boardW: 972,
+  art: (cfg, s) => [[boardArt(cfg, s), 972, 972]],
 };

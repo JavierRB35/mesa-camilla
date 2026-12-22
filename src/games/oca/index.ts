@@ -592,4 +592,5 @@ export const OCA: GameDef<OState> = {
   summary,
   thumb,
   view: OcaAnyView,
+  art: () => [[boardSvg(), BW, 972]],
 };
