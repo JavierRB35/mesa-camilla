@@ -139,7 +139,6 @@ class PokerView extends GameView<PState> implements RemoteGame {
           h('span', { class: 'pk-name' }, this.name(i)),
           h('span', { class: 'pk-mini' }, ...(f ? f.map((x) => h('span', { html: pokerDie(x) })) : [])),
           h('span', { class: 'pk-what' }, f ? handText(f) : i === s.turn && s.phase === 'play' ? 'Tirando…' : '—'),
-          h('span', { class: 'pk-wins', 'aria-label': `${s.wins[i]} manos ganadas`, style: `--c:${id.color}` }, ...Array.from({ length: s.target }, (_, k) => h('i', { class: k < s.wins[i] ? 'on' : '' }))),
         );
       }),
     );

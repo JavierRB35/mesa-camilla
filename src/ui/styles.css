@@ -162,7 +162,7 @@ button, .btn {
 .board-area { position: absolute; left: 96px; top: 54px; width: 972px; height: 972px; contain: layout paint; }
 .board-img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .panel {
-  position: absolute; left: 1100px; top: 54px; width: 724px; height: 760px;
+  position: absolute; left: 1100px; top: 54px; width: 724px; height: auto; min-height: 760px; max-height: 972px; /* crece: «Menú» nunca se queda fuera */
   padding: 28px 34px; display: flex; flex-direction: column; gap: 18px;
   /* Los cambios de texto del panel no obligan a recolocar ni repintar el resto de la pantalla. */
   contain: layout paint;
@@ -176,13 +176,14 @@ button, .btn {
 .msg .say { display: block; font-size: 38px; font-weight: 400; font-style: italic; color: #5b2a14; margin-top: 8px; }
 .panel .actions { margin-top: auto; display: flex; gap: 22px; flex-wrap: wrap; }
 .panel .actions .btn { flex: 1 1 auto; min-width: min-content; } /* nunca más estrecho que su palabra más larga (antes «Repetir» se salía) */
-.side-in { font-size: 34px; display: flex; flex-direction: column; gap: 4px; }
-.side-in.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; row-gap: 2px; font-size: 32px; }
+.panel.duelo .dice { display: none; }
+.side-in { font-size: 36px; line-height: 1.15; display: flex; flex-direction: column; gap: 4px; }
+.side-in.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; row-gap: 2px; font-size: 36px; }
 .side-in.two > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .side-in.two > .muted, .side-in.two > .wide { grid-column: 1 / -1; white-space: normal; }
 .side-in:empty { display: none; }
 /* Panel estrecho de los juegos anchos (oca, dominó, cuatro en raya, bingo). */
-.panel.narrow { padding: 22px 26px; gap: 12px; height: 790px; }
+.panel.narrow { padding: 22px 26px; gap: 12px; height: auto; min-height: 790px; }
 .panel.narrow .turn { gap: 18px; min-height: 104px; }
 .panel.narrow .turn .who { font-size: 48px; }
 .panel.narrow .actions { gap: 16px; }
@@ -192,7 +193,7 @@ button, .btn {
 .panel.narrow .side-in svg { width: 34px; height: 34px; }
 .panel.narrow .side-in > * { line-height: 1.2; }
 .panel.narrow .actions .btn { padding: 10px 22px; min-height: 90px; }
-.panel.narrow .side-in.two { display: flex; flex-direction: column; gap: 2px; font-size: 32px; }
+.panel.narrow .side-in.two { display: flex; flex-direction: column; gap: 2px; font-size: 36px; }
 
 /* Parchís y Oca. Si hay un dicho largo, se aprovecha el espacio de la viñeta inferior. */
 .panel.with-scores { height: auto; min-height: 760px; gap: 12px; }
@@ -372,7 +373,7 @@ button, .btn {
 .sopa-words .got { text-decoration: line-through; text-decoration-thickness: 4px; text-decoration-color: var(--c); opacity: .55; }
 
 /* ---------- Póker de dados ---------- */
-.pk-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 20px; padding: 26px 36px 30px; }
+.pk-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 20px 30px 18px; }
 .pk-top { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 20px 16px; border-radius: 28px; background: rgba(0, 0, 0, .18); box-shadow: inset 0 0 0 3px rgba(255, 243, 211, .16); }
 .pk-dice { display: flex; gap: 26px; justify-content: center; align-items: flex-end; height: 244px; }
 .pk-die { width: 200px; height: 200px; padding: 0; border: 0; background: none; border-radius: 26px; display: block; transition: transform 250ms ease-out; }
@@ -383,23 +384,19 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .pk-cup svg { width: 100%; height: 100%; }
 .pk-info { text-align: center; color: #FFF5D9; }
 .pk-hand { font: 700 54px/1.1 Lora, serif; }
-.pk-left { font-size: 30px; opacity: .9; min-height: 36px; }
+.pk-left { font-size: 36px; line-height: 1.15; opacity: .9; min-height: 42px; }
 .pk-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-.pk-cap { color: #ffe1a6; font: 700 32px/1.2 Lora, serif; padding-left: 8px; }
-.pk-row { flex: 1 1 0; min-height: 0; max-height: 132px; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 6px 18px; border-radius: 20px; background: #FFF5D9; color: #2B211B; font-size: 36px; box-shadow: 0 5px 0 rgba(0, 0, 0, .25); }
+.pk-cap { color: #ffe1a6; font: 700 36px/1.1 Lora, serif; padding-left: 8px; }
+.pk-row { flex: 1 1 0; min-height: 0; max-height: 132px; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto minmax(0, 1.9fr); align-items: center; gap: 14px; padding: 2px 18px; border-radius: 20px; background: #FFF5D9; color: #2B211B; font-size: 36px; box-shadow: 0 5px 0 rgba(0, 0, 0, .25); }
 .pk-row.turn { box-shadow: 0 0 0 6px #F7D046, 0 5px 0 rgba(0, 0, 0, .25); }
 .pk-row.lead .pk-what { font-weight: 700; }
 .pk-row.won { background: #F7D046; }
 .pk-row.won .pk-what::before { content: '★ '; }
 .pk-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-mini { display: flex; gap: 4px; }
-.pk-mini span { width: 62px; height: 62px; display: block; }
+.pk-mini span { width: 56px; height: 56px; display: block; }
 .pk-mini svg { width: 100%; height: 100%; display: block; }
-.pk-what { font-size: 31px; line-height: 1.1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.pk-wins { display: flex; gap: 6px; }
-.pk-wins i { width: 24px; height: 24px; border-radius: 50%; border: 3px solid #2B211B; background: #fff; }
-.pk-wins i.on { background: var(--c); box-shadow: inset 0 0 0 4px #2B211B; }
-.pk-row.won .pk-wins i.on { background: #2B211B; }
+.pk-what { font-size: 36px; line-height: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
 /* ---------- Escoba ---------- */
 .es-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; padding: 18px 26px 20px; }
@@ -428,7 +425,7 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .es-hcard:focus { outline: 7px solid #fff; outline-offset: 4px; transform: translateY(-12px); }
 .es-hcard.sel { transform: translateY(-22px); box-shadow: 0 0 0 7px #F7D046; }
 .es-hcard:disabled { opacity: 1; }
-.es-can { position: absolute; top: -14px; right: -14px; width: 52px; height: 52px; border-radius: 50%; background: #F7D046; color: #2B211B; border: 4px solid #2B211B; font: 700 26px/44px Lora, serif; text-align: center; }
+.es-can { position: absolute; top: -4px; right: -12px; width: 64px; height: 64px; border-radius: 50%; background: #F7D046; color: #2B211B; border: 4px solid #2B211B; font: 700 36px/54px Lora, serif; text-align: center; }
 .es-note { align-self: center; color: #FFF5D9; font-size: 32px; }
 .es-result { width: min(100%, 900px); padding: 22px 34px; border-radius: 26px; display: flex; flex-direction: column; gap: 8px; }
 .es-result h3 { margin: 0 0 6px; font: 700 44px/1.1 Lora, serif; text-align: center; }
@@ -564,7 +561,7 @@ button.pk-die:focus { outline: 7px solid #fff; outline-offset: 6px; }
 .fl-title { color: #FFF5D9; font: 700 36px/1.1 Lora, serif; display: flex; flex-direction: column; align-items: center; }
 .fl-title small { font: 400 30px/1.2 inherit; font-family: inherit; color: #ffe1a6; min-height: 34px; }
 .fl-grid { display: grid; grid-template-columns: repeat(11, var(--px)); grid-auto-rows: var(--px); gap: 2px; }
-.fl-lab { display: flex; align-items: center; justify-content: center; color: #FFF5D9; font-weight: 700; font-size: min(30px, calc(var(--px) * .6)); }
+.fl-lab { display: flex; align-items: center; justify-content: center; color: #FFF5D9; font-weight: 700; font-size: min(36px, calc(var(--px) * .6)); }
 .fl-cell { position: relative; padding: 0; border: 0; border-radius: 4px; background: #2E6E9E; display: flex; align-items: center; justify-content: center; }
 .fl-cell.ship { background: #B0BEC5; box-shadow: inset 0 0 0 2px #455A64; }
 .fl-cell.ship.l { border-radius: 40% 4px 4px 40%; } .fl-cell.ship.r { border-radius: 4px 40% 40% 4px; }
@@ -593,6 +590,11 @@ button.fl-cell:hover { background: #3C85BA; }
 .tu-hgroup.many .ch-hcard { margin-left: -42px; }
 .tu-hgroup .ch-hcard:first-child { margin-left: 0; }
 .tu-hgroup .ch-hcard.off img { filter: none; opacity: .5; }
+/* Escoba a cuatro: el nombre se leía «Re…». El color va en una franja y las cartas, más juntas. */
+.es-people:has(> :nth-child(4)) .es-p:has(> .es-backs) { gap: 6px; padding: 8px 8px 8px 20px; box-shadow: inset 10px 0 0 var(--c), 0 4px 0 rgba(0, 0, 0, .25); }
+.es-people:has(> :nth-child(4)) .es-p.turn:has(> .es-backs) { box-shadow: inset 10px 0 0 var(--c), 0 0 0 5px #F7D046, 0 4px 0 rgba(0, 0, 0, .25); }
+.es-people:has(> :nth-child(4)) .es-tok:has(~ .es-backs) { display: none; }
+.es-people:has(> :nth-child(4)) .es-back + .es-back { margin-left: -24px; }
 /* A cuatro no caben dibujo y nombre: el color va en una franja, como en el Cinquillo a cinco. */
 .tu-people:has(> :nth-child(4)) { gap: 8px; }
 .tu-people:has(> :nth-child(4)) .es-tok { display: none; }
