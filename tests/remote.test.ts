@@ -477,7 +477,7 @@ describe('cambiar de juego sin reconectar', () => {
     expect(v.missed).toBeUndefined();
   });
 
-  it('volver atrás en la tele no borra el «Sí»: con el siguiente juego sigue sentado', async () => {
+  it('volver atrás en la tele no borra el «Sí» al mismo juego; otro juego se pregunta otra vez', async () => {
     globalThis.localStorage?.clear?.();
     let t = 1_000_000;
     const hub = new RemoteHub(() => t);
@@ -489,9 +489,14 @@ describe('cambiar de juego sin reconectar', () => {
     await hub.handle(req('POST', '/v1/sit', { sit: true }, a));
     hub.callTable(null);
     expect((await view(hub, a)).sitting).toBe(true);
-    hub.callTable('La Oca');
+    hub.callTable('Damas');
     expect((await view(hub, a)).sitting).toBe(true);
     expect(hub.sittingPhones().map((p) => p.device)).toEqual([A]);
+    // Otro juego: se le pregunta otra vez.
+    hub.callTable(null);
+    hub.callTable('La Oca');
+    expect((await view(hub, a)).ask).toBe('La Oca');
+    await hub.handle(req('POST', '/v1/sit', { sit: true }, a));
     // Mucho después, en otra preparación, se le vuelve a preguntar.
     hub.callTable(null);
     t += 11 * 60_000;

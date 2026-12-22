@@ -144,7 +144,7 @@ function saveSessions(tableId: string, list: [string, number][]): void {
  * con su mismo nombre, sin escanear ni aceptar nada. Pasado este tiempo sin mesa, se sueltan.
  */
 export const CARRY_MS = 3 * 60 * 60_000;
-/** Un «Sí, me siento» vale para el juego que se elija en estos minutos (volver atrás y cambiar de juego). */
+/** Un «Sí, me siento» sigue valiendo estos minutos si la tele vuelve atrás y elige el mismo juego. */
 export const KEEP_SIT_MS = 10 * 60_000;
 const CARRY = 'mc.hub.carry';
 interface Carry {
@@ -162,8 +162,9 @@ interface Carry {
   sits?: boolean;
   /** Ha contestado (sí o no) a la partida que prepara la tele. */
   answered?: boolean;
-  /** Cuándo dijo «Sí, me siento»: si la tele vuelve atrás y elige otro juego enseguida, no se le pregunta otra vez. */
+  /** Cuándo y a qué juego dijo «Sí, me siento»: si la tele vuelve atrás y elige el mismo juego, no se le pregunta otra vez. */
   satAt?: number;
+  satFor?: string;
   /** La tele empezó este juego sin él: sigue en la mesa para el siguiente. */
   missed?: string;
 }
@@ -339,10 +340,10 @@ export class RemoteHub {
     this.calling = game;
     for (const c of this.carry.values()) {
       c.waitingRev = undefined;
-      // Volver atrás en la tele no borra el «Sí»: si elige otro juego enseguida, sigue sentado.
+      // Volver atrás en la tele no borra el «Sí» al mismo juego; otro juego se pregunta otra vez (Javi).
       if (!game) continue;
       c.missed = undefined;
-      const keep = !!c.sits && this.now() - (c.satAt ?? 0) < KEEP_SIT_MS;
+      const keep = !!c.sits && c.satFor === game && this.now() - (c.satAt ?? 0) < KEEP_SIT_MS;
       c.sits = keep;
       c.answered = keep;
     }
@@ -389,6 +390,7 @@ export class RemoteHub {
       c.sits = !!this.calling;
       c.answered = !!this.calling;
       c.satAt = this.now();
+      c.satFor = this.calling ?? undefined;
       c.missed = undefined;
       c.seen = this.now();
       c.waitingRev = undefined;
@@ -745,6 +747,7 @@ export class RemoteHub {
     const c = this.carry.get(tok)!;
     c.sits = true;
     c.satAt = this.now();
+    c.satFor = this.calling ?? undefined;
     c.seen = this.now();
     c.waitingRev = undefined;
     this.saveCarry();
