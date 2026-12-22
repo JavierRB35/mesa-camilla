@@ -466,6 +466,7 @@ main.sopa .dom-status strong { font-size: 22px; }
   main.sopa .sopa-wrap { grid-column: 1; grid-row: 2 / -1; }
   main.sopa .dom-status, main.sopa .sopa-list, main.sopa .dom-people { grid-column: 2; }
   main.sopa .sopa-list { max-height: none; align-content: start; }
+  main.sopa .dom-people { grid-row: -2; align-content: end; }
 }
 
 /* ---------- Pantalla completa: botón pequeño en todas las pantallas ---------- */
@@ -1053,10 +1054,17 @@ main.sopa .dom-status .sopa-preview { color: #ffe27a; font-weight: 700; opacity:
   background: linear-gradient(#e4c69d, #fff4d8 22%, #fae3b9 91%, #a46835 91%, #60371d);
   border-radius: 5%;
 }
-.partidas .reto:not(.sel) { background: linear-gradient(#fffefa, #f8e6bf); border-bottom: 4px solid #aa7645; }
+/* La palabra encontrada se sigue leyendo: el visto va en la esquina, no encima. */
+.partidas .reto.done { opacity: 1; color: #1d5636; }
+.partidas .reto.done::after { top: 5%; right: 6%; width: 1.4em; height: 1.4em; line-height: 1.4em; text-align: center; font-size: .5em; }
+.partidas .reto:not(.sel, .done) { background: linear-gradient(#fffefa, #f8e6bf); border-bottom: 4px solid #aa7645; }
 
-.dom-status:has(.zoom-scene) { position: relative; padding-right: 100px; }
-.zoom-scene { position: absolute; right: 0; top: 0; padding: 8px 12px; border-radius: 12px; background: #ffe27a; color: #301d10; font: bold 16px sans-serif; }
+/* Cuánto falta, la pista y «Ampliar», en una sola línea: el resto es para el tablero. */
+main.sopa .dom-status.corta { flex-flow: row wrap; align-items: center; justify-content: center; gap: 0 12px; min-height: 44px; }
+main.sopa .dom-status.corta span { font-size: 17px; }
+.zoom-scene { margin-left: auto; min-height: 44px; padding: 6px 14px; border: 2px solid #2a1b12; border-radius: 12px; background: #ffe27a; color: #301d10; font: inherit; font-weight: 700; font-size: 17px; }
+/* El aviso ocupa la barra del nombre, no el tablero. */
+body:has(main.sopa) .toast { top: calc(4px + env(safe-area-inset-top)); padding: 8px 18px; }
 .sopa-wrap.ampliada { display: block; overflow: auto; overscroll-behavior: contain; }
 .sopa-wrap.ampliada .sopa-frame { width: min(185cqw, calc(185cqh * var(--c) / var(--r))); margin: auto; }
 

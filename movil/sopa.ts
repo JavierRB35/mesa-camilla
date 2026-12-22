@@ -1,6 +1,5 @@
 import { stageScene } from '../src/games/sopa/escenas';
 import { decorate } from '../src/games/sopa/arte';
-import { gameGuide } from '../src/games/guide';
 /**
  * Sopa de letras en el móvil: todos a la vez. Se arrastra el dedo de la primera a la última letra
  * (o se toca la primera y luego la última). En vertical, si la sopa es más ancha que alta, se
@@ -9,6 +8,9 @@ import { gameGuide } from '../src/games/guide';
 import type { SopaPhoneView } from '../src/remote/protocol';
 import type { GameCtx } from './ctx';
 import { trazo } from './gestos';
+
+/** Una línea corta: el sitio es para el tablero. La explicación entera sale en la tele y en «Cómo jugar». */
+const PISTA = { partidas: 'Une las dos mitades', mercado: 'Toca lo de la lista', diferencias: 'Toca lo que cambia' } as const;
 
 let active: HTMLElement | null = null;
 let gridKey = '';
@@ -56,8 +58,9 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
     const used = new Set<number>();
     for (const w of g.words) w.cells?.forEach((i) => used.add(i));
     if (tapStart !== null && used.has(tapStart)) tapStart = null;
-    status.querySelector('strong')!.textContent = g.over ? g.result : c.paused ? 'En pausa' : gameGuide(mode).title + ' · Faltan ' + left;
-    status.querySelector('span')!.textContent = gameGuide(mode).steps[0];
+    status.querySelector('strong')!.textContent = g.over ? g.result : c.paused ? 'En pausa' : left === 1 ? 'Falta 1' : `Faltan ${left}`;
+    status.classList.add('corta');
+    status.querySelector('span')!.textContent = g.over || c.paused ? '' : mode === 'partidas' && tapStart !== null ? `${g.grid[tapStart]}… ¿y qué más?` : PISTA[mode];
     board.querySelectorAll<HTMLElement>('.sopa-c').forEach((cell) => {
       const i = Number(cell.dataset.i);
       decorate(cell, g.grid[i], i, mode);
@@ -95,7 +98,6 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
   live.setAttribute('stroke-width', '8');
   live.setAttribute('stroke-linecap', 'round');
   const marks = el('div', { class: 'sopa-ov', html: `<svg viewBox="0 0 ${dc * 10} ${dr * 10}" preserveAspectRatio="none">${svgLines}</svg>` });
-  marks.querySelector('svg')!.append(live);
   const wrap = el('div', { class: 'sopa-wrap' }, el('div', { class: 'sopa-frame', style: `--c:${dc};--r:${dr}` }, board, marks));
 
   // Arrastrar: la línea se ajusta a horizontal, vertical o diagonal.
@@ -116,6 +118,8 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
   const preview = (a: number, b: number) => {
     if (path[0] === a && path[path.length - 1] === b) return;
     path = trazo(a, b, dc, dr);
+    // Hasta que se marca algo no hay línea: sin coordenadas se veía un punto amarillo en la esquina.
+    if (!live.isConnected) marks.querySelector('svg')!.append(live);
     const end = path[path.length - 1];
     live.setAttribute('x1', String((a % dc) * 10 + 5));
     live.setAttribute('y1', String(Math.floor(a / dc) * 10 + 5));
@@ -183,12 +187,12 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
     ...g.players.map((p) => el('span', { class: 'dom-p', style: `--c:${p.color}` }, el('i'), `${p.me ? 'Tú' : p.name} · ${p.score}`)),
   );
   if (!g.over && (g.mode === 'mercado' || g.mode === 'diferencias')) {
-    const toggle = el('button', { class: 'zoom-scene' }, zoom ? 'Ajustar' : 'Ampliar');
+    const toggle = el('button', { class: 'zoom-scene', type: 'button' }, zoom ? 'Ajustar' : 'Ampliar');
     toggle.onclick = () => {
       zoom = zoom ? null : { x: 0, y: 0 };
       c.rerender();
     };
-    status.prepend(toggle);
+    status.append(toggle);
     if (zoom) {
       wrap.classList.add('ampliada');
       wrap.onscroll = () => {
@@ -197,7 +201,7 @@ export function renderSopa(g: SopaPhoneView, c: GameCtx): void {
     }
   }
   c.screen(
-    c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.score} pts`)) : undefined),
+    c.header(c.seat, me ? el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, `${me.score} ${me.score === 1 ? 'punto' : 'puntos'}`)) : undefined),
     status,
     wrap,
     g.mode === 'diferencias' ? null : words,
