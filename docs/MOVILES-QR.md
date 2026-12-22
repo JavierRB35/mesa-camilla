@@ -110,3 +110,12 @@ Durante una tarde de varios juegos nadie vuelve a registrarse, y entrar o salir 
 | Rellenar «¿Quién juega?» | `src/remote/sitting.ts`, `src/screens/setup.ts`, `src/screens/tarde.ts` |
 | Guardar el móvil en el asiento y en la Tarde | `keepSeat` en `src/remote/phones.ts` (también lo usa el bingo) |
 | Pantallas del móvil | `renderAsk` y `sit` en `movil/main.ts` |
+
+## Cambiar de juego sin reconectar (22-12-2026)
+
+Javi quiere conservar «¿Te sientas?», que salga al instante al cambiar de juego y que nadie tenga que reconectar.
+
+- **Causa de la confusión.** Si la tele empezaba la partida antes de que alguien contestase (o con «Cada uno con su móvil» en No), ese móvil se quedaba con la pregunta o con un «ya tienes sitio» que no era verdad.
+- **En la tele**, en «¿Quién juega?», una línea dice cómo va cada móvil: «Móviles: Javi ✓ · Mar contestando…». Si alguien no ha contestado al pulsar «¡A jugar!», la tele pregunta «Mar aún no ha contestado» con «Empezar ya» y «Esperar».
+- **En el móvil**, la pregunta llega al momento (la consulta larga se contesta en cuanto la tele prepara juego) y vibra. Si la partida empieza sin él, ve «Parchís ha empezado sin ti. Sigues en la mesa» y se le vuelve a preguntar en el siguiente juego. Si la tele quita su asiento o la mesa está llena, ve «Esta vez no estás en…» con «Quiero jugar».
+- **Reconexión sola.** Un móvil conocido que pierde su sesión vuelve solo a su asiento (o a la mesa) con `/v1/back`, sin ocupar el asiento que la tele llama para otro. Al volver la wifi o desbloquear, pregunta a la tele al momento. Si la app de la tele se cerró con móviles en la mesa, el servidor se abre al arrancar. Quien se levanta a propósito no vuelve solo.
