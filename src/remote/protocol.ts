@@ -53,8 +53,10 @@ export interface PhoneView<G = unknown> {
   waiting?: boolean;
   /** El juego de este asiento se ve mejor en apaisado (bingo con un cartón). */
   landscape?: boolean;
-  /** Sobremesa: la tele prepara este juego y pregunta «¿Te sientas?». */
+  /** Sobremesa: la tele prepara este juego y esta vez no estás (asiento quitado o mesa llena). */
   ask?: string;
+  /** Sobremesa: juego que prepara la tele. */
+  next?: string;
   /** Sobremesa: ya ha dicho «Sí, me siento»; espera a que empiece. */
   sitting?: boolean;
 }

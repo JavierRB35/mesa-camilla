@@ -310,7 +310,7 @@ export class RemoteHub {
     c.seen = this.now();
     c.waitingRev ??= ++this.rev;
     if (after !== c.waitingRev) {
-      const v: PhoneView = { rev: c.waitingRev, seat: c.info, phase: 'lobby', askName: false, paused: false, game: null, waiting: true, ...(this.calling ? (c.sits ? { sitting: true } : { ask: this.calling }) : {}) };
+      const v: PhoneView = { rev: c.waitingRev, seat: c.info, phase: 'lobby', askName: false, paused: false, game: null, waiting: true, ...(this.calling ? (c.sits ? { sitting: true, next: this.calling } : { ask: this.calling, next: this.calling }) : {}) };
       return { status: 200, body: v };
     }
     for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 204 });
@@ -321,8 +321,8 @@ export class RemoteHub {
   }
 
   /**
-   * La tele empieza (o deja) de preparar una partida: cada móvil de la sobremesa pregunta
-   * «¿Te sientas a jugar a…?». Con null se deja de preguntar.
+   * La tele empieza (o deja) de preparar una partida: cada móvil de la sobremesa pregunta al momento
+   * «¿Te sientas a jugar a…?» (Javi la quiere conservar, 22-12). Con null se deja de preguntar.
    */
   callTable(game: string | null): void {
     // La preparación puede adelantarse al minuto de resultados o seguir a «Guardar y salir».
@@ -360,7 +360,20 @@ export class RemoteHub {
     return { status: 200, body: { ok: true } };
   }
 
-  /** ¿Sigue este móvil en la sobremesa? (No, si ha dicho «Hoy no» o «Me levanto».) */
+  /**
+   * La tele ha quitado el asiento de este móvil (o no le cabe): esta partida no juega, pero sigue en
+   * la mesa. Su móvil le deja pedir sitio con «Quiero jugar».
+   */
+  unsit(device: string): void {
+    for (const [tok, c] of this.carry) {
+      if (c.device !== device || !c.sits) continue;
+      c.sits = false;
+      c.waitingRev = undefined;
+      for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 204 });
+    }
+  }
+
+  /** ¿Sigue este móvil en la sobremesa? (No, si ha dicho «Me levanto».) */
   waitingPhone(device: string): boolean {
     return [...this.carry.values()].some((c) => c.device === device);
   }
@@ -572,6 +585,8 @@ export class RemoteHub {
     switch (route) {
       case 'POST /v1/join':
         return this.join(req);
+      case 'POST /v1/back':
+        return this.back(req);
       case 'POST /v1/hello':
         return this.hello(req);
       case 'POST /v1/claim':
@@ -631,11 +646,41 @@ export class RemoteHub {
     return this.start(inv, this.deviceOf(b));
   }
 
+  /**
+   * Lo que ya es de este móvil: su asiento en la partida en curso o su sitio en la sobremesa. Sirve
+   * para volver tras perder la sesión (memoria del navegador borrada, pestaña recargada…) sin que
+   * nadie toque la tele.
+   */
+  private reclaim(device: string): RemoteRes | null {
+    for (const [seat, dev] of this.seatDevice) {
+      const tok = this.seatSession.get(seat);
+      if (dev === device && tok) return { status: 200, body: { session: tok, seat: this.seatInfo(seat) } };
+    }
+    for (const [tok, c] of this.carry) if (c.device === device) return { status: 200, body: { session: tok, seat: c.info } };
+    return null;
+  }
+
+  /**
+   * Vuelta automática de un móvil conocido: recupera lo suyo o, si la tele está preparando partida,
+   * se sienta. Nunca ocupa el asiento que la tele está llamando para otra persona.
+   */
+  private back(req: RemoteReq): RemoteRes {
+    const device = this.deviceOf(this.body(req));
+    if (!device || !this.devices.has(device)) return { status: 404, body: { error: 'La tele no conoce este móvil todavía.' } };
+    const mine = this.reclaim(device);
+    if (mine) return mine;
+    if (this.calling) return this.sitDown(device);
+    return { status: 409, body: { error: 'La tele no está preparando ninguna partida.' } };
+  }
+
   /** Un móvil que ya jugó aquí pide sitio con un toque: ocupa el asiento que la tele está llamando. */
   private hello(req: RemoteReq): RemoteRes {
     const device = this.deviceOf(this.body(req));
     if (!device || !this.devices.has(device)) return { status: 404, body: { error: 'La tele no conoce este móvil todavía: escribe el número que sale en la tele.' } };
     if (this.now() - (this.refused.get(device) ?? 0) < 60_000) return { status: 403, body: { error: 'La tele ha rechazado este móvil. Espera un momento.' } };
+    // Si ya tiene asiento o sitio en la mesa, vuelve a lo suyo (no ocupa el de otro).
+    const mine = this.reclaim(device);
+    if (mine) return mine;
     let best: [string, { seat: number; t: number }] | null = null;
     for (const e of this.invites) if (this.now() - e[1].t <= INVITE_MS && (!best || e[1].t > best[1].t)) best = e;
     // Un móvil conocido entra sin cuatro cifras (decisión de Javi): directo al asiento que se llama…
