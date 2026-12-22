@@ -14,6 +14,14 @@ describe('Veo, veo · cosas y letras', () => {
     for (const k of Object.keys(EXTRA)) expect(COSAS.some((c) => c[0] === k), k).toBe(true);
   });
 
+  it('las cosas que admiten otro nombre con otra letra no salen con ninguna de las dos', () => {
+    expect(fits(nameOf('Plátano'), 'P')).toBe('duda');
+    expect(fits(nameOf('Plátano'), 'B')).toBe('duda');
+    expect(fits(nameOf('Pájaro'), 'A')).toBe('duda');
+    expect(fits(nameOf('Palmera'), 'P')).toBe('duda');
+    expect(COSAS.some((c) => ['Tortuga', 'Gusano', 'Trébol'].includes(c[0]))).toBe(false);
+  });
+
   it('las letras: sin tildes, y «Ll» y «Ch» aparte', () => {
     expect(initial('Árbol')).toBe('A');
     expect(initial('Llave')).toBe('LL');
