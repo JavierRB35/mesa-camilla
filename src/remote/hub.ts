@@ -651,12 +651,12 @@ export class RemoteHub {
    * para volver tras perder la sesión (memoria del navegador borrada, pestaña recargada…) sin que
    * nadie toque la tele.
    */
-  private reclaim(device: string): RemoteRes | null {
+  private reclaim(device: string, carry = true): RemoteRes | null {
     for (const [seat, dev] of this.seatDevice) {
       const tok = this.seatSession.get(seat);
       if (dev === device && tok) return { status: 200, body: { session: tok, seat: this.seatInfo(seat) } };
     }
-    for (const [tok, c] of this.carry) if (c.device === device) return { status: 200, body: { session: tok, seat: c.info } };
+    if (carry) for (const [tok, c] of this.carry) if (c.device === device) return { status: 200, body: { session: tok, seat: c.info } };
     return null;
   }
 
@@ -678,8 +678,9 @@ export class RemoteHub {
     const device = this.deviceOf(this.body(req));
     if (!device || !this.devices.has(device)) return { status: 404, body: { error: 'La tele no conoce este móvil todavía: escribe el número que sale en la tele.' } };
     if (this.now() - (this.refused.get(device) ?? 0) < 60_000) return { status: 403, body: { error: 'La tele ha rechazado este móvil. Espera un momento.' } };
-    // Si ya tiene asiento o sitio en la mesa, vuelve a lo suyo (no ocupa el de otro).
-    const mine = this.reclaim(device);
+    // Si ya tiene asiento en la partida, vuelve a él (no ocupa el de otro). Desde la sobremesa sí
+    // puede ocupar el asiento que la tele está llamando.
+    const mine = this.reclaim(device, false);
     if (mine) return mine;
     let best: [string, { seat: number; t: number }] | null = null;
     for (const e of this.invites) if (this.now() - e[1].t <= INVITE_MS && (!best || e[1].t > best[1].t)) best = e;
