@@ -207,10 +207,10 @@ function mat(boardW: number, light: string, mid: string, dark: string, trim = '#
 <rect x="70" y="38" width="${w - 20}" height="1008" rx="31" fill="none" stroke="${trim}" stroke-width="2.5" stroke-dasharray="13 8" opacity=".6"/>`;
 }
 
-/** Aclara (n > 0) u oscurece (n < 0) un color. */
+/** Aclara (n > 0, en valor) u oscurece (n < 0, en tanto por ciento, para no virar el tono) un color. */
 function tone(hex: string, n: number): string {
   const v = parseInt(hex.slice(1), 16);
-  return `#${[16, 8, 0].map((b) => Math.max(0, Math.min(255, ((v >> b) & 255) + n)).toString(16).padStart(2, '0')).join('')}`;
+  return `#${[16, 8, 0].map((b) => Math.round(n < 0 ? ((v >> b) & 255) * (1 + n / 100) : Math.min(255, ((v >> b) & 255) + n)).toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** Sombra de la estrella de las damas chinas (dos triángulos). */

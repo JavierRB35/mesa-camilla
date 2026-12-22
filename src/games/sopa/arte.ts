@@ -86,6 +86,8 @@ export function decorate(cell: HTMLElement, label: string, index: number, mode: 
   const svg = createElement(icons[i]);
   svg.setAttribute('width', '88%');
   svg.setAttribute('height', '88%');
+  // Apoyado en el estante, aunque el hueco sea más alto que ancho.
+  svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
   svg.setAttribute('stroke','#38211b');
   svg.setAttribute('stroke-width','1.45');
   const paint = ['#fa6755','#f8ce45','#cf4658','#f49042','#ba8edb','#ffe17b','#5cbfc8','#fff5dc','#f9bf4a','#ef9288','#ffa8ba','#f8b45b'];
