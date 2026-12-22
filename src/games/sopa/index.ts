@@ -3,6 +3,7 @@
  * clic y clic con el ratón); si no es una palabra de la lista, pasa el turno. Con móviles: todos a
  * la vez, cada uno en su móvil marcando con el dedo; quien la encuentra primero se la lleva.
  */
+import { dibujoSvg } from '../todos/dibujos';
 import type { App } from '../../app';
 import { IDENTITIES, type Seat } from '../../core/players';
 import type { SavedTable } from '../../core/save';
@@ -497,11 +498,20 @@ function summary(cfg: TableConfig, s: SState): Summary {
 
 function thumb(_cfg: TableConfig, s: SState): string {
   const c = 200 / Math.max(s.cols, s.rows);
+  const ox = (200 - c * s.cols) / 2;
+  const oy = (200 - c * s.rows) / 2;
+  // En los retos cada casilla lleva una palabra entera, no una letra: se pinta su dibujo
+  // (mercadillo, diferencias) o la sílaba en pequeño (palabras partidas).
+  const size = s.mode ? Math.min(c * 0.7, (c * 1.2) / Math.max(...s.grid.map((g) => [...g].length))) : c * 0.7;
   const txt = s.grid
-    .map(
-      (ch, i) =>
-        `<text x="${(i % s.cols) * c + c / 2}" y="${Math.floor(i / s.cols) * c + c * 0.75}" font-size="${c * 0.7}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#2B211B">${ch}</text>`,
-    )
+    .map((ch, i) => {
+      const x = ox + (i % s.cols) * c;
+      const y = oy + Math.floor(i / s.cols) * c;
+      const pic = s.mode && s.mode !== 'partidas' ? dibujoSvg(ch, x + c * 0.1, y + c * 0.1, c * 0.8) : '';
+      if (pic) return pic;
+      if (s.mode && s.mode !== 'partidas') return `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * 0.28}" fill="#F7D046" stroke="#2B211B" stroke-width="2"/>`;
+      return `<text x="${x + c / 2}" y="${y + c / 2 + size * 0.36}" font-size="${size}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#2B211B">${ch}</text>`;
+    })
     .join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="#FFF8E7"/>${txt}</svg>`;
 }

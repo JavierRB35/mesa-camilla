@@ -15,3 +15,14 @@ export function dibujo(label: string): SVGElement | null {
   svg.classList.add('tu-art');
   return svg;
 }
+
+/** El mismo dibujo como texto SVG, para las miniaturas de «Seguir jugando» (van en una imagen). */
+export function dibujoSvg(label: string, x: number, y: number, size: number): string {
+  if (typeof document === 'undefined') return '';
+  const svg = dibujo(label);
+  if (!svg) return '';
+  svg.removeAttribute('style');
+  svg.removeAttribute('class');
+  for (const [k, v] of Object.entries({ x, y, width: size, height: size })) svg.setAttribute(k, String(v));
+  return new XMLSerializer().serializeToString(svg);
+}
