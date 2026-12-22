@@ -962,3 +962,8 @@ button.fl-cell:not(:disabled):hover { background: #3C85BA; }
 .ah-abc:not(.live) .ah-key:not(.ah-ok):not(.ah-ko) { opacity: .85; }
 button.ah-key:disabled { cursor: default; }
 button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform: translateY(-4px); }
+/* Ahorcado: con «Tema: Fiestas y pueblo» y «Salvadas · Perdidas» la cabecera no cabía y se cortaba por la izquierda.
+   El tema puede ocupar dos líneas; lo demás no se parte. */
+.ah-head { justify-content: flex-start; }
+.ah-theme { min-width: 0; white-space: normal; line-height: 1; text-wrap: balance; }
+.ah-head > :not(.ah-theme) { flex: none; }

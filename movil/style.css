@@ -1286,6 +1286,9 @@ main.oca.ahorcado > .ah-mabc { flex: 1 1 0; min-height: 0; display: grid; grid-t
 .ah-mkey { position: relative; min-height: 0; padding: 0; border: 0; border-radius: 14px; background: #FFF5D9; color: #2B211B; font: 700 30px/1 Lora, serif; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
 .ah-mkey small { position: absolute; right: 5px; bottom: 3px; font: 700 12px/1 'Atkinson Hyperlegible', sans-serif; color: #8E1C24; }
 .ah-mkey:disabled { opacity: 1; }
+/* Las vocales que cuestan un punto, en amarillo como en la tele (antes solo un «−1» de 12 px). */
+.ah-mkey:has(small):not(.ah-ok):not(.ah-ko) { background: #F9DF8C; }
+.ah-mkey small { font-size: 14px; }
 main.oca.ahorcado .ah-mkey:disabled:not(.ah-ok):not(.ah-ko) { opacity: .55; }
 .ah-mkey.ah-ok { background: #3E7D32; color: #fff; opacity: .75; box-shadow: none; }
 .ah-mkey.ah-ko { background: rgba(0, 0, 0, .3); color: #FFF5D9; opacity: .5; text-decoration: line-through; box-shadow: none; }
