@@ -181,7 +181,10 @@ export const EXTRA: Record<string, IconNode> = {
   Espada: Sword,
   Escudo: Shield,
   Varita: Wand,
-  // Los de El intruso (van al final: los colores de los de antes no cambian).
+};
+
+/** Los que añade El intruso (aparte: Veo, veo no los usa; van detrás para no cambiar colores). */
+export const MAS: Record<string, IconNode> = {
   Limón: Citrus,
   Bocadillo: Sandwich,
   Sopa: Soup,
@@ -243,7 +246,8 @@ export const EXTRA: Record<string, IconNode> = {
   Gota: Droplet,
   Carrito: ShoppingCart,
 };
-const extraNames = Object.keys(EXTRA);
+const extraNames = [...Object.keys(EXTRA), ...Object.keys(MAS)];
+const ALL: Record<string, IconNode> = { ...EXTRA, ...MAS };
 
 /** Colores que ayudan a reconocer la cosa: con el del reparto, el árbol parecía una nube y el candado, un bolso. */
 const COLOR: Record<string, string> = { Árbol: '#8fce7e', Hoja: '#9bd27f', Palmera: '#8fce7e', Candado: '#f8ce45', Bomba: '#6b5a55', Nube: '#d6edf7', Pino: '#8fce7e', Lluvia: '#d6edf7', 'Copo de nieve': '#d6edf7', Gota: '#7cc3e8', Fuego: '#f49042', Limón: '#f8ce45', Nevera: '#fff5dc', Lavadora: '#fff5dc' };
@@ -253,7 +257,7 @@ const COLOR: Record<string, string> = { Árbol: '#8fce7e', Hoja: '#9bd27f', Palm
 export function dibujo(label: string, shelf = false): SVGElement | null {
   let svg: SVGElement | null = null;
   const k = extraNames.indexOf(label);
-  if (k >= 0) svg = paintIcon(createElement(EXTRA[label]), 36 + k);
+  if (k >= 0) svg = paintIcon(createElement(ALL[label]), 36 + k);
   else {
     const tmp = document.createElement('div');
     decorate(tmp, label, 0, 'mercado');
