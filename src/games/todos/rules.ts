@@ -8,7 +8,7 @@
  */
 import { Rng } from '../../core/rng';
 
-export type TodosKind = 'cuenta' | 'oveja' | 'entendedor' | 'veo';
+export type TodosKind = 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta';
 
 export interface Piece {
   cells: number[];

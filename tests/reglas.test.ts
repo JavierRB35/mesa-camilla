@@ -4,7 +4,7 @@ import { GAMES } from '../src/games/meta';
 
 /** Palabras partidas, El mercadillo y Las siete diferencias se juegan con la vista de la Sopa. */
 /** Los juegos nuevos de «Todos a una» comparten el motor de src/games/todos. */
-const folder = (id: string) => (['partidas', 'mercado', 'diferencias'].includes(id) ? 'sopa' : ['cuenta', 'oveja', 'entendedor', 'veo'].includes(id) ? 'todos' : id);
+const folder = (id: string) => (['partidas', 'mercado', 'diferencias'].includes(id) ? 'sopa' : ['cuenta', 'oveja', 'entendedor', 'veo', 'tinta'].includes(id) ? 'todos' : id);
 
 it('«Duración» solo sale en los juegos que la tienen en cuenta', () => {
   for (const g of GAMES) {

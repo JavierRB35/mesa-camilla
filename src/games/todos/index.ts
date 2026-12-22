@@ -22,6 +22,7 @@ import { dibujo, dibujoSvg } from './dibujos';
 import { copies, ovejaBoard } from './oveja';
 import { entendedorBoard, REFRANES, whole } from './refranes';
 import { letterOf, nameOf, sceneOf, veoBoard } from './veo';
+import { askOf, fichaHtml, INKS, parse, SHAPES, tintaBoard, whatIs, wordOf } from './tinta';
 import { stageScene } from '../sopa/escenas';
 import { claim, create, deal, doneCells, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
 
@@ -60,6 +61,10 @@ interface KindSpec {
   single?: boolean;
   /** Las fichas van en los estantes de un escenario (los de la Sopa). */
   scene?: boolean;
+  /** Fichas apaisadas, con su propio HTML (Al pie de la letra). */
+  html?: (t: string) => string;
+  /** Quien acierta se marca solo con su insignia, sin su color (para no confundirlo con tintas). */
+  badge?: boolean;
 }
 
 const isStart = (t: string) => REFRANES.some((r) => r.a === t);
@@ -135,10 +140,33 @@ const KINDS: Record<TodosKind, KindSpec> = {
     motto: 'Vista de lince',
     tie: 'Empate a la vista',
   },
+  tinta: {
+    gen: tintaBoard,
+    single: true,
+    badge: true,
+    html: fichaHtml,
+    gold: 'la ficha de oro',
+    label: (s, cells) => {
+      const f = parse(s.tiles[cells[0]]);
+      return `«${wordOf(f)}» ${whatIs(f)}`;
+    },
+    miss: (s, cells) => {
+      const f = parse(s.tiles[cells[0]] ?? 'c|rojo|rojo');
+      return `Dice «${wordOf(f)}», pero está ${whatIs(f)}.`;
+    },
+    how: (s, phone) => `${phone ? 'Toca' : 'OK en'} ${askOf(s.goal)}, digan lo que digan.`,
+    first: (t) => t,
+    again: 'Elige otra ficha.',
+    thinking: 'lee despacio…',
+    cheers: ['¡Al pie de la letra!', '¡No te ha engañado!', '¡Buen ojo!', '¡Eso es!'],
+    motto: 'Ni una trampa',
+    tie: 'Empate sin trampas',
+  },
 };
 
 /** Lo de dentro de una ficha: el número o el dibujo. */
 function face(spec: KindSpec, t: string): HTMLElement {
+  if (spec.html) return h('span', { class: 'tu-face', html: spec.html(t) });
   const art = spec.art ? dibujo(t) : null;
   return art ? h('span', { class: 'tu-pic' }, art) : h('span', {}, t);
 }
@@ -205,6 +233,12 @@ class TodosView extends GameView<TState> implements RemoteGame {
       const side = Math.floor(Math.min(BW - 60, BH - 190));
       this.gridBox.className = 'tu-grid tu-scene';
       this.gridBox.style.cssText = `width:${side}px;height:${side}px`;
+    } else if (this.spec.html) {
+      // Fichas apaisadas: caben palabras largas («TRIÁNGULO») con letra grande.
+      const w = Math.floor((BW - 60 - gap * (s.cols - 1)) / s.cols);
+      // Con figuras, casi cuadradas: la figura es lo que hay que mirar.
+      const ht = Math.floor(Math.min((BH - 230 - gap * (s.rows - 1)) / s.rows, w * (s.tiles[0]?.startsWith('f|') ? 0.95 : 0.66)));
+      this.gridBox.style.cssText = `--cw:${w}px;--ch:${ht}px;--gap:${gap}px;grid-template-columns:repeat(${s.cols},var(--cw));grid-auto-rows:var(--ch)`;
     } else if (this.spec.words) {
       // Frases: dos columnas anchas y filas tan altas como quepan (dos líneas de letra grande).
       const w = Math.floor((BW - 60 - gap * (s.cols - 1)) / s.cols);
@@ -215,7 +249,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
       this.gridBox.style.cssText = `--cell:${cell}px;--gap:${gap}px;grid-template-columns:repeat(${s.cols},var(--cell))`;
     }
     this.cells = s.tiles.map((t, i) => {
-      const cls = `tu-tile${this.spec.art ? ' art' : ''}${this.spec.words ? ` words ${i % 2 ? 'fin' : 'ini'}` : ''}`;
+      const cls = `tu-tile${this.spec.art ? ' art' : ''}${this.spec.words ? ` words ${i % 2 ? 'fin' : 'ini'}` : ''}${this.spec.html ? ' ink' : ''}${this.spec.badge ? ' badge' : ''}`;
       if (this.remote) return h('div', { class: cls, 'aria-label': t }, face(this.spec, t));
       return h('button', { class: `${cls} focusable`, type: 'button', 'data-focus-key': `t-${i}`, 'aria-label': t, onclick: () => this.pickCell(i) }, face(this.spec, t));
     });
@@ -554,6 +588,11 @@ function thumb(_cfg: TableConfig, s: TState): string {
       const y = 40 + Math.floor(i / s.cols) * c;
       const box = `<rect x="${x + 3}" y="${y + 3}" width="${c - 6}" height="${c - 6}" rx="8" fill="#FFF8E7" stroke="#2B211B" stroke-width="2"/>`;
       if (KINDS[s.kind].words) return `<rect x="${12 + (i % 2) * 92}" y="${44 + Math.floor(i / 2) * (150 / s.rows)}" width="84" height="${150 / s.rows - 6}" rx="6" fill="#FFF8E7" stroke="#2B211B" stroke-width="2"/><rect x="${20 + (i % 2) * 92}" y="${44 + Math.floor(i / 2) * (150 / s.rows) + (150 / s.rows - 6) / 2 - 2}" width="${40 + (t.length % 5) * 7}" height="4" rx="2" fill="#2B211B" opacity=".5"/>`;
+      if (KINDS[s.kind].html) {
+        const f = parse(t);
+        if (f.shapes) return `${box}<path d="${SHAPES[f.is].path}" transform="translate(${x + c * 0.18} ${y + c * 0.18}) scale(${(c * 0.64) / 100})" fill="#F3E3C0" stroke="#2B211B" stroke-width="7"/>`;
+        return `${box}<text x="${x + c / 2}" y="${y + c * 0.6}" font-size="${c * 0.22}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="${INKS[f.is].color}">${INKS[f.says].word}</text>`;
+      }
       if (KINDS[s.kind].art)
         return box + (dibujoSvg(t, x + c * 0.16, y + c * 0.16, c * 0.68) || `<circle cx="${x + c / 2}" cy="${y + c / 2}" r="${c * 0.22}" fill="#F7D046" stroke="#2B211B" stroke-width="1.5"/>`);
       return `${box}<text x="${x + c / 2}" y="${y + c * 0.66}" font-size="${c * 0.42}" text-anchor="middle" font-family="sans-serif" font-weight="700" fill="#2B211B">${t}</text>`;
@@ -570,7 +609,7 @@ function todosGame(kind: TodosKind, name: string): GameDef<TState> {
     min: 1,
     max: 6,
     create: (cfg, seed) =>
-      create(kind, KINDS[kind].gen, cfg.seats.length, { level: cfg.variants.nivel ?? 'facil', rounds: Number(cfg.quick ? 1 : (cfg.variants.rondas ?? 1)), gold: cfg.variants.oro !== 'no' }, seed),
+      create(kind, KINDS[kind].gen, cfg.seats.length, { level: (cfg.variants.nivel ?? 'facil') + (cfg.variants.tipo === 'formas' ? '-formas' : ''), rounds: Number(cfg.quick ? 1 : (cfg.variants.rondas ?? 1)), gold: cfg.variants.oro !== 'no' }, seed),
     summary,
     thumb,
     view: TodosView,
@@ -581,3 +620,4 @@ export const CUENTA_GAME = todosGame('cuenta', 'La cuenta de la vieja');
 export const OVEJA_GAME = todosGame('oveja', 'Cada oveja con su pareja');
 export const ENTENDEDOR_GAME = todosGame('entendedor', 'A buen entendedor');
 export const VEO_GAME = todosGame('veo', 'Veo, veo');
+export const TINTA_GAME = todosGame('tinta', 'Al pie de la letra');

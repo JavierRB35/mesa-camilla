@@ -6,6 +6,7 @@
 import { stageScene } from '../src/games/sopa/escenas';
 import { dibujo } from '../src/games/todos/dibujos';
 import { sceneOf } from '../src/games/todos/veo';
+import { fichaHtml } from '../src/games/todos/tinta';
 import type { TodosPhoneView } from '../src/remote/protocol';
 import { sendRetry, type GameCtx } from './ctx';
 
@@ -34,7 +35,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
               ? `«${g.tiles[first]}…» ¿y cómo acaba?`
               : `«…${g.tiles[first]}» ¿y cómo empieza?`
             : `${g.tiles[first]} y… ¿cuál?`
-        : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.kind === 'veo' ? (g.left === 1 ? 'Queda 1 cosa' : `Quedan ${g.left} cosas`) : g.kind === 'entendedor' ? (g.left === 1 ? 'Queda 1 refrán' : `Quedan ${g.left} refranes`) : g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
+        : (g.rounds > 1 ? `Ronda ${g.round} de ${g.rounds} · ` : '') + (g.kind === 'veo' ? (g.left === 1 ? 'Queda 1 cosa' : `Quedan ${g.left} cosas`) : g.kind === 'tinta' ? (g.left === 1 ? 'Queda 1 ficha' : `Quedan ${g.left} fichas`) : g.kind === 'entendedor' ? (g.left === 1 ? 'Queda 1 refrán' : `Quedan ${g.left} refranes`) : g.left === 1 ? 'Queda 1 pareja' : `Quedan ${g.left} parejas`);
   const status = el('div', { class: 'dom-status tu-status' }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
 
   // En vertical, un tablero apaisado se enseña girado (filas por columnas): fichas más grandes.
@@ -45,6 +46,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
   const board = el('div', { class: `tu-mgrid${words ? ' words' : ''}`, style: `--c:${dc};--r:${dr}` });
   const order = Array.from({ length: g.tiles.length }, (_, k) => (turned ? (k % dc) * g.cols + Math.floor(k / dc) : k));
   const scene = g.kind === 'veo';
+  const ink = g.kind === 'tinta';
   const art = g.kind === 'oveja' || scene;
   order.forEach((i) => {
     const t = g.tiles[i];
@@ -55,13 +57,20 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
       {
         type: 'button',
         class: `tu-m${art ? ' art' : ''}${words ? ` words ${i % 2 ? 'fin' : 'ini'}` : ''}${o ? ' done' : ''}${o?.mine ? ' mine' : ''}${o?.gold ? ' gold' : ''}${first === i ? ' sel' : ''}`,
-        style: o ? `--c:${o.color}` : '',
+        // Al pie de la letra: quien acierta no deja su color (se confundiría con las tintas).
+        style: o && !ink ? `--c:${o.color}` : '',
         disabled: !!o || g.over || c.paused,
         'aria-label': t,
       },
       scene ? pic : pic ? el('span', { class: 'tu-pic' }, pic) : el('span', {}, t),
     );
     if (scene) b.classList.add('reto');
+    if (ink) {
+      b.classList.add('ink');
+      b.replaceChildren(el('span', { class: 'tu-face' }));
+      (b.firstChild as HTMLElement).innerHTML = fichaHtml(t);
+      if (o?.mine) b.append(el('span', { class: 'tu-mine' }, '✓'));
+    }
     b.addEventListener('click', () => tap(g, c, i));
     board.append(b);
   });
@@ -94,7 +103,7 @@ export function renderTodos(g: TodosPhoneView, c: GameCtx): void {
 
 function tap(g: TodosPhoneView, c: GameCtx, i: number): void {
   if (sending || g.taken[i]) return;
-  if (g.kind === 'veo') {
+  if (g.kind === 'veo' || g.kind === 'tinta') {
     void send(c, { t: 'claim', cells: [i], round: g.round });
     return;
   }
