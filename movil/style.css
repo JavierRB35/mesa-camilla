@@ -231,7 +231,7 @@ main.bingo .btn { min-height: 52px; padding-block: 4px; font-size: 19px; box-sha
 main.bingo .btn.claim { font-size: 23px; }
 main.bingo .side > .paper { margin-top: 0; padding: 10px; }
 .bar-right { display: flex; align-items: center; gap: 8px; flex: none; }
-.turn { font: inherit; font-weight: 700; font-size: 16px; color: var(--ink); background: var(--gold); border: 2px solid #2a1b12; border-radius: 999px; padding: 6px 12px; }
+.turn { font: inherit; font-weight: 700; font-size: 16px; color: var(--ink); background: var(--gold); border: 2px solid #2a1b12; border-radius: 999px; padding: 6px 14px; min-height: 44px; flex: none; margin-left: auto; }
 .ducks { background: rgba(0, 0, 0, 0.25); }
 
 /* Pantallas bajas en vertical: el bombo en una sola línea. */
@@ -863,7 +863,14 @@ main.tute .raya-pad .drop { font-size: 20px; line-height: 1.15; }
    Con el botón «?» de Cómo jugar, en móviles estrechos el subtítulo «Amarillo · Círculo» se partía
    en dos líneas y la cabecera crecía. El color y la forma ya se ven en la ficha de al lado. */
 .chip-txt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 380px) { .chip-txt span { display: none; } }
+@media (max-width: 380px) {
+  .chip-txt span { display: none; }
+  /* Que el nombre quepa entero junto a los puntos y los dos botones. */
+  #app > .bar { padding-inline: 10px; gap: 6px; }
+  .bar .chip { gap: 6px; }
+  .bar .chip svg { width: 32px; height: 32px; }
+  .bar .pts { font-size: 16px; padding: 6px 9px; }
+}
 /* Tute y Brisca (M11): la baza queda en la tele. */
 main.tute .tu-mesa { min-height: 0; align-items: center; flex-wrap: wrap; padding: 5px; gap: 4px 12px; color: #fff5d9; font-size: 16px; }
 main.tute .tu-mesa strong { color: #f7d046; }
