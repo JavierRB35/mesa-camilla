@@ -97,6 +97,12 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
       const t = [['#fff4d8', '#fa6755'], ['#ffdc72', '#5cbfc8'], ['#fff4d8', '#fa6755'], ['#ffdc72', '#5cbfc8']];
       return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="rotate(-5 150 130)">${t.map(([bg, fg], i) => `<g transform="translate(${50 + (i % 2) * 106} ${26 + Math.floor(i / 2) * 106})"><rect width="94" height="94" rx="16" stroke="${ink}" stroke-width="5" fill="${bg}"/><circle cx="47" cy="47" r="24" fill="${fg}" stroke="${ink}" stroke-width="4"/></g>`).join('')}</g>`;
     }
+    case 'veo': {
+      // Un estante con cosas y una lupa grande con la letra.
+      const shelf = (y: number) => `<rect x="22" y="${y}" width="256" height="10" rx="3" fill="#905030" stroke="${ink}" stroke-width="3"/>`;
+      const thing = (x: number, y: number, c: string) => `<circle cx="${x}" cy="${y}" r="20" fill="${c}" stroke="${ink}" stroke-width="4"/>`;
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${shelf(96)}${shelf(186)}${thing(60, 74, '#fa6755')}${thing(112, 74, '#f8ce45')}${thing(60, 164, '#5cbfc8')}${thing(112, 164, '#ba8edb')}<circle cx="200" cy="112" r="56" fill="#fff4d8" stroke="${ink}" stroke-width="8"/><path d="M240 152l34 34" stroke="${ink}" stroke-width="16" stroke-linecap="round"/><text x="200" y="134" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="64" fill="${ink}">P</text>`;
+    }
     case 'entendedor': {
       // Dos columnas: principios y finales, con una línea que une un refrán.
       const row = (x: number, y: number, w: number, hi: boolean) => `<rect x="${x}" y="${y}" width="${w}" height="44" rx="10" fill="${hi ? '#ffdc72' : '#fff4d8'}" stroke="${ink}" stroke-width="4"/><rect x="${x + 14}" y="${y + 19}" width="${w - 40}" height="6" rx="3" fill="${ink}" opacity=".55"/>`;

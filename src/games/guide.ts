@@ -55,6 +55,7 @@ const GUIDES: Record<GameId, GameGuide> = {
   cuenta: { title: 'La cuenta de la vieja', steps: ['Toca dos números que juntos sumen lo que pide la tele.', 'Con mando, por turnos: OK en uno y OK en su pareja. Con móviles, todos a la vez.', 'Cada pareja vale un punto; la de oro, tres. Gana quien más sume.'] },
   oveja: { title: 'Cada oveja con su pareja', steps: ['Busca los dos dibujos iguales y tócalos. Ojo: alguno está suelto y no tiene pareja.', 'Con mando, por turnos: OK en uno y OK en su pareja. Con móviles, todos a la vez.', 'Cada pareja vale un punto; la de oro, tres. Gana quien más sume.'] },
   entendedor: { title: 'A buen entendedor', steps: ['A la izquierda, principios de refranes; a la derecha, finales. Une cada principio con su final.', 'Con mando, por turnos: OK en uno y OK en el otro. Con móviles, todos a la vez.', 'Cada refrán vale un punto; el de oro, tres. Gana quien más sume.'] },
+  veo: { title: 'Veo, veo', steps: ['La tele dice una letra: «Veo, veo… con la P».', 'Busca en los estantes las cosas que empiezan por esa letra y tócalas. Con mando, por turnos y una cada vez; con móviles, todos a la vez.', 'Cada cosa vale un punto; la de oro, tres. Gana quien más sume.'] },
   diferencias: { title: 'Las siete diferencias', steps: ['Compara los dos dibujos. Toca cualquier lado de cada pareja diferente.', 'Con mando, pulsa OK. Con móviles, todos a la vez.', 'Cada acierto vale un punto. Gana quien más sume.'] },
   sopa: { title: 'Sopa de letras', steps: [
     'Encuentra en la cuadrícula las palabras de la lista.',

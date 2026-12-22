@@ -83,7 +83,12 @@ export function decorate(cell: HTMLElement, label: string, index: number, mode: 
   if (mode === 'partidas') return;
   const i = objects.indexOf(label);
   if (!icons[i]) return;
-  const svg = createElement(icons[i]);
+  cell.replaceChildren(paintIcon(createElement(icons[i]), i));
+  cell.setAttribute('aria-label',label);
+}
+
+/** Pinta un icono como los del mercadillo: apoyado en el estante, con su color y algo torcido. */
+export function paintIcon(svg: SVGElement, i: number): SVGElement {
   svg.setAttribute('width', '88%');
   svg.setAttribute('height', '88%');
   // Apoyado en el estante, aunque el hueco sea más alto que ancho.
@@ -96,6 +101,5 @@ export function decorate(cell: HTMLElement, label: string, index: number, mode: 
     shape.setAttribute('fill', k===0 ? paint[i%paint.length] : k===1 && shapes.length>2 ? '#fff1be' : 'none');
   });
   svg.style.transform = `rotate(${(i*7)%13-6}deg)`;
-  cell.replaceChildren(svg);
-  cell.setAttribute('aria-label',label);
+  return svg;
 }

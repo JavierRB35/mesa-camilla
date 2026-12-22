@@ -8,7 +8,7 @@
  */
 import { Rng } from '../../core/rng';
 
-export type TodosKind = 'cuenta' | 'oveja' | 'entendedor';
+export type TodosKind = 'cuenta' | 'oveja' | 'entendedor' | 'veo';
 
 export interface Piece {
   cells: number[];
@@ -48,7 +48,7 @@ export interface TState {
   turn: number;
   rev: number;
   seed: number;
-  /** Fichas ya vistas en rondas anteriores (para no repetir refranes). */
+  /** Fichas y objetivos ya vistos en rondas anteriores (para no repetir refranes ni letras). */
   used?: string[];
 }
 
@@ -96,7 +96,7 @@ export function deal(s: TState, gen: Generator): TState {
     pieces: b.groups.map((cells, i) => ({ cells: [...cells], by: null, gold: i === gold })),
     rev: s.rev + 1,
     seed: rng.seed,
-    used: [...used, ...b.tiles].slice(-400),
+    used: [...used, ...b.tiles, b.goal].slice(-400),
   };
 }
 
@@ -152,8 +152,14 @@ export function machineTry(s: TState, level: Level, rnd: () => number): number[]
   if (!open.length) return [];
   const p = open[Math.floor(rnd() * open.length)];
   const miss = rnd() < (level === 'paseo' ? 0.35 : level === 'tertulia' ? 0.15 : 0.05);
-  if (!miss || p.cells.length < 2) return p.cells;
+  if (!miss) return p.cells;
   const done = doneCells(s);
+  if (p.cells.length < 2) {
+    // Piezas de una ficha (Veo, veo): se equivoca tocando una que no es de ninguna pieza.
+    const inPiece = new Set(s.pieces.flatMap((q) => q.cells));
+    const wrong = s.tiles.map((_, i) => i).filter((i) => !inPiece.has(i));
+    return wrong.length ? [wrong[Math.floor(rnd() * wrong.length)]] : p.cells;
+  }
   const wrong = s.tiles.map((_, i) => i).filter((i) => !done.has(i) && !p.cells.includes(i));
   return wrong.length ? [p.cells[0], wrong[Math.floor(rnd() * wrong.length)]] : p.cells;
 }

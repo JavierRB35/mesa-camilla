@@ -21,6 +21,8 @@ import { cuentaBoard, targetOf } from './cuenta';
 import { dibujo, dibujoSvg } from './dibujos';
 import { copies, ovejaBoard } from './oveja';
 import { entendedorBoard, REFRANES, whole } from './refranes';
+import { letterOf, nameOf, sceneOf, veoBoard } from './veo';
+import { stageScene } from '../sopa/escenas';
 import { claim, create, deal, doneCells, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
 
 const BW = 1100;
@@ -54,6 +56,10 @@ interface KindSpec {
   words?: boolean;
   /** Cómo se llama la pieza de oro. */
   gold?: string;
+  /** Cada pieza es una sola ficha: se toca y ya está. */
+  single?: boolean;
+  /** Las fichas van en los estantes de un escenario (los de la Sopa). */
+  scene?: boolean;
 }
 
 const isStart = (t: string) => REFRANES.some((r) => r.a === t);
@@ -109,6 +115,25 @@ const KINDS: Record<TodosKind, KindSpec> = {
     cheers: ['¡Sabiduría popular!', '¡Eso decía mi abuela!', '¡Bien dicho!', '¡Como dice el refrán!'],
     motto: 'Sabiduría popular',
     tie: 'Empate de refranero',
+  },
+  veo: {
+    gen: veoBoard,
+    art: true,
+    single: true,
+    scene: true,
+    gold: 'la cosa de oro',
+    label: (s, cells) => `${s.tiles[cells[0]]}, con la ${letterOf(s.goal)}`,
+    miss: (s, cells) => {
+      const names = nameOf(s.tiles[cells[0]] ?? '');
+      return `${names.join(' o ')} no empieza por la ${letterOf(s.goal)}.`;
+    },
+    how: (s, phone) => `${phone ? 'Toca' : 'OK en'} las cosas que empiezan por la ${letterOf(s.goal)}.`,
+    first: (t) => t,
+    again: 'Elige otra cosa.',
+    thinking: 'echa un vistazo…',
+    cheers: ['¡Veo, veo!', '¡Bien visto!', '¡Ahí estaba!', '¡Qué buena vista!'],
+    motto: 'Vista de lince',
+    tie: 'Empate a la vista',
   },
 };
 
@@ -175,7 +200,12 @@ class TodosView extends GameView<TState> implements RemoteGame {
   buildCells(): void {
     const s = this.state;
     const gap = 18;
-    if (this.spec.words) {
+    if (this.spec.scene) {
+      // El estante de la Sopa, cuadrado y tan grande como quepa bajo el objetivo.
+      const side = Math.floor(Math.min(BW - 60, BH - 190));
+      this.gridBox.className = 'tu-grid tu-scene';
+      this.gridBox.style.cssText = `width:${side}px;height:${side}px`;
+    } else if (this.spec.words) {
       // Frases: dos columnas anchas y filas tan altas como quepan (dos líneas de letra grande).
       const w = Math.floor((BW - 60 - gap * (s.cols - 1)) / s.cols);
       const ht = Math.floor(Math.min((BH - 200 - 14 * (s.rows - 1)) / s.rows, 130));
@@ -189,6 +219,17 @@ class TodosView extends GameView<TState> implements RemoteGame {
       if (this.remote) return h('div', { class: cls, 'aria-label': t }, face(this.spec, t));
       return h('button', { class: `${cls} focusable`, type: 'button', 'data-focus-key': `t-${i}`, 'aria-label': t, onclick: () => this.pickCell(i) }, face(this.spec, t));
     });
+    if (this.spec.scene) {
+      this.cells.forEach((el, i) => {
+        el.classList.add('reto');
+        const pic = dibujo(s.tiles[i], true);
+        el.replaceChildren(...(pic ? [pic] : []));
+      });
+      this.gridBox.replaceChildren(...this.cells);
+      stageScene(this.gridBox, sceneOf(s.tiles), false, false, 600, s.rows);
+      return;
+    }
+    this.gridBox.className = 'tu-grid';
     this.gridBox.replaceChildren(...this.cells);
   }
 
@@ -297,6 +338,10 @@ class TodosView extends GameView<TState> implements RemoteGame {
     const s = this.state;
     if (this.busy || this.remote || this.isMachine(s.turn) || doneCells(s).has(i)) return;
     this.lastPick = i;
+    if (this.spec.single) {
+      this.tryClaim(s.turn, [i], true);
+      return;
+    }
     if (this.start === null) {
       this.start = i;
       this.sfx('click');
@@ -399,7 +444,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
     this.buildCells();
     this.render();
     this.sfx('shuffle');
-    this.say(`Ronda ${next.round} de ${next.rounds}: ${next.goal.toLowerCase()}.`, '', true);
+    this.say(`Ronda ${next.round} de ${next.rounds}: ${next.goal[0].toLowerCase()}${next.goal.slice(1)}.`, '', true);
     await this.wait(this.dur(900) || 200);
     this.busy = false;
     if (this.alive) void this.flow();
@@ -533,3 +578,4 @@ function todosGame(kind: TodosKind, name: string): GameDef<TState> {
 export const CUENTA_GAME = todosGame('cuenta', 'La cuenta de la vieja');
 export const OVEJA_GAME = todosGame('oveja', 'Cada oveja con su pareja');
 export const ENTENDEDOR_GAME = todosGame('entendedor', 'A buen entendedor');
+export const VEO_GAME = todosGame('veo', 'Veo, veo');

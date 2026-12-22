@@ -380,6 +380,16 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'veo', family: 'todos', name: 'Veo, veo', min: 1, max: 6, start: 4,
+    blurb: 'La tele dice una letra; busca en los estantes las cosas que empiezan por ella.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Estantes', help: 'Cuántas cosas hay a la vista.', options: [{ value: 'facil', label: 'Pocos (16)' }, { value: 'media', label: 'Bastantes (25)' }, { value: 'dificil', label: 'Muchos (36)' }], def: 'media' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas, cada una con otra letra; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Cosa de oro', help: 'En cada ronda hay una cosa escondida que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
     id: 'sopa',
     quick: false,
     family: 'todos',

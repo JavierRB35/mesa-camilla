@@ -64,8 +64,8 @@ export function painting(place:Place,n:number,alto=600) {
   </svg>`;
 }
 
-export function stageScene(board: HTMLElement, place: Place, double: boolean, stacked=false, alto=600) {
-  const n=double?4:6;
+export function stageScene(board: HTMLElement, place: Place, double: boolean, stacked=false, alto=600, rows?: number) {
+  const n=rows ?? (double?4:6);
   board.classList.add('escenario');
   const url = 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(painting(place,n,alto))+'")';
   const cells=Array.from(board.children) as HTMLElement[];

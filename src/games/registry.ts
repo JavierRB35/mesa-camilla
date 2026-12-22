@@ -12,7 +12,7 @@ import { POKER } from './poker';
 import { ESCOBA } from './escoba';
 import { CINQUILLO } from './cinquillo';
 import { SIETE } from './siete';
-import { CUENTA_GAME, ENTENDEDOR_GAME, OVEJA_GAME } from './todos';
+import { CUENTA_GAME, ENTENDEDOR_GAME, OVEJA_GAME, VEO_GAME } from './todos';
 import { CHINCHON } from './chinchon';
 import { IMPOSTOR } from './impostor';
 import { FLOTA } from './flota';
@@ -34,6 +34,7 @@ export const REGISTRY: Record<GameId, GameDef<any>> = {
   cuenta: CUENTA_GAME,
   oveja: OVEJA_GAME,
   entendedor: ENTENDEDOR_GAME,
+  veo: VEO_GAME,
 
   bingo: BINGO,
   poker: POKER,
