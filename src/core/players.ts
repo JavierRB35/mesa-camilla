@@ -46,6 +46,8 @@ export interface Seat {
   device?: string;
   /** Puesto a mano en «¿Quién juega?» (no es un asiento por defecto): los móviles que llegan no lo quitan. */
   picked?: boolean;
+  /** Nombre que tenía el asiento antes de prestárselo a un móvil con otro nombre: vuelve al pasar al mando. */
+  was?: string;
 }
 
 /** Unos 120 nombres comunes y de familia, en orden alfabético (sin escribir nunca). */

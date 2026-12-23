@@ -483,6 +483,19 @@ export class RemoteHub {
     }
   }
 
+  /**
+   * Un móvil sentado se ha quedado sin conexión mientras la tele prepara la partida: pierde el asiento,
+   * pero no por decisión de la tele, así que al volver se sienta solo otra vez.
+   */
+  away(device: string): void {
+    for (const c of this.carry.values()) {
+      if (c.device !== device || !c.sits) continue;
+      c.sits = false;
+      c.answered = false;
+      c.waitingRev = undefined;
+    }
+  }
+
   /** ¿Sigue este móvil en la sobremesa? (No, si ha dicho «Me levanto».) */
   waitingPhone(device: string): boolean {
     return [...this.carry.values()].some((c) => c.device === device);

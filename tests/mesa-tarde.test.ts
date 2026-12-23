@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Seat } from '../src/core/players';
 import { getHub } from '../src/remote/hub';
-import { seatPhones } from '../src/remote/sitting';
+import { phonesLine, seatPhones } from '../src/remote/sitting';
 import type { RemoteReq } from '../src/remote/protocol';
 
 let n = 0;
@@ -188,5 +188,74 @@ describe('«¿Quién juega?»: asientos puestos a mano', () => {
     expect(seatPhones(seats)).toBe(true);
     expect(seats.map((s) => s?.name ?? null)).toEqual(['Marta', 'Lucía', 'Ana', null]);
     hub.callTable(null);
+  });
+});
+
+describe('detalles tras probar la 1.34.0 en la tele', () => {
+  async function unMovil(name: string): Promise<string> {
+    globalThis.localStorage?.clear?.();
+    const hub = getHub();
+    hub.callTable(null);
+    hub.seatInfo = (seat) => ({ seat, label: name, name, color: '#888', dark: '#444', colorName: '', shape: 'estrella', shapeName: '' });
+    (hub as unknown as { carry: Map<string, unknown> }).carry.clear();
+    hub.open('d' + Math.random());
+    let id = '';
+    const l = { joinRequested: (r: { requestId: string }) => (id = r.requestId) };
+    hub.listeners.add(l);
+    const j = (await hub.handle({ ...req('/v1/join', { invite: hub.invite(0), device: '9'.repeat(32) }, ''), auth: '' })).body as { pending: string };
+    hub.decide(id, true);
+    hub.listeners.delete(l);
+    const tok = ((await hub.handle(req('/v1/claim', {}, j.pending))).body as { session: string }).session;
+    hub.close();
+    return tok;
+  }
+
+  it('el asiento prestado a un móvil recupera su nombre al volver al mando', async () => {
+    const { lendSeat, remoteSeat } = await import('../src/remote/sitting');
+    const julian: Seat = { kind: 'persona', name: 'Julián', identity: 3 };
+    const ana = lendSeat(julian, { device: '9'.repeat(32), name: 'Ana' });
+    expect(ana).toMatchObject({ name: 'Ana', was: 'Julián', identity: 3, device: '9'.repeat(32) });
+    expect(remoteSeat(ana)).toEqual(julian);
+    // Prestado dos veces seguidas, sigue siendo el de Julián. Y su propio móvil no cambia nada.
+    expect(remoteSeat(lendSeat(ana, { device: '8'.repeat(32), name: 'Paco' }))).toEqual(julian);
+    expect(lendSeat(julian, { device: '7'.repeat(32), name: 'julian' }).was).toBeUndefined();
+  });
+
+  it('«Móvil nuevo» en un asiento libre no quita a quien ya se veía en la mesa', async () => {
+    const tok = await unMovil('Ana');
+    const { keepSeats } = await import('../src/remote/sitting');
+    getHub().callTable('Damas de prueba');
+    const seats: (Seat | null)[] = [{ kind: 'persona', name: 'Marta', identity: 0 }, { kind: 'persona', name: 'Lucía', identity: 1 }, null];
+    keepSeats(seats);
+    await see(tok);
+    seatPhones(seats);
+    expect(seats.map((s) => s?.name ?? null)).toEqual(['Marta', 'Lucía', 'Ana']);
+    getHub().callTable(null);
+  });
+
+  it('un móvil sentado que se queda sin conexión deja el asiento, sale en el aviso y vuelve solo', async () => {
+    const tok = await unMovil('Ana');
+    const hub = getHub() as unknown as { now: () => number; callTable: (g: string | null) => void };
+    const real = hub.now;
+    let t = real.call(hub);
+    hub.now = () => t;
+    try {
+      hub.callTable('Oca de prueba 2');
+      const seats: (Seat | null)[] = [null, null];
+      await see(tok);
+      seatPhones(seats);
+      expect(seats[0]?.name).toBe('Ana');
+      expect(phonesLine(seats)).toBe('Móviles: todos en la mesa ✓');
+      t += 60_000;
+      expect(seatPhones(seats)).toBe(true);
+      expect(seats).toEqual([null, null]);
+      expect(phonesLine(seats)).toBe('Sin conexión: Ana');
+      await see(tok);
+      expect(seatPhones(seats)).toBe(true);
+      expect(seats[0]?.name).toBe('Ana');
+    } finally {
+      hub.now = real;
+      hub.callTable(null);
+    }
   });
 });

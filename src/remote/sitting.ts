@@ -69,6 +69,15 @@ export function seatPhones(seats: (Seat | null)[]): boolean {
       changed = true;
     }
   }
+  // Quien se queda sin conexión deja su asiento libre y sale en «Sin conexión»; al volver, se sienta solo.
+  for (let i = 0; i < seats.length; i++) {
+    const s = seats[i];
+    if (s?.device && s.fromPhone && !hub.phoneOnline(s.device)) {
+      hub.away(s.device);
+      seats[i] = null;
+      changed = true;
+    }
+  }
   const phones = hub.sittingPhones();
   if (!phones.length) return changed;
   const fresh = phones.filter((p) => !seats.some((s) => seatOf(s, p)));
@@ -127,6 +136,16 @@ export function strangers(seats: readonly Seat[]): SittingPhone[] {
   return getHub().sittingPhones().filter((p) => !seats.some((s) => seatOf(s, p)) && !seats.some((s) => s.kind === 'persona' && !s.device && sameName(s.name, p.name)));
 }
 
+/** El asiento `s` lo juega ahora el móvil `p`. Si era de otra persona, se guarda su nombre para devolvérselo. */
+export function lendSeat(s: Seat, p: { device: string; name: string }): Seat {
+  return { ...s, ...(sameName(s.name, p.name) ? {} : { was: s.was ?? s.name }), name: p.name, fromPhone: true, ...(p.device ? { device: p.device } : {}) };
+}
+
+/** El asiento vuelve al mando: sin móvil y con el nombre que tenía antes de prestarlo. */
+export function remoteSeat(s: Seat): Seat {
+  return s.kind === 'persona' ? { kind: 'persona', name: s.was ?? s.name, identity: s.identity } : s;
+}
+
 /** Personas de la partida que aún no tienen móvil: en una partida con móviles, cada una necesita el suyo. */
 export const withoutPhone = (seats: readonly Seat[]): Seat[] => seats.filter((s) => s.kind === 'persona' && !s.device);
 
@@ -176,6 +195,14 @@ export function phonesLine(seats: readonly (Seat | null)[]): string {
   const benched = out.map((p) => p.name);
   if (benched.length) return fit('Esta partida no juega: ', benched);
   return 'Móviles: todos en la mesa ✓';
+}
+
+/**
+ * Quien pide en la tele sentar un móvil en un asiento libre ya ha visto quién más hay: esas personas
+ * se quedan, aunque la tele las hubiera propuesto por defecto (en Damas, «Móvil nuevo» quitó a dos).
+ */
+export function keepSeats(seats: readonly (Seat | null)[]): void {
+  for (const s of seats) if (s?.kind === 'persona' && !s.device) s.picked = true;
 }
 
 /** Móviles de la mesa que no están conectados ahora. */

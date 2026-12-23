@@ -8,7 +8,7 @@ import { tokenSvg } from '../ui/shapes';
 import { meta } from '../games/meta';
 import { gameGuide } from '../games/guide';
 import { getHub } from '../remote/hub';
-import { callTable, endCall, seatResumed, strangers, withoutPhone } from '../remote/sitting';
+import { callTable, endCall, lendSeat, remoteSeat, seatResumed, strangers, withoutPhone } from '../remote/sitting';
 
 export async function openPause<S>(app: App, view: GameView<S>, extras: PanelButton[]): Promise<void> {
   const m = meta(view.table.game);
@@ -100,7 +100,7 @@ async function phonesIn<S>(app: App, view: GameView<S>, name: string): Promise<v
       return;
     }
     if (k < 0) left.push(p.device);
-    else seats[k] = { ...seats[k], name: p.name, fromPhone: true, ...(p.device ? { device: p.device } : {}) };
+    else seats[k] = lendSeat(seats[k], p);
   }
   if (!seats.some((x, k) => x.device && !view.cfg.seats[k].device)) {
     endCall();
@@ -137,18 +137,17 @@ function remoteOk(t: SavedTable): boolean {
  */
 async function toRemote<S>(app: App, view: GameView<S>): Promise<void> {
   const t = view.table;
+  // Primero los móviles dejan la partida y quedan en la mesa con SU nombre (no con el del asiento
+  // que se les prestó), esperando el siguiente juego.
+  if (getHub().tableId) getHub().close();
   t.cfg.variants.movil = 'no';
-  t.cfg.seats.forEach((x, k) => {
-    if (x.kind === 'persona') t.cfg.seats[k] = { kind: 'persona', name: x.name, identity: x.identity };
-  });
+  t.cfg.seats.forEach((x, k) => (t.cfg.seats[k] = remoteSeat(x)));
   app.saveTable(t);
   app.save.update((s) => {
     if (s.tarde?.tableId === t.id) s.tarde = { ...s.tarde, movil: false, seats: t.cfg.seats.map((x) => ({ ...x })) };
   });
   const { openTable } = await import('./home');
   openTable(app, t);
-  // Los móviles dejan la partida y quedan en la mesa, esperando el siguiente juego.
-  if (getHub().tableId) getHub().close();
 }
 
 /** Al reanudar o desde la pausa: cambiar una persona por la máquina (o al revés). */

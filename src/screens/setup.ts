@@ -19,7 +19,7 @@ import { show } from '../ui/nav';
 import { tokenSvg } from '../ui/shapes';
 import { openTable } from './home';
 import { arrangeDomino, dominoTables, type DominoTable } from './dominoTables';
-import { benchedPhones, callTable, offlinePhones, onSitting, phonesLine, readyToStart, seatPhones } from '../remote/sitting';
+import { benchedPhones, callTable, keepSeats, offlinePhones, onSitting, phonesLine, readyToStart, seatPhones } from '../remote/sitting';
 import { getHub } from '../remote/hub';
 import { linkPhones } from '../remote/lobby';
 import { startServer } from '../remote/transport';
@@ -219,6 +219,7 @@ export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: nu
     return;
   }
   if (v === 'nuevo') {
+    keepSeats(d.seats);
     await addPhone(app, d, i);
     return;
   }
@@ -229,6 +230,7 @@ export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: nu
   }
   if (v.startsWith('tel:')) {
     // seatPhones lo sienta en el primer asiento libre, con su nombre, su color y su forma.
+    keepSeats(d.seats);
     getHub().resit(v.slice(4));
     return;
   }
