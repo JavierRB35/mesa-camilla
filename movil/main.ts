@@ -606,7 +606,7 @@ function render(): void {
       : view.benched
         ? [`Esta partida de ${view.next ?? 'la tele'} no juegas`, 'La tele ha dejado tu asiento libre o la mesa está llena. Sigues en la mesa: en el siguiente juego entrarás directamente.']
         : view.missed
-          ? [`${view.missed} ha empezado sin tu móvil`, 'Esa partida se juega con el mando de la tele o con otros móviles. Sigues en la mesa: en el siguiente juego entrarás directamente.']
+          ? [`${view.missed} ha empezado sin tu móvil`, 'Para entrar ahora, en la tele: Menú y «Jugar con los móviles». Si no, sigues en la mesa y en el siguiente juego entrarás directamente.']
           : [`¡Hola, ${who}!`, 'Sigues en la mesa. Cuando la tele prepare un juego, entrarás directamente, sin tocar nada.'];
     if (view.sitting && askedFor !== view.next) {
       askedFor = view.next ?? '';
