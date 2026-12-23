@@ -28,7 +28,7 @@ const HOW = [
   '2. Tira los dados. Si el pueblo está libre, lo compras o sale a subasta en sobre cerrado.',
   '3. Si es de otro, pagas la noche. Con más estrellas y en temporada alta cuesta más.',
   '4. Si no te llega, el banco te recompra lo que tengas a mitad de precio. Nadie queda eliminado.',
-  '5. Gana quien sume más entre dinero, parcelas y estrellas cuando alguien complete las vueltas.',
+  '5. Gana quien sume más entre dinero, parcelas y estrellas cuando alguien complete las vueltas. Eso marca el puesto de arriba.',
 ].join('\n');
 
 /** 1240 → «1.240». */
@@ -53,7 +53,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   /** Dinero y mapa que se están enseñando: durante la animación van por detrás del estado. */
   cash: number[];
   look: Look;
-  private chips: { el: HTMLElement; name: HTMLElement; cash: HTMLElement }[] = [];
+  private chips: { el: HTMLElement; name: HTMLElement; cash: HTMLElement; rank: HTMLElement }[] = [];
   private seasonChip: HTMLElement;
   private stopPick: (() => void) | null = null;
   private asking = false;
@@ -74,8 +74,9 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.cfg.seats.forEach((s) => {
       const name = h('span', {});
       const cash = h('b', {});
-      const el = h('div', { class: 'ho-chip' }, h('i', { html: tokenSvg(s.identity, 48) }), h('p', {}, name, cash));
-      this.chips.push({ el, name, cash });
+      const rank = h('em', { class: 'ho-rank' });
+      const el = h('div', { class: 'ho-chip' }, h('i', { html: tokenSvg(s.identity, 48) }), h('p', {}, name, h('span', { class: 'ho-money' }, cash, rank)));
+      this.chips.push({ el, name, cash, rank });
       this.top.append(el);
     });
     this.top.append(this.seasonChip);
@@ -100,11 +101,14 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   }
   say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
+    // Con dos nombres largos el letrero crecería hasta tapar Altea: letra algo menor y sin el remate, que ya lo dice la voz.
+    this.msgBox.classList.toggle('largo', text.length > 68);
     if (voice !== false) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
   }
   /** El detalle ya sale en la ficha grande: el letrero se queda en una línea y no tapa pueblos. */
   private short(text: string): void {
+    this.msgBox.classList.remove('largo');
     this.msgBox.replaceChildren(h('span', {}, text));
   }
   standardActions(extra: PanelButton[], focus?: string): void {
@@ -158,7 +162,14 @@ export class HotelView extends GameView<HState> implements RemoteGame {
 
   renderChips(): void {
     const who = this.s.phase === 'over' ? -1 : this.s.turn;
+    // El puesto va por patrimonio, que es lo que decide quién gana; el número grande es el dinero para gastar.
+    const now = { ...this.s, cash: this.cash, owner: this.look.owner, half: this.look.half, stars: this.look.stars };
+    const total = this.cfg.seats.map((_, i) => worth(now, i));
+    const even = total.every((w) => w === total[0]);
     this.chips.forEach((c, i) => {
+      const place = 1 + total.filter((w) => w > total[i]).length;
+      setText(c.rank, even ? '' : `${place}.º`);
+      c.rank.classList.toggle('first', place === 1);
       setText(c.name, this.slotName(i));
       setText(c.cash, money(this.cash[i]));
       c.el.classList.toggle('on', i === who);
@@ -171,8 +182,12 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     return [96 + (w / this.cfg.seats.length) * (i + 0.5), 130];
   }
 
-  /** Recuadro en el centro del mapa: postales, sucesos y sobres. `null` lo quita. */
+  /**
+   * Recuadro de postales y sucesos, en el centro del mapa. Con sobres se queda abierto un rato y hay
+   * que pensar mirando los pueblos: entonces va a la izquierda, sobre el campo vacío. Sin nada, se quita.
+   */
   showBox(...kids: (Node | string)[]): void {
+    this.box.classList.toggle('side', kids.some((k) => typeof k !== 'string' && (k as HTMLElement).classList?.contains('ho-envs')));
     this.box.hidden = !kids.length;
     this.box.replaceChildren(...kids);
   }
@@ -200,10 +215,12 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   waitingBox(pop = false): void {
     const s = this.s;
     const kids: (Node | string)[] = [];
-    if (s.phase === 'auction') kids.push(h('h3', {}, `Subasta: ${TOWNS[s.town].name}`), h('p', {}, `La parcela vale ${TOWNS[s.town].price}. Gana el sobre más alto.`), this.envelopes(() => null));
+    if (s.phase === 'auction') kids.push(h('h3', {}, `Subasta: ${TOWNS[s.town].name}`), h('p', {}, `Vale ${TOWNS[s.town].price}. Gana el más alto.`), this.envelopes(() => null));
     else if (s.event) {
       const e = EVENTS[s.event.kind];
-      kids.push(h('h3', {}, e.title), h('p', {}, this.phones ? e.phones : e.remote));
+      kids.push(h('h3', {}, e.title));
+      if (s.event.kind === 'maleta') kids.push(h('p', {}, e.phones));
+      if (s.event.kind === 'boda') kids.push(h('p', {}, 'Gana el más barato.'));
       if (s.event.kind === 'puente') kids.push(h('p', { class: 'ho-opts' }, s.event.options.map((t) => TOWNS[t].name).join(', ')));
       if (s.event.kind !== 'maleta') kids.push(this.envelopes(() => null));
     } else return;
@@ -400,7 +417,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         this.sfx('bell');
         this.showBox(h('h3', {}, 'La boda de la sobrina'), this.envelopes((i) => (x.offers[i] > 0 ? String(x.offers[i]) : 'No juega'), x.winners));
         this.say(x.winners.length > 1 ? `Empate: ${x.winners.map((i) => this.name(i)).join(' y ')} se reparten la boda, ${x.k} cada uno.` : `El banquete es para ${this.name(x.winners[0])} por ${x.k}.`, '¡Vivan los novios!');
-        for (const i of x.winners) void this.map.coins([960, 640], this.chipAt(i), 3, this.dur(700));
+        for (const i of x.winners) void this.map.coins([266, 640], this.chipAt(i), 3, this.dur(700));
         await this.beat(1200);
         show();
         await this.beat(1800);

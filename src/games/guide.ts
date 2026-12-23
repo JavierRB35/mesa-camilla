@@ -102,7 +102,7 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Tira los dos dados. En un pueblo libre, lo compras o sale a subasta con sobres cerrados.',
     'En el pueblo de otro pagas la noche: más cara cuantas más estrellas y en temporada. En el tuyo descansas gratis.',
     'Si no te llega, el banco te recompra estrellas y parcelas a mitad de precio. Nadie queda eliminado.',
-    'Cuando alguien completa las vueltas y acaba la ronda, gana quien sume más entre dinero, parcelas y estrellas.',
+    'Cuando alguien completa las vueltas y acaba la ronda, gana quien sume más entre dinero, parcelas y estrellas. Eso marca el puesto (1.º, 2.º…) de cada uno.',
   ] },
   siete: { title: 'Siete y media', steps: [
     'Del as al siete, cada carta vale lo que marca; la sota, el caballo y el rey, medio punto.',

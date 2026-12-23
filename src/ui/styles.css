@@ -1033,9 +1033,14 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-chip { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; height: 74px; padding: 0 12px; background: var(--marfil); border: 3px solid var(--tinta); border-radius: 16px; box-shadow: 0 5px 0 #b48b57; }
 .ho-chip i { flex: none; width: 48px; height: 48px; }
 .ho-chip svg { display: block; width: 48px; height: 48px; flex: none; }
-.ho-chip p { margin: 0; min-width: 0; }
+.ho-chip p { flex: 1; margin: 0; min-width: 0; }
 .ho-chip p span { display: block; font-size: 30px; line-height: 31px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ho-chip p b { display: block; font-size: 37px; line-height: 37px; }
+/* Puesto por patrimonio, al lado del dinero. */
+.ho-chip p .ho-money { display: flex; align-items: center; justify-content: space-between; gap: 6px; line-height: 37px; }
+.ho-chip .ho-rank { padding: 0 7px; border-radius: 9px; background: #e9dcbd; font: 700 25px/32px var(--sans); white-space: nowrap; }
+.ho-chip .ho-rank:empty { display: none; }
+.ho-chip .ho-rank.first { background: var(--tinta); color: var(--limon); }
 .ho-chip.on { background: var(--limon); box-shadow: 0 5px 0 #a87c0a, 0 0 0 5px var(--tinta); }
 .ho-chip.off p span { color: var(--cereza); text-decoration: line-through; }
 .ho-chip.ho-season { flex: 0 0 156px; gap: 8px; padding: 0 9px; }
@@ -1052,11 +1057,22 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-sign .dice:empty { display: none; }
 .ho-sign .dice .die { width: 66px; height: 66px; }
 .ho-sign .msg { grid-column: 2; min-height: 0; max-width: 470px; font-size: 33px; line-height: 1.12; font-weight: 700; }
+.ho-sign .msg.largo { font-size: 28px; }
+.ho-sign .msg.largo .say { display: none; }
+.ho-sign:has(.msg.largo) .dice { display: none; }
 .ho-sign .msg .say { display: block; margin-top: 2px; font-size: 27px; line-height: 1.12; color: #f3d58c; }
 .panel.ho-sign .actions { grid-column: 3; margin: 0; display: flex; flex-wrap: nowrap; gap: 14px; }
 .panel.ho-sign .actions .btn { flex: 0 0 auto; min-height: 76px; padding: 8px 20px; font-size: 32px; }
 .panel.ho-sign:has(.actions .btn:nth-child(2)) .actions { grid-column: 1 / -1; justify-content: flex-end; }
 .ho-box { position: absolute; left: 905px; top: 545px; transform: translate(-50%, -50%); z-index: 8; min-width: 420px; max-width: 690px; padding: 20px 26px 24px; text-align: center; background: var(--marfil); border: 5px solid var(--tinta); border-radius: 22px; box-shadow: 0 9px 0 rgba(43, 33, 27, .4); }
+/* Con sobres: sobre el campo vacío de la izquierda, sin tapar ningún pueblo ni la carretera. */
+.ho-box.side { left: 266px; top: 636px; width: 340px; min-width: 0; max-width: none; padding: 12px 14px 14px; }
+.ho-box.side h3 { margin: 0 0 4px; font-size: 34px; }
+.ho-box.side p { font-size: 27px; }
+.ho-box.side .ho-opts { margin-top: 2px; font-size: 27px; }
+.ho-box.side .ho-envs { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 6px; max-width: none; margin-top: 8px; }
+.ho-box.side .ho-env { width: auto; flex-direction: row; gap: 12px; padding: 3px 12px; font-size: 28px; }
+.ho-box.side .ho-env i, .ho-box.side .ho-env svg { width: 36px; height: 36px; }
 .ho-box[hidden] { display: none; }
 .ho-box h3 { margin: 0 0 6px; font: 700 46px/1.1 var(--serif); color: var(--cereza); }
 .ho-box p { margin: 0; font-size: 33px; line-height: 1.18; }
