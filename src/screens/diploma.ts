@@ -91,7 +91,7 @@ export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diplom
     : null;
   const box = h(
     'div',
-    { class: 'diploma paper' },
+    { class: `diploma paper${opts.honors?.length ? ' with-honors' : ''}` },
     h('div', { style: 'font-family:var(--serif);font-size:44px;letter-spacing:4px' }, opts.title ?? `DIPLOMA · ${GAME_NAMES[game].toUpperCase()}`),
     d.identity >= 0 ? h('span', { html: tokenSvg(d.identity, 112) }) : null,
     h('div', { class: 'big' }, d.winner),
