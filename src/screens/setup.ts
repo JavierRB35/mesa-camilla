@@ -31,6 +31,9 @@ interface Draft {
 }
 
 /** Asientos de partida: los habituales primero, con su color, y sin repetir identidad. */
+/** Un móvil pequeño, para la tarjeta de quien juega con el suyo. */
+const PHONE_ICON = '<svg viewBox="0 0 40 60" width="40" height="60"><rect x="3" y="3" width="34" height="54" rx="7" fill="#173f34" stroke="#2B211B" stroke-width="4"/><rect x="8" y="10" width="24" height="34" rx="2" fill="#ffe9a8"/><circle cx="20" cy="50" r="3" fill="#ffe9a8"/></svg>';
+
 export function defaultSeats(app: App, max: number, start: number): (Seat | null)[] {
   const profiles = app.save.data.profiles;
   const fallback = ['Abuela', 'Abuelo', 'Mamá', 'Papá', 'Tía', 'Tío'];
@@ -100,6 +103,8 @@ export function seatPicker(app: App, d: Pick<Draft, 'game' | 'seats'>, min: numb
             },
           },
           s ? h('span', { class: 'tk', html: tokenSvg(s.identity, 140) }) : h('span', { class: 'tk', 'aria-hidden': true }, '+'),
+          // Quién juega con su móvil se ve en la propia tarjeta, no solo en la línea de abajo.
+          s?.device && s.fromPhone ? h('span', { class: 'seat-tel', role: 'img', 'aria-label': 'Con su móvil', html: PHONE_ICON }) : null,
           h(
             'span',
             {},
