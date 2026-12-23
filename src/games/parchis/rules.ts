@@ -305,7 +305,8 @@ function effective(s: PState, owner: number, d: number): number {
 }
 
 export function legalMoves(s: PState): Move[] {
-  if (s.phase !== 'move' || !s.dice.length) return [];
+  // Un premio se cuenta aunque ya no queden dados (con un dado, siempre es así).
+  if (s.phase !== 'move' || (!s.bonus && !s.dice.length)) return [];
   const seat = s.turn;
   const owner = controlled(s, seat);
   const occ = occupancy(s);

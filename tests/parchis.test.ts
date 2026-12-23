@@ -99,6 +99,52 @@ describe('parchís: reglas', () => {
     const r = apply(s, m);
     expect(r.events.some((e) => e.t === 'bonusLost' && e.amount === 10)).toBe(true);
   });
+  it('al comer con el dado, los 20 se cuentan con otra ficha', () => {
+    let s = create(2, V(), 6);
+    s.turn = 0;
+    const R = 68;
+    // La ficha 0 cae con un 3 sobre una ajena en casilla normal; la ficha 1 puede contar 20.
+    s.pieces[0] = [1, 30, -1, -1];
+    const target = Number(locOf(s.arms[0], 4, R).slice(1));
+    s.pieces[1] = [(target - exitSquare(s.arms[1], R) + R) % R, -1, -1, -1];
+    s = withDice(s, [3]);
+    const m = legalMoves(s).find((x) => x.piece === 0)!;
+    expect(m.capture).toEqual([1, 0]);
+    const r = apply(s, m);
+    expect(r.events.some((e) => e.t === 'bonusLost')).toBe(false);
+    expect(r.state.turn).toBe(0);
+    expect(r.state.bonus).toBe(20);
+    const ms = legalMoves(r.state);
+    expect(ms.map((x) => x.steps)).toEqual([20, 20]);
+    const r2 = apply(r.state, ms.find((x) => x.piece === 1)!);
+    expect(r2.state.pieces[0][1]).toBe(50);
+    expect(r2.state.bonus).toBe(0);
+    expect(r2.state.turn).toBe(1);
+  });
+  it('al meter una ficha, los 10 se cuentan con otra', () => {
+    let s = create(2, V(), 6);
+    s.turn = 0;
+    s.pieces[0] = [68, 20, 71, 71];
+    s = withDice(s, [3]);
+    const r = apply(s, legalMoves(s).find((x) => x.piece === 0)!);
+    expect(r.events.some((e) => e.t === 'bonusLost')).toBe(false);
+    expect(r.state.bonus).toBe(10);
+    const ms = legalMoves(r.state);
+    expect(ms).toHaveLength(1);
+    expect(apply(r.state, ms[0]).state.pieces[0][1]).toBe(30);
+  });
+  it('con dos dados, el premio se cuenta antes del dado que queda', () => {
+    let s = create(2, V({ dados: 2 }), 6);
+    s.turn = 0;
+    s.pieces[0] = [68, 20, 71, 71];
+    s = withDice(s, [3, 2]);
+    const r = apply(s, legalMoves(s).find((x) => x.piece === 0 && x.steps === 3)!);
+    expect(r.state.bonus).toBe(10);
+    const r2 = apply(r.state, legalMoves(r.state)[0]);
+    expect(r2.state.pieces[0][1]).toBe(30);
+    expect(r2.state.dice).toEqual([2]);
+    expect(r2.state.turn).toBe(0);
+  });
   it('tres seises: la última ficha movida vuelve a casa', () => {
     let s = create(4, V({ abrirBarrera: false }), 7);
     s.turn = 0;
