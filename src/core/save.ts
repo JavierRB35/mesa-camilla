@@ -8,7 +8,7 @@ import type { GameId, TableConfig } from '../games/types';
 import { sanitizeTarde, type Tarde } from './tarde';
 
 export const SAVE_KEY = 'mesacamilla.save.v1';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const MAX_TABLES = 6;
 
 export interface Settings {
@@ -20,7 +20,8 @@ export interface Settings {
   sfx: boolean;
   ambient: boolean;
   music: boolean;
-  voice: boolean;
+  /** La voz: relata cada jugada con móviles, solo lo importante, o callada. */
+  voice: 'relata' | 'importante' | 'no';
   clearVoices: boolean;
   hints: boolean;
 }
@@ -34,7 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sfx: true,
   ambient: true,
   music: false,
-  voice: true,
+  voice: 'relata',
   clearVoices: false,
   hints: false,
 };
@@ -87,6 +88,8 @@ export const MIGRATIONS: Record<number, (d: Record<string, unknown>) => Record<s
   0: (d) => ({ ...d, version: 1, tables: Array.isArray(d.tables) ? d.tables : [] }),
   // 1 → 2: la voz que canta pasa a venir encendida (Javi la pidió para el bingo).
   1: (d) => ({ ...d, version: 2, settings: isObj(d.settings) ? { ...d.settings, voice: true } : d.settings }),
+  // 2 → 3: la voz pasa de Sí/No a tres valores. Quien la tenía puesta gana el relato; quien no, sigue callada.
+  2: (d) => ({ ...d, version: 3, settings: isObj(d.settings) ? { ...d.settings, voice: d.settings.voice === false ? 'no' : 'relata' } : d.settings }),
 };
 
 const GAMES: GameId[] = ['parchis', 'oca', 'damas', 'domino', 'raya', 'bingo', 'mentiroso', 'partidas', 'mercado', 'diferencias', 'cuenta', 'oveja', 'entendedor', 'veo', 'tinta', 'intruso', 'cambio', 'sopa', 'poker', 'escoba', 'cinquillo', 'siete', 'burro', 'pocha', 'chinchon', 'impostor', 'ahorcado', 'flota', 'tute', 'chinas'];
@@ -119,7 +122,7 @@ export function sanitizeSave(raw: unknown): SaveData {
       const val = s[k];
       if (typeof def === 'boolean' && typeof val === 'boolean') S[k] = val;
       if (typeof def === 'string' && typeof val === 'string') {
-        const allowed: Record<string, string[]> = { speed: ['tranquila', 'normal', 'rapida'], party: ['muchos', 'pocos', 'ninguno'] };
+        const allowed: Record<string, string[]> = { speed: ['tranquila', 'normal', 'rapida'], party: ['muchos', 'pocos', 'ninguno'], voice: ['relata', 'importante', 'no'] };
         if (allowed[k]?.includes(val)) S[k] = val;
       }
     }

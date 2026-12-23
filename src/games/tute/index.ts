@@ -13,7 +13,7 @@ import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, TutePhoneView } from '../../remote/protocol';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, pausedMsg, type GameDef } from '../base';
+import { GameView, pausedMsg, type GameDef, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { canSwap, collect, create, legal, machineMove, matchWinner, nextRound, play, points, sing, singable, strict, swap, teamOf, trickWinner, type Level, type TState } from './rules';
 
@@ -74,7 +74,7 @@ class TuteView extends GameView<TState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Turno de|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -280,6 +280,7 @@ class TuteView extends GameView<TState> implements RemoteGame {
     const who = this.name(s.turn);
     if (this.phones) {
       this.say(`Le toca a ${who}.`, 'Juega desde el móvil.', false);
+      this.callTurn(s.turn);
       this.standardActions([]);
       return;
     }
@@ -310,7 +311,7 @@ class TuteView extends GameView<TState> implements RemoteGame {
     this.commit(r);
     this.sfx('slide');
     this.render();
-    this.say(`${this.name(seat)} echa ${cardName(c)}.`, '', false);
+    this.say(`${this.name(seat)} echa ${cardName(c)}.`, '', 'jugada');
     await this.wait(this.dur(500) || 100);
     this.busy = false;
     if (!this.alive) return;
@@ -324,7 +325,7 @@ class TuteView extends GameView<TState> implements RemoteGame {
     const w = trickWinner(s.trick, s.trump);
     const pts = s.trick.reduce((a, p) => a + points(p.card), 0);
     this.render();
-    this.say(`Baza para ${this.name(w)}${pts ? `: ${pts} puntos` : ''}.`, '', false);
+    if (!this.cuenta([this.jugada('cartas.recoge', { jugador: this.name(w) }), pts ? `${pts} puntos.` : null])) this.say(`Baza para ${this.name(w)}${pts ? `: ${pts} puntos` : ''}.`, '', false);
     await this.wait(this.dur(1300) || 200);
     if (!this.alive) return;
     const r = collect(this.s);

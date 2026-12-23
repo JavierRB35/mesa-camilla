@@ -14,7 +14,7 @@ import type { Command, CommandReply, TodosPhoneView } from '../../remote/protoco
 import { h } from '../../ui/dom';
 import { stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, type GameDef, pausedMsg } from '../base';
+import { GameView, type GameDef, pausedMsg, type Voz } from '../base';
 import { gameGuide } from '../guide';
 import type { Summary, TableConfig } from '../types';
 import { cuentaBoard, targetOf } from './cuenta';
@@ -264,7 +264,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -546,7 +546,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
         if (el) stars(BX + this.gridBox.offsetLeft + el.offsetLeft + el.offsetWidth / 2, BY + this.gridBox.offsetTop + el.offsetTop + el.offsetHeight / 2, r.points > 1);
       }
       const gold = r.points > 1 ? ` ¡Era ${this.spec.gold ?? 'la pareja de oro'}: ${GOLD} puntos!` : '';
-      this.say(`${this.name(seat)}: ${label}.${gold}`, gold ? '' : pick(this.spec.cheers));
+      this.say(`${this.name(seat)}: ${label}.${gold}`, gold ? '' : (turns ? null : this.quick(seat, r.state.pieces.filter((x) => x.by === null).length, r.state.pieces.length))?.texto ?? pick(this.spec.cheers));
       this.turnBox.querySelector('.sub')?.replaceChildren(this.count());
       if (roundDone(r.state)) void this.nextRound();
       // Tiempo para leer el acierto (un refrán entero es largo) antes de que el panel cambie.
@@ -566,6 +566,7 @@ class TodosView extends GameView<TState> implements RemoteGame {
       this.say(why, this.cfg.seats.length > 1 ? 'Pasa el turno.' : 'Prueba otra vez.');
       this.later(this.dur(1300) || 200, () => void this.flow());
     }
+    else this.cuenta([this.chispa('rapidez.precipitado', { jugador: this.name(seat) })]);
     return { ok: false, msg: why };
   }
 

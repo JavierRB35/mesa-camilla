@@ -10,7 +10,7 @@ import { bakeCanvas, bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { bubble, cloud, feathers, hop, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { arc, GameView, walk, type GameDef, pausedMsg } from '../base';
+import { arc, GameView, walk, type GameDef, pausedMsg, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { chooseMove } from './ai';
 import { barriers, create, DEFAULT_VARIANTS, move, moves, OCAS, QUICK_VARIANTS, roll, SPECIAL, upgrade, type OcaVariants, type OMove, type OState, type OStep } from './rules';
@@ -655,7 +655,7 @@ class OcaRemoteView extends OcaView implements RemoteGame {
     super.standardActions(extra, focus);
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Cada uno escanea)/.test(text) && !/Pulsa OK|Elige ficha/.test(saying)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -726,6 +726,7 @@ class OcaRemoteView extends OcaView implements RemoteGame {
     this.turnTick(s.pos.some((arr) => arr.some((p) => p >= 50 && p < 63)));
     this.showTurn();
     this.say(`Le toca a ${this.name(m)}.`, '¡A tirar desde el móvil!', false);
+    this.callTurn(m);
     // Por si el móvil se queda sin batería: también se puede tirar desde la tele.
     this.standardActions([{ label: 'Tirar desde la tele', key: 'roll', onClick: () => void this.doRoll() }]);
   }

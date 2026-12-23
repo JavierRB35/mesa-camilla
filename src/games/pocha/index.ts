@@ -15,7 +15,7 @@ import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, PochaPhoneView } from '../../remote/protocol';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, pausedMsg, type GameDef } from '../base';
+import { GameView, pausedMsg, type GameDef, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { bid, bidSum, cardsNow, collect, create, forbidden, leaders, legal, machineBid, machinePlay, nextRound, play, type Level, type PState } from './rules';
 
@@ -67,7 +67,7 @@ class PochaView extends GameView<PState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Turno de|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -307,6 +307,7 @@ class PochaView extends GameView<PState> implements RemoteGame {
     const bidding = s.phase === 'bid';
     if (this.phones) {
       this.say(bidding ? `${who}, ¿cuántas bazas harás?` : `Le toca a ${who}.`, bidding ? 'Dilo en tu móvil.' : 'Juega desde el móvil.', false);
+      this.callTurn(s.turn, s.phase);
       this.standardActions([]);
       return;
     }
@@ -340,7 +341,7 @@ class PochaView extends GameView<PState> implements RemoteGame {
     this.commit(r);
     this.sfx('paper');
     this.render();
-    this.say(`${this.name(seat)} pide ${k}.`, r.phase === 'play' ? `Entre todos, ${bidSum(r)} de ${cardsNow(r)}.` : '', false);
+    this.say(`${this.name(seat)} pide ${k}.`, r.phase === 'play' ? `Entre todos, ${bidSum(r)} de ${cardsNow(r)}.` : '', 'jugada');
     await this.wait(this.dur(r.phase === 'play' ? 1100 : 500) || 120);
     this.busy = false;
     if (this.alive) void this.flow();
@@ -360,7 +361,7 @@ class PochaView extends GameView<PState> implements RemoteGame {
     this.commit(r);
     this.sfx('slide');
     this.render();
-    this.say(`${this.name(seat)} echa ${cardName(c)}.`, '', false);
+    this.say(`${this.name(seat)} echa ${cardName(c)}.`, '', 'jugada');
     await this.wait(this.dur(500) || 100);
     this.busy = false;
     if (this.alive) void this.flow();
@@ -372,7 +373,7 @@ class PochaView extends GameView<PState> implements RemoteGame {
     const s = this.s;
     const w = trickWinner(s.trick, s.trump);
     this.render();
-    this.say(`Baza para ${this.name(w)}.`, '', false);
+    if (!this.cuenta([this.jugada('cartas.recoge', { jugador: this.name(w) })])) this.say(`Baza para ${this.name(w)}.`, '', false);
     await this.wait(this.dur(1200) || 200);
     if (!this.alive) return;
     const r = collect(this.s);
@@ -385,7 +386,12 @@ class PochaView extends GameView<PState> implements RemoteGame {
     if (r.phase === 'round' || r.phase === 'over') {
       const hits = this.cfg.seats.map((_, i) => i).filter((i) => r.bids[i] === r.won[i]);
       this.sfx(hits.length ? 'stamp' : 'nope');
-      this.say(hits.length ? `Aciertan: ${hits.map((i) => this.name(i)).join(', ')}.` : 'Nadie acierta esta ronda.', '');
+      // Lo pedido y lo hecho están a la vista de todos en el marcador.
+      const off = this.cfg.seats.map((_, i) => Math.abs((r.bids[i] ?? 0) - r.won[i]));
+      const worst = off.indexOf(Math.max(...off));
+      const quip = !this.relata() ? null : hits.length === 1 ? this.momento('cartas.clavado', { jugador: this.name(hits[0]) }) : !hits.length && off[worst] >= 2 && off.filter((x) => x === off[worst]).length === 1 ? this.momento('cartas.desviado', { jugador: this.name(worst) }) : null;
+      const moved = this.tabla(r.scores);
+      this.say(hits.length ? `Aciertan: ${hits.map((i) => this.name(i)).join(', ')}.` : 'Nadie acierta esta ronda.', [quip?.texto, moved?.texto].filter(Boolean).join(' '));
     }
     this.busy = false;
     void this.flow();

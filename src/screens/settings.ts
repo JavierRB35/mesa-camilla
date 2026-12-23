@@ -29,7 +29,7 @@ const ITEMS: Item[] = [
   { key: 'sfx', label: 'Sonidos', values: SN('Sí', 'No') },
   { key: 'ambient', label: 'Sonido de ambiente', values: SN('Sí', 'No') },
   { key: 'music', label: 'Música de fondo', values: SN('Sí', 'No') },
-  { key: 'voice', label: 'Voz que lee', values: SN('Sí', 'No') },
+  { key: 'voice', label: 'Voz', values: [{ v: 'relata', label: 'Relata con móviles' }, { v: 'importante', label: 'Solo lo importante' }, { v: 'no', label: 'Callada' }] },
   { key: 'clearVoices', label: 'Voces claras', values: SN('Sí (más fuerte)', 'No') },
 ];
 

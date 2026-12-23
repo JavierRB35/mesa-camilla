@@ -52,6 +52,8 @@ export interface DiplomaOpts {
   next?: { label: string; go: () => void };
   /** Segundo botón, el primero en el foco: «Otra partida» con los mismos jugadores. */
   again?: { label: string; go: () => void };
+  /** Lo que dice la voz en lugar de leer el diploma (el narrador, cuando se relata la partida). */
+  voice?: string;
   /** Reconocimientos (La sobremesa): un título por juego y quién se lo lleva. */
   honors?: { title: string; who: string; identity: number }[];
 }
@@ -108,6 +110,6 @@ export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diplom
   };
   app.show(scr);
   play('paper');
-  speak(`${d.winner}. ${d.motto ?? ''}${opts.honors?.length ? `. ${opts.honors.map((x) => `${x.title}: ${x.who}`).join('. ')}` : ''}`);
+  speak(opts.voice ?? `${d.winner}. ${d.motto ?? ''}${opts.honors?.length ? `. ${opts.honors.map((x) => `${x.title}: ${x.who}`).join('. ')}` : ''}`);
   void cfg;
 }

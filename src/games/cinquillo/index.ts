@@ -14,7 +14,7 @@ import { PhoneTable } from '../../remote/phones';
 import type { CinquilloPhoneView, Command, CommandReply } from '../../remote/protocol';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, type GameDef, pausedMsg } from '../base';
+import { GameView, type GameDef, pausedMsg, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { create, legal, machineMove, nextRound, play, type CState, type Level } from './rules';
 
@@ -65,7 +65,7 @@ export class CinquilloView extends GameView<CState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Turno de|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -219,7 +219,7 @@ export class CinquilloView extends GameView<CState> implements RemoteGame {
     const seat = s.turn;
     if (!legal(s).length) {
       // Sin jugada: la tele pasa sola, tras un momento para que se vea.
-      this.say(`${this.name(seat)} no tiene carta para poner y pasa.`, '', false);
+      this.say(`${this.name(seat)} no tiene carta para poner y pasa.`, '', 'jugada');
       this.standardActions([]);
       this.busy = true;
       await this.wait(this.dur(1300) || 300);
@@ -242,6 +242,7 @@ export class CinquilloView extends GameView<CState> implements RemoteGame {
     const who = this.name(s.turn);
     if (this.phones) {
       this.say(`Le toca a ${who}.`, 'Juega desde el móvil.', false);
+      this.callTurn(s.turn);
       this.standardActions([]);
       return;
     }
@@ -276,7 +277,8 @@ export class CinquilloView extends GameView<CState> implements RemoteGame {
     const el = this.rowsBox.querySelector<HTMLElement>('.ci-card.last');
     if (el && this.app.speed) el.animate([{ transform: 'translateY(-40px) scale(1.15)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: this.dur(320), easing: 'ease-out' });
     const left = r.hands[seat].length;
-    this.say(`${this.name(seat)} pone ${cardName(c)}.`, left === 1 ? '¡Le queda una!' : '', left <= 1);
+    const near = left === 1 && this.relata() ? this.momento('casi', { jugador: this.name(seat) }) : null;
+    this.say(`${this.name(seat)} pone ${cardName(c)}.`, left === 1 ? `¡Le queda una!${near ? ` ${near.texto}` : ''}` : '', left <= 1 ? true : 'jugada');
     await this.wait(this.dur(700) || 150);
     this.busy = false;
     if (!this.alive) return;

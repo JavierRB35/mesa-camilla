@@ -8,7 +8,8 @@ import type { App, Screen } from '../app';
 import { play, tune, type Sfx } from '../core/audio';
 import { IDENTITIES, MACHINE, seatName, type Seat } from '../core/players';
 import type { SavedTable } from '../core/save';
-import { speak } from '../core/voice';
+import { frase, junta, tocaGracia, type Datos, type Frase, type Modo, type Sit } from '../core/relato';
+import { relating, speak, stop as stopVoice } from '../core/voice';
 import { h } from '../ui/dom';
 import { confetti, setFxLayer } from '../ui/fx';
 import { SceneLayer, nowScene, sceneSvg, type SceneState } from '../ui/scenes';
@@ -17,6 +18,21 @@ import { bakeImg, prebake, ready } from '../ui/bake';
 import type { Diploma, GameId, PanelButton, Summary, TableConfig } from './types';
 import { showDiploma } from '../screens/diploma';
 import { openPause } from '../screens/pause';
+
+/** Segundos sin jugar para que la voz recuerde de quién es el turno, y lo que deja entre dos recordatorios. */
+const LONG_TURN_MS = 30000;
+const WAIT_GAP_MS = 90000;
+let lastWaitComment = 0;
+
+/** Cómo se dice un mensaje del panel: siempre, nunca, o solo cuando se relata la partida. */
+export type Voz = boolean | 'jugada';
+
+/** El asiento que queda último en solitario (o nada si hay empate en la cola). `higher`: gana quien más tiene. */
+export function soleLast(scores: number[], higher = true): number | undefined {
+  const worst = higher ? Math.min(...scores) : Math.max(...scores);
+  const who = scores.map((x, i) => (x === worst ? i : -1)).filter((i) => i >= 0);
+  return who.length === 1 && scores.length > 1 ? who[0] : undefined;
+}
 
 export interface GameDef<S = unknown> {
   id: GameId;
@@ -99,6 +115,7 @@ export abstract class GameView<S> implements Screen {
   constructor(public app: App, public table: SavedTable, game: GameId, public boardW = 972) {
     this.cfg = table.cfg;
     this.state = table.state as S;
+    this.fresh = table.updated - table.created < 1500;
     this.scene = new SceneLayer(game, boardW);
     this.board = h('div', { class: 'board-area', style: `width:${boardW}px` });
     this.fx = h('div', { class: 'layer', style: 'pointer-events:none' });
@@ -145,11 +162,157 @@ export abstract class GameView<S> implements Screen {
     this.turnBox.append(h('span', { html: tokenSvg(s.identity, 120) }), h('div', {}, h('div', { class: 'who' }, label ?? `Turno de ${seatName(s, this.cfg.seats)}`), h('div', { class: 'sub' }, subline)));
   }
 
-  /** Mensaje del panel (y la voz, si está activa). `saying`: dicho o frase de humor, en cursiva. */
-  say(text: string, saying = '', voice = true): void {
+  /**
+   * Mensaje del panel (y la voz, si está activa). `saying`: dicho o frase de humor, en cursiva.
+   * `voice`: `true` lo dice siempre; `'jugada'` solo cuando se relata la partida (con móviles), y
+   * sin cortar una frase importante; `false` lo deja solo escrito.
+   */
+  say(text: string, saying = '', voice: Voz = true): void {
     this.msgBox.replaceChildren(h('span', {}, text), saying ? h('span', { class: 'say' }, `«${saying}»`) : '');
-    if (voice) speak(saying ? `${text}. ${saying}` : text);
+    const full = saying ? `${text}${/[.!?…:]$/.test(text) ? '' : '.'} ${saying}` : text;
+    if (voice === 'jugada') {
+      if (this.relata()) speak(full, 'jugada');
+    } else if (voice) speak(full);
   }
+
+  // ---------- El narrador (solo cuando se relata la partida: con móviles y con el ajuste puesto) ----------
+
+  /** ¿Se relata cada jugada? Solo con móviles: con el mando todos miran la tele. */
+  relata(): boolean {
+    return relating() && !!(this as { phones?: unknown }).phones;
+  }
+
+  /** Frase del repertorio para una jugada corriente: corta, y con gracia una de cada tres veces. */
+  jugada(sit: Sit, d: Datos = {}): Frase | null {
+    return frase(sit, d, tocaGracia('jugada') ? 'gracia' : 'frecuente');
+  }
+
+  /** Frase del repertorio para un momento señalado: de las largas o las favoritas. */
+  momento(sit: Sit, d: Datos = {}, sinBroma = false): Frase | null {
+    return frase(sit, d, 'señalado', sinBroma);
+  }
+
+  /** Un comentario con chispa para añadir a un aviso, solo una de cada tres veces (si no, nada). */
+  chispa(sit: Sit, d: Datos = {}, modo: Modo = 'gracia'): Frase | null {
+    return this.relata() && tocaGracia(`chispa:${sit}`) ? frase(sit, d, modo, true) : null;
+  }
+
+  /**
+   * Lo cuenta: lo escribe en el panel y lo dice. Devuelve `false` sin hacer nada si no se relata la
+   * partida (o no hay nada que decir), para que quien llama ponga su aviso de siempre.
+   * `fuerte`: un resultado; se dice al momento. Si no, es una jugada: espera su hueco y puede saltarse.
+   */
+  cuenta(partes: (Frase | string | null | undefined | false)[], fuerte = false): boolean {
+    if (!this.relata()) return false;
+    const [first, ...rest] = partes.filter((p) => !!p);
+    const f = junta([first]);
+    if (!f) return false;
+    const r = junta(rest);
+    this.say(f.texto, r ? r.texto : '', false);
+    speak(r ? `${f.voz} ${r.voz}` : f.voz, fuerte ? 'fuerte' : 'jugada');
+    return true;
+  }
+
+  /**
+   * Avisa de viva voz a quien le toca, por su nombre (a la máquina no se la llama). No repite el
+   * aviso si ya se dio para ese asiento y ese momento (`moment`: algo que cambie con cada jugada),
+   * así que volver de una pausa o reconectar un móvil no lo repite.
+   * La primera vez de una partida recién empezada, antes da la bienvenida. Y si el turno se alarga,
+   * lo recuerda una vez, sin agobiar.
+   */
+  callTurn(seat: number, moment = ''): void {
+    if (!this.relata()) return;
+    if (this.fresh) {
+      this.fresh = false;
+      const f = this.momento('empieza');
+      if (f) speak(f.voz, 'fuerte');
+    }
+    if (this.isMachine(seat)) {
+      // Tras la máquina, a la persona se la vuelve a llamar aunque sea la misma de antes.
+      this.called = '';
+      return;
+    }
+    const mark = `${seat}|${moment}`;
+    // Cada vez que se pasa por aquí (también si sigue jugando el mismo) la espera vuelve a contar.
+    const wait = ++this.waiting;
+    const repeat = mark === this.called;
+    this.called = mark;
+    const who = this.name(seat);
+    if (!repeat) {
+      const f = frase('turno', { jugador: who }, tocaGracia('turno', 4) ? 'gracia' : 'frecuente');
+      speak(f ? f.voz : `Le toca a ${who}.`, 'jugada');
+    }
+    this.later(LONG_TURN_MS, () => {
+      if (this.waiting !== wait || this.called !== mark || this.busy || this.app.hasDialog() || (this as { phones?: { hub?: { paused?: boolean } } }).phones?.hub?.paused) return;
+      if (Date.now() - lastWaitComment < WAIT_GAP_MS) return;
+      const w = this.relata() ? frase('turnoLargo', { jugador: who }, tocaGracia('espera', 2) ? 'gracia' : 'frecuente') : null;
+      if (!w) return;
+      lastWaitComment = Date.now();
+      speak(w.voz, 'jugada');
+    });
+  }
+  called = '';
+  waiting = 0;
+  /** Partida recién creada (no una que se retoma): la voz le da la bienvenida. */
+  fresh = false;
+
+  /**
+   * Lleva la cuenta de aciertos y fallos seguidos de cada asiento. Devuelve el comentario de racha
+   * al tercero seguido y luego cada tres más, para no machacar a quien lleva mala tarde.
+   */
+  racha(seat: number, ok: boolean): Frase | null {
+    const cur = this.streak[seat];
+    const n = cur && cur.ok === ok ? cur.n + 1 : 1;
+    this.streak[seat] = { ok, n };
+    if (n < 3 || n % 3 !== 0 || !this.relata()) return null;
+    return frase(ok ? 'rachaAciertos' : 'rachaFallos', { jugador: this.name(seat) }, 'gracia', true);
+  }
+  /**
+   * Lo que dice la voz en el diploma cuando se relata la partida: la victoria (si gana una sola
+   * persona; con parejas o empates vale el diploma de siempre), quien cierra la tabla si el juego lo
+   * dice, y la invitación a la revancha.
+   */
+  farewell(d: Diploma): string | undefined {
+    if (!this.relata()) return undefined;
+    const solo = d.winners.length === 1 ? this.name(d.winners[0]) : '';
+    const win = solo ? this.momento('victoria', { jugador: solo }) : null;
+    const last = d.last !== undefined && d.last !== d.winners[0] && this.cfg.seats.length > 2 ? frase('ultimo', { jugador: this.name(d.last) }, 'frecuente', true) : null;
+    const bye = frase('final', {}, win ? 'frecuente' : 'señalado');
+    return junta([win ?? `${d.winner}. ${d.motto ?? ''}`, last, bye])?.voz;
+  }
+  streak: Record<number, { ok: boolean; n: number }> = {};
+
+  /**
+   * Juegos de rapidez, todos a la vez: el comentario de un hallazgo cuando es el primero de la ronda
+   * o cuando deja uno solo por encontrar. En los demás, nada: no se narra cada pulsación.
+   */
+  quick(seat: number, left: number, total: number): Frase | null {
+    if (!this.relata()) return null;
+    if (left === total - 1) return this.momento('rapidez.primero', { jugador: this.name(seat) });
+    return left === 1 ? frase('rapidez.ultimo', {}, 'gracia', true) : null;
+  }
+
+  /**
+   * Mira la clasificación al acabar una ronda y devuelve lo más señalado que haya cambiado desde la
+   * anterior: nuevo líder, empate en cabeza o alguien que deja el último puesto. `higher`: gana quien
+   * más tiene. Los empates a cero del principio no cuentan.
+   */
+  tabla(scores: number[], higher = true): Frase | null {
+    const v = scores.map((x) => (higher ? x : -x));
+    const top = Math.max(...v);
+    const low = Math.min(...v);
+    const leaders = v.map((x, i) => (x === top ? i : -1)).filter((i) => i >= 0);
+    const lasts = v.map((x, i) => (x === low ? i : -1)).filter((i) => i >= 0);
+    const now = { leader: leaders.length === 1 ? leaders[0] : -1, last: lasts.length === 1 && top !== low ? lasts[0] : -1, tied: leaders.length > 1 && top !== low };
+    const was = this.standing;
+    this.standing = now;
+    if (!was || !this.relata() || scores.length < 2) return null;
+    if (now.leader >= 0 && was.leader >= 0 && now.leader !== was.leader) return this.momento('lider', { jugador: this.name(now.leader), rival: this.name(was.leader) });
+    if (now.tied && !was.tied) return this.momento('empate');
+    if (was.last >= 0 && scores.length > 2 && !lasts.includes(was.last)) return this.momento('remontada', { jugador: this.name(was.last) });
+    return null;
+  }
+  standing: { leader: number; last: number; tied: boolean } | null = null;
 
   /** Datos del lateral del panel; con más de tres filas, a dos columnas. */
   setSide(...nodes: (Node | string)[]): void {
@@ -343,20 +506,23 @@ export abstract class GameView<S> implements Screen {
     recordStats(this.app, this.cfg, d, this.table.game);
     tune(this.table.game === 'bingo' || this.table.game === 'domino' ? 'fanfare' : 'pasodoble');
     if (this.table.game === 'domino') play('applause');
+    const voice = this.farewell(d);
     // Ronda de la tarde de juegos: se apunta y el diploma lleva a la clasificación.
     const tarde = this.app.save.data.tarde;
     if (tarde && tarde.tableId === this.table.id) {
       this.app.save.update((s) => s.tarde && (s.tarde = recordRound(s.tarde, d.winners)));
-      showDiploma(this.app, this.cfg, this.table.game, d, { next: { label: 'Ver la clasificación', go: () => void import('../screens/tarde').then((m) => this.app.show(m.hubScreen(this.app))) } });
+      showDiploma(this.app, this.cfg, this.table.game, d, { voice, next: { label: 'Ver la clasificación', go: () => void import('../screens/tarde').then((m) => this.app.show(m.hubScreen(this.app))) } });
       return;
     }
     const cfg = this.cfg;
     void import('./registry').then((m) => warmTable(m.REGISTRY[cfg.game], cfg));
-    showDiploma(this.app, cfg, this.table.game, d, { again: { label: 'Otra partida', go: () => void import('../screens/setup').then((m) => m.playAgain(this.app, cfg)) } });
+    showDiploma(this.app, cfg, this.table.game, d, { voice, again: { label: 'Otra partida', go: () => void import('../screens/setup').then((m) => m.playAgain(this.app, cfg)) } });
   }
 
   destroy(): void {
     this.alive = false;
+    // Al salir o cambiar de mesa no se queda ninguna frase a medias ni esperando.
+    void stopVoice();
     for (const t of this.timers) clearTimeout(t);
     if (this.clockTimer) clearInterval(this.clockTimer);
   }

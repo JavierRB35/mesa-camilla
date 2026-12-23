@@ -10,7 +10,7 @@ import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, MentirosoPhoneView } from '../../remote/protocol';
 import { h } from '../../ui/dom';
-import { GameView, type GameDef, pausedMsg } from '../base';
+import { GameView, type GameDef, pausedMsg, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { cupSvg, pokerDie } from './art';
 import { challenge, claimText, confirm, correct, create, expose, hide, hiddenCount, isMax, look, MAX_LETTERS, nextRound, propose, roll, rollAll, verdict, word, type MState, type Result } from './rules';
@@ -63,7 +63,7 @@ class MentirosoView extends GameView<MState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -295,25 +295,25 @@ class MentirosoView extends GameView<MState> implements RemoteGame {
         case 'rollAll':
           this.sfx('dice');
           await this.shake();
-          this.say(before.phase === 'open' ? `${who} tira los cinco dentro.` : `${who} vuelve a tirar los cinco dentro.`, '', false);
+          this.say(before.phase === 'open' ? `${who} tira los cinco dentro.` : `${who} vuelve a tirar los cinco dentro.`, '', 'jugada');
           break;
         case 'look':
           this.sfx('slide');
-          this.say(`${who} mira los dados: se lo cree.`, '', false);
+          this.say(`${who} mira los dados: se lo cree.`, '', 'jugada');
           break;
         case 'expose':
         case 'hide':
           this.sfx('slide');
-          this.say(t === 'expose' ? `${who} saca dados a la vista.` : `${who} vuelve a guardar dados.`, '', false);
+          this.say(t === 'expose' ? `${who} saca dados a la vista.` : `${who} vuelve a guardar dados.`, '', 'jugada');
           break;
         case 'rollIn':
           this.sfx('dice');
           await this.shake();
-          this.say(`${who} tira dentro del cubilete.`, '', false);
+          this.say(`${who} tira dentro del cubilete.`, '', 'jugada');
           break;
         case 'rollOut':
           this.sfx('dice');
-          this.say(`${who} tira a la vista.`, '', false);
+          this.say(`${who} tira a la vista.`, '', 'jugada');
           break;
         case 'propose':
           this.sfx('paper');
@@ -366,7 +366,9 @@ class MentirosoView extends GameView<MState> implements RemoteGame {
     if (this.dur(260)) await this.wait(this.dur(500));
     const v = verdict(r, (i) => this.name(i));
     this.sfx('stamp');
-    this.say(`${v.found} ${v.outcome}`, r.truth ? pick(TRUE) : pick(BLUFF));
+    // La acusación ya está resuelta y los dados a la vista: solo ahora se dice quién mentía.
+    const quip = this.relata() && r.accuser !== null ? this.momento(r.truth ? 'mentiroso.verdad' : 'mentiroso.pillado', { jugador: this.name(r.accuser), rival: this.name(r.claimer) }) : null;
+    this.say(`${v.found} ${v.outcome}`, quip ? quip.texto : r.truth ? pick(TRUE) : pick(BLUFF));
     this.setTurn(r.loser, `Lleva ${word(this.s.letters[r.loser])}`, `Letra para ${this.name(r.loser)}`);
     if (this.s.phase === 'over') {
       this.busy = false;

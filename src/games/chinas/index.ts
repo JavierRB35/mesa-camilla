@@ -13,7 +13,7 @@ import { bakeCanvas } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
 import { centerOf, PIECE, starSvg, W } from './board';
-import { GameView, pausedMsg, type GameDef } from '../base';
+import { GameView, pausedMsg, type GameDef, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { apply, CELLS, create, dist, home, legalMoves, machineMove, pass, target, type CState, type Level, type Move } from './rules';
 
@@ -70,7 +70,7 @@ class ChinasView extends GameView<CState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Turno de|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -236,6 +236,7 @@ class ChinasView extends GameView<CState> implements RemoteGame {
     this.markLast();
     if (this.phones) {
       this.say(`Le toca a ${who}.`, 'Elige ficha en el móvil.', false);
+      this.callTurn(s.turn);
       this.standardActions([]);
       return;
     }

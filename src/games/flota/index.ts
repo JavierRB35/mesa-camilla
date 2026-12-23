@@ -12,7 +12,7 @@ import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, FlotaPhoneView } from '../../remote/protocol';
 import { h, morph } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, pausedMsg, type GameDef } from '../base';
+import { GameView, pausedMsg, type GameDef, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { cellName, COLS, create, fire, FLEET, machineShot, other, place, randomFleet, rng, shipsLeft, SIZE, unready, type FState, type Level, type Shot } from './rules';
 
@@ -68,7 +68,7 @@ class FlotaView extends GameView<FState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Turno de|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -294,6 +294,7 @@ class FlotaView extends GameView<FState> implements RemoteGame {
     }
     if (this.phones) {
       this.say(`Le toca a ${this.name(s.turn)}.`, 'Dispara desde el móvil.', false);
+      this.callTurn(s.turn);
       this.standardActions([]);
       return;
     }
@@ -343,7 +344,11 @@ class FlotaView extends GameView<FState> implements RemoteGame {
     if (cellEl && this.dur(300)) void cellEl.animate([{ transform: 'scale(1.6)', opacity: 0.4 }, { transform: 'scale(1)', opacity: 1 }], { duration: this.dur(300) });
     this.sfx(res === 'agua' ? 'water' : res === 'tocado' ? 'clac' : 'zas');
     const size = r.last!.size;
-    this.say(`${this.name(seat)} dispara a ${cellName(cell)}: ${RES_TEXT[res]}`, res === 'hundido' ? `Un barco de ${size}.` : '', res !== 'agua');
+    // El disparo y su resultado se ven en la tele; dónde están los demás barcos, no.
+    const who = { jugador: this.name(seat) };
+    const streak = this.racha(seat, res !== 'agua');
+    const quip = streak ?? (res === 'hundido' ? null : this.chispa(res === 'agua' ? 'fallo' : 'acierto', who));
+    this.say(`${this.name(seat)} dispara a ${cellName(cell)}: ${RES_TEXT[res]}`, [res === 'hundido' ? `Un barco de ${size}.` : '', quip?.texto].filter(Boolean).join(' '), res !== 'agua' ? true : 'jugada');
     await this.wait(this.dur(res === 'agua' ? 700 : 1100) || 150);
     this.busy = false;
     if (!this.alive) return;

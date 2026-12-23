@@ -15,7 +15,7 @@ import { PhoneTable } from '../../remote/phones';
 import type { BurroPhoneView, Command, CommandReply } from '../../remote/protocol';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, pausedMsg, type GameDef } from '../base';
+import { GameView, pausedMsg, type GameDef, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { burroOf, call, choose, create, hasFour, lettersText, machinePick, nextHand, picked, winners, WORD, type BState, type CallKind } from './rules';
 
@@ -69,7 +69,7 @@ class BurroView extends GameView<BState> implements RemoteGame {
     this.phones.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Turno de|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones.hub.publish();
@@ -315,7 +315,7 @@ class BurroView extends GameView<BState> implements RemoteGame {
     const card = this.ring.children[lost] as HTMLElement | undefined;
     if (card && this.app.speed) card.animate([{ transform: 'rotate(-3deg)' }, { transform: 'rotate(3deg)' }, { transform: 'none' }], { duration: this.dur(600), easing: 'ease-in-out' });
     if (kind === 'falso') this.say(`¡Iii-aaa! ${name} ha pulsado sin tener cuatro iguales.`, `Se lleva la ${letter}.`);
-    else this.say(`${this.name(lost)} ha sido el último: se lleva la ${letter}.`, s.letters[lost] >= s.goal ? '¡Burro!' : '');
+    else this.say(`${this.name(lost)} ha sido el último: se lleva la ${letter}.`, s.letters[lost] >= s.goal ? '¡Burro!' : (this.relata() ? this.momento('cartas.burro', { jugador: this.name(lost) })?.texto : '') || '');
     if (s.phase === 'over') {
       this.busy = true;
       this.standardActions([]);

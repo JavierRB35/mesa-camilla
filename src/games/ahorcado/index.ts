@@ -11,8 +11,9 @@ import { bakeImg } from '../../ui/bake';
 import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { AhorcadoPhoneView, Command, CommandReply } from '../../remote/protocol';
+import { frase } from '../../core/relato';
 import { h } from '../../ui/dom';
-import { GameView, pausedMsg, type GameDef } from '../base';
+import { GameView, pausedMsg, soleLast, type GameDef, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { figureSvg } from './art';
 import { ALPHABET, BONUS, create, guess, leaders, letters, machineGuess, nextWord, shown, VOWELS, type HState, type Length, type Level } from './rules';
@@ -70,7 +71,7 @@ class AhorcadoView extends GameView<HState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Turno de|Cada uno escanea|¡Todos conectados)/.test(text)) this.lastText = text;
     this.phones?.hub.publish();
@@ -226,7 +227,11 @@ class AhorcadoView extends GameView<HState> implements RemoteGame {
     }
     this.turnTick(false);
     const who = this.name(s.turn);
-    if (this.phones) this.say(`Le toca a ${who}.`, 'Elige la letra en tu móvil.', false);
+    if (this.phones) {
+      // El panel conserva la última jugada relatada; el turno ya está en su recuadro y lo dice la voz.
+      if (!this.relata() || !s.last) this.say(`Le toca a ${who}.`, 'Elige la letra en tu móvil.', false);
+      this.callTurn(s.turn);
+    }
     else this.say(`${who}, di una letra.`, s.mode === 'turnos' ? 'Las vocales cuestan un punto.' : '', false);
     this.standardActions([]);
     if (!this.phones) {
@@ -251,16 +256,56 @@ class AhorcadoView extends GameView<HState> implements RemoteGame {
     if (ended) this.sfx(r.solvedBy === null ? 'nope' : 'applause');
     else this.sfx(l.hits ? 'chalk' : 'clonc');
     this.render();
-    if (ended) {
-      if (r.solvedBy === null) this.say(`¡Ganó la figura! La palabra era ${r.word}.`, '');
-      else this.say(r.mode === 'juntos' ? `¡Salvada! Era ${r.word}.` : `¡${this.name(seat)} descubre ${r.word}!`, r.mode === 'turnos' ? `${BONUS} puntos más.` : '');
-    } else if (l.hits) this.say(`${this.name(seat)} dice la ${l.letter}: ${l.hits === 1 ? 'sale una' : `salen ${l.hits}`}.`, '', false);
-    else this.say(`${this.name(seat)} dice la ${l.letter}: no está.`, '', false);
+    this.tell(r, seat);
     // Sin reloj: una pausa breve para que se vea, y algo más al acabar la palabra (como mucho 1,5 s).
     await this.wait(this.dur(ended ? 1500 : 700) || 150);
     this.busy = false;
     if (this.alive) void this.flow();
   }
+
+  /**
+   * Cuenta la jugada. Con móviles y relato, con las frases del narrador: la letra, si está, y lo que
+   * importa de cómo queda la palabra (último fallo, pocas letras, quién pasa a mandar). La palabra
+   * solo se nombra cuando ha terminado.
+   */
+  tell(r: HState, seat: number): void {
+    const l = r.last!;
+    const who = this.name(seat);
+    const d = { jugador: who, letra: l.letter };
+    const ended = r.phase !== 'play';
+    if (ended) {
+      const lost = r.solvedBy === null;
+      const told =
+        this.relata() &&
+        this.cuenta(
+          [
+            !lost && r.mode === 'turnos' ? `¡${who} la descubre!` : null,
+            this.momento(lost ? 'ahorcado.sinResolver' : 'ahorcado.adivinada', { palabra: r.word }),
+            !lost && r.mode === 'turnos' ? `${BONUS} puntos más.` : null,
+            r.mode === 'turnos' ? this.tabla(r.scores) : null,
+          ],
+          true,
+        );
+      if (told) return;
+      if (lost) this.say(`¡Ganó la figura! La palabra era ${r.word}.`, '');
+      else this.say(r.mode === 'juntos' ? `¡Salvada! Era ${r.word}.` : `¡${who} descubre ${r.word}!`, r.mode === 'turnos' ? `${BONUS} puntos más.` : '');
+      return;
+    }
+    const streak = this.racha(seat, !!l.hits);
+    if (l.hits) {
+      const left = new Set(letters(r.word).filter((x) => !r.used.includes(x))).size;
+      const few = left <= 2 && !this.fewTold;
+      if (few) this.fewTold = true;
+      if (this.cuenta([this.jugada(l.hits > 1 ? 'ahorcado.varias' : 'ahorcado.esta', d), l.hits > 1 ? `Salen ${l.hits}.` : null, few ? frase('ahorcado.pocas', {}, 'frecuente', true) : null, streak])) return;
+      this.say(`${who} dice la ${l.letter}: ${l.hits === 1 ? 'sale una' : `salen ${l.hits}`}.`, '', false);
+      return;
+    }
+    const lastOne = r.misses === r.maxMiss - 1;
+    if (this.cuenta([this.jugada('ahorcado.noEsta', d), lastOne ? frase('ahorcado.ultimoFallo', {}, 'gracia', true) : r.misses === 1 ? 'Primer fallo.' : null, streak])) return;
+    this.say(`${who} dice la ${l.letter}: no está.`, '', false);
+  }
+  /** «Quedan pocas letras» se dice una vez por palabra. */
+  fewTold = false;
 
   machine(): void {
     const seat = this.s.turn;
@@ -279,6 +324,8 @@ class AhorcadoView extends GameView<HState> implements RemoteGame {
     if (typeof r === 'string') return;
     this.sfx('paper');
     this.commit(r);
+    this.fewTold = false;
+    this.cuenta([`Palabra ${r.round} de ${r.rounds}. Tema: ${r.themeName}. ${letters(r.word).length} letras.`]);
     void this.flow();
   }
 
@@ -312,6 +359,7 @@ class AhorcadoView extends GameView<HState> implements RemoteGame {
         `La figura ganó ${s.lost} de ${s.rounds}.`,
       ],
       winners: top,
+      last: soleLast(s.scores),
     });
   }
 

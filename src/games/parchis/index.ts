@@ -9,7 +9,7 @@ import { bakeCanvas, bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { bubble, hop, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { arc, GameView, walk, type GameDef, pausedMsg } from '../base';
+import { arc, GameView, walk, type GameDef, pausedMsg, type Voz } from '../base';
 import type { Diploma, PanelButton, Summary, TableConfig } from '../types';
 import { chooseMove } from './ai';
 import { boardSvg, geom, type Geom, type Pt } from './board';
@@ -451,7 +451,7 @@ class ParchisRemoteView extends ParchisView implements RemoteGame {
     super.standardActions(extra, focus);
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Cada uno escanea)/.test(text) && !/: (Elige|Cuenta|¡Un 5)/.test(text) && !text.endsWith(', tira.')) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -508,6 +508,7 @@ class ParchisRemoteView extends ParchisView implements RemoteGame {
       this.turnTick(s.arms.some((_, i) => inMeta(s, i) >= piecesPerSeat(s.v) - 1));
       this.showTurn();
       this.say(`Le toca a ${this.name(s.turn)}.`, '¡A tirar desde el móvil!', false);
+      this.callTurn(s.turn);
       this.standardActions([{ label: 'Tirar desde la tele', key: 'roll', onClick: () => void this.doRoll() }]);
       return;
     }

@@ -47,6 +47,8 @@ export interface Diploma {
   facts: string[];
   /** Asientos ganadores (para estadísticas). */
   winners: number[];
+  /** Asiento que cierra la clasificación, si el juego la tiene y no hay empate en la cola. */
+  last?: number;
   /** Tarjeta de prendas (bingo). */
   forfeits?: { name: string; task: string }[];
   /** Estadísticas por asiento para los perfiles: claves libres (comidas, pozo…). */

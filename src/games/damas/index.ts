@@ -10,7 +10,7 @@ import { bakeCanvas, bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { confetti, hop, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { arc, GameView, type GameDef, pausedMsg } from '../base';
+import { arc, GameView, type GameDef, pausedMsg, type Voz } from '../base';
 import { makeMatch, matchLine, matchResultText } from '../duel';
 import { countMove, recordResult, seatFor, type Match } from '../match';
 import type { PanelButton, Summary, TableConfig } from '../types';
@@ -446,7 +446,7 @@ class DamasRemoteView extends DamasView implements RemoteGame {
     super.standardActions(extra, focus);
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Cada uno escanea|Hay que comer|¿Adónde)/.test(text) && !text.endsWith('piensa…') && !text.endsWith('pulsa OK.')) this.lastText = text;
     this.phones?.hub.publish();
@@ -509,6 +509,7 @@ class DamasRemoteView extends DamasView implements RemoteGame {
     this.showTurn();
     const mustEat = legalMoves(g).some((m) => m.caps.length);
     this.say(`Le toca a ${this.name(seat)}.`, mustEat ? 'Hay que comer. Elige en el móvil.' : 'Elige en el móvil.', false);
+    this.callTurn(seat);
     this.standardActions([]);
   }
 
