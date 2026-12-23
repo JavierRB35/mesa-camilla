@@ -27,6 +27,14 @@ public class ApkUpdaterPlugin extends Plugin {
 
     private static final String ALLOWED_PREFIX = "https://github.com/JavierRB35/mesa-camilla-updates/releases/download/";
 
+    /** ¿Android deja ya instalar desde La Mesa Camilla? Se mira al volver de Ajustes. */
+    @PluginMethod
+    public void canInstall(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("ok", Build.VERSION.SDK_INT < 26 || getContext().getPackageManager().canRequestPackageInstalls());
+        call.resolve(r);
+    }
+
     @PluginMethod
     public void downloadAndInstall(PluginCall call) {
         final String url = call.getString("url", "");
