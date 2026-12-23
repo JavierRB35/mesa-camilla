@@ -360,6 +360,8 @@ button, .btn {
   box-shadow: 0 0 0 3px #442a16, 0 0 0 6px #ffcf52;
 }
 /* La Oca: casilla a la que va la ficha, barreras de dos fichas y señal de «por aquí no». */
+.oca-ghost { position: absolute; pointer-events: none; }
+.oca-ghost svg { display: block; }
 .oca-dest { position: absolute; width: 104px; height: 104px; border-radius: 30px; border: 8px solid #ffcf52; box-shadow: 0 0 0 4px #2B211B, inset 0 0 0 4px #2B211B; }
 .oca-wall { position: absolute; width: 92px; height: 92px; border-radius: 26px; border: 7px solid var(--c); box-shadow: 0 0 0 4px #2B211B, inset 0 0 0 3px #2B211B; }
 .oca-wall svg { position: absolute; left: -7px; bottom: -18px; }

@@ -384,7 +384,8 @@ class OcaView extends GameView<OState> {
     }
     const d = center(m.jump ?? m.to);
     this.marks.append(h('div', { class: 'oca-dest', style: `transform:translate(${d.x - 52}px, ${d.y - 52}px)` }));
-    this.marks.append(h('div', { class: 'ghost', style: `transform:translate(${d.x - PS / 2}px, ${d.y - PS / 2}px)`, html: tokenSvg(this.seat(this.sides[side][0]).identity, PS) }));
+    // La ficha que llegará, entera y en la esquina de arriba: así se lee el número de la casilla.
+    this.marks.append(h('div', { class: 'oca-ghost', style: `transform:translate(${d.x + 20}px, ${d.y - 98}px)`, html: tokenSvg(this.seat(this.sides[side][0]).identity, 64) }));
     // La ficha que se va a mover, bien señalada (con varias fichas no basta el halo del turno).
     this.tokens.forEach((arr, o) => arr.forEach((t, i) => t.classList.toggle('on-turn', o === side && i === m.piece)));
   }
