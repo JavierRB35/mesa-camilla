@@ -230,6 +230,9 @@ class AhorcadoView extends GameView<HState> implements RemoteGame {
     if (this.phones) {
       // El panel conserva la última jugada relatada; el turno ya está en su recuadro y lo dice la voz.
       if (!this.relata() || !s.last) this.say(`Le toca a ${who}.`, 'Elige la letra en tu móvil.', false);
+      // Aunque no se escriba nada, los móviles tienen que enterarse de que ya pueden jugar: sin esto,
+      // con el relato puesto, el segundo jugador se quedaba con las letras apagadas y la partida se paraba.
+      else this.phones.hub.publish();
       this.callTurn(s.turn);
     }
     else this.say(`${who}, di una letra.`, s.mode === 'turnos' ? 'Las vocales cuestan un punto.' : '', false);

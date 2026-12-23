@@ -200,7 +200,9 @@ class MentirosoView extends GameView<MState> implements RemoteGame {
     this.render();
     this.showTurn();
     this.sfx('shuffle');
-    this.say(this.turnText());
+    // Al abrir ronda, justo después de una acusación resuelta, el aviso espera: dicho al momento
+    // cortaba «Era mentira. La letra es para…», que es lo que más importa oír.
+    this.say(this.turnText(), '', this.s.phase === 'open' && this.relata() ? 'jugada' : true);
     this.standardActions([]);
   }
 

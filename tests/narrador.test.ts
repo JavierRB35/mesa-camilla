@@ -180,6 +180,22 @@ describe('la voz: prioridades', () => {
     expect(dicho).toEqual(['Mar echa el tres de oros.', 'Lucía echa el as de bastos.']);
   });
 
+  it('el aviso de turno no borra la jugada que esperaba: se dicen las dos, en su orden', () => {
+    speak('Mar echa el tres de oros.', 'jugada');
+    speak('Javi echa el rey de copas.', 'jugada');
+    speak('Le toca a Lucía.', 'turno');
+    vi.advanceTimersByTime(20000);
+    expect(dicho).toEqual(['Mar echa el tres de oros.', 'Javi echa el rey de copas. Le toca a Lucía.']);
+  });
+
+  it('una jugada nueva sustituye al aviso de turno que esperaba', () => {
+    speak('Mar echa el tres de oros.', 'jugada');
+    speak('Le toca a Javi.', 'turno');
+    speak('Javi echa el rey de copas.', 'jugada');
+    vi.advanceTimersByTime(20000);
+    expect(dicho).toEqual(['Mar echa el tres de oros.', 'Javi echa el rey de copas.']);
+  });
+
   it('un aviso importante sale al momento y descarta la jugada que esperaba', () => {
     speak('Mar echa el tres de oros.', 'jugada');
     speak('Te toca, Javi.', 'jugada');
@@ -436,6 +452,50 @@ describe('Ahorcado: la voz no cuenta el secreto', () => {
     expect(jugadas).toBeGreaterThan(100);
     expect(finales).toBeGreaterThan(20);
   });
+});
+
+describe('Ahorcado con móviles: el turno siempre llega al móvil', () => {
+  afterEach(() => setVoiceSink(null));
+
+  // Con el relato puesto no se escribe «Le toca a…» en el panel (se conserva la jugada relatada).
+  // Ese aviso era también el que avisaba a los móviles: sin él, el segundo jugador se quedaba con las
+  // letras apagadas y la partida se paraba.
+  for (const nivel of ['relata', 'importante', 'no'] as const) {
+    it(`con la voz en «${nivel}», al pasar el turno se avisa a los móviles`, async () => {
+      resetRelato(azar());
+      setVoice(nivel, false);
+      setVoiceSink(() => undefined);
+      let s: HState = create(3, { mode: 'turnos', maxMiss: 8, theme: 'variado', length: 'todas', rounds: 2 }, 3);
+      const falla = ALPHABET.find((l) => !s.word.includes(l))!;
+      s = guess(s, s.turn, falla) as HState;
+      expect(s.turn).toBe(1);
+      const publish = vi.fn();
+      const View = AHORCADO.view as unknown as { prototype: object };
+      const v = Object.create(
+        View.prototype,
+        Object.getOwnPropertyDescriptors({
+          ...mesa(),
+          state: s,
+          flowing: false,
+          helped: true,
+          lastText: '',
+          phones: { ensure: async () => true, status: () => 'Con su móvil', hub: { paused: false, publish } },
+          render: () => undefined,
+          showTurn: () => undefined,
+          turnTick: () => undefined,
+          standardActions: () => undefined,
+          isMachine: () => false,
+          later: () => undefined,
+          msgBox: { replaceChildren: () => undefined },
+          say(this: { phones: { hub: { publish(): void } } }) {
+            this.phones.hub.publish();
+          },
+        }),
+      ) as { flow(): Promise<void> };
+      await v.flow();
+      expect(publish).toHaveBeenCalled();
+    });
+  }
 });
 
 describe('guardado: la voz pasa de Sí/No a tres valores', () => {

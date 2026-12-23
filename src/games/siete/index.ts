@@ -406,7 +406,7 @@ export class SieteView extends GameView<SState> implements RemoteGame {
       if (last.what === 'bust') {
         this.sfx('nope');
         const lost = who === MACHINE_BANK || who === before.bank ? '' : ` Pierde ${before.bets[who]} garbanzo${before.bets[who] > 1 ? 's' : ''}.`;
-        this.say(`${name} saca ${cardName(last.card)} y se pasa con ${pointsText(t)}.${lost}`, (this.relata() ? this.momento('cartas.sePasa', { jugador: name })?.texto : '') || '¡Te has pasado!');
+        this.say(`${name} saca ${cardName(last.card)} y se pasa con ${pointsText(t)}.${lost}`, (this.relata() && who !== MACHINE_BANK ? this.momento('cartas.sePasa', { jugador: name })?.texto : '') || '¡Te has pasado!');
       } else if (last.what === 'top') {
         this.sfx('xylo');
         this.say(`${name} saca ${cardName(last.card)}: ¡siete y media!`, isNatural(cs) ? '¡Con dos cartas!' : '');
