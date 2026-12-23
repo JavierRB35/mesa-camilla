@@ -1302,3 +1302,35 @@ main.oca.ahorcado .ah-mkey:disabled:not(.ah-ok):not(.ah-ko) { opacity: .55; }
   main.oca.ahorcado > .ah-mabc { grid-column: 1 / -1; grid-row: 3; grid-template-columns: repeat(9, 1fr); }
   .ah-mkey { font-size: 26px; }
 }
+
+/* ---------- La tarta del saber ---------- */
+main.tarta .dom-status.ask strong { font-size: 24px; color: #FFF8E7; text-wrap: balance; }
+.ta-mas { flex: 1 1 auto; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 12px; padding-bottom: 6px; }
+.ta-ma { min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 4px 16px; border: 3px solid #2B211B; border-radius: 18px; background: #FFF8E7; color: #2B211B; font: 700 25px/1.08 'Atkinson Hyperlegible', system-ui, sans-serif; text-align: left; box-shadow: 0 5px 0 rgba(0, 0, 0, .35); }
+.ta-ma b { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; background: #173F34; color: #FFDFA3; font: 700 30px Lora, serif; }
+.ta-ma span { min-width: 0; overflow-wrap: anywhere; }
+.ta-ma:disabled { opacity: 1; }
+.ta-ma.on { background: #F7D046; }
+.ta-ma.good { background: #CDEED3; border-color: #14532A; }
+.ta-ma.good b { background: #14532A; color: #fff; }
+.ta-ma.bad { background: #F3C9C2; border-color: #8E1C24; }
+.ta-ma.bad b { background: #8E1C24; color: #fff; }
+.ta-ma.off { background: #D9D2BE; color: #5A4A3C; box-shadow: none; }
+.ta-mgo { flex: none; min-height: 58px; }
+.ta-mpie { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; }
+.ta-mpie svg { width: 100%; height: 100%; max-height: 300px; }
+.ta-mleg { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; color: #FFF5D9; font-size: 18px; }
+.ta-mleg span { display: flex; align-items: center; gap: 8px; }
+.ta-mleg i { width: 18px; height: 18px; border-radius: 5px; background: var(--c); border: 2px solid #FFF5D9; }
+@media (orientation: landscape) {
+  main.oca.tarta { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px 16px; }
+  main.oca.tarta > .bar { grid-column: 1 / -1; }
+  main.oca.tarta > .dom-status { grid-column: 1; grid-row: 2; align-self: center; }
+  main.oca.tarta > .ta-mas, main.oca.tarta > .ta-mpie { grid-column: 2; grid-row: 2 / 4; }
+  main.oca.tarta > .ta-mgo, main.oca.tarta > .ta-mleg { grid-column: 1; grid-row: 3; }
+  .ta-mleg { font-size: 14px; gap: 6px 8px; }
+  .ta-mleg span { gap: 5px; white-space: nowrap; }
+  .ta-mleg i { flex: none; width: 14px; height: 14px; }
+  .ta-ma { min-height: 0; font-size: 21px; }
+  .ta-ma b { width: 38px; height: 38px; font-size: 24px; }
+}

@@ -348,6 +348,21 @@ export const GAMES: GameMeta[] = [
     check: (n) => (n === 5 ? 'Se juega a 2, 3, 4 o 6: con 5 una punta se quedaría sin rival enfrente.' : null),
   },
   {
+    id: 'tarta',
+    quick: false,
+    family: 'salon',
+    name: 'La tarta del saber',
+    min: 2,
+    max: 6,
+    start: 4,
+    blurb: 'Preguntas para todos a la vez. Con el móvil de cada uno.',
+    variants: [
+      { key: 'partida', label: 'Partida', help: 'Corta: gana quien tenga más porciones al acabar las preguntas. Completa: las seis porciones y una pregunta final.', options: [{ value: '20', label: 'Corta (20 preguntas)' }, { value: '12', label: 'Muy corta (12)' }, { value: 'completa', label: 'Tarta completa' }], def: '20' },
+      { key: 'nivel', label: 'Preguntas', help: 'Los peques pueden jugar con dos respuestas en vez de cuatro: cada uno lo elige en su móvil.', options: [{ value: 'mezcla', label: 'Mezcladas' }, { value: 'facil', label: 'Fáciles' }, { value: 'dificil', label: 'Difíciles' }], def: 'mezcla' },
+    ],
+    humansOnly: true,
+  },
+  {
     id: 'ahorcado',
     family: 'salon',
     name: 'Ahorcado',
