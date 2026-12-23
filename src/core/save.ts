@@ -92,7 +92,7 @@ export const MIGRATIONS: Record<number, (d: Record<string, unknown>) => Record<s
   2: (d) => ({ ...d, version: 3, settings: isObj(d.settings) ? { ...d.settings, voice: d.settings.voice === false ? 'no' : 'relata' } : d.settings }),
 };
 
-const GAMES: GameId[] = ['parchis', 'oca', 'damas', 'domino', 'raya', 'bingo', 'mentiroso', 'partidas', 'mercado', 'diferencias', 'cuenta', 'oveja', 'entendedor', 'veo', 'tinta', 'intruso', 'cambio', 'sopa', 'poker', 'escoba', 'cinquillo', 'siete', 'burro', 'pocha', 'chinchon', 'impostor', 'ahorcado', 'flota', 'tute', 'chinas'];
+const GAMES: GameId[] = ['parchis', 'oca', 'damas', 'domino', 'raya', 'bingo', 'mentiroso', 'partidas', 'mercado', 'diferencias', 'cuenta', 'oveja', 'entendedor', 'veo', 'tinta', 'intruso', 'cambio', 'sopa', 'poker', 'escoba', 'cinquillo', 'siete', 'burro', 'pocha', 'chinchon', 'impostor', 'ahorcado', 'flota', 'tute', 'chinas', 'hotel'];
 
 function isObj(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);

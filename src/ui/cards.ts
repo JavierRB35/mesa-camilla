@@ -9,6 +9,7 @@ import { cupSvg, pokerDie } from '../games/mentiroso/art';
 import { maskSvg } from '../games/impostor';
 import { fleetArt } from '../games/flota';
 import { cardSvg } from '../cards/baraja';
+import { facade } from '../games/hotel';
 import { figureSvg } from '../games/ahorcado/art';
 
 const ink = '#30201a';
@@ -55,6 +56,8 @@ function scene(g: GameId): string {
 <path d="M35 94l-6 -19M64 106l3 -20M260 115l6 -18" stroke="#70391a" stroke-width="11" stroke-linecap="round"/>
 <g transform="translate(142 111) scale(1.86)">${goose()}</g>
 <g transform="translate(200 162) rotate(13 34 34)">${dieSvg(6,68)}</g>`;
+    case 'hotel':
+      return `<rect width="300" height="260" fill="#9ED3EA"/><path d="M0 176Q75 160 150 176T300 176V260H0Z" fill="#1F86B8"/><g transform="translate(20 -10) scale(1.28)">${facade()}</g><text x="150" y="246" font-size="34" fill="#F7D046" stroke="${ink}" stroke-width="5" paint-order="stroke" text-anchor="middle" font-family="sans-serif">★★★★</text>`;
     case 'chinas':
       return `<rect width="300" height="260" fill="#E8D3A8"/><g transform="translate(30 0) scale(.2675)">${starSvg(['#D7322B', '#2F6FB2', '#F2BE22', '#3E8E41', '#8E44AD', '#E67E22']).replace(/<\/?svg[^>]*>/g, '')}</g>`;
     case 'damas':

@@ -1,0 +1,908 @@
+/**
+ * Pensión completa en la tele: el mapa de España ocupa toda la pantalla. Arriba, una fila con el
+ * dinero de cada uno, la temporada y la vuelta; abajo a la derecha, un cartel con los dados y una
+ * frase. Con «Cada uno con su móvil» se juega y se puja desde el móvil; con el mando, los botones
+ * salen en el cartel, los pueblos se eligen sobre el mapa y las pujas se piden por turnos.
+ */
+import type { App } from '../../app';
+import { IDENTITIES, seatName, type Seat } from '../../core/players';
+import type { SavedTable } from '../../core/save';
+import type { RemoteGame } from '../../remote/hub';
+import { PhoneTable } from '../../remote/phones';
+import type { Command, CommandReply, HotelAsk, HotelPhoneView, HotelTownInfo } from '../../remote/protocol';
+import { h, setText } from '../../ui/dom';
+import { cloud, stars as starBurst } from '../../ui/fx';
+import { tokenSvg } from '../../ui/shapes';
+import { GameView, pausedMsg, soleLast, type GameDef, type Voz } from '../base';
+import type { PanelButton, Summary, TableConfig } from '../types';
+import { decide } from './ai';
+import type { XY } from './mapa';
+import {
+  act, buildable, buildShare, canBuild, create, halfPrice, holds, invested, leaders, night, pending, POSTCARDS, season, soleOf, STAR_NAMES, SUITCASE, TOWNS, townsOf,
+  WEDDING_MAX, WEDDING_MIN, worth, type Act, type EventKind, type HState, type Offer, type Step,
+} from './rules';
+import { HotelMap, preloadMap, SNOW, SUN, type Look } from './tablero';
+
+const HOW = [
+  '1. Antes de tirar puedes hacer una obra (una estrella más en uno de tus hoteles) o proponer un trato.',
+  '2. Tira los dados. Si el pueblo está libre, lo compras o sale a subasta en sobre cerrado.',
+  '3. Si es de otro, pagas la noche. Con más estrellas y en temporada alta cuesta más.',
+  '4. Si no te llega, el banco te recompra lo que tengas a mitad de precio. Nadie queda eliminado.',
+  '5. Gana quien sume más entre dinero, parcelas y estrellas cuando alguien complete las vueltas.',
+].join('\n');
+
+/** 1240 → «1.240». */
+export const money = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const starsText = (k: number): string => (k ? ` (${k} estrella${k > 1 ? 's' : ''})` : '');
+
+const EVENTS: Record<EventKind, { title: string; phones: string; remote: string }> = {
+  maleta: { title: '¡Maleta perdida!', phones: `El primero que la recoja en su móvil se queda ${SUITCASE}.`, remote: `¿Quién la ha visto primero? Se queda ${SUITCASE}.` },
+  puente: { title: 'Puente de mayo', phones: 'Elegid destino en secreto. Donde coincidáis más, se paga la noche.', remote: 'Elegid destino por turnos. Donde coincidáis más, se paga la noche.' },
+  boda: { title: 'La boda de la sobrina', phones: 'Los hoteleros ofrecen precio en secreto. El más barato se lleva el banquete.', remote: 'Los hoteleros ofrecen precio por turnos. El más barato se lleva el banquete.' },
+  ola: { title: 'Ola de calor', phones: 'Hasta que acabe la próxima ronda, los hoteles con piscina cobran el doble.', remote: 'Hasta que acabe la próxima ronda, los hoteles con piscina cobran el doble.' },
+};
+
+export class HotelView extends GameView<HState> implements RemoteGame {
+  phones: PhoneTable | null = null;
+  flowing = false;
+  helped = false;
+  lastText = '';
+  map: HotelMap;
+  top: HTMLElement;
+  box: HTMLElement;
+  /** Dinero y mapa que se están enseñando: durante la animación van por detrás del estado. */
+  cash: number[];
+  look: Look;
+  private chips: { el: HTMLElement; name: HTMLElement; cash: HTMLElement }[] = [];
+  private seasonChip: HTMLElement;
+  private stopPick: (() => void) | null = null;
+  private asking = false;
+  private lastRound = 0;
+  private asked = '';
+
+  constructor(app: App, table: SavedTable) {
+    super(app, table, 'hotel', 1920);
+    this.board.classList.add('ho-board');
+    this.panel.className = 'panel ho-sign';
+    this.panel.removeAttribute('style');
+    this.cash = [...this.state.cash];
+    this.look = this.lookOf(this.state);
+    this.map = new HotelMap(this.look.ids);
+    this.box = h('div', { class: 'ho-box', hidden: true });
+    this.seasonChip = h('div', { class: 'ho-chip ho-season' });
+    this.top = h('div', { class: 'ho-row' });
+    this.cfg.seats.forEach((s) => {
+      const name = h('span', {});
+      const cash = h('b', {});
+      const el = h('div', { class: 'ho-chip' }, h('i', { html: tokenSvg(s.identity, 48) }), h('p', {}, name, cash));
+      this.chips.push({ el, name, cash });
+      this.top.append(el);
+    });
+    this.top.append(this.seasonChip);
+    this.board.append(this.map.el, this.top, this.box);
+    if (table.cfg.variants.movil === 'si') this.phones = new PhoneTable(this as never);
+    this.map.park(this.state.pos);
+    this.render();
+  }
+
+  get s(): HState {
+    return this.state;
+  }
+  live(): boolean {
+    return this.alive;
+  }
+  phonesChanged(): void {
+    if (this.alive && !this.busy) this.render();
+  }
+  commit(state: HState): void {
+    super.commit(state);
+    this.phones?.hub.publish();
+  }
+  say(text: string, saying = '', voice: Voz = true): void {
+    super.say(text, saying, voice);
+    if (voice !== false) this.lastText = saying ? `${text} «${saying}»` : text;
+    this.phones?.hub.publish();
+  }
+  /** El detalle ya sale en la ficha grande: el letrero se queda en una línea y no tapa pueblos. */
+  private short(text: string): void {
+    this.msgBox.replaceChildren(h('span', {}, text));
+  }
+  standardActions(extra: PanelButton[], focus?: string): void {
+    this.undoState = null;
+    super.standardActions(extra, focus);
+  }
+  cancelSelection(): boolean {
+    if (!this.stopPick) return false;
+    this.stopPick();
+    this.stopPick = null;
+    // El autobús hay que cogerlo: Atrás solo abre la pausa.
+    if (this.s.phase === 'bus') return false;
+    this.humanTurn();
+    return true;
+  }
+  pauseExtras(): PanelButton[] {
+    return [...super.pauseExtras(), { label: 'Cómo jugar', key: 'como', onClick: () => void this.app.notice('Pensión completa · Cómo jugar', HOW, 'Entendido') }];
+  }
+  pause(): void {
+    if (this.phones) this.phones.pause(this.pauseExtras(), () => this.resume());
+    else super.pause();
+  }
+  swapSeat(i: number, seat: Seat): void {
+    this.phones?.swapSeat(i, seat);
+    super.swapSeat(i, seat);
+  }
+  key(): string {
+    return String(this.s.rev);
+  }
+
+  // ---------- Dibujo ----------
+
+  lookOf(s: HState): Look {
+    return { owner: [...s.owner], half: [...s.half], stars: [...s.stars], ids: this.cfg.seats.map((x) => x.identity) };
+  }
+
+  render(): void {
+    const s = this.s;
+    if (!this.busy) {
+      this.cash = [...s.cash];
+      this.look = this.lookOf(s);
+      this.map.park(s.pos);
+      void this.map.sync(this.look);
+    }
+    this.renderChips();
+    const sea = season(s);
+    const lap = Math.min(s.laps, Math.max(...s.lap) + 1);
+    this.seasonChip.innerHTML = sea ? SNOW : SUN;
+    this.seasonChip.append(h('p', {}, h('span', {}, 'Vuelta'), h('b', {}, `${lap}/${s.laps}`)));
+    this.seasonChip.setAttribute('aria-label', `${sea ? 'Invierno' : 'Verano'}, vuelta ${lap} de ${s.laps}`);
+  }
+
+  renderChips(): void {
+    const who = this.s.phase === 'over' ? -1 : this.s.turn;
+    this.chips.forEach((c, i) => {
+      setText(c.name, this.slotName(i));
+      setText(c.cash, money(this.cash[i]));
+      c.el.classList.toggle('on', i === who);
+      c.el.classList.toggle('off', !!this.phones && !this.isMachine(i) && this.phones.status(i) !== 'Con su móvil');
+    });
+  }
+
+  chipAt(i: number): XY {
+    const w = 1728 - 126;
+    return [96 + (w / this.cfg.seats.length) * (i + 0.5), 130];
+  }
+
+  /** Recuadro en el centro del mapa: postales, sucesos y sobres. `null` lo quita. */
+  showBox(...kids: (Node | string)[]): void {
+    this.box.hidden = !kids.length;
+    this.box.replaceChildren(...kids);
+  }
+  popBox(...kids: (Node | string)[]): void {
+    this.showBox(...kids);
+    const ms = this.dur(260);
+    if (ms) this.box.animate([{ transform: 'translate(-50%, -50%) scale(.85)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(1)', opacity: 1 }], { duration: ms, easing: 'ease-out' });
+  }
+
+  /** Un sobre por jugador: vacío, entregado o abierto. */
+  envelopes(text: (i: number) => string | null, win: number[] = []): HTMLElement {
+    const s = this.s;
+    return h(
+      'div',
+      { class: 'ho-envs' },
+      ...this.cfg.seats.map((x, i) => {
+        const open = text(i);
+        const state = open !== null ? 'open' : s.secret[i] === -1 ? 'wait' : s.secret[i] === -2 ? 'none' : 'sent';
+        return h('div', { class: `ho-env ${state}${win.includes(i) ? ' win' : ''}` }, h('i', { html: tokenSvg(x.identity, 44) }), h('span', {}, open ?? (state === 'sent' ? 'Listo' : state === 'none' ? 'No juega' : 'Piensa…')));
+      }),
+    );
+  }
+
+  /** Lo que se ve mientras todos ponen su sobre. */
+  waitingBox(pop = false): void {
+    const s = this.s;
+    const kids: (Node | string)[] = [];
+    if (s.phase === 'auction') kids.push(h('h3', {}, `Subasta: ${TOWNS[s.town].name}`), h('p', {}, `La parcela vale ${TOWNS[s.town].price}. Gana el sobre más alto.`), this.envelopes(() => null));
+    else if (s.event) {
+      const e = EVENTS[s.event.kind];
+      kids.push(h('h3', {}, e.title), h('p', {}, this.phones ? e.phones : e.remote));
+      if (s.event.kind === 'puente') kids.push(h('p', { class: 'ho-opts' }, s.event.options.map((t) => TOWNS[t].name).join(', ')));
+      if (s.event.kind !== 'maleta') kids.push(this.envelopes(() => null));
+    } else return;
+    if (pop) this.popBox(...kids);
+    else this.showBox(...kids);
+  }
+
+  // ---------- Contar lo que ha pasado ----------
+
+  /** Pausa entre pasos: la rapidez de los ajustes la acorta, pero siempre da tiempo a leer. */
+  beat(ms: number): Promise<void> {
+    return this.wait(Math.max(150, Math.round(ms * (this.app.speed || 0.6))));
+  }
+
+  async play(log: Step[]): Promise<void> {
+    for (const x of log) {
+      if (!this.alive) return;
+      await this.step(x);
+      this.cash = [...x.c];
+      this.renderChips();
+    }
+  }
+
+  town(t: number): string {
+    return TOWNS[t].name;
+  }
+
+  private async step(x: Step): Promise<void> {
+    const L = this.look;
+    const show = () => {
+      this.cash = [...x.c];
+      this.renderChips();
+    };
+    switch (x.t) {
+      case 'roll': {
+        await this.showDice(x.d, true);
+        const n = x.d[0] + x.d[1];
+        this.say(`${this.name(x.seat)} saca ${n}.`, '', false);
+        this.sfx('move');
+        await this.map.drive(x.seat, x.from, x.to, this.dur(Math.min(900, 260 + n * 70)));
+        this.sfx('toc');
+        break;
+      }
+      case 'salary':
+        this.sfx('cascade');
+        this.map.amount(`+${money(x.k)}`, this.map.carAt(x.seat), this.dur(1100));
+        this.say(`${this.name(x.seat)} pasa por la Salida y cobra ${x.k}.`, x.help ? 'La casa invita: 200 de más por ir en último lugar' : '', 'jugada');
+        show();
+        await this.beat(1000);
+        break;
+      case 'gain':
+        this.sfx('bell');
+        this.map.amount(`+${x.k}`, this.map.carAt(x.seat), this.dur(1100));
+        this.say(x.why === 'F' ? `Día de feria: ${this.name(x.seat)} cobra ${x.k}.` : `¡Lotería! ${this.name(x.seat)} cobra ${x.k}.`, '', 'jugada');
+        show();
+        await this.beat(1300);
+        break;
+      case 'lose':
+        this.sfx(x.k ? 'stamp' : 'bell');
+        if (x.k) this.map.amount(`−${x.k}`, this.map.carAt(x.seat), this.dur(1100), true);
+        this.say(x.k ? `Inspección: ${this.name(x.seat)} paga ${x.k}, veinte por estrella.` : `Inspección: ${this.name(x.seat)} no tiene estrellas y no paga nada.`, '', 'jugada');
+        show();
+        await this.beat(1500);
+        break;
+      case 'postal': {
+        const c = POSTCARDS[x.card];
+        this.sfx('paper');
+        this.popBox(h('div', { class: 'ho-post' }, h('h3', {}, 'Postal'), h('p', {}, `${c.text}.`), h('strong', { class: x.k < 0 ? 'bad' : '' }, x.k > 0 ? `Cobras ${x.k}` : x.k < 0 ? `Pagas ${-x.k}` : 'Ni frío ni calor')));
+        this.say(`Postal para ${this.name(x.seat)}: ${c.text.charAt(0).toLowerCase()}${c.text.slice(1)}. ${x.k > 0 ? `Cobra ${x.k}.` : x.k < 0 ? `Paga ${-x.k}.` : ''}`.trim(), '', 'jugada');
+        this.short(`Postal para ${this.name(x.seat)}.`);
+        show();
+        await this.beat(2800);
+        this.showBox();
+        break;
+      }
+      case 'rest':
+        this.say(x.town === null ? `Siesta: ${this.name(x.seat)} descansa.` : `${this.name(x.seat)} duerme gratis en su ${STAR_NAMES[L.stars[x.town]].toLowerCase()} de ${this.town(x.town)}.`, '', 'jugada');
+        await this.beat(1200);
+        break;
+      case 'pay':
+        await this.pay(x);
+        break;
+      case 'sell': {
+        const at = this.map.roof(x.town, L);
+        this.sfx('clonc');
+        if (x.what === 'star') L.stars[x.town]--;
+        else if (x.what === 'half') {
+          if (L.owner[x.town] === x.seat) L.owner[x.town] = L.half[x.town];
+          L.half[x.town] = -1;
+        } else L.owner[x.town] = -1;
+        cloud(at[0], at[1] + 90);
+        this.map.amount(`+${money(x.k)}`, at, this.dur(1100));
+        this.say(`A ${this.name(x.seat)} no le llega: el banco le compra ${x.what === 'star' ? `una estrella de ${this.town(x.town)}` : x.what === 'half' ? `su mitad de ${this.town(x.town)}` : `la parcela de ${this.town(x.town)}`} por ${money(x.k)}.`, '', 'jugada');
+        show();
+        await this.map.sync(L);
+        await this.beat(1400);
+        break;
+      }
+      case 'dishes':
+        this.sfx('water');
+        this.say(`${this.name(x.seat)} friega platos: se le perdonan ${money(x.k)}.`, 'Y que queden bien secos');
+        await this.beat(2000);
+        break;
+      case 'buy':
+        this.sfx('stamp');
+        await this.map.coins(this.map.carAt(x.seat), this.map.roof(x.town, L), 3, this.dur(600));
+        L.owner[x.town] = x.seat;
+        show();
+        this.say(`${this.name(x.seat)} compra ${this.town(x.town)} por ${x.k}.`, '', 'jugada');
+        await this.map.sync(L);
+        await this.beat(900);
+        break;
+      case 'build': {
+        L.stars[x.town] = x.stars;
+        this.sfx('knock');
+        show();
+        this.say(x.stars === 4 ? `¡${this.town(x.town)} ya es un Gran Hotel!` : `${this.name(x.seat)} hace obra: ${STAR_NAMES[x.stars].toLowerCase()} en ${this.town(x.town)}.`, '', x.stars === 4 ? true : 'jugada');
+        await this.map.raise(x.town, L, this.dur(800));
+        const [sx, sy] = this.map.roof(x.town, L);
+        this.sfx(x.stars === 4 ? 'xylo' : 'bell');
+        starBurst(sx, sy + 50, x.stars === 4);
+        await this.beat(1100);
+        break;
+      }
+      case 'bids':
+        await this.openBids(x);
+        break;
+      case 'bus':
+        this.sfx('horn');
+        this.say(`${this.name(x.seat)} coge el autobús a ${this.town(x.town)}.`, '', 'jugada');
+        await this.map.hop(x.seat, x.to, this.dur(850));
+        this.sfx('toc');
+        await this.beat(400);
+        break;
+      case 'trade': {
+        const o = x.offer;
+        if (!x.ok) {
+          this.sfx('nope');
+          this.say(`${this.name(o.to)} dice que ni hablar.`, '', 'jugada');
+          await this.beat(1300);
+          break;
+        }
+        this.sfx('stamp');
+        if (o.give !== null) L.owner[o.give] = o.to;
+        if (o.get !== null) L.owner[o.get] = o.from;
+        this.say(`Trato hecho entre ${this.name(o.from)} y ${this.name(o.to)}.`, '¡Venga esa mano!');
+        if (o.cash) await this.map.coins(this.chipAt(o.cash > 0 ? o.from : o.to), this.chipAt(o.cash > 0 ? o.to : o.from), 4, this.dur(700));
+        show();
+        await this.map.sync(L);
+        await this.beat(1200);
+        break;
+      }
+      case 'half':
+        if (!x.ok) {
+          this.say(`${this.name(x.owner)} prefiere no tener socios.`, '', 'jugada');
+          await this.beat(1200);
+          break;
+        }
+        this.sfx('stamp');
+        L.half[x.town] = x.seat;
+        this.say(`${this.name(x.seat)} y ${this.name(x.owner)} van a medias en ${this.town(x.town)}.`, 'Cuentas claras y chocolate espeso');
+        show();
+        await this.map.sync(L);
+        await this.beat(1700);
+        break;
+      case 'event': {
+        const e = EVENTS[x.kind];
+        this.sfx('whistle');
+        this.popBox(h('h3', {}, e.title), h('p', {}, this.phones ? e.phones : e.remote));
+        this.say(`${e.title.replace(/[¡!]/g, '')}. ${this.phones ? e.phones : e.remote}`);
+        this.short(this.phones ? 'Suceso para todos.' : 'Suceso para todos, por turnos.');
+        await this.beat(x.kind === 'maleta' ? 1200 : 2600);
+        break;
+      }
+      case 'suitcase':
+        this.sfx('applause');
+        this.showBox();
+        this.map.amount(`+${SUITCASE}`, this.map.carAt(x.seat), this.dur(1200));
+        this.say(`¡La maleta es de ${this.name(x.seat)}! Se queda ${SUITCASE}.`);
+        show();
+        await this.beat(1500);
+        break;
+      case 'bridge': {
+        this.sfx('slide');
+        const crowded = this.cfg.seats.map((_, i) => i).filter((i) => x.crowd.includes(x.picks[i]));
+        this.showBox(h('h3', {}, 'Puente de mayo'), this.envelopes((i) => this.town(x.picks[i]), crowded));
+        const free = x.crowd.every((t) => L.owner[t] < 0);
+        this.say(x.crowd.length ? `¡Atasco en ${x.crowd.map((t) => this.town(t)).join(' y ')}!${free ? (x.crowd.length > 1 ? ' Como están en venta, acampáis gratis.' : ' Como está en venta, acampáis gratis.') : ''}` : 'Cada uno se ha ido por su lado: nadie paga.');
+        await this.beat(3000);
+        this.showBox();
+        break;
+      }
+      case 'wedding': {
+        this.sfx('bell');
+        this.showBox(h('h3', {}, 'La boda de la sobrina'), this.envelopes((i) => (x.offers[i] > 0 ? String(x.offers[i]) : 'No juega'), x.winners));
+        this.say(x.winners.length > 1 ? `Empate: ${x.winners.map((i) => this.name(i)).join(' y ')} se reparten la boda, ${x.k} cada uno.` : `El banquete es para ${this.name(x.winners[0])} por ${x.k}.`, '¡Vivan los novios!');
+        for (const i of x.winners) void this.map.coins([960, 640], this.chipAt(i), 3, this.dur(700));
+        await this.beat(1200);
+        show();
+        await this.beat(1800);
+        this.showBox();
+        break;
+      }
+      case 'heat':
+        this.showBox();
+        break;
+      case 'season':
+        this.sfx('organ');
+        this.render();
+        this.popBox(h('div', { class: 'ho-sea', html: x.season ? SNOW : SUN }), h('h3', {}, x.season ? 'Llega el invierno' : 'Llega el verano'), h('p', {}, x.season ? 'Los pueblos de interior cobran la mitad más.' : 'Los pueblos de playa cobran la mitad más.'));
+        this.say(x.season ? 'Llega el invierno: temporada alta en el interior.' : 'Llega el verano: temporada alta en la playa.');
+        await this.beat(2400);
+        this.showBox();
+        break;
+    }
+  }
+
+  /** Cae la noche, se encienden las ventanas y las monedas van del coche al hotel. */
+  private async pay(x: Extract<Step, { t: 'pay' }>): Promise<void> {
+    const L = this.look;
+    const roof = this.map.roof(x.town, L);
+    this.map.mark(x.town);
+    await this.map.nightfall(L, this.dur(420));
+    if (!this.alive) return;
+    this.sfx('door');
+    const owners = x.to.map(([i]) => this.name(i)).join(' y ');
+    const poor = x.k < x.due ? ` Solo puede pagar ${money(x.k)} de ${money(x.due)}.` : '';
+    const quip = x.k >= 300 ? this.chispa('fallo', { jugador: this.name(x.seat) })?.texto : '';
+    this.say(`${this.name(x.seat)} duerme en ${this.town(x.town)} y paga ${money(x.k)} a ${owners}.${poor}`, quip ?? '', x.k >= 300 ? true : 'jugada');
+    if (x.k > 0) {
+      this.sfx('cascade');
+      this.map.amount(`+${money(x.k)}`, roof, this.dur(1700));
+      await this.map.coins(this.map.carAt(x.seat), roof, x.k >= 300 ? 7 : x.k >= 100 ? 5 : 3, this.dur(750));
+    }
+    this.cash = [...x.c];
+    this.renderChips();
+    await this.beat(800);
+    await this.map.sunrise(this.dur(420));
+    this.map.mark(null);
+  }
+
+  /** Los sobres se abren de menos a más, uno a uno. */
+  private async openBids(x: Extract<Step, { t: 'bids' }>): Promise<void> {
+    const open = new Set<number>();
+    const title = h('h3', {}, `Subasta: ${this.town(x.town)}`);
+    const order = x.bids.map((_, i) => i).sort((a, b) => x.bids[a] - x.bids[b] || (a === x.winner ? 1 : -1));
+    const label = (i: number) => (open.has(i) ? (x.bids[i] > 0 ? String(x.bids[i]) : 'Pasa') : 'Listo');
+    this.showBox(title, this.envelopes(label));
+    await this.beat(500);
+    for (const i of order) {
+      open.add(i);
+      this.sfx('paper');
+      this.showBox(title, this.envelopes(label, open.size === order.length && x.winner >= 0 ? [x.winner] : []));
+      await this.beat(480);
+    }
+    if (x.winner < 0) this.say(`Nadie puja: ${this.town(x.town)} sigue en venta.`, '', 'jugada');
+    else {
+      this.sfx('slam');
+      this.look.owner[x.town] = x.winner;
+      this.say(`${this.name(x.winner)} se lleva ${this.town(x.town)} por ${x.k}.`, '¡Adjudicado!');
+      void this.map.sync(this.look);
+    }
+    this.cash = [...x.c];
+    this.renderChips();
+    await this.beat(1600);
+    this.showBox();
+  }
+
+  // ---------- Flujo ----------
+
+  resume(): void {
+    if (this.alive) void this.flow();
+  }
+
+  async flow(): Promise<void> {
+    if (this.flowing || this.busy || !this.alive) return;
+    this.flowing = true;
+    let ok = true;
+    try {
+      if (this.phones) ok = await this.phones.ensure();
+      if (ok && !this.helped && this.s.rev === 0) {
+        this.helped = true;
+        await this.app.notice('Pensión completa · Cómo jugar', HOW, 'Entendido');
+      }
+    } finally {
+      this.flowing = false;
+    }
+    if (!this.alive) return;
+    if (!ok) {
+      this.pause();
+      return;
+    }
+    this.phones?.hub.publish();
+    this.stopPick?.();
+    this.stopPick = null;
+    const s = this.s;
+    this.render();
+    this.map.mark(s.phase === 'buy' || s.phase === 'auction' || s.phase === 'partner' ? s.town : null);
+    if (s.phase === 'over') {
+      void this.end();
+      return;
+    }
+    if (s.phase === 'auction' || s.phase === 'event') {
+      this.together();
+      return;
+    }
+    this.showBox();
+    if (s.phase === 'turn' && s.round !== this.lastRound) {
+      // Al empezar cada ronda, un vistazo a la clasificación (si se relata la partida).
+      this.lastRound = s.round;
+      const c = this.tabla(this.cfg.seats.map((_, i) => worth(s, i)));
+      if (c) this.cuenta([c]);
+    }
+    const seat = pending(s)[0];
+    if (seat === undefined) return;
+    if (this.isMachine(seat)) {
+      this.standardActions([]);
+      if (s.phase === 'turn') this.say(`Le toca a ${this.name(seat)}.`, '', false);
+      else if (s.phase === 'trade' && s.offer) this.say(this.offerText(s.offer), '', false);
+      this.machine(seat);
+      return;
+    }
+    this.turnTick();
+    this.humanTurn();
+  }
+
+  machine(seat: number, delay = this.thinkTime()): void {
+    const rev = this.s.rev;
+    this.later(delay, () => {
+      if (this.busy || this.s.rev !== rev || !pending(this.s).includes(seat) || !this.isMachine(seat)) return;
+      void this.perform(seat, decide(this.s, seat, this.seat(seat).level ?? 'tertulia', Math.random));
+    });
+  }
+
+  /** Subastas y sucesos: juegan todos a la vez. */
+  together(): void {
+    const s = this.s;
+    this.waitingBox();
+    const race = s.event?.kind === 'maleta';
+    for (const i of pending(s))
+      if (this.isMachine(i)) this.machine(i, race ? 1100 + Math.random() * (this.seat(i).level === 'maestro' ? 1500 : 3200) : 500 + Math.random() * 1500);
+    const people = pending(s).filter((i) => !this.isMachine(i));
+    this.standardActions(race && !this.phones ? people.map((i) => ({ label: this.name(i), key: `m${i}`, onClick: () => void this.perform(i, { t: 'grab' }) })) : [], race && !this.phones && people.length ? `m${people[0]}` : undefined);
+    if (!people.length) return;
+    if (this.phones) {
+      const text = s.phase === 'auction' ? `${this.town(s.town)} sale a subasta. Pujad en vuestro móvil.` : s.event?.kind === 'maleta' ? '¡Corred, que la maleta es del primero!' : s.event?.kind === 'boda' ? 'Hoteleros, poned precio en vuestro móvil.' : 'Elegid destino en vuestro móvil.';
+      const mark = `${s.rev}`;
+      this.say(text, '', mark !== this.asked && s.phase === 'auction' ? 'jugada' : false);
+      this.asked = mark;
+      return;
+    }
+    if (!race) void this.askInTurn();
+  }
+
+  /** Sin móviles: la tele va preguntando a cada persona por su sobre. */
+  private async askInTurn(): Promise<void> {
+    if (this.asking) return;
+    this.asking = true;
+    const rev = this.s.rev;
+    let quit = false;
+    try {
+      for (;;) {
+        const s = this.s;
+        const i = pending(s).find((k) => !this.isMachine(k));
+        if (i === undefined || s.rev !== rev || !this.alive) break;
+        const name = this.name(i);
+        let a: Act | null = null;
+        if (s.phase === 'auction') {
+          const k = await this.askAmount(`${name}, ¿cuánto das por ${this.town(s.town)}?`, `La parcela vale ${TOWNS[s.town].price} y tienes ${money(s.cash[i])}. Los demás no miréis.`, { min: 0, max: Math.floor(s.cash[i] / 10) * 10, start: Math.min(Math.floor(s.cash[i] / 20) * 10, Math.round(TOWNS[s.town].price * 0.07) * 10), ok: 'Cerrar el sobre', label: (v) => (v ? money(v) : 'Paso') });
+          if (k !== null) a = { t: 'bid', k };
+        } else if (s.event?.kind === 'boda') {
+          const k = await this.askAmount(`${name}, ¿por cuánto haces el banquete?`, 'Se lo lleva el más barato. Los demás no miréis.', { min: WEDDING_MIN, max: WEDDING_MAX, start: 200, ok: 'Cerrar el sobre', label: money });
+          if (k !== null) a = { t: 'price', k };
+        } else if (s.event?.kind === 'puente') {
+          const t = await this.app.choose<number>(`${name}, ¿adónde vas de puente?`, s.event.options.map((t) => ({ value: t, label: this.town(t), sub: this.nightNote(t, i) })), { text: 'Los demás no miréis.' });
+          if (t !== null) a = { t: 'pick', town: t };
+        }
+        if (!a) {
+          quit = true;
+          break;
+        }
+        await this.perform(i, a);
+      }
+    } finally {
+      this.asking = false;
+    }
+    if (quit && this.alive) this.pause();
+  }
+
+  nightNote(t: number, i: number): string {
+    const s = this.s;
+    return s.owner[t] < 0 ? 'en venta' : holds(s, t, i) ? 'tuyo' : `${this.name(s.owner[t])}, noche ${night(s, t)}`;
+  }
+
+  /** Diálogo con flechas para poner una cantidad. */
+  askAmount(title: string, text: string, o: { min: number; max: number; start: number; ok: string; label: (v: number) => string }): Promise<number | null> {
+    let v = Math.max(o.min, Math.min(o.max, o.start));
+    return this.app.dialog<number>((close) => {
+      const out = h('output', { class: 'ho-count', 'aria-live': 'polite' }, o.label(v));
+      const add = (d: number) => {
+        v = Math.max(o.min, Math.min(o.max, v + d));
+        setText(out, o.label(v));
+        this.sfx('click');
+      };
+      const b = (d: number) => h('button', { type: 'button', class: 'btn sec', 'aria-label': `${d > 0 ? 'Sumar' : 'Quitar'} ${Math.abs(d)}`, onclick: () => add(d) }, `${d > 0 ? '+' : '−'}${Math.abs(d)}`);
+      return h(
+        'div',
+        { class: 'ho-ask' },
+        h('h2', {}, title),
+        h('p', {}, text),
+        h('div', { class: 'ho-steps' }, b(-100), b(-10), out, b(10), b(100)),
+        h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn big', 'data-autofocus': true, onclick: () => close(v) }, o.ok)),
+      );
+    });
+  }
+
+  offerText(o: Offer): string {
+    const s = this.s;
+    const list = (t: number | null, k: number) => [t !== null ? `${this.town(t)}${starsText(s.stars[t])}` : '', k > 0 ? `${money(k)} pesetas` : ''].filter(Boolean).join(' y ');
+    const gives = list(o.give, o.cash);
+    const wants = list(o.get, -o.cash);
+    return `${this.name(o.from)} ofrece a ${this.name(o.to)} ${gives || 'las gracias'} por ${wants || 'nada'}.`;
+  }
+
+  /** Turno de una persona: en el móvil o con los botones del cartel. */
+  humanTurn(focus?: string): void {
+    const s = this.s;
+    const i = pending(s)[0];
+    const who = this.name(i);
+    const p = !!this.phones;
+    const t = s.town;
+    const go = (a: Act) => () => void this.perform(i, a);
+    let text = '';
+    let btns: PanelButton[] = [];
+    let voice: Voz = false;
+    switch (s.phase) {
+      case 'turn': {
+        if (p) this.callTurn(i, `${s.round}`);
+        btns = [{ label: 'Tirar', key: 'tirar', primary: true, onClick: go({ t: 'roll' }) }];
+        if (!s.done && buildable(s, i).length) btns.push({ label: 'Obra', key: 'obra', onClick: () => this.pickBuild(i) });
+        if (!s.done && !s.offered && this.canTrade(i)) btns.push({ label: 'Trato', key: 'trato', onClick: () => void this.askTrade(i) });
+        text = p ? `Turno de ${who}.` : btns.length > 1 ? `${who}, tira o haz antes una obra o un trato.` : `${who}, tira los dados.`;
+        focus ??= 'tirar';
+        break;
+      }
+      case 'buy':
+        text = `${who}, ¿compras ${this.town(t)} por ${TOWNS[t].price}?`;
+        btns = [{ label: 'Comprar', key: 'si', primary: true, onClick: go({ t: 'buy', yes: true }) }, { label: 'A subasta', key: 'no', onClick: go({ t: 'buy', yes: false }) }];
+        focus ??= 'si';
+        break;
+      case 'bus':
+        text = `${who}, ¿adónde te lleva el autobús?`;
+        break;
+      case 'trade':
+        text = s.offer ? this.offerText(s.offer) : '';
+        voice = 'jugada';
+        btns = [{ label: 'Hecho', key: 'si', primary: true, onClick: go({ t: 'answer', yes: true }) }, { label: 'Ni hablar', key: 'no', onClick: go({ t: 'answer', yes: false }) }];
+        focus ??= 'no';
+        break;
+      case 'partner':
+        text = s.ask ? `${who}, ¿vendes a ${this.name(s.turn)} la mitad de ${this.town(t)} por ${money(halfPrice(s, t))}?` : `${who}, ¿propones comprar la mitad de ${this.town(t)} por ${money(halfPrice(s, t))}?`;
+        btns = [{ label: s.ask ? 'A medias' : 'Proponer', key: 'si', primary: true, onClick: go({ t: 'half', yes: true }) }, { label: 'No', key: 'no', onClick: go({ t: 'half', yes: false }) }];
+        focus ??= 'si';
+        break;
+    }
+    this.say(text, '', voice);
+    if (p) {
+      this.standardActions([]);
+      return;
+    }
+    if (s.phase === 'bus') {
+      this.standardActions([]);
+      this.stopPick = this.map.pick(TOWNS.map((_, k) => ({ town: k, note: s.owner[k] < 0 ? `En venta, ${TOWNS[k].price}` : holds(s, k, i) ? 'Tuyo' : `Noche ${night(s, k)}` })), (k) => {
+        this.stopPick?.();
+        this.stopPick = null;
+        void this.perform(i, { t: 'bus', town: k });
+      });
+      return;
+    }
+    this.standardActions(btns, focus);
+  }
+
+  pickBuild(i: number): void {
+    const s = this.s;
+    this.say(`${this.name(i)}, ¿en qué pueblo haces la obra?`, '', false);
+    this.setActions([{ label: 'Volver', key: 'volver', onClick: () => void this.cancelSelection() }]);
+    this.stopPick = this.map.pick(buildable(s, i).map((t) => ({ town: t, note: `${'★'.repeat(s.stars[t] + 1)} ${buildShare(s, t)}` })), (t) => {
+      this.stopPick?.();
+      this.stopPick = null;
+      void this.perform(i, { t: 'build', town: t });
+    });
+  }
+
+  canTrade(i: number): boolean {
+    const s = this.s;
+    return this.cfg.seats.some((_, j) => j !== i && soleOf(s, j).length > 0) || soleOf(s, i).length > 0;
+  }
+
+  /** Trato con el mando: con quién, qué pide, qué da y cuánto dinero. */
+  async askTrade(i: number): Promise<void> {
+    const s = this.s;
+    const rev = s.rev;
+    const list = (j: number, none: boolean) => [...soleOf(s, j).map((t) => ({ value: t, label: this.town(t), sub: `${s.stars[t] ? '★'.repeat(s.stars[t]) : 'parcela'}, vale ${money(invested(s, t))}` })), ...(none ? [{ value: -1, label: 'Ninguno', sub: '' }] : [])];
+    const others = this.cfg.seats.map((_, j) => j).filter((j) => j !== i && (soleOf(s, i).length || soleOf(s, j).length));
+    const to = others.length === 1 ? others[0] : await this.app.choose<number>('¿Con quién quieres tratar?', others.map((j) => ({ value: j, label: this.name(j), sub: `${money(s.cash[j])} pesetas, ${townsOf(s, j).length} ${townsOf(s, j).length === 1 ? 'pueblo' : 'pueblos'}`, icon: tokenSvg(this.seat(j).identity, 64) })), { cancel: 'Volver' });
+    if (to === null) return this.humanTurn('trato');
+    const get = soleOf(s, to).length ? await this.app.choose<number>(`¿Qué pueblo pides a ${this.name(to)}?`, list(to, soleOf(s, i).length > 0), { cancel: 'Volver' }) : -1;
+    if (get === null) return this.humanTurn('trato');
+    const give = soleOf(s, i).length ? await this.app.choose<number>('¿Qué pueblo das?', list(i, get >= 0), { cancel: 'Volver' }) : -1;
+    if (give === null) return this.humanTurn('trato');
+    const fair = Math.round(((get >= 0 ? invested(s, get) : 0) - (give >= 0 ? invested(s, give) : 0)) / 10) * 10;
+    const ten = (k: number) => Math.floor(k / 10) * 10;
+    const cash = await this.askAmount('¿Y el dinero?', `Tienes ${money(s.cash[i])}. ${this.name(to)} tiene ${money(s.cash[to])}.`, { min: -ten(s.cash[to]), max: ten(s.cash[i]), start: fair, ok: 'Proponer el trato', label: (v) => (v > 0 ? `Pones ${money(v)}` : v < 0 ? `Pides ${money(-v)}` : 'Sin dinero') });
+    if (cash === null) return this.humanTurn('trato');
+    if (this.s.rev !== rev) return;
+    await this.perform(i, { t: 'offer', offer: { from: i, to, get: get < 0 ? null : get, give: give < 0 ? null : give, cash } });
+  }
+
+  /** Juega: aplica la regla, guarda, lo enseña y sigue. */
+  async perform(seat: number, a: Act): Promise<void> {
+    if (this.busy || !this.alive) return;
+    const before = this.s;
+    const r = act(before, seat, a);
+    if (typeof r === 'string') {
+      this.say(r, '', false);
+      return;
+    }
+    if (r.rev === before.rev) {
+      // Un sobre más: solo cambia el recuento.
+      this.commit(r);
+      this.waitingBox();
+      return;
+    }
+    this.busy = true;
+    this.standardActions([]);
+    this.commit(r);
+    try {
+      await this.play(r.log);
+    } finally {
+      this.busy = false;
+    }
+    if (this.alive) void this.flow();
+  }
+
+  /** Recuento final: patrimonio de cada uno, de menos a más, y el diploma. */
+  async end(): Promise<void> {
+    if (this.busy) return;
+    const s = this.s;
+    this.busy = true;
+    this.standardActions([]);
+    this.renderChips();
+    const total = this.cfg.seats.map((_, i) => worth(s, i));
+    const order = total.map((_, i) => i).sort((a, b) => total[a] - total[b]);
+    const top = leaders(s);
+    this.say('Fin de la partida. Contamos dinero, parcelas y estrellas.');
+    const rows: HTMLElement[] = [];
+    for (const i of order) {
+      rows.unshift(h('div', { class: `ho-total${top.includes(i) ? ' win' : ''}` }, h('i', { html: tokenSvg(this.seat(i).identity, 48) }), h('span', {}, this.slotName(i)), h('b', {}, money(total[i]))));
+      this.showBox(h('h3', {}, 'Patrimonio'), h('div', { class: 'ho-totals' }, ...rows));
+      this.sfx('ball');
+      await this.beat(700);
+    }
+    const winner = top.map((i) => this.name(i)).join(' y ');
+    this.say(`${winner} gana${top.length > 1 ? 'n' : ''} con ${money(total[top[0]])}.`, '¡Enhorabuena!');
+    await this.beat(2600);
+    const facts = [[...order].reverse().map((i) => `${this.name(i)} ${money(total[i])}`).join(' · ')];
+    if (s.top) facts.push(`La noche más cara: ${this.name(s.top.seat)} pagó ${money(s.top.k)} en ${this.town(s.top.town)}.`);
+    const best = Math.max(...s.earned);
+    if (best > 0 && s.n < 5) facts.push(`Quien más ha cobrado por noches: ${this.name(s.earned.indexOf(best))}, ${money(best)}.`);
+    await this.finish({ winner, identity: top.length > 1 ? -1 : this.seat(top[0]).identity, motto: 'Completo hasta la bandera', facts, winners: top, last: soleLast(total) });
+  }
+
+  // ---------- Móviles ----------
+
+  onCommand(seat: number, cmd: Command): CommandReply {
+    if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
+    if (this.phones?.hub.paused || this.app.hasDialog()) return { ok: false, msg: pausedMsg(this.app) };
+    if (this.busy || this.flowing) return { ok: false, retry: cmd.t !== 'grab', msg: 'Un momento, que la tele aún lo está enseñando.' };
+    if (cmd.key !== this.key()) return { ok: false, msg: cmd.t === 'grab' ? 'Se te han adelantado.' : 'Eso ya pasó: mira la tele.' };
+    const a = this.parse(seat, cmd);
+    if (!a) return { ok: false, msg: 'No te he entendido.' };
+    const r = act(this.s, seat, a);
+    if (typeof r === 'string') return { ok: false, msg: r };
+    void this.perform(seat, a);
+    return { ok: true };
+  }
+
+  /** De la orden del móvil a una acción, sin fiarse de lo que llega. */
+  private parse(seat: number, c: Command): Act | null {
+    const town = (v: unknown): number | null => (Number.isInteger(v) && (v as number) >= 0 && (v as number) < TOWNS.length ? (v as number) : null);
+    const t = town(c.town);
+    switch (c.t) {
+      case 'roll':
+      case 'grab':
+        return { t: c.t };
+      case 'build':
+      case 'bus':
+      case 'pick':
+        return t === null ? null : { t: c.t, town: t };
+      case 'buy':
+      case 'answer':
+      case 'half':
+        return { t: c.t, yes: c.yes === true };
+      case 'bid':
+      case 'price':
+        return typeof c.k === 'number' ? { t: c.t, k: c.k } : null;
+      case 'offer': {
+        const offer: Offer = { from: seat, to: Number(c.to), give: town(c.give), get: town(c.get), cash: Number(c.cash) };
+        return { t: 'offer', offer };
+      }
+    }
+    return null;
+  }
+
+  private info(t: number): HotelTownInfo {
+    const s = this.s;
+    const o = s.owner[t];
+    return { t, name: this.town(t), kind: TOWNS[t].kind, stars: s.stars[t], night: night(s, t), owner: o < 0 ? '' : this.name(o), color: o < 0 ? '' : IDENTITIES[this.seat(o).identity].color };
+  }
+
+  viewFor(seat: number): HotelPhoneView {
+    const s = this.s;
+    const still = !this.busy && !this.flowing;
+    const mineNow = still && pending(s).includes(seat);
+    const ask: HotelAsk | '' = !mineNow ? '' : s.phase === 'partner' ? (s.ask ? 'owner' : 'partner') : s.phase === 'event' ? ((s.event?.kind ?? '') as HotelAsk) : (s.phase as HotelAsk);
+    const deal = (i: number) => soleOf(s, i).map((t) => ({ t, name: this.town(t), stars: s.stars[t], value: invested(s, t) }));
+    const label = (t: number | null) => (t === null ? '' : `${this.town(t)}${s.stars[t] ? ` ${'★'.repeat(s.stars[t])}` : ''}`);
+    const together = s.phase === 'auction' || s.phase === 'event';
+    const sent = still && together && s.secret[seat] >= 0;
+    const turnName = s.turn < s.n ? this.name(s.turn) : '';
+    const o = s.offer;
+    return {
+      game: 'hotel',
+      key: this.key(),
+      ask,
+      sent,
+      over: s.phase === 'over',
+      title: s.phase === 'over' ? 'Fin de la partida' : sent ? 'Sobre entregado' : !still ? 'Mira la tele' : together ? (s.phase === 'auction' ? `Subasta de ${this.town(s.town)}` : EVENTS[s.event!.kind].title) : s.phase === 'trade' && o ? `${this.name(o.to)} se lo piensa` : `Juega ${this.name(pending(s)[0] ?? s.turn) || turnName}`,
+      cash: this.cash[seat],
+      worth: Math.round(worth(s, seat)),
+      lap: s.lap[seat],
+      laps: s.laps,
+      season: season(s) ? 'invierno' : 'verano',
+      mine: townsOf(s, seat).map((t) => ({ ...this.info(t), build: ask === 'turn' && !s.done && canBuild(s, seat, t) ? buildShare(s, t) : 0, next: s.stars[t] < 4 ? night(s, t, s.stars[t] + 1) : 0, half: s.half[t] >= 0 })),
+      canOffer: ask === 'turn' && !s.done && !s.offered && this.canTrade(seat),
+      rivals: ask === 'turn' ? this.cfg.seats.map((x, i) => ({ seat: i, name: this.name(i), color: IDENTITIES[x.identity].color, cash: s.cash[i], towns: deal(i) })).filter((r) => r.seat !== seat && (r.towns.length || deal(seat).length)) : [],
+      deal: ask === 'turn' ? deal(seat) : [],
+      town: s.town >= 0 && ask ? { ...this.info(s.town), price: s.phase === 'partner' ? halfPrice(s, s.town) : TOWNS[s.town].price } : null,
+      options: ask === 'bus' ? TOWNS.map((_, t) => this.info(t)) : ask === 'puente' ? s.event!.options.map((t) => this.info(t)) : [],
+      offer: ask === 'trade' && o ? { from: this.name(o.from), give: label(o.give), get: label(o.get), cash: o.cash } : null,
+      range: [WEDDING_MIN, WEDDING_MAX],
+      last: this.lastText,
+      result: s.phase === 'over' ? `Gana ${leaders(s).map((i) => this.name(i)).join(' y ')}` : '',
+    };
+  }
+
+  prefersLandscape(): boolean {
+    return false;
+  }
+  destroy(): void {
+    super.destroy();
+    this.phones?.destroy();
+  }
+}
+
+function summary(cfg: TableConfig, s: HState): Summary {
+  const name = (i: number) => seatName(cfg.seats[i], cfg.seats);
+  const top = leaders(s);
+  return {
+    line: cfg.seats.map((_, i) => i).sort((a, b) => worth(s, b) - worth(s, a)).map((i) => `${name(i)} ${money(worth(s, i))}`).join(', '),
+    leader: null,
+    facts: [...(top.length === 1 ? [`Va ganando ${name(top[0])}`] : []), `Vuelta ${Math.min(s.laps, Math.max(...s.lap) + 1)} de ${s.laps}`, `${s.owner.filter((o) => o < 0).length} pueblos en venta`, season(s) ? 'Es invierno' : 'Es verano'],
+  };
+}
+
+/** Un hotel de playa con cuatro estrellas. */
+export function facade(): string {
+  const win = (x: number, y: number, on: boolean) => `<rect x="${x}" y="${y}" width="16" height="20" rx="2" fill="${on ? '#FFD473' : '#8FC3E0'}" stroke="#2B211B" stroke-width="2.5"/>`;
+  return `<circle cx="162" cy="40" r="19" fill="#F7D046" stroke="#2B211B" stroke-width="3.5"/><path d="M0 146Q50 134 100 146T200 146V200H0Z" fill="#1F86B8"/><ellipse cx="96" cy="162" rx="84" ry="24" fill="#F4DFA8" stroke="#2B211B" stroke-width="3.5"/>
+<rect x="48" y="62" width="60" height="98" fill="#fff" stroke="#2B211B" stroke-width="4"/><path d="M42 64Q78 24 114 64Z" fill="#2260B8" stroke="#2B211B" stroke-width="4"/><path d="M78 43V30" stroke="#2B211B" stroke-width="4"/>
+<rect x="102" y="94" width="52" height="66" fill="#FFF3DC" stroke="#2B211B" stroke-width="4"/><path d="M96 96H160V86H96Z" fill="#D0663A" stroke="#2B211B" stroke-width="4"/>
+${win(58, 72, true)}${win(82, 72, false)}${win(58, 100, false)}${win(82, 100, true)}${win(110, 104, true)}${win(132, 104, false)}${win(132, 130, true)}<rect x="66" y="130" width="22" height="30" rx="3" fill="#8E1C24" stroke="#2B211B" stroke-width="3"/><rect x="108" y="134" width="16" height="26" rx="3" fill="#2F7D6A" stroke="#2B211B" stroke-width="3"/>
+<path d="M36 160Q32 134 26 122" stroke="#9B7349" stroke-width="6" fill="none"/><path d="M26 122Q10 112 4 126Q16 122 26 122Q14 130 14 142Q24 134 26 122Q40 128 42 140Q42 124 26 122Q36 108 46 114Q38 112 26 122Q22 106 10 106Q22 112 26 122" fill="#3F9150" stroke="#2B211B" stroke-width="2.5" stroke-linejoin="round"/>`;
+}
+
+function thumb(): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" rx="20" fill="#9ED3EA"/>${facade()}<text x="100" y="194" font-size="24" fill="#F7D046" stroke="#2B211B" stroke-width="4" paint-order="stroke" text-anchor="middle" font-family="sans-serif">★★★★</text></svg>`;
+}
+
+export const HOTEL: GameDef<HState> = {
+  id: 'hotel',
+  name: 'Pensión completa',
+  min: 2,
+  max: 6,
+  create: (cfg, seed) => create(cfg.seats.length, { laps: cfg.quick ? 2 : Number(cfg.variants.vueltas ?? 3), partners: cfg.variants.socios !== 'no', race: cfg.variants.movil === 'si' }, seed),
+  summary,
+  thumb,
+  view: HotelView,
+  boardW: 1920,
+  preload: preloadMap,
+};

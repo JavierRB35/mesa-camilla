@@ -37,6 +37,7 @@ const GAME_NAMES: Record<GameId, string> = {
   flota: 'Hundir la flota',
   tute: 'Tute y Brisca',
   chinas: 'Damas chinas',
+  hotel: 'Pensión completa',
 };
 
 /** «Ana y Luis y Pepe» → «Ana, Luis y Pepe». */

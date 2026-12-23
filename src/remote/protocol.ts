@@ -520,6 +520,61 @@ export interface SietePhoneView {
   result: string;
 }
 
+// ---------- Pensión completa (hoteles) ----------
+
+export interface HotelTownInfo {
+  t: number;
+  name: string;
+  /** Playa o interior. */
+  kind: 'p' | 'i';
+  stars: number;
+  /** Lo que cuesta dormir hoy. */
+  night: number;
+  /** Nombre y color del dueño; vacío si está en venta. */
+  owner: string;
+  color: string;
+}
+export interface HotelMine extends HotelTownInfo {
+  /** Lo que me cuesta la siguiente estrella; 0 si no se puede hacer ahora. */
+  build: number;
+  /** Lo que cobrará por noche con esa estrella. */
+  next: number;
+  /** A medias con otro jugador. */
+  half: boolean;
+}
+export type HotelAsk = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda';
+
+export interface HotelPhoneView {
+  game: 'hotel';
+  key: string;
+  /** Lo que la tele espera de este móvil; vacío si no le toca. */
+  ask: HotelAsk | '';
+  /** Ya ha entregado su sobre y espera a los demás. */
+  sent: boolean;
+  over: boolean;
+  /** Lo que pasa ahora, para quien espera. */
+  title: string;
+  cash: number;
+  worth: number;
+  /** Vueltas dadas y vueltas de la partida. */
+  lap: number;
+  laps: number;
+  season: 'verano' | 'invierno';
+  mine: HotelMine[];
+  canOffer: boolean;
+  rivals: { seat: number; name: string; color: string; cash: number; towns: { t: number; name: string; stars: number; value: number }[] }[];
+  /** Pueblos propios que entran en un trato (los que no están a medias). */
+  deal: { t: number; name: string; stars: number; value: number }[];
+  /** Pueblo del que se habla (comprar, subasta, sociedad) y su precio. */
+  town: (HotelTownInfo & { price: number }) | null;
+  options: HotelTownInfo[];
+  offer: { from: string; give: string; get: string; cash: number } | null;
+  /** Precio más bajo y más alto en la boda. */
+  range: [number, number];
+  last: string;
+  result: string;
+}
+
 // ---------- Chinchón ----------
 
 export interface ChinchonPhoneView {
