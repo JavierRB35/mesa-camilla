@@ -230,7 +230,7 @@ class TartaView extends GameView<TState> implements RemoteGame {
         ...s.actual.orden.map((r, l) =>
           h('div', { class: `ta-a${solved ? (r === 0 ? ' good' : ' off') : ''}` },
             h('b', {}, LETRAS[l]),
-            h('span', {}, res[r]),
+            h('span', { class: res[r].length > 24 ? 'largo' : '' }, res[r]),
             solved ? h('div', { class: 'ta-who' }, ...s.dadas.flatMap((d, i) => (d === r ? [h('span', { html: tokenSvg(this.seat(i).identity, 48) })] : []))) : '',
           ),
         ),
@@ -271,7 +271,7 @@ class TartaView extends GameView<TState> implements RemoteGame {
     this.phones.hub.publish();
     const s = this.s;
     if (s.fase === 'quien') {
-      this.standardActions([{ label: 'Empezar ya', key: 'ya', onClick: () => this.start() }], 'menu');
+      this.standardActions([{ label: 'Empezar', key: 'ya', onClick: () => this.start() }], 'menu');
       return;
     }
     // Con el reloj de este momento ya en marcha (se vuelve de una pausa), basta con los botones.
@@ -403,7 +403,8 @@ class TartaView extends GameView<TState> implements RemoteGame {
     const standing = this.tabla(r.hits.map((h) => h.filter((x) => x >= POR_PORCION).length * 100 + h.reduce((a, b) => a + b, 0)));
     const streaks = this.cfg.seats.map((_, i) => this.racha(i, haAcertado(r, i))).filter((f) => !!f);
     const extra = standing ?? streaks[0] ?? (good.length === 1 && !won.length ? this.chispa('acierto', { jugador: names }) : null) ?? (won.some((i) => porciones(r, i) === 5) ? frase('casi', { jugador: this.name(won.find((i) => porciones(r, i) === 5)!) }, 'gracia', true) : null);
-    const voice = [brief, extra ? punto(extra.voz) : '', q.curiosidad].filter(Boolean).join(' ');
+    // La curiosidad va pegada a la respuesta: detrás de los nombres o de la broma no se sabe de qué habla.
+    const voice = [facts[0], q.curiosidad, ...facts.slice(1), extra ? punto(extra.voz) : ''].filter(Boolean).join(' ');
     this.say(brief, '', false);
     speak(voice);
     return voice;

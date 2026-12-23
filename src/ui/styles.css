@@ -1022,15 +1022,16 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ta-q.long { font-size: 46px; }
 .ta-as { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 22px; padding: 0 32px 36px; }
 .ta-a { position: relative; height: 128px; display: flex; align-items: center; gap: 18px; padding: 0 18px; border: 4px solid var(--tinta); border-radius: 22px; background: #fff; box-shadow: 0 6px 0 #c9ae7c; font-size: 42px; font-weight: 700; line-height: 1.02; }
+.ta-a .largo { font-size: 38px; }
 .ta-a b { flex: none; width: 76px; height: 76px; border-radius: 16px; background: var(--fieltro); color: #ffdfa3; display: grid; place-items: center; font: 700 48px var(--serif); }
 .ta-a.good { background: #cdeed3; border-color: #14532a; box-shadow: 0 6px 0 #5c9a6c; }
 .ta-a.good b { background: #14532a; color: #fff; }
 .ta-a.off { background: #efe6d1; color: #6b5c4b; box-shadow: none; border-color: #a8946a; }
 .ta-a.off b { background: #a8946a; color: #fff8e7; }
-.ta-who { position: absolute; right: 12px; top: -22px; display: flex; gap: 2px; }
-.ta-who svg { display: block; }
+.ta-who { position: absolute; right: 12px; top: -33px; display: flex; gap: 3px; }
+.ta-who svg { display: block; width: 40px; height: 40px; }
 .solucion .ta-q { font-size: 40px; line-height: 1.1; }
-.solucion .ta-as { gap: 24px 22px; padding: 0 32px 14px; }
+.solucion .ta-as { gap: 34px 22px; padding: 0 32px 14px; }
 .solucion .ta-a { height: 92px; font-size: 38px; }
 .solucion .ta-a b { width: 62px; height: 62px; font-size: 42px; }
 .ta-fact { flex: none; min-height: 128px; display: flex; align-items: center; padding: 6px 36px 10px; font-size: 38px; line-height: 1.1; color: #5b2a14; border-top: 3px dashed #c9ae7c; }
@@ -1051,7 +1052,8 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ta-player.bad .ta-status { color: #d5cfb4; }
 .ta-row.many .ta-cake { width: 238px; height: 187px; }
 .ta-row.many .ta-name { flex-direction: column; gap: 2px; font-size: 36px; }
-.ta-row.many .ta-name > span:first-child { position: absolute; left: 0; top: 0; }
+/* Abajo a la izquierda del plato: arriba quedaba pegada a la marca de quien está al lado. */
+.ta-row.many .ta-name > span:first-child { position: absolute; left: 2px; top: 142px; }
 .ta-row.many .ta-ok { left: calc(50% + 62px); }
 .ta-actions { position: absolute; left: 1604px; top: 720px; width: 240px; height: 290px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
 .ta-actions .btn { min-width: 0; width: 100%; min-height: 104px; padding: 8px 12px; line-height: 1.05; }

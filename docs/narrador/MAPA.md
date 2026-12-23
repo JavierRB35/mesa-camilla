@@ -79,7 +79,7 @@ Lo demás de las cartas no tiene situación en el repertorio y se relata con el 
 
 ## La tarta del saber
 
-No tiene situaciones propias. La voz lee cada pregunta con sus respuestas (ahí empieza a correr el tiempo), dice la buena, quién acierta y quién gana porción, añade como mucho un comentario del repertorio general y acaba con la curiosidad.
+No tiene situaciones propias. La voz lee cada pregunta con sus respuestas (ahí empieza a correr el tiempo), dice la buena y su curiosidad, quién acierta y quién gana porción, y acaba como mucho con un comentario del repertorio general.
 
 | Id | Evento real |
 |---|---|

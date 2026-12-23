@@ -52,7 +52,7 @@ export function renderTarta(g: TartaPhoneView, c: GameCtx): void {
 
   if (g.fase === 'quien') {
     parts.push(
-      el('div', { class: 'ta-mas' },
+      el('div', { class: 'ta-mas two' },
         ...[4, 2].map((n) => {
           const b = el('button', { type: 'button', class: `ta-ma who${g.opciones === n ? ' on' : ''}`, disabled: !can }, el('b', {}, String(n)), el('span', {}, n === 4 ? 'Cuatro respuestas' : 'Dos respuestas (peques)'));
           b.addEventListener('click', () => void send(c, { t: 'opciones', key: g.key, n }));
