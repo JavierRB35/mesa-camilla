@@ -500,11 +500,14 @@ class OcaView extends GameView<OState> {
     return (this.hits.children[k] as HTMLElement | undefined) ?? null;
   }
 
+  /** Cómo se mueve la ficha elegida. Con móviles no se dice: el mando de la tele no es quien mueve. */
+  protected okHint = ' Pulsa OK para moverla.';
+
   /** Enseña una jugada: la marca en el tablero y la cuenta en el panel. */
   look(m: OMove, count: number): void {
     this.preview(m);
     const who = this.name(this.member(this.state.turn));
-    this.say(`${who} saca ${this.sum()}.`, `${this.describe(m)}${count > 1 ? ' Pulsa OK para moverla.' : ''}`, false);
+    this.say(`${who} saca ${this.sum()}.`, `${this.describe(m)}${count > 1 ? this.okHint : ''}`, false);
   }
 
   /** La tirada que viene es la de premio por caer en una oca. */
@@ -725,6 +728,8 @@ class OcaRemoteView extends OcaView implements RemoteGame {
     // Por si el móvil se queda sin batería: también se puede tirar desde la tele.
     this.standardActions([{ label: 'Tirar desde la tele', key: 'roll', onClick: () => void this.doRoll() }]);
   }
+
+  protected okHint = '';
 
   humanChoose(ms: OMove[]): void {
     super.humanChoose(ms);
