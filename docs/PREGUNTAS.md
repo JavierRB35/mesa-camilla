@@ -25,4 +25,12 @@ Cuenta las preguntas por tema y nivel, y avisa de fallos de formato, repetidas y
 - Opciones como «ninguna» o «todas»: las respuestas salen barajadas y los peques solo ven dos.
 - Una pregunta que ya está con otras palabras.
 
+## Lo que hay que mirar a ojo
+
+El detector no lo ve, y es donde más se falla:
+
+- **Una falsa que también vale.** «Un acueducto romano famoso» es el de Segovia, pero también el de Mérida.
+- **La buena que se delata** por ser la más larga, la más detallada, o la única con artículo, en singular o con otro formato. Alarga alguna falsa o acorta la buena.
+- **Cómo suena.** Los números romanos y los títulos en inglés se arreglan solos al hablar en `src/games/tarta/voz.ts`; un título en inglés nuevo se añade allí, escrito como suena.
+
 No cambies el identificador de una pregunta publicada: la app lo usa para no repetir las últimas que han salido.

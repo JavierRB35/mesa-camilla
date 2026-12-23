@@ -26,6 +26,7 @@ import {
   preguntar, resolver, seguir, SEGUNDOS, todosHanContestado, type TState,
 } from './rules';
 import { TEMAS } from './temas';
+import { paraVoz } from './voz';
 
 const BW = 1728;
 const LETRAS = 'ABCD';
@@ -342,7 +343,7 @@ class TartaView extends GameView<TState> implements RemoteGame {
       return;
     }
     const res = respuestas(q);
-    const text = `${TEMAS[s.actual!.tema].short}. ${punto(q.pregunta)} ${s.actual!.orden.map((r, l) => `${nombreLetra(LETRAS[l])}, ${punto(res[r])}`).join(' ')}`;
+    const text = `${TEMAS[s.actual!.tema].short}. ${punto(paraVoz(q.pregunta))} ${s.actual!.orden.map((r, l) => `${nombreLetra(LETRAS[l])}, ${punto(paraVoz(res[r]))}`).join(' ')}`;
     this.lastText = '';
     const read = this.relata();
     if (read) speak(text);
@@ -404,7 +405,7 @@ class TartaView extends GameView<TState> implements RemoteGame {
     const streaks = this.cfg.seats.map((_, i) => this.racha(i, haAcertado(r, i))).filter((f) => !!f);
     const extra = standing ?? streaks[0] ?? (good.length === 1 && !won.length ? this.chispa('acierto', { jugador: names }) : null) ?? (won.some((i) => porciones(r, i) === 5) ? frase('casi', { jugador: this.name(won.find((i) => porciones(r, i) === 5)!) }, 'gracia', true) : null);
     // La curiosidad va pegada a la respuesta: detrás de los nombres o de la broma no se sabe de qué habla.
-    const voice = [facts[0], q.curiosidad, ...facts.slice(1), extra ? punto(extra.voz) : ''].filter(Boolean).join(' ');
+    const voice = [`La respuesta era: ${punto(paraVoz(q.correcta))}`, paraVoz(q.curiosidad), ...facts.slice(1), extra ? punto(extra.voz) : ''].filter(Boolean).join(' ');
     this.say(brief, '', false);
     speak(voice);
     return voice;

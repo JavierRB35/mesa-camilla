@@ -4,6 +4,7 @@ import { MAX_PREGUNTAS } from '../src/core/save';
 import { BANCO, elegir, preguntaDe, type Pregunta } from '../src/games/tarta/banco';
 import { baraja, completa, contestar, create, elegirOpciones, empezar, girar, letrasDe, MAX_DESEMPATES, N_TEMAS, pedirSeguir, porciones, preguntar, resolver, seguir, temasUtiles, todosHanContestado, type Opciones, type TState } from '../src/games/tarta/rules';
 import { TEMAS } from '../src/games/tarta/temas';
+import { paraVoz } from '../src/games/tarta/voz';
 
 function rnd(seed: number): () => number {
   let x = seed;
@@ -173,5 +174,31 @@ describe('La tarta del saber: revisión de una tanda nueva', () => {
     expect(lista).toHaveLength(1);
     expect(lista[0]).toMatchObject({ curiosidad: 'La cruza el Sena.', fuente: 'https://es.wikipedia.org/wiki/Par%C3%ADs_(Francia)' });
     expect(rotas).toHaveLength(1);
+  });
+});
+
+describe('La tarta del saber: lo que dice la voz', () => {
+  it('lee los números romanos como se dicen', () => {
+    expect(paraVoz('Siglo V')).toBe('Siglo cinco');
+    expect(paraVoz('¿Qué pasó en el siglo XVI?')).toBe('¿Qué pasó en el siglo dieciséis?');
+    expect(paraVoz('En el XIX')).toBe('En el diecinueve');
+    expect(paraVoz('Entre los siglos III y II antes de Cristo.')).toBe('Entre los siglos tres y dos antes de Cristo.');
+    expect(paraVoz('III Concilio de Toledo')).toBe('tercer Concilio de Toledo');
+    expect(paraVoz('A Luis XIV')).toBe('A Luis catorce');
+    expect(paraVoz('Felipe II y Alfonso X')).toBe('Felipe segundo y Alfonso décimo');
+    expect(paraVoz('Isabel II')).toBe('Isabel segunda');
+    expect(paraVoz('Al-Hakam II')).toBe('Al-Hakam segundo');
+  });
+  it('dice como suenan los títulos en inglés, las siglas y las fórmulas, y no toca lo demás', () => {
+    expect(paraVoz('¿Qué banda británica cantaba Let It Be y Yesterday?')).toBe('¿Qué banda británica cantaba Let it bi y Yésterdei?');
+    expect(paraVoz('The Beatles')).toBe('los Bítels');
+    expect(paraVoz('H2O')).toBe('hache dos o');
+    expect(paraVoz('El HMS Beagle')).toBe('El Bígel');
+    expect(paraVoz('Vitamina C y rayos X')).toBe('Vitamina C y rayos X');
+    expect(paraVoz('M, el vampiro')).toBe('M, el vampiro');
+  });
+  it('no queda ningún romano sin decir en todo el banco', () => {
+    const quedan = BANCO.flatMap((p) => [p.pregunta, p.correcta, ...p.falsas, p.curiosidad]).map(paraVoz).filter((t) => /(?<!rayos )(?<![\p{L}\d])[IVX]+(?![\p{L}\d])/u.test(t));
+    expect(quedan).toEqual([]);
   });
 });
