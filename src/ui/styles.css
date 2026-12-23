@@ -985,3 +985,7 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .tarde-list.many { gap: 12px; }
 /* Diploma con reconocimientos: el nombre algo menor, para que quepa todo con 6 títulos y empate. */
 .diploma.with-honors .big:not(.btn) { font-size: 72px; }
+/* «¿Quién juega?»: un móvil en la esquina de la tarjeta de quien está conectado con el suyo. */
+.seat { position: relative; }
+.seat-tel { position: absolute; top: 12px; right: 14px; }
+.seat-tel svg { display: block; }

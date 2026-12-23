@@ -468,11 +468,13 @@ function noNetwork(): void {
   );
 }
 
-function lost(): void {
+function lost(baja = false): void {
   session = '';
   localStorage.removeItem(KEY_SESSION);
   view = null;
-  home('Este móvil ya no está en la mesa. Para volver, escanea el código de la tele o escribe sus cuatro cifras.');
+  // Baja desde la tele: la tele ya no conoce este móvil, así que no se ofrece «Volver a la mesa» (no funcionaría).
+  if (baja) localStorage.removeItem(KEY_KNOWN);
+  home(baja ? 'La tele ha dado de baja este móvil. Para volver a jugar, escanea el código de la tele o escribe sus cuatro cifras.' : 'Este móvil ya no está en la mesa. Para volver, escanea el código de la tele o escribe sus cuatro cifras.');
 }
 
 /**
@@ -533,7 +535,7 @@ async function loop(): Promise<void> {
     if (r.status === 204) online();
     fails = 0;
     if (r.status === 401) {
-      lost();
+      lost((r.data as { error?: string } | null)?.error === 'baja');
       return;
     }
     if (r.status === 200) {
