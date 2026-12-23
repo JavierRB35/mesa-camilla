@@ -39,6 +39,7 @@ export const PARTY_COLOR: Record<GameId, string> = {
   flota: '#1F4E79',
   tute: '#3E7D32',
   chinas: '#C0392B',
+  hotel: '#1F86B8',
 };
 
 const W = 1920;
@@ -275,6 +276,9 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
       const lemon = `<g transform="translate(${VIG.x + 590} ${VIG.y + 120})"><rect x="-40" y="-70" width="80" height="130" rx="10" fill="#fff8c8" stroke="#2B211B" stroke-width="3" opacity=".9"/><rect x="-36" y="-30" width="72" height="86" fill="#F7D046" opacity=".7"/><circle cx="34" cy="-64" r="20" fill="#F7D046" stroke="#2B211B" stroke-width="3"/></g>`;
       return frame(v(botijo + fan + lemon) + flags(4) + (lit ? lantern(1870, 80, '#F26B5B', true) + lantern(50, 300, '#4FA3E0', true) : ''), bg, st.night);
     }
+    case 'hotel':
+      // El tablero ocupa toda la pantalla: detrás solo queda el mar.
+      return frame('', `<rect width="${W}" height="${H}" fill="#1c6fa6"/>`, st.night);
     case 'chinas':
     case 'damas': {
       const bg = marble('#dedacf') + (game === 'damas' ? shade : starShadow());

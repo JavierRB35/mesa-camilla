@@ -101,6 +101,20 @@ export const GAMES: GameMeta[] = [
     },
   },
   {
+    id: 'hotel',
+    family: 'tablero',
+    name: 'Pensión completa',
+    min: 2,
+    max: 6,
+    start: 4,
+    blurb: 'Compra pueblos, levanta hoteles y cobra la noche.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil es el mando y guarda los sobres de las subastas. El tablero se ve en la tele. Sin instalar nada.', options: SI_NO, def: 'si' },
+      { key: 'vueltas', label: 'Vueltas', help: 'La partida acaba cuando alguien completa estas vueltas y termina la ronda. Con tres, unos 28 minutos si sois cuatro.', options: [{ value: '3', label: 'Tres' }, { value: '2', label: 'Dos' }, { value: '4', label: 'Cuatro' }], def: '3' },
+      { key: 'socios', label: 'Sociedades', help: 'Si duermes en el hotel de otro, puedes proponerle comprar la mitad: obras y noches, a medias.', options: SI_NO, def: 'si', when: (n) => n >= 5 },
+    ],
+  },
+  {
     id: 'damas',
     family: 'tablero',
     name: 'Damas',

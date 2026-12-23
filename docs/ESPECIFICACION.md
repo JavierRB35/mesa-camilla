@@ -49,6 +49,7 @@ Cada juego exporta un `GameDef<S>`:
 |---|---|---|
 | Parchís | fichas por color (casa, casilla 0–67/0–101, pasillo, meta), turno, dado(s), premio pendiente (20/10), seises seguidos, barreras, estadísticas | `{ piece, steps }` |
 | Oca | casilla de cada ficha de cada lado, castigos por ficha, dados, fase (tirar o mover) | `roll` tira, `moves` dice adónde iría cada ficha (con rebote en barreras) y `move` la mueve |
+| Pensión completa | dueño, socio y estrellas de cada pueblo; dinero, casilla y vueltas de cada uno; fase, sobres secretos, suceso, temporada | `act(estado, asiento, Act)` devuelve el estado nuevo, con el relato paso a paso en `log`, o un texto si no se puede |
 | Damas | tablero 8×8 o 10×10, turno, serie (`Match`) | recorrido de casillas con capturas |
 | Dominó | manos, pozo, cadena con extremos, pasadas, puntos por equipo | `{ tile, end: 'L' | 'R' }` o robar/pasar |
 | Cuatro en raya | rejilla, turno, gravedad, raya necesaria, serie | columna (o casilla en tres en raya) |
@@ -88,6 +89,7 @@ Tres niveles con nombre propio: **Doña Remedios (Paseo)**, **Don Anselmo (Tertu
 |---|---|---|---|
 | Parchís | al azar, evitando comer | heurística: comer, meta y seguro suman; quedar a tiro y romper barrera restan | lo anterior + valor esperado de la respuesta de cada rival (expectimax a 2 niveles) y barreras delante de los rivales |
 | Oca | (pura suerte) | — | — |
+| Pensión completa | compra casi todo y puja al azar | guarda una reserva y hace la obra que más renta | la reserva depende de lo que cuesta dormir en casa de los demás; puja cerca del valor y solo acepta tratos que le convienen |
 | Damas | al azar entre las legales | minimax alfa-beta, profundidad 3 | profundización iterativa hasta 8 con límite de tiempo |
 | Dominó | al azar | reglas a mano: soltar las gordas y los dobles, no ahogarse | además lleva la cuenta de lo jugado y de con qué números pasó cada uno (solo información pública) |
 | Cuatro en raya | profundidad 1 con azar | minimax, profundidad 4 | minimax hasta 10 con tabla de transposición y límite de tiempo |
@@ -137,3 +139,15 @@ Javi pidió el 16-12-2026 añadir **sopas de letras con varias dificultades, gen
 - **Máquina:** opcional, con los tres niveles (encuentra una palabra al azar entre las que quedan, tardando más o menos y fallando a veces en Paseo). Sin IA generativa.
 - **Pantalla:** juego ancho (1100 × 972, como oca o dominó), letras grandes (≥ 48 px en Difícil) y contraste alto. Escena propia y festejos ligeros al encontrar una palabra, con las mismas reglas de la tele (sección 6).
 - **Pruebas:** que toda palabra colocada se lee en la rejilla en su dirección, que la dificultad respeta tamaño, número y direcciones, y que con la misma semilla sale la misma sopa.
+
+## 10. Pensión completa (hoteles)
+
+Aprobado por Javi el 23-12-2026: primero la partida corta; la larga, hasta que quede uno, irá en una versión posterior.
+
+- **Reglas** (`src/games/hotel/rules.ts`): 16 pueblos de playa y de interior en 36 casillas, de 2 a 6 jugadores, 2.000 pesetas al empezar. En tu turno puedes hacer una obra (una estrella, 60 % de la parcela) o un trato, y luego tiras. Pueblo libre: se compra o sale a subasta en sobre cerrado. Pueblo ajeno: se paga la noche (10, 25, 50, 80 o 120 % de la parcela según estrellas, y la mitad más en temporada alta). La temporada cambia cada tres rondas y trae un suceso para todos: maleta perdida (solo con móviles), puente de mayo, boda u ola de calor.
+- **Sin eliminados:** si no llega el dinero, el banco recompra solo y a mitad de precio (primero las mitades, luego las estrellas más baratas y al final las parcelas); si aun así falta, se friegan platos y se perdona el resto. El último cobra 200 de más al pasar por la Salida.
+- **Final:** cuando alguien completa las vueltas (3; en variantes, 2 o 4) se termina la ronda. Gana quien suma más entre dinero, parcelas y estrellas.
+- **Socios:** desde 5 jugadores, quien duerme en un hotel ajeno puede proponer comprar la mitad.
+- **Tablero** (`tablero.ts`): el mapa es una maqueta 3D fotografiada de día y de noche (`arte/`, con las coordenadas en `mapa.ts`). Se compone una vez en dos lienzos a pantalla completa y la noche entra cambiando solo la opacidad. Coches, monedas y hoteles que crecen usan `transform` y `opacity`. Es el único juego sin panel lateral: `boardW` es 1920 y el letrero va abajo a la derecha. El mapa se prepara en la pantalla de reglas (`preload`).
+- **Con móviles** (`movil/hotel.ts`): el mapa se mira en la tele; el móvil es el mando y guarda los secretos (pujas, precios y destinos). Con un solo mando, los secretos se piden por turnos.
+- **Pruebas:** `tests/hotel.test.ts`.

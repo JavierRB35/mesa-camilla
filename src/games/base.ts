@@ -47,6 +47,8 @@ export interface GameDef<S = unknown> {
   boardW?: number;
   /** Dibujos grandes del tablero (SVG, ancho, alto), para trazarlos antes de entrar. */
   art?(cfg: TableConfig, state: S): [string, number, number][];
+  /** Tableros a pantalla completa con imágenes propias: las va cargando en lugar de la mesa de fondo. */
+  preload?(): void;
 }
 
 /**
@@ -56,7 +58,7 @@ export interface GameDef<S = unknown> {
 let warming = 0;
 export function warmTable(def: GameDef<any>, cfg: TableConfig): void {
   const turn = ++warming;
-  const jobs: (() => void)[] = [() => prebake(sceneSvg(def.id, nowScene(2, false), def.boardW ?? 1100), 1920, 1080)];
+  const jobs: (() => void)[] = def.preload ? [() => def.preload?.()] : [() => prebake(sceneSvg(def.id, nowScene(2, false), def.boardW ?? 1100), 1920, 1080)];
   if (def.art) {
     let art: [string, number, number][] = [];
     try {
@@ -128,8 +130,13 @@ export abstract class GameView<S> implements Screen {
     if (game === 'oca' || game === 'parchis' || game === 'mentiroso' || game === 'poker' || game === 'escoba' || game === 'cinquillo' || game === 'siete' || game === 'burro' || game === 'pocha' || game === 'cuenta' || game === 'oveja' || game === 'entendedor' || game === 'veo' || game === 'tinta' || game === 'intruso' || game === 'cambio' || game === 'chinchon' || game === 'impostor' || game === 'ahorcado' || game === 'flota' || game === 'tute' || game === 'chinas') this.panel.classList.add('with-scores');
     this.el = h('div', { class: 'screen' }, this.scene.el, this.board, this.panel, this.fx);
     setFxLayer(this.fx);
-    void this.scene.set(nowScene(2, false));
     app.ambient(game);
+    if (boardW >= 1920) {
+      // Tablero a pantalla completa: la mesa de detrás no se vería, así que ni se dibuja ni ocupa memoria.
+      this.scene.el.remove();
+      return;
+    }
+    void this.scene.set(nowScene(2, false));
     // El reloj de la escena marca la hora real: se actualiza una vez por minuto.
     this.clockTimer = setInterval(() => this.updateScene(), 60_000);
   }
@@ -453,6 +460,7 @@ export abstract class GameView<S> implements Screen {
   }
 
   updateScene(): void {
+    if (this.boardW >= 1920) return;
     const st: SceneState = nowScene(this.sceneLevel, this.sceneTension);
     void this.scene.set(st);
   }
