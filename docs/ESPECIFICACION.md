@@ -48,7 +48,7 @@ Cada juego exporta un `GameDef<S>`:
 | Juego | Estado (`rules.ts`) | Jugada |
 |---|---|---|
 | Parchís | fichas por color (casa, casilla 0–67/0–101, pasillo, meta), turno, dado(s), premio pendiente (20/10), seises seguidos, barreras, estadísticas | `{ piece, steps }` |
-| Oca | casilla de cada lado, turnos perdidos, pozo, dados, miembro que tira | tirada y efecto de casilla |
+| Oca | casilla de cada ficha de cada lado, castigos por ficha, dados, fase (tirar o mover) | `roll` tira, `moves` dice adónde iría cada ficha (con rebote en barreras) y `move` la mueve |
 | Damas | tablero 8×8 o 10×10, turno, serie (`Match`) | recorrido de casillas con capturas |
 | Dominó | manos, pozo, cadena con extremos, pasadas, puntos por equipo | `{ tile, end: 'L' | 'R' }` o robar/pasar |
 | Cuatro en raya | rejilla, turno, gravedad, raya necesaria, serie | columna (o casilla en tres en raya) |

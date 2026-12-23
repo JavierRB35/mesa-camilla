@@ -545,6 +545,9 @@ main.oca.mando .raya-pad { min-height: 200px; }
   main.oca > .dom-hint { grid-column: 2; grid-row: 4; margin: 0; }
   main.oca.mando > .big-roll, main.oca > .oca-roll { grid-column: 2; grid-row: 2 / 5; min-height: 0; }
   main.oca > .oca-track { max-height: 100%; overflow: hidden; }
+  /* Oca con una sola ficha que mover: la tarjeta va bajo los dados y el botón ocupa la derecha. */
+  main.oca.mando > .par-move:has(~ .big-roll) { grid-column: 1; grid-row: 4; }
+  main.oca.mando > .par-move:has(~ .big-roll) ~ .dom-hint { display: none; }
   /* Damas: el tablero pequeño ocupa la columna izquierda entera. */
   main.raya.mando > .damas-top { display: contents; }
   main.raya.mando .damas-board.mini { grid-column: 1; grid-row: 2 / 5; width: auto; height: 100%; max-width: 100%; justify-self: center; align-self: center; }
