@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { beats, collect, create, legal, machineMove, nextRound, play, points, sing, singable, swap, trickWinner, type Mode, type TState } from '../src/games/tute/rules';
+import { beats, collect, create, deckSize, legal, machineMove, nextRound, play, points, sing, singable, swap, trickWinner, type Mode, type TState } from '../src/games/tute/rules';
 
 const ok = (r: TState | string) => {
   expect(typeof r).not.toBe('string');
@@ -21,7 +21,7 @@ function full(mode: Mode, n: number, seed: number): TState {
       continue;
     }
     const total = s.hands.flat().length + s.deck.length + (s.trumpCard !== null ? 1 : 0) + s.won.flat().length + s.trick.length;
-    expect(total).toBe(40);
+    expect(total).toBe(deckSize(n));
     const m = machineMove(s, s.turn, k % 2 ? 'maestro' : 'paseo', r);
     if (m.sing !== undefined) s = ok(sing(s, s.turn, m.sing));
     else if (m.swap) s = ok(swap(s, s.turn));
@@ -106,5 +106,42 @@ describe('Tute y Brisca', () => {
         const s = full(mode, n, seed);
         expect(s.phase).toBe('over');
       }
+  });
+
+  it('a tres la mano entera termina: se aparta un dos y todos se quedan sin cartas a la vez', () => {
+    for (const mode of ['tute', 'brisca'] as Mode[])
+      for (let seed = 1; seed <= 6; seed++) {
+        let s = create(mode, 3, 1, seed);
+        expect(s.hands.flat().length + s.deck.length + 1).toBe(39);
+        expect(s.hands.flat()).not.toContain(1);
+        let rnd = seed;
+        const r = () => ((rnd = (rnd * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+        let tricks = 0;
+        for (let k = 0; k < 500 && s.phase === 'play'; k++) {
+          if (s.trick.length === 3) {
+            s = ok(collect(s));
+            tricks++;
+            // Tras recoger, todos tienen las mismas cartas: nadie se queda sin carta cuando le toca.
+            expect(new Set(s.hands.map((h) => h.length)).size).toBe(1);
+            continue;
+          }
+          expect(legal(s, s.turn).length).toBeGreaterThan(0);
+          const m = machineMove(s, s.turn, 'tertulia', r);
+          if (m.sing !== undefined) s = ok(sing(s, s.turn, m.sing));
+          else if (m.swap) s = ok(swap(s, s.turn));
+          else s = ok(play(s, s.turn, m.card!));
+        }
+        expect(s.phase).not.toBe('play');
+        expect(s.end).not.toBeNull();
+        if (s.end!.tute === null) {
+          expect(tricks).toBe(13);
+          expect(s.won.flat().length).toBe(39);
+          expect(s.end!.cards.reduce((a, b) => a + b, 0)).toBe(120);
+        }
+      }
+  });
+
+  it('partidas enteras a tres también terminan', () => {
+    for (let seed = 1; seed <= 6; seed++) for (const mode of ['brisca', 'tute'] as Mode[]) expect(full(mode, 3, seed).phase).toBe('over');
   });
 });
