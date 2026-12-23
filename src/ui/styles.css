@@ -997,3 +997,7 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .tarde-game .art img { width: 70px; height: 56px; }
 .tarde-games + .tarde-note { margin-top: 6px; }
 .tarde-note.una { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* «¿Quién juega?»: un móvil en la esquina de la tarjeta de quien está conectado con el suyo. */
+.seat { position: relative; }
+.seat-tel { position: absolute; top: 12px; right: 14px; }
+.seat-tel svg { display: block; }
