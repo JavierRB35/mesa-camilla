@@ -444,6 +444,8 @@ Para cada juego: reglas como funciones puras (`estadoInicial`, `jugadasLegales`,
 - 63 casillas en espiral, con una ficha por jugador o equipo.
 - Se tiran dos dados y se avanza la suma. Empieza quien saque más, desde fuera del tablero.
 - Gana quien cae exactamente en la 63 (Jardín de la Oca). Lo que sobra se cuenta hacia atrás.
+- **Mover la ficha (Javi, 23-12):** tirar no mueve. La tele señala la casilla donde va a caer la ficha y el jugador la mueve él (OK en el mando o «Mover la ficha» en el móvil). Variante «Anda sola» para quien no quiera el paso de más. La máquina también enseña su destino antes de andar.
+- **Varias fichas (Javi, 23-12):** variante de 1 a 4 fichas por jugador (por defecto, una). Se tira y se elige qué ficha mueve toda la tirada. Dos fichas del mismo jugador en una casilla hacen **barrera**: las de los demás no pasan andando, rebotan y cuentan hacia atrás lo que les queda (los saltos de oca, puente o dados pasan por encima). Posada, pozo y cárcel paran solo a la ficha que cae. Nadie come. Gana quien mete todas en la 63.
 - Varias fichas pueden compartir casilla, salvo en el pozo y la cárcel, donde la que llega rescata a la que estaba.
 
 | Casilla | Número | Efecto | Dicho |

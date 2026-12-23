@@ -160,10 +160,29 @@ export interface DominoPhoneView {
 
 // ---------- La Oca ----------
 
+/** Una ficha que se puede mover en la Oca y adónde iría. */
+export interface OcaPhoneMove {
+  i: number;
+  /** Dónde está: «Salida» o «Casilla 14». */
+  from: string;
+  to: number;
+  /** La frase de la tele: «De la 14 a la 21 (Oca).» */
+  what: string;
+  /** Etiqueta corta de la casilla de llegada («Oca», «Pozo», «Rebota»); vacía si es normal. */
+  tag: string;
+  bad: boolean;
+}
+
 export interface OcaPhoneView {
   game: 'oca';
   key: string;
   phase: 'play' | 'over';
+  /** En tu turno: primero se tira (roll) y luego se mueve la ficha (move). */
+  stage: 'roll' | 'move';
+  /** Jugadas posibles tras tirar; vacío si no es tu turno. */
+  moves: OcaPhoneMove[];
+  /** Mi color. */
+  color: string;
   myTurn: boolean;
   /** Quién tira ahora (nombre de la persona). */
   turnName: string;
@@ -175,7 +194,7 @@ export interface OcaPhoneView {
   /** Le toca otra vez por caer en una oca: «¡Y tiro porque me toca!». */
   again?: boolean;
   /** Fichas en el tablero: nombre del lado, casilla y si es la mía. */
-  sides: { name: string; pos: number; me: boolean; turn: boolean; color: string; wait: string }[];
+  sides: { name: string; pos: number; /** Todas sus fichas. */ all: number[]; me: boolean; turn: boolean; color: string; wait: string }[];
   last: string;
   result: string;
 }

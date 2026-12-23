@@ -81,6 +81,8 @@ export const GAMES: GameMeta[] = [
     variants: [
       { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil es el cubilete: cada uno tira desde el suyo y la ficha avanza en la tele. Sin instalar nada.', options: SI_NO, def: 'no' },
       { key: 'equipos', label: 'Equipos', help: 'Varios comparten ficha y tiran por turnos.', options: [{ value: 'no', label: 'Cada uno la suya' }, { value: '2', label: 'Equipos de 2' }, { value: '3', label: 'Equipos de 3' }], def: 'no', when: (n) => n >= 4 },
+      { key: 'fichas', label: 'Fichas', help: 'Con varias, eliges cuál mueves. Dos tuyas en la misma casilla hacen barrera: los demás no pasan, rebotan y cuentan hacia atrás. Gana quien las lleva todas al jardín.', options: [{ value: '1', label: 'Una' }, { value: '2', label: 'Dos' }, { value: '3', label: 'Tres' }, { value: '4', label: 'Cuatro' }], def: '1' },
+      { key: 'mover', label: 'Mover la ficha', help: 'Tras tirar, la tele enseña en qué casilla caes y tú mueves la ficha. O que ande sola.', options: [{ value: 'yo', label: 'La mueves tú' }, { value: 'sola', label: 'Anda sola' }], def: 'yo' },
       { key: 'dados', label: 'Dados', help: 'Se avanza la suma de los dados.', options: [{ value: '2', label: 'Dos' }, { value: '1', label: 'Uno' }], def: '2' },
       { key: 'primera', label: 'Primera tirada', help: 'Con 6 + 3 a la 26 y con 5 + 4 a la 53.', options: [{ value: 'no', label: 'Normal' }, { value: 'si', label: '6+3 y 5+4' }], def: 'no' },
       { key: 'pozo', label: 'Pozo', help: 'Cuánto se queda quien cae en el pozo.', options: [{ value: 'rescate', label: 'Hasta que le rescaten' }, { value: '2', label: '2 turnos' }], def: 'rescate' },
