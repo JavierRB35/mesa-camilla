@@ -160,6 +160,32 @@ describe('la mesa fija', () => {
     expect((await view(hub, a)).sitting).toBe(true);
   });
 
+  it('la tele puede quitar de la mesa a un móvil que no está conectado', async () => {
+    fakeStorage();
+    let t = 1_000_000;
+    const hub = new RemoteHub(() => t);
+    hub.seatInfo = info(['Javi', 'Mar']);
+    hub.open('f9');
+    const a = await linked(hub, 0, A);
+    const b = await linked(hub, 1, B);
+    hub.close();
+    t += POLL_MS * 3;
+    await view(hub, a);
+    hub.callTable('Oca');
+    const off = hub.tablePhones().filter((p) => !p.online);
+    expect(off.map((p) => p.name)).toEqual(['Mar']);
+    hub.dropPhone(off[0].id);
+    expect(hub.tablePhones().map((p) => p.name)).toEqual(['Javi']);
+    // Cuando su móvil vuelva, ya no está en la mesa ni la tele lo conoce.
+    expect((await hub.handle(req('GET', '/v1/view', undefined, b, 'after=0'))).status).toBe(401);
+    expect((await hub.handle(req('POST', '/v1/back', { device: B }))).status).toBe(404);
+    // Y otra tele encendida después tampoco lo espera.
+    expect(new RemoteHub(() => t).hasCarry()).toBe(true);
+    const again = new RemoteHub(() => t);
+    again.callTable('Oca');
+    expect(again.tablePhones().map((p) => p.name)).toEqual(['Javi']);
+  });
+
   it('la tele recuerda la mesa al reiniciarse y días después', async () => {
     fakeStorage();
     let t = 1_000_000;

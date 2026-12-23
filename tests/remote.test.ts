@@ -9,11 +9,11 @@ function req(method: string, path: string, body?: unknown, auth = '', query = ''
 }
 
 /** Vincula un móvil al asiento y devuelve su sesión. */
-async function link(hub: RemoteHub, seat: number): Promise<string> {
+async function link(hub: RemoteHub, seat: number, device?: string): Promise<string> {
   let jr: JoinRequest | null = null;
   hub.listeners.add({ joinRequested: (r) => (jr = r) });
   const inv = hub.invite(seat);
-  const j = (await hub.handle(req('POST', '/v1/join', { invite: inv }))).body as { pending: string; digits: string };
+  const j = (await hub.handle(req('POST', '/v1/join', { invite: inv, ...(device ? { device } : {}) }))).body as { pending: string; digits: string };
   expect(jr!.digits).toBe(j.digits);
   expect((await hub.handle(req('POST', '/v1/claim', {}, j.pending))).status).toBe(202);
   hub.decide(jr!.requestId, true);
@@ -112,7 +112,7 @@ describe('centro de móviles', () => {
     const hub = new RemoteHub();
     hub.seatInfo = (seat) => ({ seat, label: ['Javier', 'Mar', 'Abuela'][seat], name: '', color: '#888', dark: '#444', colorName: '', shape: '', shapeName: '' });
     hub.open('mesa');
-    const s = await link(hub, 1);
+    const s = await link(hub, 1, 'e'.repeat(32));
     hub.close();
     // No puede jugar en la mesa cerrada, pero sigue unido: ve que espera la siguiente partida.
     expect((await hub.handle(req('POST', '/v1/cmd', { commandId: 'a', cmd: { t: 'x' } }, s))).status).toBe(409);

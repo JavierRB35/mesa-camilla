@@ -55,33 +55,29 @@ describe('«¿Quién juega?» con la mesa de la tarde', () => {
 });
 
 describe('móviles sin identidad', () => {
-  it('uno conectado se sienta una sola vez y no hace pasar por sentado a otro', async () => {
+  it('un móvil que manda una identidad no válida no queda en la mesa al acabar la partida', async () => {
     globalThis.localStorage?.clear?.();
     const hub = getHub();
     hub.callTable(null);
     hub.seatInfo = (seat) => ({ seat, label: ['Javi', 'Marta'][seat], name: ['Javi', 'Marta'][seat], color: '#888', dark: '#444', colorName: '', shape: ['triangulo', 'rombo'][seat], shapeName: '' });
+    (hub as unknown as { carry: Map<string, unknown> }).carry.clear();
     hub.open('x2');
     const toks: string[] = [];
-    for (const seat of [0, 1]) {
+    for (const [seat, device] of [[0, 'no-es-hex'], [1, 'd'.repeat(32)]] as const) {
       let id = '';
       const l = { joinRequested: (r: { requestId: string }) => (id = r.requestId) };
       hub.listeners.add(l);
-      const j = (await hub.handle({ ...req('/v1/join', { invite: hub.invite(seat), device: 'no-es-hex' }, ''), auth: '' })).body as { pending: string };
+      const j = (await hub.handle({ ...req('/v1/join', { invite: hub.invite(seat), device }, ''), auth: '' })).body as { pending: string };
       hub.decide(id, true);
       hub.listeners.delete(l);
       toks.push(((await hub.handle(req('/v1/claim', {}, j.pending))).body as { session: string }).session);
     }
     hub.close();
-    (hub as unknown as { carry: Map<string, unknown> }).carry.forEach((_c, k, m) => toks.includes(k) || m.delete(k));
+    // Sin identidad no se le podría reconocer ni dar de baja: tendrá que escanear otra vez.
+    expect((await see(toks[0])).status).toBe(401);
+    expect((await see(toks[1])).status).toBe(200);
     hub.callTable('La Oca');
-    await see(toks[0]);
-    const seats: (Seat | null)[] = [null, null, null];
-    expect(seatPhones(seats)).toBe(true);
-    expect(seats.filter(Boolean).map((s) => s!.name)).toEqual(['Javi']);
-    // «¡A jugar!» vuelve a mirar: ya no cambia nada (antes devolvía a «¿Quién juega?» sin fin).
-    expect(seatPhones(seats)).toBe(false);
-    const { phonesLine } = await import('../src/remote/sitting');
-    expect(phonesLine(seats)).toBe('Sin conexión: Marta');
+    expect(hub.tablePhones().map((p) => p.name)).toEqual(['Marta']);
     hub.callTable(null);
   });
 });

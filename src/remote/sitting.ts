@@ -175,6 +175,11 @@ export function benchedPhones(seats: readonly (Seat | null)[]): { device: string
   return getHub().tablePhones().filter((p) => p.online && p.device && !seats.some((s) => seatOf(s, p)));
 }
 
+/** Móviles de la mesa sin conexión: desde la tele se les puede quitar de la mesa (no van a contestar). */
+export function offlinePhones(): { id: string; name: string }[] {
+  return getHub().tablePhones().filter((p) => !p.online).map((p) => ({ id: p.id, name: p.name }));
+}
+
 /**
  * Antes de empezar ya no se pregunta nada: quien no está conectado no tiene asiento y se juega sin
  * esperarle (lo aprobó Javi el 23-12); su móvil entra solo en el siguiente juego.

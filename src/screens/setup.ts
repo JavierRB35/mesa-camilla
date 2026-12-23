@@ -19,7 +19,7 @@ import { show } from '../ui/nav';
 import { tokenSvg } from '../ui/shapes';
 import { openTable } from './home';
 import { arrangeDomino, dominoTables, type DominoTable } from './dominoTables';
-import { benchedPhones, callTable, onSitting, phonesLine, readyToStart, seatPhones } from '../remote/sitting';
+import { benchedPhones, callTable, offlinePhones, onSitting, phonesLine, readyToStart, seatPhones } from '../remote/sitting';
 import { getHub } from '../remote/hub';
 import { linkPhones } from '../remote/lobby';
 import { startServer } from '../remote/transport';
@@ -201,6 +201,8 @@ export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: nu
     ...(s ? [] : benchedPhones(d.seats).map((p) => ({ value: `tel:${p.device}`, label: `${p.name}, con su móvil`, sub: 'ya está en la mesa' }))),
     ...(s ? [] : [{ value: 'nuevo', label: 'Móvil nuevo', sub: 'escanea el código de la tele y queda en la mesa' }]),
     ...kinds,
+    // Quien no está conectado no tiene asiento: se le da de baja desde cualquier asiento libre.
+    ...(s ? [] : offlinePhones().map((p) => ({ value: `quita:${p.id}`, label: `Quitar de la mesa a ${p.name}`, sub: 'su móvil está sin conexión; para volver, escaneará el código' }))),
     ...(s && !phone ? [{ value: 'id', label: 'Cambiar color y forma' }, { value: 'vacio', label: 'Dejar el asiento vacío' }] : []),
   ];
   const v = await app.choose<string>(s ? seatName(s, d.seats) : 'Asiento libre', opts, { cancel: 'Volver' });
@@ -218,6 +220,11 @@ export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: nu
   }
   if (v === 'nuevo') {
     await addPhone(app, d, i);
+    return;
+  }
+  if (v.startsWith('quita:')) {
+    const who = offlinePhones().find((p) => p.id === v.slice(6));
+    if (who && (await app.confirm(`¿Quitar de la mesa a ${who.name}?`, 'La tele deja de esperarle. Si quiere volver, tendrá que escanear el código de la tele.', 'Quitar', 'Volver'))) getHub().dropPhone(who.id);
     return;
   }
   if (v.startsWith('tel:')) {

@@ -186,7 +186,7 @@ function loadCarry(now: number): Map<string, Carry> {
   try {
     const raw = globalThis.localStorage?.getItem(CARRY);
     const o = raw ? (JSON.parse(raw) as Record<string, Carry>) : {};
-    return new Map(Object.entries(o).filter(([k, v]) => /^[0-9a-f]{16,64}$/.test(k) && v && typeof v.name === 'string' && v.info && now - v.t < CARRY_MS).map(([k, v]) => [k, { ...v, waitingRev: undefined, sits: false, answered: false, seen: undefined }]));
+    return new Map(Object.entries(o).filter(([k, v]) => /^[0-9a-f]{16,64}$/.test(k) && v && typeof v.name === 'string' && v.info && /^[0-9a-f]{16,64}$/.test(v.device ?? '') && now - v.t < CARRY_MS).map(([k, v]) => [k, { ...v, waitingRev: undefined, sits: false, answered: false, seen: undefined }]));
   } catch {
     return new Map();
   }
@@ -254,6 +254,9 @@ export class RemoteHub {
     for (const [tok, seat] of this.sessions) {
       const info = this.seatInfo(seat);
       const device = this.seatDevice.get(seat) ?? '';
+      // Sin identidad válida no se puede reconocer ni dar de baja: ese móvil no queda en la mesa
+      // (tendrá que escanear otra vez). Los móviles de verdad siempre la mandan.
+      if (!device) continue;
       const identity = identityOf(info);
       this.carry.set(tok, { name: info.name || info.label, device, info, t: this.now(), identity, ...(this.online.has(seat) ? { seen: this.now() } : {}) });
       // Su color y forma le siguen a la siguiente partida aunque no vuelva hasta mañana.
@@ -384,9 +387,9 @@ export class RemoteHub {
   }
 
   /** Los móviles de la mesa mientras la tele prepara partida, para enseñarlo en la tele. */
-  tablePhones(): { device: string; name: string; state: 'pregunta' | 'si' | 'fuera'; online: boolean }[] {
+  tablePhones(): { id: string; device: string; name: string; state: 'pregunta' | 'si' | 'fuera'; online: boolean }[] {
     if (!this.calling) return [];
-    return [...this.carry.values()].map((c) => ({ device: c.device, name: c.name, state: c.sits ? 'si' : c.answered ? 'fuera' : 'pregunta', online: this.carryOnline(c) }));
+    return [...this.carry].map(([id, c]) => ({ id, device: c.device, name: c.name, state: c.sits ? 'si' : c.answered ? 'fuera' : 'pregunta', online: this.carryOnline(c) }));
   }
 
   /** ¿Ha preguntado hace poco este móvil de la mesa? Si no, la tele lo enseña sin conexión. */
@@ -417,7 +420,9 @@ export class RemoteHub {
   dropPhone(device: string): void {
     if (!device) return;
     for (const [tok, c] of [...this.carry]) {
-      if (c.device !== device) continue;
+      // También por su `id` de tablePhones: así se quita a uno que no está conectado o no tiene identidad.
+      if (tok === device) device = c.device || device;
+      if (c.device !== device && tok !== device) continue;
       this.carry.delete(tok);
       for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 401, body: { error: 'baja' } });
     }
