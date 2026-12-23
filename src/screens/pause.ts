@@ -1,5 +1,6 @@
 /** Menú de pausa: seguir, guardar y salir, abandonar (con confirmación) y extras del juego. */
 import type { App } from '../app';
+import type { SavedTable } from '../core/save';
 import { IDENTITIES, LEVELS, MACHINE, NAMES, seatName, type Seat } from '../core/players';
 import type { GameView } from '../games/base';
 import type { PanelButton } from '../games/types';
@@ -53,6 +54,19 @@ export async function openPause<S>(app: App, view: GameView<S>, extras: PanelBut
 }
 
 /**
+ * Una partida pasa a jugarse con los móviles que acaban de sentarse. Si es la ronda en curso de La
+ * tarde de juegos (o La sobremesa), la tarde entera pasa a móviles con esos mismos asientos: si no,
+ * la ronda siguiente volvía al mando y dejaba otra vez fuera a los móviles.
+ */
+export function intoPhones(app: App, t: SavedTable): void {
+  if (meta(t.game).variants.some((v) => v.key === 'movil')) t.cfg.variants.movil = 'si';
+  app.saveTable(t);
+  app.save.update((s) => {
+    if (s.tarde?.tableId === t.id) s.tarde = { ...s.tarde, movil: true, seats: t.cfg.seats.map((x) => ({ ...x })) };
+  });
+}
+
+/**
  * Desde la pausa de una partida que se juega con el mando: los móviles de la mesa conectados ocupan
  * los asientos de persona y la partida sigue, en el mismo punto, con móvil. Es lo mismo que guardar,
  * salir y reanudar, sin salir.
@@ -64,8 +78,7 @@ async function phonesIn<S>(app: App, view: GameView<S>, name: string): Promise<v
     await app.notice('No hay móviles conectados', 'Ningún móvil de la mesa está conectado ahora, o no queda asiento de persona libre. Abrid la mesa en el móvil y probad otra vez.', 'Volver a la partida');
     return;
   }
-  view.cfg.variants.movil = 'si';
-  app.saveTable(view.table);
+  intoPhones(app, view.table);
   const { openTable } = await import('./home');
   openTable(app, view.table);
 }

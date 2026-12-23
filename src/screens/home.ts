@@ -11,6 +11,7 @@ import { cardArt } from '../ui/cards';
 import { h, setText } from '../ui/dom';
 import { tokenSvg } from '../ui/shapes';
 import { AUTHOR } from './intro';
+import { intoPhones } from './pause';
 import { openSettings } from './settings';
 import { startSetup } from './setup';
 import { getHub } from '../remote/hub';
@@ -244,10 +245,7 @@ async function resumeDialog(app: App, t: SavedTable, name: string, facts: string
       ),
     );
     if (v === 'go') {
-      if (seatResumed(t.cfg.seats)) {
-        if (meta(t.game).variants.some((x) => x.key === 'movil')) t.cfg.variants.movil = 'si';
-        app.saveTable(t);
-      }
+      if (seatResumed(t.cfg.seats)) intoPhones(app, t);
       break;
     }
     if (v === null) {
