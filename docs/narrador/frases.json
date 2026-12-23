@@ -1,0 +1,2056 @@
+{
+  "situaciones": [
+    {
+      "seccion": "Generales",
+      "situacion": "Empieza la partida",
+      "frases": [
+        {
+          "frase": "¡Arrancamos! Que se enfríe el café.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "Empieza la partida. ¿Estamos todos?",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Comienza el juego. Pique libre.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡En juego! Manos al móvil.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Empezamos. Las excusas, por turnos.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Queda inaugurada la sobremesa de hoy.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Empieza la partida. Quien dijo que venía a mirar ya tiene el móvil preparado.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Ya estamos jugando! A ver quién se lleva hoy los aplausos del salón.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Damos comienzo a la partida. Todo el mundo tiene sitio en esta mesa.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Arranca el juego. De momento, en esta familia nos hablamos todos.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Ya se juega. Queda prohibido distraer al personal ofreciendo croquetas.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Vamos allá! Hoy se decide quién elige dónde se sienta la próxima vez.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Turno",
+      "frases": [
+        {
+          "frase": "Le toca a {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador}, tu turno. Cuídame la mesa.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Adelante, {jugador}! Es tu turno.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Ahora juega {jugador}. Te escuchamos.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Turno de {jugador}. Silencio en el gallinero.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡A jugar, {jugador}! Te toca.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador}, te toca. Consejos no te van a faltar, desde luego.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "El turno pasa a {jugador}. Los demás podemos descansar un momento.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Tiene la palabra {jugador}. A ver cuánto tardamos en interrumpir.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Llega el turno de {jugador}. ¡A ver qué se cuece en esa esquina!",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador}, ahora juegas tú. Si sale bien, la idea fue mía.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Quien juega ahora es {jugador}. Dejemos un poco de sitio.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Acierto",
+      "frases": [
+        {
+          "frase": "¡Acierto de {jugador}! De lleno.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} da con la buena.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Esa vale, {jugador}. Y sin discusión.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡En el clavo, {jugador}!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Buena jugada de {jugador}. Cuenta.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} acierta. Me quito el sombrero.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Ha acertado {jugador}. Mi cuñado también lo sabía, pero después.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Qué acierto, {jugador}! De esos que levantan a la visita del sofá.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "La jugada de {jugador} es correcta. Podemos seguir con la partida.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} da en el blanco. Y yo que ya estaba negando con la cabeza.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Esa sí, {jugador}. Ha entrado más limpia que el cuchillo en el flan.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Lo consigue {jugador}! Una de esas que apetece volver a ver.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Fallo",
+      "frases": [
+        {
+          "frase": "Esta se le escapa a {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} falla. Esa venía con curvas.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡No entra, {jugador}! Qué rabia.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "No vale la jugada de {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Se torció la cosa, {jugador}. Fallo.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Esa no, {jugador}. Ni envolviéndola para regalo.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Ha fallado {jugador}. A mí también me había dado buena espina.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} no acierta esta vez. La partida sigue su curso.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Se le resiste a {jugador}. Esa no entra ni empujando entre todos.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Se escapa la de {jugador}! Ya tenía las manos listas para aplaudir.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador}, esa no vale. Lo he preguntado hasta en la cocina.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Otro día será, {jugador}. Hoy esa jugada ha salido rana.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Racha de aciertos",
+      "frases": [
+        {
+          "frase": "¡{jugador} encadena aciertos! Que siga.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "Otro acierto seguido para {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} sigue acertando. ¿Quién lleva la cuenta?",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Qué racha de aciertos, {jugador}!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Acierta otra vez {jugador}. Dale cuerda.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Van varios seguidos, {jugador}. Todos buenos.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} lleva varios aciertos seguidos. Ya aplaudo con una mano y meriendo con la otra.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Suma y sigue {jugador}! Un acierto detrás de otro, sin perder el paso.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "No para de acertar {jugador}. A este ritmo nos quedamos sin confeti.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Continúa la buena racha de {jugador}. Vuelve a dar en el clavo.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Otro acierto de {jugador} y van unos cuantos. Esto ya parece una costumbre.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Cómo viene {jugador}! Lleva una hilera de aciertos que cruza el salón.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Racha de fallos",
+      "frases": [
+        {
+          "frase": "{jugador} encadena varios fallos.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Otro fallo, {jugador}. Vaya tarde lleva la suerte.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Otro fallo para {jugador}! Vaya racha.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} vuelve a fallar. Paciencia y bizcocho.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Ya van varios fallos seguidos, {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Sigue el atasco, {jugador}. Otra que falla.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} lleva varios fallos seguidos. La suerte ha salido a comprar pan y hay cola.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Vuelve a fallar {jugador}. A ver si cambia la racha en la próxima.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Se acumulan los fallos de {jugador}. Habrá que darle la vuelta al cojín.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Otra que se escapa, {jugador}! A ver quién rompe antes esta mala racha.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} sigue sin acertar. ¿Probamos a sentarnos al otro lado de la mesa?",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Van unos cuantos fallos, {jugador}. Hasta los churros salen torcidos y luego mira.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Cambio de líder",
+      "frases": [
+        {
+          "frase": "¡{jugador} adelanta a {rival} y manda!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} supera a {rival} y lidera.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Nuevo liderato de {jugador}. Permiso, {rival}.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡{jugador} en cabeza! Acaba de pasar a {rival}.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Ahora manda {jugador} por delante de {rival}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} le quita el trono a {rival}.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} adelanta a {rival} y se pone en cabeza. Ha dejado puesto el intermitente.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Cambio en cabeza! {jugador} pasa a {rival} y se lleva el liderato.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "El primer puesto pasa de {rival} a {jugador}. Aún está caliente el asiento.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Al frente de la partida va {jugador} tras superar a {rival}.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} toma la delantera a {rival}. Que alguien cambie el nombre en la servilleta.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Atención a {jugador}! Acaba de desbancar a {rival} del primer puesto.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Empate",
+      "frases": [
+        {
+          "frase": "Hay empate. Todo igual.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Empate. Ni con la cinta métrica.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Iguales! Esto se anima.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "La cosa está empatada. Repartid el flan.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "De momento, vamos a la par.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Empate! Vuelta a empezar con los nervios.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "Hay empate. Hasta para esto se ponen de acuerdo en esta casa.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Se iguala la partida! Ahora sí que quiero ver la siguiente jugada.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Empate en la mesa. Y solo habíamos comprado una corona.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Seguimos jugando con el marcador igualado. Veremos cuánto dura el empate.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "A la par, como las dos zapatillas que nunca encuentro juntas.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Esto está empatado! Que nadie se vaya a por hielo todavía.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Victoria cercana",
+      "frases": [
+        {
+          "frase": "¡{jugador} tiene la victoria a tiro!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} roza el triunfo. Enfriad la horchata.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Falta muy poco para que gane {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Casi es de {jugador} la partida.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡{jugador}, ya se ve la meta!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} está a punto de ganar. Disimulad.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} tiene la victoria al alcance de la mano. Que nadie mueva la mesa.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡A un suspiro de ganar está {jugador}! Aquí ya ni crujen las patatas.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "A {jugador} le queda muy poco para llevarse la partida.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} casi ha ganado. Ya hay quien está pidiendo la revancha.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Qué cerca tiene {jugador} la victoria! Aguantad un poquito más.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "El triunfo de {jugador} está al caer. Voy sacando la vajilla buena.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Remontada desde el último puesto",
+      "frases": [
+        {
+          "frase": "¡{jugador} remonta desde la cola!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} deja atrás el último puesto.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "De la cola para arriba va {jugador}.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Sube {jugador}! Empezó la remontada desde abajo.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} deja el último puesto. ¡Abrid paso!",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Desde el último lugar, {jugador} recupera terreno.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} remonta desde la cola. Se ha abierto paso como quien lleva una bandeja de cafés.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Atención a la remontada de {jugador}! Iba en último lugar y ya está subiendo.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Del último puesto se escapa {jugador}. Le ha sentado bien el cambio de aires.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} gana posiciones después de ir a la cola de la partida.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Iba {jugador} en último lugar. Ahora remonta y aquí se han acabado las risitas.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Qué subida la de {jugador}! Desde el fondo de la tabla y hacia arriba.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Turno largo",
+      "frases": [
+        {
+          "frase": "{jugador}, seguimos en tu turno.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador}, ¿te ponemos un café mientras decides?",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Aún te toca jugar, {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "La jugada de {jugador} va a fuego lento.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Cuando quieras, {jugador}! Seguimos pendientes.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} sigue pensando. El flan tiembla.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador}, seguimos esperando tu jugada. ¿Vamos pelando las mandarinas mientras tanto?",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "El turno sigue siendo de {jugador}. Tómate un momento para decidir.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Todavía decide {jugador}. A este guiso ya le va haciendo falta caldo.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡{jugador}, estamos pendientes de tu jugada! Tienes al salón entero en vilo.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} se toma su tiempo. Hasta el reloj se ha sentado a esperar.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Esperamos a {jugador}. Si alguien quiere ir al baño, yo creo que le da tiempo.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Victoria",
+      "frases": [
+        {
+          "frase": "¡Gana {jugador}! ¡Arriba ese salón!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "La partida se la lleva {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} gana. Que firme el mantel.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Victoria para {jugador}! Menudo final.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Ha ganado {jugador}. Se admiten aplausos.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "El primer puesto es para {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} se lleva la victoria. Que elija la mejor esquina del bizcocho.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡La partida es de {jugador}! Un aplauso que se oiga en la escalera.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Tenemos victoria de {jugador}. Mañana nos lo vuelve a contar con más detalles.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Termina el juego con {jugador} en lo más alto de la clasificación.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Se impone {jugador}. Le corresponde por derecho el sillón que se reclina.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Lo ha conseguido {jugador}! Esta partida ya tiene nombre y apellido.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Último puesto",
+      "frases": [
+        {
+          "frase": "{jugador} cierra la clasificación.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} queda en la cola. Ven, hay sitio.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Un aplauso para {jugador}, que cierra tabla!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "El último puesto es de {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} cierra el grupo. Yo voy contigo.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Farolillo rojo para {jugador}. Alumbra de maravilla.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} queda en último lugar. Desde ahí se ve venir la revancha.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Cierra la clasificación {jugador}. Gracias por llegar hasta aquí con nosotros.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "En la cola queda {jugador}. Te he guardado el trozo con más chocolate.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡{jugador} cruza la meta en último lugar! Que no falte ese aplauso.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} termina al final de la tabla. Justo donde empieza el mantel de flores.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Última posición para {jugador}. Si damos la vuelta a la mesa, abres tú.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Generales",
+      "situacion": "Final y revancha",
+      "frases": [
+        {
+          "frase": "Se acabó. ¿Otra y recogemos de verdad?",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Fin de partida. ¿Jugamos otra?",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Partida terminada! ¿Quién quiere revancha?",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Hasta aquí llegamos. ¿Echamos la penúltima?",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Hemos terminado. ¿Volvemos a jugar?",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Se acabó esta! ¿Arrancamos otra ya?",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "Se acabó la partida. ¿Otra rápida de esas que se nos hace de noche?",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Final de partida! ¿Quién se apunta a darle la vuelta al resultado?",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Ya hemos acabado. ¿Jugamos otra o vais en serio con lo de recoger?",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Esta partida ha terminado. ¿Os apetece empezar una nueva?",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Cerramos la partida. ¿Una más mientras aparece la tapa del táper?",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Llegamos al final! ¿Nos damos otra alegría antes de levantarnos de la mesa?",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        }
+      ]
+    },
+    {
+      "seccion": "Ahorcado",
+      "situacion": "Letra presente",
+      "frases": [
+        {
+          "frase": "{jugador} pide la {letra} y está.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Ahí está la {letra} de {jugador}!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "Sí hay {letra}, {jugador}. Estaba bien escondida.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} acierta con la {letra}. ¡Seguimos!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} pide la {letra} y aparece. Ha esperado a que la llamaran.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "La {letra} que ha dicho {jugador} está en la palabra.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Buena elección, {jugador}! La {letra} está y ya ocupa su sitio.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Ha salido la {letra} de {jugador}. Esa tenía silla reservada.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Ahorcado",
+      "situacion": "Letra repetida",
+      "frases": [
+        {
+          "frase": "¡{jugador} encuentra varias veces la {letra}!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} pide la {letra}. ¡Salen en familia!",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "La {letra} de {jugador} sale varias veces.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Hay varias, {jugador}. La {letra} trae compañía.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} acierta con la {letra}. Hay unas cuantas y todas se llaman igual.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Se repite la {letra} que ha elegido {jugador}! Menudo salto acaba de dar la palabra.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "En la palabra aparece más de una vez la {letra} de {jugador}.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} pide una {letra} y salen varias. Como cuando pides una patata del plato de al lado.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Ahorcado",
+      "situacion": "Letra ausente",
+      "frases": [
+        {
+          "frase": "{jugador} pide la {letra}. No está.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Ni rastro de la {letra}, {jugador}.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Falla {jugador}! No hay ni una {letra}.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "La {letra} de {jugador} nos da plantón.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} prueba con la {letra} y no hay ninguna. He mirado hasta debajo del mantel.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "No está la {letra} que ha elegido {jugador}. Se suma un fallo.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Esa {letra}, {jugador}, no sale. Hoy le tocaba librar.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Se escapa la de {jugador}! La {letra} no está y el dibujo sigue creciendo.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Ahorcado",
+      "situacion": "Último fallo disponible",
+      "frases": [
+        {
+          "frase": "¡Un fallo más y se acaba!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "Solo queda un fallo de margen.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Queda un fallo. Cuidado con el lápiz.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Última oportunidad! Otro fallo y perdemos.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "Un fallo más y se acabó. ¿Quién le ha dado el lápiz a ese dibujo?",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Ya solo queda un fallo antes de que termine la partida.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡No podemos volver a fallar! El próximo error nos deja fuera.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Queda un solo fallo. Hasta para respirar vamos a pedir turno.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Ahorcado",
+      "situacion": "Pocas letras pendientes",
+      "frases": [
+        {
+          "frase": "Faltan muy pocas letras.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Ya casi está! Quedan pocos huecos.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "Quedan pocas letras. Ya huele a final.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Qué poquito falta para completar la palabra!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Faltan muy pocas letras. Ya asoma la palabra por las rendijas.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "A la palabra solo le quedan unas letras por descubrir.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Casi la tenemos! Apenas quedan huecos por rellenar en la palabra.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Queda muy poco por completar. Ya caben las letras que faltan en una cucharilla.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Ahorcado",
+      "situacion": "Palabra adivinada",
+      "frases": [
+        {
+          "frase": "¡Acertasteis! La palabra era {palabra}.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "Palabra resuelta. Era {palabra}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Habéis dado con {palabra}. ¡Misterio resuelto!",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Lo habéis conseguido! Era {palabra}.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Habéis acertado la palabra. Era {palabra}. Ahora sí que la sabía todo el mundo.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "La respuesta correcta es {palabra}. Habéis dado con la palabra.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Adivinasteis {palabra}. Ya puedo soltar el aire que me quedaba.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Era {palabra} y la habéis sacado! Que se oiga ese aplauso.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Ahorcado",
+      "situacion": "Palabra sin resolver",
+      "frases": [
+        {
+          "frase": "Nadie acertó. Era {palabra}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Se nos escapó. Era {palabra}.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Quedó sin resolver! La palabra era {palabra}.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{palabra} era la respuesta. Nadie la adivinó.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "No la sacó nadie. Era {palabra}. Ahora vienen los de «la iba a decir».",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Se quedó en el tintero! Nadie dio con la palabra {palabra}.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "La palabra era {palabra} y esta vez se nos ha resistido a todos.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Nos ganó la palabra. Era {palabra}. Yo también me he enterado ahora.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "El Mentiroso",
+      "situacion": "Acusación acertada",
+      "frases": [
+        {
+          "frase": "¡{jugador} pilla a {rival} en plena mentira!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} acierta. {rival} iba de farol.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{rival} mentía. {jugador} le cazó.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} descubre el farol de {rival}. ¡Vaya!",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} acusa a {rival} y acierta. Esa mentira tenía el precio todavía puesto.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Pilló {jugador} a {rival}! Era mentira y acaba de quedar al descubierto.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Tenía razón {jugador}. Lo que había dicho {rival} era mentira.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{rival} iba de farol y {jugador} lo ha visto hasta con la persiana bajada.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "El Mentiroso",
+      "situacion": "Acusación equivocada",
+      "frases": [
+        {
+          "frase": "{jugador} acusa sin razón. {rival} decía la verdad.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{rival} decía la verdad. Falló la acusación, {jugador}.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Se equivoca {jugador}! {rival} decía la verdad.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} acusa a {rival}. ¡Y era verdad!",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} se equivoca al acusar a {rival}. Era verdad, aunque sonara a cuento.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Decía la verdad {rival}. La acusación de {jugador} ha sido un error.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Acusación fallida de {jugador}! Esta vez {rival} iba con la verdad por delante.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{rival} decía la verdad y {jugador} no se lo creyó. Yo ya pedía testigos.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Juegos de cartas",
+      "situacion": "Recogida de cartas",
+      "frases": [
+        {
+          "frase": "{jugador} se lleva las cartas.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Para {jugador} lo que había en la mesa.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Esas cartas son para {jugador}!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} recoge las cartas. Ni las migas deja.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} se lleva las cartas de la mesa. El mantel se queda, que es de casa.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Las cartas que estaban en juego van a parar a {jugador}.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Se las lleva {jugador}! Todas esas cartas cambian de manos.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Todo lo de la mesa para {jugador}. Al café invito yo.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Juegos de cartas",
+      "situacion": "Pronóstico exacto",
+      "frases": [
+        {
+          "frase": "¡{jugador} clava lo que había anunciado!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} cumple exactamente su pronóstico.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Lo dicho por {jugador}, al milímetro.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} cumple lo prometido. Ni más ni menos.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} consigue justo lo que dijo. ¿Y el tiempo del domingo cómo lo ves?",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "El resultado de {jugador} coincide con lo que había anunciado.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Qué puntería la de {jugador}! Ha hecho exactamente lo que dijo que haría.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} lo ha clavado. La próxima vez que calcule también el arroz.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Juegos de cartas",
+      "situacion": "Pronóstico muy desviado",
+      "frases": [
+        {
+          "frase": "{jugador} se queda lejos de su pronóstico.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} falla el pronóstico por mucho.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Vaya diferencia con lo previsto por {jugador}!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Del dicho de {jugador} al hecho, kilómetros.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} se queda lejos de lo anunciado. Entre una cosa y otra cabe la plaza del pueblo.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "El resultado de {jugador} se aparta mucho de lo que había previsto.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Poco se parece lo de {jugador} a su pronóstico. Como un huevo a una castaña.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} calculó una cosa y salió otra bien distinta. Pasa mucho con las raciones de macarrones.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Juegos de cartas",
+      "situacion": "Se pasa de siete y media",
+      "frases": [
+        {
+          "frase": "{jugador} se pasa de siete y media.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Más de siete y media! {jugador} se pasa.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "{jugador} rebasa las siete y media. ¡Frena!",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "Siete y media superadas. Se pasó {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} se ha pasado de siete y media. Aquí sobra hasta la propina.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Se pasa {jugador}! Ha cruzado la raya de las siete y media.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "La suma de {jugador} supera las siete y media. Se ha pasado.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} pasa de siete y media. Y aquí no vale quitarle un pellizco.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Juegos de cartas",
+      "situacion": "Derrota en la ronda del Burro",
+      "frases": [
+        {
+          "frase": "{jugador} pierde esta ronda del Burro.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Esta del Burro se le escapa a {jugador}.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Ronda perdida para {jugador} en el Burro!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} pierde la ronda. El Burro manda.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} pierde esta ronda del Burro. Se ha oído el trote desde aquí.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "En el Burro, la ronda termina con derrota de {jugador}.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Se le escapa a {jugador} la ronda del Burro! Qué jaleo de manos.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Ha perdido {jugador} esta mano del Burro. Que alguien cierre la verja del corral.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Juegos de rapidez",
+      "situacion": "Primer hallazgo",
+      "frases": [
+        {
+          "frase": "¡{jugador} lo encuentra antes que nadie!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "El primer hallazgo es de {jugador}.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} lo encuentra antes. ¡Qué vista!",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡{jugador} da con ello antes que nadie!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} lo ha encontrado antes que nadie. Luego me buscas las gafas.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Quien antes ha dado con ello ha sido {jugador}.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Se adelanta {jugador} a todo el mundo! Ya lo ha encontrado.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} se lleva el primer hallazgo. Yo todavía estaba ajustando el cojín.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Juegos de rapidez",
+      "situacion": "Fallo por precipitación",
+      "frases": [
+        {
+          "frase": "{jugador} se precipita y falla.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Demasiada prisa, {jugador}. Esa no era.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "¡Falla {jugador} por ir tan deprisa!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} se adelanta demasiado. Fallo.",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "{jugador} ha fallado por las prisas. El dedo ha salido antes que el ojo.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Se ha precipitado {jugador} y la elección no es correcta.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡No vale, {jugador}! Por un poco de prisa se ha escapado el acierto.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Las prisas le juegan una mala pasada a {jugador}. Esa no era ni por el forro.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    },
+    {
+      "seccion": "Juegos de rapidez",
+      "situacion": "Último elemento",
+      "frases": [
+        {
+          "frase": "¡Solo queda uno por encontrar!",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": true
+        },
+        {
+          "frase": "Falta un único hallazgo.",
+          "longitud": "corta",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "Queda uno. ¿Quién mira detrás del sofá?",
+          "longitud": "corta",
+          "tono": "pícaro",
+          "favorita": false
+        },
+        {
+          "frase": "¡A por el último! Solo falta uno.",
+          "longitud": "corta",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Solo queda uno por encontrar. Se ve que está a gusto donde está.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        },
+        {
+          "frase": "Ya se ha encontrado todo menos una cosa. Seguimos buscando.",
+          "longitud": "larga",
+          "tono": "neutro",
+          "favorita": false
+        },
+        {
+          "frase": "¡Queda un último hallazgo! A ver quién lo encuentra antes que nadie.",
+          "longitud": "larga",
+          "tono": "emocionante",
+          "favorita": false
+        },
+        {
+          "frase": "Falta uno y acabamos. Es como el calcetín que se queda dentro de la lavadora.",
+          "longitud": "larga",
+          "tono": "pícaro",
+          "favorita": true
+        }
+      ]
+    }
+  ],
+  "bromas": [
+    {
+      "tema": "El café",
+      "frases": [
+        "Empieza la partida. Acabo de hacer café.",
+        "{jugador}, seguimos en tu turno. El café ya se puede beber.",
+        "Fin de partida. ¿Otra? Al café le pongo hielo y arreglado."
+      ]
+    },
+    {
+      "tema": "La silla que cruje",
+      "frases": [
+        "Empieza el juego. Si oís crujir mi silla, soy yo.",
+        "¡Empate! Ha crujido la silla y esta vez ni me he movido.",
+        "¡Gana {jugador}! La silla también aplaude, a su manera."
+      ]
+    },
+    {
+      "tema": "La última croqueta",
+      "frases": [
+        "Arrancamos. Queda una croqueta y nadie la quiere, por lo visto.",
+        "¡Empate! También hay dos tenedores a la misma distancia de la croqueta.",
+        "Se acabó la partida. ¿Otra mientras averiguamos quién se ha comido la croqueta?"
+      ]
+    },
+    {
+      "tema": "El vecino de abajo",
+      "frases": [
+        "Empieza la partida. El vecino de abajo ha pedido que no arrastremos las sillas.",
+        "¡{jugador} se acerca a la victoria! El vecino de abajo pregunta cómo va la cosa.",
+        "¡Ha ganado {jugador}! El vecino de abajo dice que si puede subir a la siguiente."
+      ]
+    },
+    {
+      "tema": "La foto de familia",
+      "frases": [
+        "Empezamos. Al acabar nos hacemos una foto de familia.",
+        "¡Empate! Quietos ahí, que es cuando mejor cara ponéis todos.",
+        "¿Otra partida? Pues nada, en la foto va a salir el desayuno."
+      ]
+    }
+  ]
+}
