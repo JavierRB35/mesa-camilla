@@ -129,7 +129,8 @@ function saveSessions(tableId: string, list: [string, number][]): void {
     // Solo se guarda la mesa en curso.
     for (let i = ls.length - 1; i >= 0; i--) {
       const k = ls.key(i);
-      if (k?.startsWith(STORE) && k !== STORE + tableId) ls.removeItem(k);
+      // La mesa fija ('mc.hub.carry') no es una partida: no se borra (antes se perdía al cerrar la app).
+      if (k?.startsWith(STORE) && k !== STORE + tableId && k !== CARRY) ls.removeItem(k);
     }
     if (list.length) ls.setItem(STORE + tableId, JSON.stringify(list));
     else ls.removeItem(STORE + tableId);
@@ -141,11 +142,13 @@ function saveSessions(tableId: string, list: [string, number][]): void {
 /**
  * Sobremesa: los móviles de la mesa anterior siguen unidos a la tele, esperando. Al abrir otra mesa
  * (otra partida, la siguiente ronda de la tarde, otro juego), cada uno se sienta solo en el asiento
- * con su mismo nombre, sin escanear ni aceptar nada. Pasado este tiempo sin mesa, se sueltan.
+ * con su mismo nombre, sin escanear ni aceptar nada.
+ *
+ * Desde el 23-12-2026 (Javi) es la mesa fija: el móvil se conecta una vez y entra solo en cada juego,
+ * sin preguntas; las bajas se dan solo desde la tele, y la tele recuerda la mesa aunque pasen días.
+ * Solo se suelta un móvil que lleva dos meses sin aparecer.
  */
-export const CARRY_MS = 3 * 60 * 60_000;
-/** Un «Sí, me siento» sigue valiendo estos minutos si la tele vuelve atrás y elige el mismo juego. */
-export const KEEP_SIT_MS = 10 * 60_000;
+export const CARRY_MS = 60 * 24 * 60 * 60_000;
 const CARRY = 'mc.hub.carry';
 interface Carry {
   name: string;
@@ -183,7 +186,7 @@ function loadCarry(now: number): Map<string, Carry> {
   try {
     const raw = globalThis.localStorage?.getItem(CARRY);
     const o = raw ? (JSON.parse(raw) as Record<string, Carry>) : {};
-    return new Map(Object.entries(o).filter(([k, v]) => /^[0-9a-f]{16,64}$/.test(k) && v && typeof v.name === 'string' && v.info && now - v.t < CARRY_MS).map(([k, v]) => [k, { ...v, waitingRev: undefined, sits: false }]));
+    return new Map(Object.entries(o).filter(([k, v]) => /^[0-9a-f]{16,64}$/.test(k) && v && typeof v.name === 'string' && v.info && now - v.t < CARRY_MS).map(([k, v]) => [k, { ...v, waitingRev: undefined, sits: false, answered: false, seen: undefined }]));
   } catch {
     return new Map();
   }
@@ -229,7 +232,10 @@ export class RemoteHub {
 
   constructor(now: () => number = Date.now) {
     this.now = now;
+    // Con mesa guardada, la numeración sigue por delante de la que recuerdan los móviles: si tras
+    // reiniciar la tele coincidiera con la suya, se quedarían con la pantalla vieja.
     this.carry = loadCarry(now());
+    if (this.carry.size) this.rev = Math.floor(now() / 1000);
   }
 
   private saveCarry(): void {
@@ -249,7 +255,7 @@ export class RemoteHub {
       const info = this.seatInfo(seat);
       const device = this.seatDevice.get(seat) ?? '';
       const identity = identityOf(info);
-      this.carry.set(tok, { name: info.name || info.label, device, info, t: this.now(), identity });
+      this.carry.set(tok, { name: info.name || info.label, device, info, t: this.now(), identity, ...(this.online.has(seat) ? { seen: this.now() } : {}) });
       // Su color y forma le siguen a la siguiente partida aunque no vuelva hasta mañana.
       if (device && this.devices.has(device)) this.rememberDevice(device, this.deviceName(device) ?? info.name, identity);
     }
@@ -316,10 +322,19 @@ export class RemoteHub {
       this.saveCarry();
       return null;
     }
+    const back = !this.carryOnline(c);
     c.seen = this.now();
+    c.t = this.now();
+    if (back) {
+      // Entra solo en lo que la tele esté preparando, salvo que la tele le haya quitado el asiento.
+      if (this.calling && !c.answered) c.sits = c.answered = true;
+      queueMicrotask(() => {
+        for (const l of this.listeners) l.table?.();
+      });
+    }
     c.waitingRev ??= ++this.rev;
     if (after !== c.waitingRev) {
-      const v: PhoneView = { rev: c.waitingRev, seat: c.info, phase: 'lobby', askName: false, paused: false, game: null, waiting: true, ...(this.calling ? (c.sits ? { sitting: true, next: this.calling } : { ask: this.calling, next: this.calling, ...(c.answered ? { benched: true } : {}) }) : c.missed ? { missed: c.missed } : c.sits ? { sitting: true } : {}) };
+      const v: PhoneView = { rev: c.waitingRev, seat: c.info, phase: 'lobby', askName: false, paused: false, game: null, waiting: true, ...(this.calling ? (c.sits ? { sitting: true, next: this.calling } : { next: this.calling, benched: true }) : c.missed ? { missed: c.missed } : c.sits ? { sitting: true } : {}) };
       return { status: 200, body: v };
     }
     for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 204 });
@@ -343,9 +358,9 @@ export class RemoteHub {
       // Volver atrás en la tele no borra el «Sí» al mismo juego; otro juego se pregunta otra vez (Javi).
       if (!game) continue;
       c.missed = undefined;
-      const keep = !!c.sits && c.satFor === game && this.now() - (c.satAt ?? 0) < KEEP_SIT_MS;
-      c.sits = keep;
-      c.answered = keep;
+      // La mesa fija: todos entran solos, sin contestar nada. Quien no está conectado entra al volver.
+      c.sits = this.carryOnline(c);
+      c.answered = c.sits;
     }
     for (const p of [...this.carryPolls]) this.endCarryPoll(p, { status: 204 });
     for (const l of this.listeners) l.table?.();
@@ -369,9 +384,51 @@ export class RemoteHub {
   }
 
   /** Los móviles de la mesa mientras la tele prepara partida, para enseñarlo en la tele. */
-  tablePhones(): { device: string; name: string; state: 'pregunta' | 'si' | 'fuera' }[] {
+  tablePhones(): { device: string; name: string; state: 'pregunta' | 'si' | 'fuera'; online: boolean }[] {
     if (!this.calling) return [];
-    return [...this.carry.values()].map((c) => ({ device: c.device, name: c.name, state: c.sits ? 'si' : c.answered ? 'fuera' : 'pregunta' }));
+    return [...this.carry.values()].map((c) => ({ device: c.device, name: c.name, state: c.sits ? 'si' : c.answered ? 'fuera' : 'pregunta', online: this.carryOnline(c) }));
+  }
+
+  /** ¿Ha preguntado hace poco este móvil de la mesa? Si no, la tele lo enseña sin conexión. */
+  private carryOnline(c: Carry): boolean {
+    return this.now() - (c.seen ?? 0) < POLL_MS * 2;
+  }
+
+  /** ¿Está conectado ahora el móvil de la mesa con esta identidad? */
+  phoneOnline(device: string): boolean {
+    return !!device && [...this.carry.values()].some((c) => c.device === device && this.carryOnline(c));
+  }
+
+  /** La tele vuelve a sentar a un móvil de la mesa al que había dejado fuera de esta partida. */
+  resit(device: string): void {
+    for (const [tok, c] of this.carry) {
+      if (c.device !== device) continue;
+      c.sits = c.answered = true;
+      c.waitingRev = undefined;
+      for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 204 });
+    }
+    for (const l of this.listeners) l.table?.();
+  }
+
+  /**
+   * Baja desde la tele: el móvil sale de la mesa y la tele lo olvida. Para volver tendrá que escanear
+   * el código como la primera vez. Es la única forma de dejar la mesa (Javi, 23-12).
+   */
+  dropPhone(device: string): void {
+    if (!device) return;
+    for (const [tok, c] of [...this.carry]) {
+      if (c.device !== device) continue;
+      this.carry.delete(tok);
+      for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 401, body: { error: 'baja' } });
+    }
+    this.devices.delete(device);
+    try {
+      globalThis.localStorage?.setItem(DEVICES, JSON.stringify(Object.fromEntries(this.devices)));
+    } catch {
+      /* sin almacenamiento */
+    }
+    this.saveCarry();
+    for (const l of this.listeners) l.table?.();
   }
 
   /** Quienes han dicho «Sí, me siento», por orden de llegada. */
@@ -394,9 +451,10 @@ export class RemoteHub {
       c.missed = undefined;
       c.seen = this.now();
       c.waitingRev = undefined;
-    } else this.carry.delete(tok);
+    }
+    // Un «no» (de una página antigua del móvil) ya no lo suelta: las bajas se dan solo desde la tele.
     this.saveCarry();
-    for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: yes ? 204 : 401 });
+    for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 204 });
     for (const l of this.listeners) l.table?.();
     return { status: 200, body: { ok: true } };
   }
@@ -712,8 +770,8 @@ export class RemoteHub {
     if (!device || !this.devices.has(device)) return { status: 404, body: { error: 'La tele no conoce este móvil todavía.' } };
     const mine = this.reclaim(device);
     if (mine) return mine;
-    if (this.calling) return this.sitDown(device);
-    return { status: 409, body: { error: 'La tele no está preparando ninguna partida.' } };
+    // Conocido y sin sitio: vuelve a la mesa (y entra solo en lo que la tele esté preparando).
+    return this.sitDown(device);
   }
 
   /** Un móvil que ya jugó aquí pide sitio con un toque: ocupa el asiento que la tele está llamando. */
@@ -730,8 +788,7 @@ export class RemoteHub {
     // Un móvil conocido entra sin cuatro cifras (decisión de Javi): directo al asiento que se llama…
     if (best) return this.start(best[0], device, true);
     // …o, si la tele está preparando una partida, a «¿Quién juega?».
-    if (this.calling) return this.sitDown(device);
-    return { status: 409, body: { error: 'La tele no está preparando ninguna partida. Espera a que la prepare.' } };
+    return this.sitDown(device);
   }
 
   /** Un móvil conocido se sienta a la partida que prepara la tele, sin códigos. */
@@ -745,7 +802,8 @@ export class RemoteHub {
       this.carry.set(tok, { name, device, info: infoFor(0, name, identity), t: this.now(), identity });
     }
     const c = this.carry.get(tok)!;
-    c.sits = true;
+    c.sits = !!this.calling;
+    c.answered = c.sits;
     c.satAt = this.now();
     c.satFor = this.calling ?? undefined;
     c.seen = this.now();

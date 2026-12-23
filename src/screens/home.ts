@@ -14,6 +14,7 @@ import { AUTHOR } from './intro';
 import { openSettings } from './settings';
 import { startSetup } from './setup';
 import { getHub } from '../remote/hub';
+import { callTable, endCall, onSitting, resumeLine, seatResumed } from '../remote/sitting';
 
 export function homeScreen(app: App): Screen {
   stopAmbient();
@@ -208,14 +209,31 @@ export async function resumeTable(app: App, t: SavedTable): Promise<void> {
   } catch {
     facts = [];
   }
+  // Al reanudar, los móviles de la mesa entran también: antes, uno que no estaba en la partida
+  // guardada se quedaba en «Sigues en la mesa» sin poder entrar (le pasó a Javi el 23-12).
+  const phones = !!meta(t.game).humansOnly || meta(t.game).variants.some((x) => x.key === 'movil');
+  if (phones) callTable(def.name);
+  const line = h('p', { 'aria-live': 'polite' });
+  const paint = () => setText(line, phones ? resumeLine(t.cfg.seats) : '');
+  const off = onSitting(paint);
+  try {
+    await resumeDialog(app, t, def.name, facts, line, paint);
+  } finally {
+    off();
+  }
+}
+
+async function resumeDialog(app: App, t: SavedTable, name: string, facts: string[], line: HTMLElement, paint: () => void): Promise<void> {
   for (;;) {
+    paint();
     const v = await app.dialog<string>((close) =>
       h(
         'div',
         { style: 'display:flex;flex-direction:column;gap:24px;min-width:1100px' },
-        h('h2', {}, `${def.name}: seguimos`),
+        h('h2', {}, `${name}: seguimos`),
         h('div', { style: 'display:flex;flex-wrap:wrap;gap:18px 34px' }, ...t.cfg.seats.map((s) => h('span', { class: 'chip' }, h('span', { html: tokenSvg(s.identity, 56) }), seatName(s, t.cfg.seats)))),
         ...facts.slice(0, 3).map((f) => h('p', {}, `· ${f}`)),
+        line,
         h(
           'div',
           { class: 'actions' },
@@ -225,8 +243,17 @@ export async function resumeTable(app: App, t: SavedTable): Promise<void> {
         ),
       ),
     );
-    if (v === 'go') break;
-    if (v === null) return;
+    if (v === 'go') {
+      if (seatResumed(t.cfg.seats)) {
+        if (meta(t.game).variants.some((x) => x.key === 'movil')) t.cfg.variants.movil = 'si';
+        app.saveTable(t);
+      }
+      break;
+    }
+    if (v === null) {
+      endCall();
+      return;
+    }
     if (v === 'seats') {
       const { changeSeatsCfg } = await import('./setup');
       await changeSeatsCfg(app, t);

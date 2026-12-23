@@ -6,12 +6,18 @@ import type { PanelButton } from '../games/types';
 import { tokenSvg } from '../ui/shapes';
 import { meta } from '../games/meta';
 import { gameGuide } from '../games/guide';
+import { getHub } from '../remote/hub';
+import { callTable, endCall, seatResumed } from '../remote/sitting';
 
 export async function openPause<S>(app: App, view: GameView<S>, extras: PanelButton[]): Promise<void> {
+  const m = meta(view.table.game);
+  const canPhones = m.variants.some((v) => v.key === 'movil') && view.cfg.variants.movil !== 'si' && getHub().hasCarry();
   const choice = await app.choose<string>('Pausa', [
     { value: 'seguir', label: 'Seguir jugando', selected: true },
     { value: 'como', label: 'Cómo jugar' },
     ...extras.filter((e) => e.key !== 'como').map((e) => ({ value: `x:${e.key}`, label: e.label })),
+    // Partida que se juega con el mando y hay móviles en la mesa: pueden entrar sin salir de ella.
+    ...(canPhones ? [{ value: 'moviles', label: 'Jugar con los móviles', sub: 'entran los de la mesa; después, cada persona juega con el suyo' }] : []),
     ...(meta(view.table.game).humansOnly ? [] : [{ value: 'asientos', label: 'Cambiar quién juega', sub: 'persona o máquina' }]),
     { value: 'guardar', label: 'Guardar y salir', sub: 'la partida queda en «Seguir jugando»' },
     { value: 'abandonar', label: 'Abandonar la partida' },
@@ -39,7 +45,29 @@ export async function openPause<S>(app: App, view: GameView<S>, extras: PanelBut
     }
     return;
   }
+  if (choice === 'moviles') {
+    await phonesIn(app, view, m.name);
+    return;
+  }
   if (choice === 'asientos') await changeSeats(app, view);
+}
+
+/**
+ * Desde la pausa de una partida que se juega con el mando: los móviles de la mesa conectados ocupan
+ * los asientos de persona y la partida sigue, en el mismo punto, con móvil. Es lo mismo que guardar,
+ * salir y reanudar, sin salir.
+ */
+async function phonesIn<S>(app: App, view: GameView<S>, name: string): Promise<void> {
+  callTable(name);
+  if (!seatResumed(view.cfg.seats)) {
+    endCall();
+    await app.notice('No hay móviles conectados', 'Ningún móvil de la mesa está conectado ahora, o no queda asiento de persona libre. Abrid la mesa en el móvil y probad otra vez.', 'Volver a la partida');
+    return;
+  }
+  view.cfg.variants.movil = 'si';
+  app.saveTable(view.table);
+  const { openTable } = await import('./home');
+  openTable(app, view.table);
 }
 
 /** Al reanudar o desde la pausa: cambiar una persona por la máquina (o al revés). */
