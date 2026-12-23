@@ -240,7 +240,7 @@ export abstract class GameView<S> implements Screen {
     const who = this.name(seat);
     if (!repeat) {
       const f = frase('turno', { jugador: who }, tocaGracia('turno', 4) ? 'gracia' : 'frecuente');
-      speak(f ? f.voz : `Le toca a ${who}.`, 'jugada');
+      speak(f ? f.voz : `Le toca a ${who}.`, 'turno');
     }
     this.later(LONG_TURN_MS, () => {
       if (this.waiting !== wait || this.called !== mark || this.busy || this.app.hasDialog() || (this as { phones?: { hub?: { paused?: boolean } } }).phones?.hub?.paused) return;
@@ -248,7 +248,7 @@ export abstract class GameView<S> implements Screen {
       const w = this.relata() ? frase('turnoLargo', { jugador: who }, tocaGracia('espera', 2) ? 'gracia' : 'frecuente') : null;
       if (!w) return;
       lastWaitComment = Date.now();
-      speak(w.voz, 'jugada');
+      speak(w.voz, 'turno');
     });
   }
   called = '';
@@ -433,6 +433,9 @@ export abstract class GameView<S> implements Screen {
 
   commit(state: S): void {
     if (!this.alive) return;
+    // Cualquier cambio en la partida anula el recordatorio de turno pendiente (si sigue tocándole,
+    // `callTurn` lo vuelve a armar): no se dice «seguimos en tu turno» sobre las cuentas de la ronda.
+    this.waiting++;
     this.state = state;
     this.table.state = state;
     this.app.saveTable(this.table);

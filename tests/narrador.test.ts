@@ -180,6 +180,22 @@ describe('la voz: prioridades', () => {
     expect(dicho).toEqual(['Mar echa el tres de oros.', 'Lucía echa el as de bastos.']);
   });
 
+  it('el aviso de turno no borra la jugada que esperaba: se dicen las dos, en su orden', () => {
+    speak('Mar echa el tres de oros.', 'jugada');
+    speak('Javi echa el rey de copas.', 'jugada');
+    speak('Le toca a Lucía.', 'turno');
+    vi.advanceTimersByTime(20000);
+    expect(dicho).toEqual(['Mar echa el tres de oros.', 'Javi echa el rey de copas. Le toca a Lucía.']);
+  });
+
+  it('una jugada nueva sustituye al aviso de turno que esperaba', () => {
+    speak('Mar echa el tres de oros.', 'jugada');
+    speak('Le toca a Javi.', 'turno');
+    speak('Javi echa el rey de copas.', 'jugada');
+    vi.advanceTimersByTime(20000);
+    expect(dicho).toEqual(['Mar echa el tres de oros.', 'Javi echa el rey de copas.']);
+  });
+
   it('un aviso importante sale al momento y descarta la jugada que esperaba', () => {
     speak('Mar echa el tres de oros.', 'jugada');
     speak('Te toca, Javi.', 'jugada');
