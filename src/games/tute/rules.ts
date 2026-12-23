@@ -8,6 +8,10 @@
  * Brisca: 3 cartas en mano; tras cada baza se roba (primero quien la ganó). Se puede tirar
  * cualquier carta. Gana quien pase de 60.
  *
+ * A tres no se ofrece en el menú, pero si una mesa llega con tres se juega como manda la costumbre:
+ * se aparta un dos (el de oros) y quedan 39 cartas, para que el mazo se reparta justo y todos
+ * acaben la mano a la vez. Cada uno va por su cuenta.
+ *
  * Tute: a dos, 8 cartas y se roba; a cuatro (por parejas), 10 cartas cada uno sin mazo. Cuando ya
  * no hay mazo (a cuatro, desde el principio) hay que asistir al palo y ganar si se puede, y si no se
  * tiene palo, fallar con triunfo. Quien gana una baza puede cantar rey y caballo del mismo palo:
@@ -29,6 +33,10 @@ export { strength, beats, trickWinner, sortHand };
 const KING = 9;
 const KNIGHT = 8;
 const SEVEN = 6;
+/** El dos de oros, que se aparta cuando juegan tres. */
+const SPARE = 1;
+/** Cartas en juego según cuántos se sientan. */
+export const deckSize = (n: number) => (n === 3 ? 39 : 40);
 
 export interface Trick {
   plays: { seat: number; card: Card }[];
@@ -81,7 +89,8 @@ export const teams = (s: Pick<TState, 'n'>) => (s.n === 4 ? 2 : s.n);
 const handSize = (mode: Mode, n: number) => (mode === 'brisca' ? 3 : n === 4 ? 10 : 8);
 
 function deal(s: TState): TState {
-  const cards = shuffled(s.seed + s.round * 104729);
+  // A tres sobra una carta: sin apartar un dos, las manos quedan desiguales y la mano no termina.
+  const cards = shuffled(s.seed + s.round * 104729).filter((c) => s.n !== 3 || c !== SPARE);
   const size = handSize(s.mode, s.n);
   const hands: Card[][] = Array.from({ length: s.n }, () => []);
   const first = (s.dealer + 1) % s.n;
