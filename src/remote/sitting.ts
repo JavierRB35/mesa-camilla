@@ -120,9 +120,13 @@ export function pendingPhones(): string[] {
 }
 
 /** Antes de empezar: si alguien no ha contestado, la tele pregunta si se empieza sin esperar. */
-export async function readyToStart(app: { confirm(title: string, text: string, yes: string, no: string): Promise<boolean> }): Promise<boolean> {
+export async function readyToStart(app: { confirm(title: string, text: string, yes: string, no: string): Promise<boolean>; closeAllDialogs(): void }): Promise<boolean> {
   const names = pendingPhones();
   if (!names.length) return true;
   const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`;
-  return app.confirm(`${who} aún no ${names.length === 1 ? 'ha' : 'han'} contestado`, 'Su móvil está preguntando «¿Te sientas?». Si empezáis ya, esta partida será sin ' + (names.length === 1 ? 'esa persona, que sigue' : 'esas personas, que siguen') + ' en la mesa para la siguiente.', 'Empezar ya', 'Esperar');
+  // Si contestan todos mientras se pregunta, el aviso se cierra solo y la pantalla ya los enseña.
+  const off = onSitting(() => {
+    if (!pendingPhones().length) app.closeAllDialogs();
+  });
+  return app.confirm(`${who} aún no ${names.length === 1 ? 'ha' : 'han'} contestado`, 'Su móvil está preguntando «¿Te sientas?». Si empezáis ya, esta partida será sin ' + (names.length === 1 ? 'esa persona, que sigue' : 'esas personas, que siguen') + ' en la mesa para la siguiente.', 'Empezar ya', 'Esperar').finally(off);
 }

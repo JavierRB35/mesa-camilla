@@ -10,6 +10,17 @@ import { Rng } from '../../core/rng';
 
 export type TodosKind = 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso' | 'cambio';
 
+/** El título de quien gana cada juego: sale en su diploma y en los reconocimientos de La sobremesa. */
+export const MOTTOS: Record<TodosKind, string> = {
+  cuenta: 'Calculadora humana',
+  oveja: 'Ojo de lince',
+  entendedor: 'Sabiduría popular',
+  veo: 'Vista de lince',
+  cambio: 'Memoria de elefante',
+  intruso: 'Detective de la casa',
+  tinta: 'Ni una trampa',
+};
+
 export interface Piece {
   cells: number[];
   /** Asiento que la encontró (null: pendiente). */

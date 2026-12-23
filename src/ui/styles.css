@@ -235,6 +235,11 @@ button, .btn {
 .diploma > * { flex-shrink: 0; }
 .diploma .big:not(.btn) { font-family: var(--serif); font-size: 88px; font-weight: 700; color: var(--cereza); line-height: 1.05; }
 .diploma .facts { font-size: 40px; line-height: 1.3; }
+.dp-honors { display: grid; gap: 12px 18px; width: 100%; }
+.dp-honor { padding: 8px 14px; border: 3px solid #c9a96a; border-radius: 14px; background: #fff8e4; }
+.dp-title { font-family: var(--serif); font-style: italic; font-weight: 700; font-size: 38px; line-height: 1.1; color: var(--cereza); }
+.dp-who { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 36px; font-weight: 700; line-height: 1.15; }
+.dp-who svg { display: block; flex: none; }
 
 /* ---------- Ajustes ---------- */
 .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 36px; margin-top: 8px; padding: 10px; }
@@ -680,6 +685,9 @@ button.fl-cell:not(:disabled):hover { background: #3C85BA; }
 .tarde-round .n { grid-row: 1 / 3; align-self: center; font: 700 52px/1 var(--serif); }
 .tarde-round .g { font-family: var(--serif); font-weight: 700; }
 .tarde-round .w { font-size: 36px; color: #5a4a3c; }
+.tarde-round .sm-honor { display: flex; align-items: center; gap: 8px; font-family: var(--serif); font-style: italic; font-weight: 700; color: var(--cereza); }
+.tarde-round .sm-honor svg { display: block; }
+.tarde-round .sm-honor span:first-of-type { margin-left: 6px; }
 .tarde-round.done { opacity: 1; }
 .tarde-round.now { opacity: 1; box-shadow: 0 0 0 6px var(--oro), 0 6px 0 rgba(0, 0, 0, .25); }
 .tarde-table { padding: 22px 34px; display: flex; flex-direction: column; gap: 10px; font-size: 46px; }

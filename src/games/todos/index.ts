@@ -26,7 +26,7 @@ import { askOf, fichaHtml, INKS, parse, sampleHtml, SHAPES, tintaBoard, whatIs, 
 import { filaOf, intrusoBoard, POR_QUE } from './intruso';
 import { cambioBoard, LOOK_GOAL, sayChange } from './cambio';
 import { stageScene } from '../sopa/escenas';
-import { claim, create, deal, doneCells, markReady, startSearch, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
+import { MOTTOS, claim, create, deal, doneCells, markReady, startSearch, gameOver, GOLD, leaders, machinePace, machineTry, passTurn, remaining, roundDone, type Generator, type Level, type TodosKind, type TState } from './rules';
 
 const BW = 1100;
 const BH = 972;
@@ -93,7 +93,7 @@ const KINDS: Record<TodosKind, KindSpec> = {
     again: 'Elige otra vez el primer número.',
     thinking: 'hace cuentas…',
     cheers: ['¡Bien sumado!', '¡Cuentas claras!', '¡Qué rapidez!', '¡De cabeza!'],
-    motto: 'Calculadora humana',
+    motto: MOTTOS.cuenta,
     tie: 'Empate a cuentas',
   },
   oveja: {
@@ -111,7 +111,7 @@ const KINDS: Record<TodosKind, KindSpec> = {
     again: 'Elige otra vez el primer dibujo.',
     thinking: 'mira con lupa…',
     cheers: ['¡Cada oveja con su pareja!', '¡Qué vista!', '¡Bien visto!', '¡Al vuelo!'],
-    motto: 'Ojo de lince',
+    motto: MOTTOS.oveja,
     tie: 'Empate a vista de pájaro',
   },
   entendedor: {
@@ -129,7 +129,7 @@ const KINDS: Record<TodosKind, KindSpec> = {
     again: 'Elige otra vez por dónde empezar.',
     thinking: 'hace memoria…',
     cheers: ['¡Sabiduría popular!', '¡Eso decía mi abuela!', '¡Bien dicho!', '¡Como dice el refrán!'],
-    motto: 'Sabiduría popular',
+    motto: MOTTOS.entendedor,
     tie: 'Empate de refranero',
   },
   veo: {
@@ -148,7 +148,7 @@ const KINDS: Record<TodosKind, KindSpec> = {
     again: 'Elige otra cosa.',
     thinking: 'echa un vistazo…',
     cheers: ['¡Veo, veo!', '¡Bien visto!', '¡Ahí estaba!', '¡Qué buena vista!'],
-    motto: 'Vista de lince',
+    motto: MOTTOS.veo,
     tie: 'Empate a la vista',
   },
   cambio: {
@@ -165,7 +165,7 @@ const KINDS: Record<TodosKind, KindSpec> = {
     again: 'Elige otra cosa.',
     thinking: 'repasa la estantería…',
     cheers: ['¡Eso ha cambiado!', '¡Qué memoria!', '¡Bien visto!', '¡Pillado!'],
-    motto: 'Memoria de elefante',
+    motto: MOTTOS.cambio,
     tie: 'Empate de memoria',
     taken: (who) => `Ese cambio ya lo ha encontrado ${who}.`,
   },
@@ -185,7 +185,7 @@ const KINDS: Record<TodosKind, KindSpec> = {
     again: 'Elige otro dibujo.',
     thinking: 'compara los dibujos…',
     cheers: ['¡Pillado!', '¡Ese sobraba!', '¡Bien visto!', '¡Fuera de la fila!'],
-    motto: 'Detective de la casa',
+    motto: MOTTOS.intruso,
     tie: 'Empate de detectives',
     taken: (who) => `Esa fila ya la ha resuelto ${who}.`,
   },
@@ -208,7 +208,7 @@ const KINDS: Record<TodosKind, KindSpec> = {
     again: 'Elige otra ficha.',
     thinking: 'lee despacio…',
     cheers: ['¡Al pie de la letra!', '¡No te ha engañado!', '¡Buen ojo!', '¡Eso es!'],
-    motto: 'Ni una trampa',
+    motto: MOTTOS.tinta,
     tie: 'Empate sin trampas',
   },
 };
