@@ -462,6 +462,30 @@ export interface AhorcadoPhoneView {
   result: string;
 }
 
+// ---------- La tarta del saber ----------
+
+export interface TartaPhoneView {
+  game: 'tarta';
+  key: string;
+  fase: 'quien' | 'gira' | 'pregunta' | 'solucion' | 'fin';
+  /** Con cuántas respuestas juega este móvil (0: aún no lo ha dicho). */
+  opciones: number;
+  tema: { name: string; color: string; ink: string } | null;
+  pregunta: string;
+  /** Las respuestas que ve este asiento, con su letra (0–3). Cuál es la buena no viaja hasta la solución. */
+  respuestas: { letra: number; texto: string }[];
+  /** La letra que ha elegido, o null. */
+  mia: number | null;
+  /** Solo en la solución: la letra buena. */
+  buena: number | null;
+  /** Aciertos en cada tema (0, 1 o 2), con el nombre y el color, en el orden de la ruleta. */
+  tarta: { name: string; color: string; hits: number }[];
+  porciones: number;
+  aviso: string;
+  listo: boolean;
+  result: string;
+}
+
 // ---------- La Pocha ----------
 
 export interface PochaPhoneView {

@@ -1096,3 +1096,60 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-ask p { margin: 0; }
 .ho-steps { display: flex; align-items: center; gap: 22px; }
 .ho-count { min-width: 430px; font: 700 78px/1 var(--serif); white-space: nowrap; }
+
+/* ---------- La tarta del saber ---------- */
+.ta-wheel-shadow { position: absolute; left: 80px; top: 92px; width: 604px; height: 604px; border-radius: 50%; background: #0a211a; opacity: .55; }
+.ta-wheel { position: absolute; left: 82px; top: 78px; width: 600px; height: 600px; }
+.ta-wheel canvas { display: block; }
+.ta-pointer { position: absolute; left: 664px; top: 325px; }
+.ta-pointer img { display: block; }
+.ta-card { position: absolute; left: 776px; top: 78px; width: 1070px; height: 606px; display: flex; flex-direction: column; border: 5px solid var(--tinta); border-radius: 30px; background: linear-gradient(#fffaf0, var(--crema)); box-shadow: 0 8px 0 #b48b57, 0 13px 0 #0d2a21; overflow: hidden; }
+.ta-head { flex: none; height: 94px; display: flex; align-items: center; gap: 18px; padding: 0 28px; font: 700 46px var(--serif); border-bottom: 5px solid var(--tinta); white-space: nowrap; }
+.ta-head.plain { background: var(--cereza); color: #ffdfa3; }
+.ta-ico svg { display: block; }
+.ta-count { font: 400 36px var(--sans); margin-left: 6px; }
+.ta-time { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.ta-time b { font: 700 54px var(--sans); width: 66px; text-align: right; }
+.ta-bars { display: flex; gap: 4px; }
+.ta-bars i { width: 9px; height: 42px; border-radius: 4px; background: currentColor; }
+.ta-bars i.o { opacity: .25; }
+.ta-q { flex: 1; display: flex; align-items: center; padding: 0 36px; font: 700 54px/1.12 var(--serif); text-wrap: balance; }
+.ta-q.long { font-size: 46px; }
+.ta-as { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 20px 22px; padding: 0 32px 36px; }
+.ta-a { position: relative; height: 128px; display: flex; align-items: center; gap: 18px; padding: 0 18px; border: 4px solid var(--tinta); border-radius: 22px; background: #fff; box-shadow: 0 6px 0 #c9ae7c; font-size: 42px; font-weight: 700; line-height: 1.02; }
+.ta-a .largo { font-size: 38px; }
+.ta-a b { flex: none; width: 76px; height: 76px; border-radius: 16px; background: var(--fieltro); color: #ffdfa3; display: grid; place-items: center; font: 700 48px var(--serif); }
+.ta-a.good { background: #cdeed3; border-color: #14532a; box-shadow: 0 6px 0 #5c9a6c; }
+.ta-a.good b { background: #14532a; color: #fff; }
+.ta-a.off { background: #efe6d1; color: #6b5c4b; box-shadow: none; border-color: #a8946a; }
+.ta-a.off b { background: #a8946a; color: #fff8e7; }
+.ta-who { position: absolute; right: 12px; top: -33px; display: flex; gap: 3px; }
+.ta-who svg { display: block; width: 40px; height: 40px; }
+.solucion .ta-q { font-size: 40px; line-height: 1.1; }
+.solucion .ta-as { gap: 34px 22px; padding: 0 32px 14px; }
+.solucion .ta-a { height: 92px; font-size: 38px; }
+.solucion .ta-a b { width: 62px; height: 62px; font-size: 42px; }
+.ta-fact { flex: none; min-height: 128px; display: flex; align-items: center; padding: 6px 36px 10px; font-size: 38px; line-height: 1.1; color: #5b2a14; border-top: 3px dashed #c9ae7c; }
+.ta-wait { flex: 1; display: grid; place-items: center; padding: 0 60px; text-align: center; font: 700 72px/1.15 var(--serif); text-wrap: balance; }
+.ta-wait.long { font-size: 56px; }
+.ta-intro { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 13px; padding: 6px 36px; font-size: 40px; line-height: 1.12; }
+.ta-step { font-size: 36px; color: #514133; }
+.ta-row { position: absolute; left: 72px; top: 706px; width: 1510px; display: flex; }
+.ta-player { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.ta-cake { width: 278px; height: 219px; }
+.ta-cake canvas { display: block; }
+.ta-name { display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; margin-top: 4px; font-size: 38px; line-height: 1.1; font-weight: 700; color: var(--marfil); white-space: nowrap; }
+.ta-name svg { display: block; }
+.ta-nm { overflow: hidden; text-overflow: ellipsis; }
+.ta-status { font-size: 36px; line-height: 1.15; color: #ffdfa3; white-space: nowrap; }
+.ta-ok { position: absolute; left: calc(50% + 92px); top: 0; width: 66px; height: 66px; border-radius: 50%; background: #7ccb8f; border: 4px solid var(--tinta); display: grid; place-items: center; opacity: 0; }
+.ta-ok.on { opacity: 1; }
+.ta-player.bad .ta-status { color: #d5cfb4; }
+.ta-row.many .ta-cake { width: 238px; height: 187px; }
+.ta-row.many .ta-name { flex-direction: column; gap: 2px; font-size: 36px; }
+/* Abajo a la izquierda del plato: arriba quedaba pegada a la marca de quien está al lado. */
+.ta-row.many .ta-name > span:first-child { position: absolute; left: 2px; top: 142px; }
+.ta-row.many .ta-ok { left: calc(50% + 62px); }
+.ta-actions { position: absolute; left: 1604px; top: 720px; width: 240px; height: 290px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+.ta-actions .btn { min-width: 0; width: 100%; min-height: 104px; padding: 8px 12px; line-height: 1.05; }
+.reduce .ta-ok { transition: none; }

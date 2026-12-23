@@ -116,6 +116,12 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Cierra cuando los puntos de cartas sueltas lo permitan. La mesa cuenta las combinaciones.',
     'Superar el límite de puntos elimina, salvo reenganche si se permite. Una escalera de siete es chinchón.',
   ] },
+  tarta: { title: 'La tarta del saber', steps: [
+    'La ruleta elige el tema y la tele hace una pregunta. Contestáis todos a la vez, cada uno en su móvil y en secreto.',
+    'Tenéis 20 segundos y una sola respuesta. Los peques pueden jugar con dos opciones en vez de cuatro.',
+    'Con dos aciertos de un tema ganas su porción de la tarta. Fallar no quita nada.',
+    'En la partida corta gana quien tenga más porciones. En la completa, quien junte las seis y acierte después una pregunta final.',
+  ] },
   ahorcado: { title: 'Ahorcado', steps: [
     'La tele elige una palabra del tema. Cada uno, en su turno, dice una letra con el mando o con su móvil.',
     'Si está, se descubre y suma un punto por cada vez que sale. Si no, se dibuja una parte de la figura.',

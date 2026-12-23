@@ -36,6 +36,7 @@ export const PARTY_COLOR: Record<GameId, string> = {
   chinchon: '#B3261E',
   impostor: '#5E3D8F',
   ahorcado: '#3D6B8C',
+  tarta: '#a8325a',
   flota: '#1F4E79',
   tute: '#3E7D32',
   chinas: '#C0392B',
@@ -333,6 +334,11 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
       // Mesa camilla con su faldón y un periódico doblado por los pasatiempos.
       const bg = wood('#6b4a35', '#4a3122') + mat(boardW, tone(PARTY_COLOR[game], 26), PARTY_COLOR[game], tone(PARTY_COLOR[game], -44), '#fff0cf');
       return frame(v(cup(VIG.x + 130, VIG.y + 120, st.level) + pencils(VIG.x + 400, VIG.y + 130)) + flags(2) + (lit ? lantern(1870, 70, '#F7D046', true) : ''), bg, st.night);
+    }
+    case 'tarta': {
+      // El tapete ocupa toda la mesa: la ruleta, la pregunta y las tartas van encima.
+      const bg = wood('#54301f', '#29150E') + `${finish('mat', '#30765a', '#1d5945', '#123f34')}<rect x="42" y="50" width="1848" height="1012" rx="46" opacity=".34"/><rect x="36" y="34" width="1848" height="1012" rx="44" fill="url(#mat)" stroke="${INK}" stroke-width="8"/><rect x="60" y="58" width="1800" height="964" rx="28" fill="none" stroke="#ced4a8" stroke-width="3" stroke-dasharray="11 8" opacity=".6"/>`;
+      return frame('', bg, st.night);
     }
     case 'poker':
     case 'mentiroso': {
