@@ -523,6 +523,8 @@ export interface SietePhoneView {
 // ---------- Pensión completa (hoteles) ----------
 
 export interface HotelTownInfo {
+  /** Lo que cuesta la parcela. */
+  price: number;
   t: number;
   name: string;
   /** Playa o interior. */

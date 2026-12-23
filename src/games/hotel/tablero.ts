@@ -29,6 +29,9 @@ export interface Look {
   ids: number[];
 }
 
+/** Los rótulos de elegir son más altos: Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
+const PICK_OFF: Record<number, XY> = { 8: [0, -22], 9: [-78, 14] };
+
 /** De atrás hacia delante: lo de abajo tapa a lo de arriba. */
 const ORDER = TOWNS.map((_, t) => t).sort((a, b) => SITES[a].c[1] - SITES[b].c[1]);
 
@@ -159,7 +162,7 @@ export class HotelMap {
       this.tags.push({ el, name, stars, key: '' });
       this.labels.append(el);
     });
-    const layer = h('div', { class: 'ho-over' });
+    const layer = h('div', { class: 'ho-over ho-cars' });
     ids.forEach((id) => {
       const strip = new Image();
       strip.src = art(`coche-${id}`);
@@ -407,12 +410,14 @@ export class HotelMap {
   pick(options: { town: number; note: string }[], done: (t: number) => void): () => void {
     this.labels.classList.add('picking');
     const btns = options.map(({ town, note }, i) =>
-      h('button', { type: 'button', class: 'ho-pick focusable', style: `left:${Math.max(200, Math.min(1720, SITES[town].label[0]))}px;top:${Math.min(980, SITES[town].label[1])}px`, 'data-autofocus': i === 0 ? true : undefined, onclick: () => done(town) }, h('b', {}, TOWNS[town].name), h('i', {}, note)),
+      h('button', { type: 'button', class: 'ho-pick focusable', style: `left:${Math.max(200, Math.min(1720, SITES[town].label[0] + (PICK_OFF[town]?.[0] ?? 0)))}px;top:${Math.min(980, SITES[town].label[1] + (PICK_OFF[town]?.[1] ?? 0))}px`, 'data-autofocus': i === 0 ? true : undefined, onclick: () => done(town) }, h('b', {}, TOWNS[town].name), h('i', {}, note)),
     );
+    options.forEach(({ town }) => (this.tags[town].el.style.visibility = 'hidden'));
     this.overlay.append(...btns);
     setTimeout(() => btns[0]?.isConnected && btns[0].focus({ preventScroll: true }), 0);
     return () => {
       this.labels.classList.remove('picking');
+      this.tags.forEach((g) => (g.el.style.visibility = ''));
       btns.forEach((b) => b.remove());
     };
   }

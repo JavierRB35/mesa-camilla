@@ -56,7 +56,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
   };
 
   if (c.paused) parts.push(head('Mesa en pausa', 'Esperad a que la tele siga.', false), hotels(g, c));
-  else if (screenIs === 'hoteles') parts.push(head('Tus hoteles', `Patrimonio: ${money(g.worth)}`), hotels(g, c), btn('Volver', 'sec ho-back', open('')));
+  else if (screenIs === 'hoteles') parts.push(head('Tus hoteles'), hotels(g, c), btn('Volver', 'sec ho-back', open('')));
   else
     switch (g.ask) {
       case 'turn':
@@ -64,7 +64,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
           const can2 = g.mine.filter((m) => m.build > 0);
           parts.push(
             head('¿Dónde haces la obra?', `Tienes ${money(g.cash)}`),
-            el('div', { class: 'ho-list' }, ...can2.map((m) => townBtn(c, m.name, `${'★'.repeat(m.stars + 1)}  la noche pasa de ${m.night} a ${m.next}`, String(m.build), can, go({ t: 'build', town: m.t }), c.seat.color))),
+            el('div', { class: 'ho-list' }, ...can2.map((m) => townBtn(c, m.name, `${'★'.repeat(m.stars + 1)}  noche: ${m.night} → ${m.next}`, String(m.build), can, go({ t: 'build', town: m.t }), c.seat.color))),
             btn('Volver', 'sec ho-back', open('')),
           );
         } else if (screenIs === 'trato') parts.push(...trade(g, c, can, btn, head, stepper));
@@ -147,7 +147,7 @@ function townBtn(c: GameCtx, name: string, sub: string, right: string, can: bool
 /** Pueblos a elegir, en una rejilla de dos columnas: el color es el de su dueño. */
 function towns(g: HotelPhoneView, c: GameCtx, can: boolean, on: (t: number) => () => void): HTMLElement {
   const mine = new Set(g.mine.map((m) => m.t));
-  return c.el('div', { class: `ho-grid${g.options.length <= 4 ? ' pocos' : ''}` }, ...g.options.map((o) => townBtn(c, o.name, mine.has(o.t) ? 'Tuyo' : o.owner ? `${o.owner}, ${o.night}` : 'En venta', '', can, on(o.t), o.color)));
+  return c.el('div', { class: `ho-grid${g.options.length <= 4 ? ' pocos' : ''}` }, ...g.options.map((o) => townBtn(c, o.name, mine.has(o.t) ? 'Tuyo' : o.owner ? `${o.night}, ${o.owner}` : `En venta, ${o.price}`, '', can, on(o.t), o.color)));
 }
 
 /** Un trato en cuatro pasos: con quién, qué pides, qué das y el dinero. */

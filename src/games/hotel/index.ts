@@ -70,7 +70,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.map = new HotelMap(this.look.ids);
     this.box = h('div', { class: 'ho-box', hidden: true });
     this.seasonChip = h('div', { class: 'ho-chip ho-season' });
-    this.top = h('div', { class: 'ho-row' });
+    this.top = h('div', { class: `ho-row${this.cfg.seats.length > 4 ? ' many' : ''}` });
     this.cfg.seats.forEach((s) => {
       const name = h('span', {});
       const cash = h('b', {});
@@ -112,11 +112,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     super.standardActions(extra, focus);
   }
   cancelSelection(): boolean {
-    if (!this.stopPick) return false;
+    // El autobús hay que cogerlo: Atrás solo abre la pausa y, al volver, los pueblos siguen ahí.
+    if (!this.stopPick || this.s.phase === 'bus') return false;
     this.stopPick();
     this.stopPick = null;
-    // El autobús hay que cogerlo: Atrás solo abre la pausa.
-    if (this.s.phase === 'bus') return false;
     this.humanTurn();
     return true;
   }
@@ -188,7 +187,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const s = this.s;
     return h(
       'div',
-      { class: 'ho-envs' },
+      { class: `ho-envs${this.cfg.seats.length === 4 ? ' cuatro' : ''}` },
       ...this.cfg.seats.map((x, i) => {
         const open = text(i);
         const state = open !== null ? 'open' : s.secret[i] === -1 ? 'wait' : s.secret[i] === -2 ? 'none' : 'sent';
@@ -600,7 +599,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   }
 
   /** Diálogo con flechas para poner una cantidad. */
-  askAmount(title: string, text: string, o: { min: number; max: number; start: number; ok: string; label: (v: number) => string }): Promise<number | null> {
+  askAmount(title: string, text: string, o: { min: number; max: number; start: number; ok: string; back?: boolean; label: (v: number) => string }): Promise<number | null> {
     let v = Math.max(o.min, Math.min(o.max, o.start));
     return this.app.dialog<number>((close) => {
       const out = h('output', { class: 'ho-count', 'aria-live': 'polite' }, o.label(v));
@@ -616,7 +615,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         h('h2', {}, title),
         h('p', {}, text),
         h('div', { class: 'ho-steps' }, b(-100), b(-10), out, b(10), b(100)),
-        h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn big', 'data-autofocus': true, onclick: () => close(v) }, o.ok)),
+        h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn big', 'data-autofocus': true, onclick: () => close(v) }, o.ok), o.back ? h('button', { type: 'button', class: 'btn sec', onclick: () => close(null) }, 'Volver') : ''),
       );
     });
   }
@@ -717,7 +716,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     if (give === null) return this.humanTurn('trato');
     const fair = Math.round(((get >= 0 ? invested(s, get) : 0) - (give >= 0 ? invested(s, give) : 0)) / 10) * 10;
     const ten = (k: number) => Math.floor(k / 10) * 10;
-    const cash = await this.askAmount('¿Y el dinero?', `Tienes ${money(s.cash[i])}. ${this.name(to)} tiene ${money(s.cash[to])}.`, { min: -ten(s.cash[to]), max: ten(s.cash[i]), start: fair, ok: 'Proponer el trato', label: (v) => (v > 0 ? `Pones ${money(v)}` : v < 0 ? `Pides ${money(-v)}` : 'Sin dinero') });
+    const cash = await this.askAmount('¿Y el dinero?', `Tienes ${money(s.cash[i])}. ${this.name(to)} tiene ${money(s.cash[to])}.`, { min: -ten(s.cash[to]), max: ten(s.cash[i]), start: fair, ok: 'Proponer el trato', back: true, label: (v) => (v > 0 ? `Pones ${money(v)}` : v < 0 ? `Pides ${money(-v)}` : 'Sin dinero') });
     if (cash === null) return this.humanTurn('trato');
     if (this.s.rev !== rev) return;
     await this.perform(i, { t: 'offer', offer: { from: i, to, get: get < 0 ? null : get, give: give < 0 ? null : give, cash } });
@@ -822,7 +821,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   private info(t: number): HotelTownInfo {
     const s = this.s;
     const o = s.owner[t];
-    return { t, name: this.town(t), kind: TOWNS[t].kind, stars: s.stars[t], night: night(s, t), owner: o < 0 ? '' : this.name(o), color: o < 0 ? '' : IDENTITIES[this.seat(o).identity].color };
+    return { t, name: this.town(t), price: TOWNS[t].price, kind: TOWNS[t].kind, stars: s.stars[t], night: night(s, t), owner: o < 0 ? '' : this.name(o), color: o < 0 ? '' : IDENTITIES[this.seat(o).identity].color };
   }
 
   viewFor(seat: number): HotelPhoneView {
