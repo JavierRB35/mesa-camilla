@@ -26,7 +26,7 @@ export interface LobbySeat {
  * puede sentarse. Mientras el móvil de antes no vuelva, el asiento enseña su QR; si vuelve, se
  * queda el suyo. Con `force` se ofrece aunque esté conectado (cambiar de móvil a propósito).
  */
-export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbySeat[], info: (seat: number) => SeatInfo, take: number[] = [], force = false): Promise<boolean> {
+export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbySeat[], info: (seat: number) => SeatInfo, take: number[] = [], force = false, doneLabel = '¡A jugar!'): Promise<boolean> {
   let off = () => {};
   return app
     .dialog<boolean>((close) => {
@@ -100,7 +100,7 @@ export function linkPhones(app: App, hub: RemoteHub, base: string, seats: LobbyS
         } else {
           if (cur >= 0) btns.push(btn('Otro código', 'otro', () => showQr(cur)));
           if (pending().length > 1) btns.push(btn('Siguiente jugador', 'sig', () => showQr(nextSeat(cur))));
-          btns.push(btn('¡A jugar!', 'jugar', () => close(true), done, !all));
+          btns.push(btn(doneLabel, 'jugar', () => close(true), done, !all));
         }
         actions.replaceChildren(...btns);
         const want = req ? 'si' : done ? 'jugar' : focused && btns.some((b) => b.dataset.key === focused && !b.disabled) ? focused : (btns.find((b) => !b.disabled)?.dataset.key ?? '');

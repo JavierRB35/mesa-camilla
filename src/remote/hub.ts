@@ -431,10 +431,14 @@ export class RemoteHub {
     for (const l of this.listeners) l.table?.();
   }
 
-  /** Quienes han dicho «Sí, me siento», por orden de llegada. */
+  /** Los móviles de la mesa que entran en la partida que prepara la tele. */
   sittingPhones(): SittingPhone[] {
     if (!this.calling) return [];
-    return [...this.carry.values()].filter((c) => c.sits).sort((a, b) => (a.seen ?? a.t) - (b.seen ?? b.t)).map((c) => ({ device: c.device, name: c.name, identity: c.identity ?? identityOf(c.info) ?? 0 }));
+    return [...this.carry.values()]
+      .filter((c) => c.sits)
+      .map((c) => ({ device: c.device, name: c.name, identity: c.identity ?? identityOf(c.info) ?? 0 }))
+      // Siempre en el mismo orden (el de los colores), para que cada uno salga en el mismo sitio en todos los juegos.
+      .sort((a, b) => a.identity - b.identity || a.name.localeCompare(b.name));
   }
 
   /** «Sí, me siento» o «Hoy no» desde un móvil de la sobremesa. «Hoy no» lo suelta de la mesa. */
