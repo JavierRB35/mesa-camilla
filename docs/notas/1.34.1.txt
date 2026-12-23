@@ -1,0 +1,1 @@
+Arreglos de la mesa fija. Al volver a jugar con el mando, cada asiento recupera el nombre de su persona. «Móvil nuevo» ya no quita a las personas que ya estaban sentadas. Si un móvil sentado se queda sin conexión, deja el asiento, sale en «Sin conexión» y vuelve solo.
