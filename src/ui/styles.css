@@ -987,3 +987,13 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .tarde-list.many { gap: 12px; }
 /* Diploma con reconocimientos: el nombre algo menor, para que quepa todo con 6 títulos y empate. */
 .diploma.with-honors .big:not(.btn) { font-size: 72px; }
+/* «¿A qué jugamos?» con 27 juegos: seis filas enteras, sin desplazar (la primera fila quedaba medio tapada).
+   Las opciones en una línea, tarjetas más bajas, dibujo algo menor y nombres en dos líneas como mucho.
+   Si algún día no caben, la fila enfocada se ve entera (scroll-padding). */
+.tarde-opts { margin-top: 14px; }
+.tarde-opts .tarde-opt:last-child { flex: 1.5; }
+.tarde-games { gap: 8px 10px; margin-top: 10px; padding: 8px; max-height: 600px; scroll-padding: 8px; }
+.tarde-game { gap: 8px; padding: 4px 6px; min-height: 84px; }
+.tarde-game .art img { width: 70px; height: 56px; }
+.tarde-games + .tarde-note { margin-top: 6px; }
+.tarde-note.una { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

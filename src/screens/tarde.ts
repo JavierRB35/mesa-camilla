@@ -161,6 +161,8 @@ function gamesScreen(app: App, d: TDraft): Screen {
       }),
     );
     const order = `Orden: ${d.games.map((g) => REGISTRY[g].name).join(' → ')}`;
+    // El orden ya se ve en las fichas (1º, 2º…): con seis nombres largos va en una línea, sin pisar los botones.
+    note.classList.toggle('una', !d.sobremesa && d.games.length > 0);
     note.textContent = d.sobremesa
       ? `${d.games.length ? `${order}. ` : ''}Quien gana cada juego se lleva su título en el diploma: Calculadora humana, Vista de lince…`
       : d.games.length

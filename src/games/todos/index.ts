@@ -421,7 +421,15 @@ class TodosView extends GameView<TState> implements RemoteGame {
     }
     this.standardActions([]);
     // Si ya ha elegido la primera mientras se leía el acierto anterior, no se le borra.
-    if (this.start !== null) return;
+    if (this.start !== null) {
+      // Pero el foco no se queda fuera del tablero: con él en «Menú», OK abría la pausa.
+      const keep = this.start;
+      setTimeout(() => {
+        if (!this.alive || this.cells.includes(document.activeElement as HTMLElement)) return;
+        (this.nextFocus(keep) ?? this.cells[keep])?.focus({ preventScroll: true });
+      }, 30);
+      return;
+    }
     this.render();
     this.say(`${this.name(s.turn)}: ${this.spec.how(s, false)}`, '', false);
     const next = this.nextFocus();
@@ -481,16 +489,17 @@ class TodosView extends GameView<TState> implements RemoteGame {
   }
 
   /** Ficha libre más cercana a la última pulsada. */
-  nextFocus(): HTMLElement | undefined {
+  nextFocus(skip = -1): HTMLElement | undefined {
     const { cols } = this.state;
     const done = doneCells(this.state);
+    if (skip >= 0) done.add(skip);
     const far = (i: number) => Math.abs((i % cols) - (this.lastPick % cols)) + Math.abs(Math.floor(i / cols) - Math.floor(this.lastPick / cols));
     let best = -1;
     this.cells.forEach((_, i) => {
       if (done.has(i)) return;
       if (best < 0 || far(i) < far(best)) best = i;
     });
-    return this.cells[Math.max(0, best)];
+    return skip >= 0 && best < 0 ? undefined : this.cells[Math.max(0, best)];
   }
 
   pickCell(i: number): void {
@@ -506,6 +515,10 @@ class TodosView extends GameView<TState> implements RemoteGame {
       this.sfx('click');
       this.render();
       this.say(this.spec.first(s.tiles[i]), '', false);
+      // Si solo queda otra ficha libre, el foco va a ella: con las flechas podía acabar en «Menú».
+      const done = doneCells(s);
+      const free = this.cells.filter((_, k) => k !== i && !done.has(k));
+      if (free.length === 1) free[0].focus({ preventScroll: true });
       return;
     }
     const a = this.start;
