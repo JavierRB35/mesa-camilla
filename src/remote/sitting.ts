@@ -1,9 +1,8 @@
 /**
- * La mesa de la tarde: al preparar una partida, los móviles que siguen en la sobremesa preguntan al
- * momento «¿Te sientas a jugar a…?». Quien dice «Sí» aparece solo en «¿Quién juega?», con su nombre,
- * su color y su forma, y al empezar entra sin códigos. Quien dice «Hoy no» se levanta de la mesa (la
- * tele recuerda su móvil: la próxima vez entra con «Sentarme»). La tele enseña quién falta por
- * contestar y avisa antes de empezar sin esperar a alguien.
+ * La mesa fija (Javi, 23-12-2026): el móvil se conecta una vez y queda en la mesa. Al preparar una
+ * partida, los móviles conectados aparecen solos en «¿Quién juega?», con su nombre, su color y su
+ * forma, y al empezar entran sin códigos ni preguntas. Las bajas y los huecos se gestionan solo desde
+ * la tele. Quien no está conectado sale en el aviso de la tele y entra en cuanto vuelve.
  */
 import { getHub, sameName, type HubListener } from './hub';
 import { startServer } from './transport';
@@ -33,16 +32,28 @@ export function endCall(): void {
   getHub().callTable(null);
 }
 
-/** Avisa cuando alguien de la sobremesa contesta. Devuelve cómo dejar de escuchar. */
+/** Avisa cuando cambia la mesa: alguien entra, vuelve, se queda sin conexión o la tele lo quita. */
 export function onSitting(fn: () => void): () => void {
   const hub = getHub();
   const l: HubListener = { table: fn };
   hub.listeners.add(l);
-  return () => hub.listeners.delete(l);
+  // Quedarse sin conexión no avisa: se mira cada pocos segundos y solo se repinta si cambia.
+  const sig = () => hub.tablePhones().map((p) => `${p.device}${p.online ? 1 : 0}`).join();
+  let last = sig();
+  const timer = setInterval(() => {
+    const now = sig();
+    if (now === last) return;
+    last = now;
+    fn();
+  }, 5000);
+  return () => {
+    clearInterval(timer);
+    hub.listeners.delete(l);
+  };
 }
 
 /**
- * Sienta en `seats` a quienes han dicho «Sí, me siento». La primera vez que llega uno, los asientos
+ * Sienta en `seats` a los móviles de la mesa que están conectados. La primera vez que llega uno, los asientos
  * de personas puestos por defecto (sin móvil) se vacían: la mesa la forman los que se sientan. Las
  * máquinas se quedan. Devuelve true si ha cambiado algo.
  */
@@ -50,7 +61,7 @@ export function seatPhones(seats: (Seat | null)[]): boolean {
   const hub = getHub();
   if (!hub.calling) return false;
   let changed = false;
-  // Quien se ha levantado desde su móvil deja libre su asiento.
+  // A quien la tele ha dado de baja se le quita el asiento.
   for (let i = 0; i < seats.length; i++) {
     const d = seats[i]?.device;
     if (d && seats[i]?.fromPhone && !hub.waitingPhone(d)) {
@@ -90,43 +101,84 @@ export function seatPhones(seats: (Seat | null)[]): boolean {
   return changed;
 }
 
+/**
+ * Al reanudar una partida guardada: sienta a quienes han dicho «Sí, me siento» en un asiento de
+ * persona de esa partida (el de su móvil, el de su nombre o uno que aún no tenga móvil). Los asientos
+ * no cambian de número ni de color: la partida sigue donde estaba. Si no queda sitio, su móvil se lo
+ * dice. Devuelve true si ha cambiado algo.
+ */
+export function seatResumed(seats: Seat[]): boolean {
+  const hub = getHub();
+  if (!hub.calling) return false;
+  let changed = false;
+  for (const p of hub.sittingPhones()) {
+    if (seats.some((s) => seatOf(s, p))) continue;
+    let i = seats.findIndex((s) => s.kind === 'persona' && !s.device && sameName(s.name, p.name));
+    if (i < 0) i = seats.findIndex((s) => s.kind === 'persona' && !s.device && !s.fromPhone);
+    if (i < 0) {
+      hub.unsit(p.device);
+      continue;
+    }
+    seats[i] = { ...seats[i], name: p.name, fromPhone: true, ...(p.device ? { device: p.device } : {}) };
+    changed = true;
+  }
+  return changed;
+}
+
+/** Aviso al reanudar: quién entra con su móvil y quién no está conectado. */
+export function resumeLine(seats: readonly Seat[]): string {
+  const yes = getHub().tablePhones().filter((p) => p.state === 'si' && !seats.some((s) => seatOf(s, p))).map((p) => p.name);
+  const sat = yes.length ? `${yes.length === 1 ? 'Entra' : 'Entran'} con su móvil: ${yes.join(', ')}.` : '';
+  const off = pendingPhones();
+  return [sat, off.length ? fit('Sin conexión: ', off) : ''].filter(Boolean).join(' ');
+}
+
 /** Letras que caben en las dos líneas del aviso de la tele (36 px, entre los botones de abajo). */
 const LINE_MAX = 64;
 
-/**
- * Aviso para la tele mientras prepara partida: a quién se espera todavía. Quien ya juega se ve en su
- * asiento, así que aquí solo salen los nombres que faltan; si no caben, «y 3 más». Nunca se corta.
- */
-export function phonesLine(seats: readonly (Seat | null)[]): string {
-  const list = getHub().tablePhones();
-  if (!list.length) return '';
-  const waiting = list.filter((p) => p.state === 'pregunta' && !seats.some((s) => seatOf(s, p))).map((p) => p.name);
-  if (!waiting.length) return 'Móviles: todos han contestado ✓';
-  const head = 'Contestando en su móvil: ';
-  const join = (names: string[], more: number) => {
-    const all = more ? [...names, `${more} más`] : names;
+/** «Marta», «Marta y Lucía», «Marta, Lucía y 3 más»: los nombres que quepan tras `head`. */
+function fit(head: string, names: string[]): string {
+  const join = (list: string[], more: number) => {
+    const all = more ? [...list, `${more} más`] : list;
     return all.length === 1 ? all[0] : `${all.slice(0, -1).join(', ')} y ${all.at(-1)}`;
   };
-  for (let n = waiting.length; n > 0; n--) {
-    const text = head + join(waiting.slice(0, n), waiting.length - n);
+  for (let n = names.length; n > 0; n--) {
+    const text = head + join(names.slice(0, n), names.length - n);
     if (text.length <= LINE_MAX || n === 1) return text;
   }
   return '';
 }
 
-/** Nombres de quienes aún no han contestado a «¿Te sientas?». */
-export function pendingPhones(): string[] {
-  return getHub().tablePhones().filter((p) => p.state === 'pregunta').map((p) => p.name);
+/**
+ * Aviso para la tele mientras prepara partida: qué móviles de la mesa no están conectados (entrarán
+ * solos al volver) o, si están todos, a quién ha dejado la tele fuera de esta partida. Quien juega se
+ * ve en su asiento. Dos líneas como mucho; si no caben los nombres, «y 3 más». Nunca se corta.
+ */
+export function phonesLine(seats: readonly (Seat | null)[]): string {
+  const list = getHub().tablePhones();
+  if (!list.length) return '';
+  const out = list.filter((p) => !seats.some((s) => seatOf(s, p)));
+  const off = out.filter((p) => !p.online).map((p) => p.name);
+  if (off.length) return fit('Sin conexión: ', off);
+  const benched = out.map((p) => p.name);
+  if (benched.length) return fit('Esta partida no juega: ', benched);
+  return 'Móviles: todos en la mesa ✓';
 }
 
-/** Antes de empezar: si alguien no ha contestado, la tele pregunta si se empieza sin esperar. */
-export async function readyToStart(app: { confirm(title: string, text: string, yes: string, no: string): Promise<boolean>; closeAllDialogs(): void }): Promise<boolean> {
-  const names = pendingPhones();
-  if (!names.length) return true;
-  const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names.at(-1)}`;
-  // Si contestan todos mientras se pregunta, el aviso se cierra solo y la pantalla ya los enseña.
-  const off = onSitting(() => {
-    if (!pendingPhones().length) app.closeAllDialogs();
-  });
-  return app.confirm(`${who} aún no ${names.length === 1 ? 'ha' : 'han'} contestado`, 'Su móvil está preguntando «¿Te sientas?». Si empezáis ya, esta partida será sin ' + (names.length === 1 ? 'esa persona, que sigue' : 'esas personas, que siguen') + ' en la mesa para la siguiente.', 'Empezar ya', 'Esperar').finally(off);
+/** Móviles de la mesa que no están conectados ahora. */
+export function pendingPhones(): string[] {
+  return getHub().tablePhones().filter((p) => !p.online).map((p) => p.name);
+}
+
+/** Móviles de la mesa conectados a los que la tele ha dejado fuera de esta partida (para volver a sentarlos). */
+export function benchedPhones(seats: readonly (Seat | null)[]): { device: string; name: string }[] {
+  return getHub().tablePhones().filter((p) => p.online && p.device && !seats.some((s) => seatOf(s, p)));
+}
+
+/**
+ * Antes de empezar ya no se pregunta nada: quien no está conectado no tiene asiento y se juega sin
+ * esperarle (lo aprobó Javi el 23-12); su móvil entra solo en el siguiente juego.
+ */
+export async function readyToStart(_app?: unknown, _seats?: unknown): Promise<boolean> {
+  return true;
 }

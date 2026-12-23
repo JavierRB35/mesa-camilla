@@ -19,7 +19,7 @@ import { show } from '../ui/nav';
 import { tokenSvg } from '../ui/shapes';
 import { openTable } from './home';
 import { arrangeDomino, dominoTables, type DominoTable } from './dominoTables';
-import { callTable, onSitting, phonesLine, readyToStart, seatPhones } from '../remote/sitting';
+import { benchedPhones, callTable, onSitting, phonesLine, readyToStart, seatPhones } from '../remote/sitting';
 import { getHub } from '../remote/hub';
 
 interface Draft {
@@ -176,16 +176,31 @@ function playersScreen(app: App, d: Draft): Screen {
 
 export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: number): Promise<void> {
   const s = d.seats[i];
+  const phone = !!s?.device && !!s.fromPhone;
   const opts = [
     { value: 'persona', label: 'Persona', sub: 'elige el nombre de la lista', selected: s?.kind === 'persona' },
     ...(meta(d.game).humansOnly ? [] : LEVELS).map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: `${MACHINE[l].levelName}. ${MACHINE[l].desc}`, selected: s?.kind === 'maquina' && s.level === l })),
-    ...(s ? [{ value: 'id', label: 'Cambiar color y forma' }, { value: 'vacio', label: 'Dejar el asiento vacío' }] : []),
+    ...(s ? [{ value: 'id', label: 'Cambiar color y forma' }, phone ? { value: 'vacio', label: 'Esta partida no juega', sub: 'su móvil sigue en la mesa para el siguiente juego' } : { value: 'vacio', label: 'Dejar el asiento vacío' }] : []),
+    ...(phone ? [{ value: 'baja', label: 'Dar de baja de la mesa', sub: 'su móvil sale de la mesa; para volver, escaneará el código' }] : []),
+    // Asiento libre: los móviles de la mesa que la tele dejó fuera de esta partida pueden volver a él.
+    ...(s ? [] : benchedPhones(d.seats).map((p) => ({ value: `tel:${p.device}`, label: `${p.name}, con su móvil`, sub: 'ya está en la mesa' }))),
   ];
   const v = await app.choose<string>(s ? seatName(s, d.seats) : 'Asiento libre', opts, { cancel: 'Volver' });
   if (!v) return;
   const free = () => [0, 1, 2, 3, 4, 5].find((k) => !d.seats.some((x, j) => j !== i && x?.identity === k)) ?? 0;
   if (v === 'vacio') {
     d.seats[i] = null;
+    return;
+  }
+  if (v === 'baja') {
+    if (!s?.device || !(await app.confirm(`¿Dar de baja a ${s.name}?`, 'Su móvil sale de la mesa y su asiento queda libre para otra persona. Si quiere volver, tendrá que escanear el código de la tele.', 'Dar de baja', 'Volver'))) return;
+    getHub().dropPhone(s.device);
+    d.seats[i] = null;
+    return;
+  }
+  if (v.startsWith('tel:')) {
+    // seatPhones lo sienta en el primer asiento libre, con su nombre, su color y su forma.
+    getHub().resit(v.slice(4));
     return;
   }
   if (v === 'id') {
