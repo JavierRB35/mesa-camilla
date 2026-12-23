@@ -4,7 +4,7 @@
  * forma, y al empezar entran sin códigos ni preguntas. Las bajas y los huecos se gestionan solo desde
  * la tele. Quien no está conectado sale en el aviso de la tele y entra en cuanto vuelve.
  */
-import { getHub, sameName, type HubListener } from './hub';
+import { getHub, sameName, type HubListener, type SittingPhone } from './hub';
 import { startServer } from './transport';
 import type { Seat } from '../core/players';
 
@@ -77,7 +77,8 @@ export function seatPhones(seats: (Seat | null)[]): boolean {
     for (let i = 0; i < seats.length; i++) {
       const s = seats[i];
       // Si un asiento por defecto ya tiene su nombre, se queda (y se le pone el móvil abajo).
-      if (s?.kind === 'persona' && !s.fromPhone && !fresh.some((p) => sameName(p.name, s.name))) {
+      // Los que alguien puso a mano se quedan: solo se van los que la tele propuso sin preguntar.
+      if (s?.kind === 'persona' && !s.fromPhone && !s.picked && !fresh.some((p) => sameName(p.name, s.name))) {
         seats[i] = null;
         changed = true;
       }
@@ -102,10 +103,10 @@ export function seatPhones(seats: (Seat | null)[]): boolean {
 }
 
 /**
- * Al reanudar una partida guardada: sienta a quienes han dicho «Sí, me siento» en un asiento de
- * persona de esa partida (el de su móvil, el de su nombre o uno que aún no tenga móvil). Los asientos
- * no cambian de número ni de color: la partida sigue donde estaba. Si no queda sitio, su móvil se lo
- * dice. Devuelve true si ha cambiado algo.
+ * Al seguir una partida guardada: cada móvil de la mesa vuelve a SU asiento, y solo a ese: el que
+ * lleva su móvil o, si la partida no lo sabe, el de una persona con su mismo nombre. Nadie ocupa el
+ * asiento de otra persona (le pasó a Javi el 23-12: «Ana» se sentó en el de «Marta», que iba
+ * ganando); eso se elige en la tele, desde la pausa. Devuelve true si ha cambiado algo.
  */
 export function seatResumed(seats: Seat[]): boolean {
   const hub = getHub();
@@ -113,23 +114,35 @@ export function seatResumed(seats: Seat[]): boolean {
   let changed = false;
   for (const p of hub.sittingPhones()) {
     if (seats.some((s) => seatOf(s, p))) continue;
-    let i = seats.findIndex((s) => s.kind === 'persona' && !s.device && sameName(s.name, p.name));
-    if (i < 0) i = seats.findIndex((s) => s.kind === 'persona' && !s.device && !s.fromPhone);
-    if (i < 0) {
-      hub.unsit(p.device);
-      continue;
-    }
+    const i = seats.findIndex((s) => s.kind === 'persona' && !s.device && sameName(s.name, p.name));
+    if (i < 0) continue;
     seats[i] = { ...seats[i], name: p.name, fromPhone: true, ...(p.device ? { device: p.device } : {}) };
     changed = true;
   }
   return changed;
 }
 
-/** Aviso al reanudar: quién entra con su móvil y quién no está conectado. */
-export function resumeLine(seats: readonly Seat[]): string {
-  const yes = getHub().tablePhones().filter((p) => p.state === 'si' && !seats.some((s) => seatOf(s, p))).map((p) => p.name);
-  const sat = yes.length ? `${yes.length === 1 ? 'Entra' : 'Entran'} con su móvil: ${yes.join(', ')}.` : '';
-  const off = pendingPhones();
+/** Móviles de la mesa conectados que no tienen asiento propio en estos asientos. */
+export function strangers(seats: readonly Seat[]): SittingPhone[] {
+  return getHub().sittingPhones().filter((p) => !seats.some((s) => seatOf(s, p)) && !seats.some((s) => s.kind === 'persona' && !s.device && sameName(s.name, p.name)));
+}
+
+/** Personas de la partida que aún no tienen móvil: en una partida con móviles, cada una necesita el suyo. */
+export const withoutPhone = (seats: readonly Seat[]): Seat[] => seats.filter((s) => s.kind === 'persona' && !s.device);
+
+/**
+ * Aviso al seguir una partida guardada. `movil`: si la partida ya se jugaba con móviles. Una partida
+ * con el mando sigue con el mando salvo que todas sus personas tengan su móvil en la mesa.
+ */
+export function resumeLine(seats: readonly Seat[], movil = true): string {
+  const list = getHub().tablePhones();
+  if (!list.length) return '';
+  const copy = seats.map((s) => ({ ...s }));
+  seatResumed(copy);
+  const back = copy.filter((s, i) => s.device && !seats[i].device).map((s) => s.name);
+  if (!movil && (!back.length || withoutPhone(copy).length)) return list.some((p) => p.online) ? 'Esta partida se juega con el mando. Para pasarla a los móviles: Menú y «Jugar con los móviles».' : '';
+  const sat = back.length ? `${back.length === 1 ? 'Entra' : 'Entran'} con su móvil: ${back.join(', ')}.` : '';
+  const off = list.filter((p) => !p.online && copy.some((s) => seatOf(s, p))).map((p) => p.name);
   return [sat, off.length ? fit('Sin conexión: ', off) : ''].filter(Boolean).join(' ');
 }
 

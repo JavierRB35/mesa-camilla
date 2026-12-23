@@ -44,6 +44,8 @@ export interface Seat {
   fromPhone?: boolean;
   /** Móvil de esta persona («Cada uno con su móvil»): la sienta sola en la siguiente partida. */
   device?: string;
+  /** Puesto a mano en «¿Quién juega?» (no es un asiento por defecto): los móviles que llegan no lo quitan. */
+  picked?: boolean;
 }
 
 /** Unos 120 nombres comunes y de familia, en orden alfabético (sin escribir nunca). */

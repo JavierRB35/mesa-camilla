@@ -15,7 +15,7 @@ import { intoPhones } from './pause';
 import { openSettings } from './settings';
 import { startSetup } from './setup';
 import { getHub } from '../remote/hub';
-import { callTable, endCall, onSitting, resumeLine, seatResumed } from '../remote/sitting';
+import { callTable, endCall, onSitting, resumeLine, seatResumed, withoutPhone } from '../remote/sitting';
 
 export function homeScreen(app: App): Screen {
   stopAmbient();
@@ -215,7 +215,7 @@ export async function resumeTable(app: App, t: SavedTable): Promise<void> {
   const phones = !!meta(t.game).humansOnly || meta(t.game).variants.some((x) => x.key === 'movil');
   if (phones) callTable(def.name);
   const line = h('p', { 'aria-live': 'polite' });
-  const paint = () => setText(line, phones ? resumeLine(t.cfg.seats) : '');
+  const paint = () => setText(line, phones ? resumeLine(t.cfg.seats, t.cfg.variants.movil === 'si' || !!meta(t.game).humansOnly) : '');
   const off = onSitting(paint);
   try {
     await resumeDialog(app, t, def.name, facts, line, paint);
@@ -245,7 +245,15 @@ async function resumeDialog(app: App, t: SavedTable, name: string, facts: string
       ),
     );
     if (v === 'go') {
-      if (seatResumed(t.cfg.seats)) intoPhones(app, t);
+      // Cada móvil vuelve a su asiento. Una partida que se jugaba con el mando sigue con el mando,
+      // salvo que todas sus personas tengan ya su móvil en la mesa: así nunca se queda pidiendo
+      // códigos a quien no tiene móvil. Pasarla a móviles se elige en la pausa.
+      const seats = t.cfg.seats.map((x) => ({ ...x }));
+      const wasPhones = t.cfg.variants.movil === 'si' || !!meta(t.game).humansOnly;
+      if (seatResumed(seats) && (wasPhones || !withoutPhone(seats).length)) {
+        t.cfg.seats.splice(0, seats.length, ...seats);
+        intoPhones(app, t);
+      }
       break;
     }
     if (v === null) {

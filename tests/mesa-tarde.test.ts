@@ -82,16 +82,16 @@ describe('móviles sin identidad', () => {
   });
 });
 
-describe('reanudar una partida guardada', () => {
-  it('un móvil de la mesa que no estaba en esa partida puede sentarse', async () => {
+describe('seguir una partida guardada', () => {
+  async function mesa(names: string[]): Promise<string[]> {
     globalThis.localStorage?.clear?.();
     const hub = getHub();
     hub.callTable(null);
-    hub.seatInfo = (seat) => ({ seat, label: ['Javi', 'Marta'][seat], name: ['Javi', 'Marta'][seat], color: '#888', dark: '#444', colorName: '', shape: ['triangulo', 'rombo'][seat], shapeName: '' });
+    hub.seatInfo = (seat) => ({ seat, label: names[seat], name: names[seat], color: '#888', dark: '#444', colorName: '', shape: ['triangulo', 'rombo', 'circulo'][seat], shapeName: '' });
     (hub as unknown as { carry: Map<string, unknown> }).carry.clear(); // el hub es único: fuera los móviles de otras pruebas
-    hub.open('x3');
+    hub.open('g' + Math.random());
     const toks: string[] = [];
-    for (const seat of [0, 1]) {
+    for (let seat = 0; seat < names.length; seat++) {
       let id = '';
       const l = { joinRequested: (r: { requestId: string }) => (id = r.requestId) };
       hub.listeners.add(l);
@@ -101,25 +101,92 @@ describe('reanudar una partida guardada', () => {
       toks.push(((await hub.handle(req('/v1/claim', {}, j.pending))).body as { session: string }).session);
     }
     hub.close();
-    const { callTable, seatResumed, resumeLine, pendingPhones } = await import('../src/remote/sitting');
-    // Partida guardada jugada con el mando: «Abuela» y la máquina. Al reanudar, los móviles entran.
+    return toks;
+  }
+
+  it('el móvil de otra persona no ocupa el asiento de nadie: la partida con el mando sigue como estaba', async () => {
+    // El caso de la tele (23-12): Parchís con el mando (Marta, Lucía, Javi, Julián) y solo el móvil de Ana.
+    const toks = await mesa(['Ana']);
+    const { callTable, seatResumed, resumeLine, strangers, withoutPhone } = await import('../src/remote/sitting');
+    const seats: Seat[] = ['Marta', 'Lucía', 'Javi', 'Julián'].map((name, identity) => ({ kind: 'persona', name, identity }));
+    const before = JSON.stringify(seats);
+    callTable('Parchís de prueba');
+    await see(toks[0]);
+    expect(seatResumed(seats)).toBe(false);
+    expect(JSON.stringify(seats)).toBe(before);
+    expect(strangers(seats).map((p) => p.name)).toEqual(['Ana']);
+    expect(withoutPhone(seats)).toHaveLength(4);
+    expect(resumeLine(seats, false)).toBe('Esta partida se juega con el mando. Para pasarla a los móviles: Menú y «Jugar con los móviles».');
+    getHub().callTable(null);
+  });
+
+  it('un móvil vuelve solo al asiento con su nombre, sin cambiarle el color', async () => {
+    const toks = await mesa(['Javi', 'Ana']);
+    const { callTable, seatResumed, strangers, withoutPhone, resumeLine } = await import('../src/remote/sitting');
     const seats: Seat[] = [
-      { kind: 'persona', name: 'Abuela', identity: 3 },
+      { kind: 'persona', name: 'Marta', identity: 3 },
+      { kind: 'persona', name: 'javi', identity: 5 },
       { kind: 'maquina', name: '', identity: 1, level: 'paseo' },
     ];
-    callTable('El mercadillo de prueba');
-    expect(resumeLine(seats)).toBe('Sin conexión: Javi y Marta');
-    const view = (await see(toks[0])).body as { sitting?: boolean; next?: string };
-    expect(view).toMatchObject({ sitting: true, next: 'El mercadillo de prueba' });
+    callTable('Parchís de prueba 2');
+    await see(toks[0]);
     await see(toks[1]);
-    expect(resumeLine(seats)).toBe('Entran con su móvil: Javi, Marta.');
+    // Con el mando y con Marta sin móvil: se avisa de que sigue con el mando.
+    expect(resumeLine(seats, false)).toContain('se juega con el mando');
     expect(seatResumed(seats)).toBe(true);
-    // Javi ocupa el asiento de persona sin cambiarle el color; la máquina sigue; Marta no cabe.
-    expect(seats[0]).toMatchObject({ kind: 'persona', name: 'Javi', identity: 3, device: '7'.repeat(32) });
-    expect(seats[1].kind).toBe('maquina');
-    expect(hub.sittingPhones().map((p) => p.name)).toEqual(['Javi']);
-    expect(pendingPhones()).toEqual([]);
+    expect(seats[1]).toMatchObject({ kind: 'persona', name: 'Javi', identity: 5, device: '7'.repeat(32) });
+    expect(seats[0]).toEqual({ kind: 'persona', name: 'Marta', identity: 3 });
+    expect(seats[2].kind).toBe('maquina');
+    // Ana no tiene asiento suyo y Marta se queda sin móvil: eso se decide en la tele.
+    expect(strangers(seats).map((p) => p.name)).toEqual(['Ana']);
+    expect(withoutPhone(seats).map((s) => s.name)).toEqual(['Marta']);
     expect(seatResumed(seats)).toBe(false);
+    getHub().callTable(null);
+  });
+
+  it('si todas las personas de la partida tienen su móvil en la mesa, se dice quién entra', async () => {
+    const toks = await mesa(['Javi', 'Marta']);
+    const { callTable, resumeLine } = await import('../src/remote/sitting');
+    const seats: Seat[] = [
+      { kind: 'persona', name: 'Marta', identity: 3 },
+      { kind: 'persona', name: 'Javi', identity: 5 },
+    ];
+    callTable('Parchís de prueba 3');
+    await see(toks[0]);
+    await see(toks[1]);
+    expect(resumeLine(seats, false)).toBe('Entran con su móvil: Marta, Javi.');
+    // No ha tocado los asientos de verdad.
+    expect(seats.every((s) => !s.device)).toBe(true);
+    getHub().callTable(null);
+  });
+});
+
+describe('«¿Quién juega?»: asientos puestos a mano', () => {
+  it('un móvil que llega no borra a las personas elegidas a mano; sí a las que la tele propuso', async () => {
+    globalThis.localStorage?.clear?.();
+    const hub = getHub();
+    hub.callTable(null);
+    hub.seatInfo = (seat) => ({ seat, label: 'Ana', name: 'Ana', color: '#888', dark: '#444', colorName: '', shape: 'estrella', shapeName: '' });
+    (hub as unknown as { carry: Map<string, unknown> }).carry.clear();
+    hub.open('p1');
+    let id = '';
+    const l = { joinRequested: (r: { requestId: string }) => (id = r.requestId) };
+    hub.listeners.add(l);
+    const j = (await hub.handle({ ...req('/v1/join', { invite: hub.invite(0), device: '9'.repeat(32) }, ''), auth: '' })).body as { pending: string };
+    hub.decide(id, true);
+    hub.listeners.delete(l);
+    const tok = ((await hub.handle(req('/v1/claim', {}, j.pending))).body as { session: string }).session;
+    hub.close();
+    hub.callTable('Oca de prueba');
+    const seats: (Seat | null)[] = [
+      { kind: 'persona', name: 'Marta', identity: 0, picked: true },
+      { kind: 'persona', name: 'Lucía', identity: 1, picked: true },
+      { kind: 'persona', name: 'Abuela', identity: 2 },
+      null,
+    ];
+    await see(tok);
+    expect(seatPhones(seats)).toBe(true);
+    expect(seats.map((s) => s?.name ?? null)).toEqual(['Marta', 'Lucía', 'Ana', null]);
     hub.callTable(null);
   });
 });

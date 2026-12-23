@@ -246,7 +246,7 @@ export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: nu
   const prof = app.save.data.profiles.find((p) => p.name === name);
   let identity = s?.identity ?? free();
   if (prof && !d.seats.some((x, j) => j !== i && x?.identity === prof.identity)) identity = prof.identity;
-  d.seats[i] = { kind: 'persona', name, identity };
+  d.seats[i] = { kind: 'persona', name, identity, picked: true };
   if (!s) {
     const id = await pickIdentity(app, d, i);
     if (id !== null) d.seats[i]!.identity = id;
