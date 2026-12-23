@@ -454,6 +454,50 @@ describe('Ahorcado: la voz no cuenta el secreto', () => {
   });
 });
 
+describe('Ahorcado con móviles: el turno siempre llega al móvil', () => {
+  afterEach(() => setVoiceSink(null));
+
+  // Con el relato puesto no se escribe «Le toca a…» en el panel (se conserva la jugada relatada).
+  // Ese aviso era también el que avisaba a los móviles: sin él, el segundo jugador se quedaba con las
+  // letras apagadas y la partida se paraba.
+  for (const nivel of ['relata', 'importante', 'no'] as const) {
+    it(`con la voz en «${nivel}», al pasar el turno se avisa a los móviles`, async () => {
+      resetRelato(azar());
+      setVoice(nivel, false);
+      setVoiceSink(() => undefined);
+      let s: HState = create(3, { mode: 'turnos', maxMiss: 8, theme: 'variado', length: 'todas', rounds: 2 }, 3);
+      const falla = ALPHABET.find((l) => !s.word.includes(l))!;
+      s = guess(s, s.turn, falla) as HState;
+      expect(s.turn).toBe(1);
+      const publish = vi.fn();
+      const View = AHORCADO.view as unknown as { prototype: object };
+      const v = Object.create(
+        View.prototype,
+        Object.getOwnPropertyDescriptors({
+          ...mesa(),
+          state: s,
+          flowing: false,
+          helped: true,
+          lastText: '',
+          phones: { ensure: async () => true, status: () => 'Con su móvil', hub: { paused: false, publish } },
+          render: () => undefined,
+          showTurn: () => undefined,
+          turnTick: () => undefined,
+          standardActions: () => undefined,
+          isMachine: () => false,
+          later: () => undefined,
+          msgBox: { replaceChildren: () => undefined },
+          say(this: { phones: { hub: { publish(): void } } }) {
+            this.phones.hub.publish();
+          },
+        }),
+      ) as { flow(): Promise<void> };
+      await v.flow();
+      expect(publish).toHaveBeenCalled();
+    });
+  }
+});
+
 describe('guardado: la voz pasa de Sí/No a tres valores', () => {
   it('quien la tenía puesta gana el relato y quien no, sigue callada', () => {
     expect(sanitizeSave({ version: 2, settings: { voice: true } }).settings.voice).toBe('relata');

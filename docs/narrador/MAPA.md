@@ -100,3 +100,8 @@ Lo demás de las cartas no tiene situación en el repertorio y se relata con el 
 ## Para añadir o cambiar frases
 
 Basta con editar `frases.json` (y `frases.md` para la revisión). Si cambia el número de frases, hay que actualizar la prueba de catálogo de `tests/narrador.test.ts`. Una situación nueva necesita su identificador en `SITUACIONES` y el punto del juego que la dispare.
+
+## Cómo se prueba sin la tele
+
+- `npm test`: catálogo, sustituciones, prioridades de la voz, repeticiones, broma, pausa y reconexión, y que el turno del Ahorcado llega siempre al móvil.
+- `scripts/moviles-de-prueba.mjs`: partidas enteras en el navegador con móviles de mentira y la transcripción de lo que diría la voz. Las instrucciones están al principio del fichero.
