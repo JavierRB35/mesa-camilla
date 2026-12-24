@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Level } from '../src/core/players';
 import { acceptsTrade, selfPlay } from '../src/games/hotel/ai';
-import { act, bestBid, create, halfPrice, invested, leaders, night, pending, SQUARES, starCost, TOWNS, worth, type Act, type HState } from '../src/games/hotel/rules';
+import { act, bestBid, alive, create, halfPrice, invested, leaders, night, pending, RISE_FROM, SQUARES, starCost, stop, TOWNS, worth, type Act, type HState } from '../src/games/hotel/rules';
 
 const ok = (r: HState | string): HState => {
   if (typeof r === 'string') throw new Error(r);
@@ -259,5 +259,85 @@ describe('Pensión completa: partidas enteras', () => {
       if (leaders(s)[0] === (swap ? 1 : 0)) m++;
     }
     expect(m / N).toBeGreaterThan(0.6);
+  });
+});
+
+describe('Pensión completa: hasta que quede uno', () => {
+  const long = (n = 3, round = RISE_FROM): HState => ({ ...create(n, { laps: 0, partners: true, race: true }, 7), round });
+  /** El 0, sin blanca, duerme en Altea (Gran Hotel del 1). */
+  const broke = (s: HState): HState => {
+    const b = owned(s, ALTEA, 1, 4);
+    b.cash[0] = 10;
+    return landOn(b, sq(ALTEA));
+  };
+  it('antes de la recta final nadie cae: se friegan platos', () => {
+    const s = broke(long(3, RISE_FROM - 1));
+    expect(s.out).toEqual([0, 0, 0]);
+    expect(s.dishes[0]).toBe(1);
+  });
+  it('en la recta final las noches suben en cada ronda y la Salida no paga', () => {
+    const s = owned(long(), ALTEA, 1, 4);
+    // 320 × 1,2 (Gran Hotel) × 1,5 (verano) × 1,5 (primera ronda de la recta final).
+    expect(night(s, ALTEA)).toBe(860);
+    expect(night({ ...s, round: RISE_FROM + 1 }, ALTEA)).toBeGreaterThan(night(s, ALTEA));
+    const r = landOn(long(), 5);
+    expect(r.lap[0]).toBe(1);
+    expect(r.cash[0]).toBe(2000);
+  });
+  it('quien no puede pagar cae, entrega lo que tiene y desde entonces es crítico', () => {
+    let s = broke(owned(long(), COMBARRO, 0, 1));
+    expect(s.out).toEqual([1, 0, 0]);
+    expect(s.owner[COMBARRO]).toBe(-1);
+    expect(s.cash[0]).toBe(0);
+    expect(s.cash[1]).toBe(2000 + 170);
+    expect(s.log.at(-1)).toMatchObject({ t: 'out', seat: 0, place: 3 });
+    s = { ...s, turn: 0, phase: 'critic' };
+    expect(pending(s)).toEqual([0]);
+    expect(act(s, 0, { t: 'roll' })).toBeTypeOf('string');
+    expect(act(s, 0, { t: 'review', town: 3, up: true })).toBeTypeOf('string');
+    const before = night(s, ALTEA);
+    const up = ok(act(s, 0, { t: 'review', town: ALTEA, up: true }));
+    expect(night(up, ALTEA)).toBeGreaterThan(before);
+    expect(night(ok(act(s, 0, { t: 'review', town: ALTEA, up: false })), ALTEA)).toBeLessThan(before);
+    expect(up.turn).toBe(1);
+    // La crítica dura una sola noche.
+    const slept = landOn({ ...up, turn: 2 }, sq(ALTEA));
+    expect(slept.reviews![ALTEA]).toBe(0);
+  });
+  it('al crítico le toca en su sitio, no puja y en el puente no paga', () => {
+    let s = broke(long(3));
+    s = owned(s, ALTEA, 1, 1);
+    const a = ok(act({ ...s, turn: 2, phase: 'buy', town: COMBARRO }, 2, { t: 'buy', yes: false }));
+    expect(pending(a)).toEqual([1, 2]);
+    let e: HState = { ...s, turn: 2, phase: 'event', event: { kind: 'puente', from: 'square', options: [0, 1, 2, ALTEA] }, secret: [-1, -1, -1] };
+    for (const i of [0, 1, 2]) e = ok(act(e, i, { t: 'pick', town: ALTEA }));
+    expect(e.cash[0]).toBe(0);
+    expect(e.cash[2]).toBeLessThan(2000);
+    expect([e.turn, e.phase]).toEqual([0, 'critic']);
+  });
+  it('con dos, la primera caída acaba la partida', () => {
+    const s = broke(long(2));
+    expect(s.phase).toBe('over');
+    expect(leaders(s)).toEqual([1]);
+  });
+  it('se puede terminar antes: gana quien más tiene de los que siguen', () => {
+    const s = stop({ ...long(), cash: [0, 500, 900], out: [1, 0, 0] });
+    expect(s.phase).toBe('over');
+    expect(leaders(s)).toEqual([2]);
+  });
+  it('máquina contra máquina: siempre termina con uno en pie', () => {
+    let x = 5;
+    const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+    const lv: Level[] = ['paseo', 'tertulia', 'maestro'];
+    for (let n = 2; n <= 6; n++)
+      for (let k = 0; k < 30; k++) {
+        const { s } = selfPlay(create(n, { laps: 0, rise: k % 2 ? 7 : undefined, partners: true, race: k % 3 === 0 }, k * 31 + n), Array.from({ length: n }, (_, i) => lv[(i + k) % 3]), rnd);
+        expect(s.phase).toBe('over');
+        expect(alive(s)).toHaveLength(1);
+        expect(s.round).toBeLessThan(60);
+        expect([...s.out!].sort()).toEqual(Array.from({ length: n }, (_, i) => i));
+        s.out!.forEach((o, i) => o && expect([s.cash[i], s.owner.includes(i), s.half.includes(i)]).toEqual([0, false, false]));
+        expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+      }
   });
 });

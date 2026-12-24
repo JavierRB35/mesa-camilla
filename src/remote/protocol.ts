@@ -559,6 +559,9 @@ export interface HotelTownInfo {
   /** Nombre y color del dueño; vacío si está en venta. */
   owner: string;
   color: string;
+  /** Solo para el crítico: la próxima noche si lo pone por las nubes o verde; 0 si ya no puede. */
+  up?: number;
+  down?: number;
 }
 export interface HotelMine extends HotelTownInfo {
   /** Lo que me cuesta la siguiente estrella; 0 si no se puede hacer ahora. */
@@ -568,7 +571,7 @@ export interface HotelMine extends HotelTownInfo {
   /** A medias con otro jugador. */
   half: boolean;
 }
-export type HotelAsk = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda';
+export type HotelAsk = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'critic';
 
 export interface HotelPhoneView {
   game: 'hotel';
@@ -584,7 +587,13 @@ export interface HotelPhoneView {
   worth: number;
   /** Vueltas dadas y vueltas de la partida. */
   lap: number;
+  /** 0 en la partida larga, hasta que quede uno. */
   laps: number;
+  round: number;
+  /** Recta final de la larga: por cuánto van las noches («1,5»); vacío si no ha empezado. */
+  finale: string;
+  /** Se arruinó: ahora es crítico. */
+  out: boolean;
   season: 'verano' | 'invierno';
   mine: HotelMine[];
   canOffer: boolean;

@@ -27,6 +27,8 @@ export interface Look {
   stars: number[];
   /** Color de cada asiento. */
   ids: number[];
+  /** Fama que le han dado los críticos a cada pueblo (de -2 a 2); solo en la partida larga. */
+  reviews?: number[];
 }
 
 /** Los rótulos de elegir son más altos: Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
@@ -223,7 +225,8 @@ export class HotelMap {
 
   private tag(t: number, L: Look): void {
     const g = this.tags[t];
-    const text = L.owner[t] < 0 ? `${TOWNS[t].price}` : L.stars[t] ? '★'.repeat(L.stars[t]) : '';
+    const fame = L.reviews?.[t] ?? 0;
+    const text = L.owner[t] < 0 ? `${TOWNS[t].price}` : '★'.repeat(L.stars[t]) + (fame ? `${L.stars[t] ? ' ' : ''}${(fame > 0 ? '▲' : '▼').repeat(Math.abs(fame))}` : '');
     const key = `${L.owner[t]}|${L.half[t]}|${text}`;
     if (g.key === key) return;
     g.key = key;
@@ -306,10 +309,12 @@ export class HotelMap {
     c.strip.style.transform = `translate(${-(cell % 9) * CAR_W}px, ${-Math.floor(cell / 9) * CAR_H}px)`;
   }
 
-  /** Coloca todos los coches en su casilla (sin animar). `front`: el que juega, delante. */
-  park(pos: number[]): void {
+  /** Coloca todos los coches en su casilla (sin animar). `gone`: los que ya no juegan, que no se ven. */
+  park(pos: number[], gone: number[] = []): void {
     pos.forEach((p, i) => {
-      const same = pos.map((q, j) => (q === p ? j : -1)).filter((j) => j >= 0);
+      this.cars[i].el.style.opacity = gone[i] ? '0' : '';
+      if (gone[i]) return;
+      const same = pos.map((q, j) => (q === p && !gone[j] ? j : -1)).filter((j) => j >= 0);
       const [dx, dy, k] = this.slot(same.length, same.indexOf(i));
       const [x, y] = TRACK[p * PER];
       this.set(i, Math.round(x + dx), Math.round(y + dy), k, p);
@@ -337,6 +342,13 @@ export class HotelMap {
       a.cancel();
       b.cancel();
     } else this.set(i, end[0], end[1], 1, to);
+  }
+
+  /** El coche de quien se arruina se va del tablero. */
+  leave(i: number, ms: number): void {
+    const { el } = this.cars[i];
+    if (ms > 0) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in' });
+    el.style.opacity = '0';
   }
 
   /** El autobús: un salto de una casilla a otra. */

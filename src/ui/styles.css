@@ -1043,6 +1043,11 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-chip .ho-rank.first { background: var(--tinta); color: var(--limon); }
 .ho-chip.on { background: var(--limon); box-shadow: 0 5px 0 #a87c0a, 0 0 0 5px var(--tinta); }
 .ho-chip.off p span { color: var(--cereza); text-decoration: line-through; }
+.ho-season p b.largo { font-size: 27px; }
+.ho-chip.out { background: #e9dcbd; box-shadow: none; }
+.ho-chip.out.on { background: var(--limon); box-shadow: 0 0 0 5px var(--tinta); }
+.ho-chip.out p b { font-size: 29px; }
+.ho-row.many .ho-chip.out p b { font-size: 26px; }
 .ho-chip.ho-season { flex: 0 0 156px; gap: 8px; padding: 0 9px; }
 .ho-chip.ho-season p span { font-size: 25px; line-height: 29px; }
 /* Con cinco o seis, lo justo para que quepan enteros nombres como «Doña Remedios». */

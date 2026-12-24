@@ -22,6 +22,8 @@ export interface GameMeta {
   family: FamilyId;
   /** `false`: la partida rápida no cambia nada en este juego y no se ofrece la regla «Duración». */
   quick?: false;
+  /** Lo que dice la regla «Duración» con la partida rápida, si no son unos 15 minutos. */
+  quickHelp?: (v: Record<string, string>) => string;
 }
 
 /**
@@ -108,9 +110,11 @@ export const GAMES: GameMeta[] = [
     max: 6,
     start: 4,
     blurb: 'Compra pueblos, levanta hoteles y cobra la noche.',
+    quickHelp: (v) => (v.partida === 'uno' ? 'La recta final empieza antes, en la ronda 7. Unos 35 minutos si sois cuatro.' : 'Dos vueltas. Unos 20 minutos si sois cuatro.'),
     variants: [
       { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil es el mando y guarda los sobres de las subastas. El tablero se ve en la tele. Sin instalar nada.', options: SI_NO, def: 'si' },
-      { key: 'vueltas', label: 'Vueltas', help: 'La partida acaba cuando alguien completa estas vueltas y termina la ronda. Con tres, unos 28 minutos si sois cuatro.', options: [{ value: '3', label: 'Tres' }, { value: '2', label: 'Dos' }, { value: '4', label: 'Cuatro' }], def: '3' },
+      { key: 'partida', label: 'Cómo acaba', help: 'Por vueltas: corta y sin eliminados. Hasta que quede uno: larga, unos tres cuartos de hora con cuatro y hora y cuarto con seis.', options: [{ value: 'vueltas', label: 'Por vueltas' }, { value: 'uno', label: 'Hasta que quede uno' }], def: 'vueltas' },
+      { key: 'vueltas', label: 'Vueltas', help: 'La partida acaba cuando alguien completa estas vueltas y termina la ronda. Con tres, unos 28 minutos si sois cuatro.', options: [{ value: '3', label: 'Tres' }, { value: '2', label: 'Dos' }, { value: '4', label: 'Cuatro' }], def: '3', when: (_n, v) => v.partida !== 'uno' },
       { key: 'socios', label: 'Sociedades', help: 'Si duermes en el hotel de otro, puedes proponerle comprar la mitad: obras y noches, a medias.', options: SI_NO, def: 'si', when: (n) => n >= 5 },
     ],
   },

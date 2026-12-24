@@ -142,11 +142,25 @@ Javi pidió el 16-12-2026 añadir **sopas de letras con varias dificultades, gen
 
 ## 10. Pensión completa (hoteles)
 
-Aprobado por Javi el 23-12-2026: primero la partida corta; la larga, hasta que quede uno, irá en una versión posterior.
+Aprobado por Javi el 23-12-2026: las dos partidas, primero la corta y después la larga, hasta que quede uno. Se elige en la regla «Cómo acaba» (`partida`): «Por vueltas» (por defecto) o «Hasta que quede uno».
 
 - **Reglas** (`src/games/hotel/rules.ts`): 16 pueblos de playa y de interior en 36 casillas, de 2 a 6 jugadores, 2.000 pesetas al empezar. En tu turno puedes hacer una obra (una estrella, 60 % de la parcela) o un trato, y luego tiras. Pueblo libre: se compra o sale a subasta en sobre cerrado. Pueblo ajeno: se paga la noche (10, 25, 50, 80 o 120 % de la parcela según estrellas, y la mitad más en temporada alta). La temporada cambia cada tres rondas y trae un suceso para todos: maleta perdida (solo con móviles), puente de mayo, boda u ola de calor.
-- **Sin eliminados:** si no llega el dinero, el banco recompra solo y a mitad de precio (primero las mitades, luego las estrellas más baratas y al final las parcelas); si aun así falta, se friegan platos y se perdona el resto. El último cobra 200 de más al pasar por la Salida.
-- **Final:** cuando alguien completa las vueltas (3; en variantes, 2 o 4) se termina la ronda. Gana quien suma más entre dinero, parcelas y estrellas.
+- **Partida corta, sin eliminados:** si no llega el dinero, el banco recompra solo y a mitad de precio (primero las mitades, luego las estrellas más baratas y al final las parcelas); si aun así falta, se friegan platos y se perdona el resto. El último cobra 200 de más al pasar por la Salida.
+- **Final de la corta:** cuando alguien completa las vueltas (3; en variantes, 2 o 4) se termina la ronda. Gana quien suma más entre dinero, parcelas y estrellas.
+- **Partida larga, recta final:** hasta la ronda 12 se juega como la corta y no cae nadie. Desde la 13 (la 7 en partida rápida) la Salida deja de pagar, las noches suben la mitad de su precio en cada ronda (×1,5, ×2, ×2,5…) y quien no puede pagar se arruina: sus pueblos vuelven a estar en venta, sin estrellas. Gana el último en pie. Si solo quedan máquinas, la partida termina sola; y desde el menú se puede «Terminar y contar».
+- **El crítico:** quien se arruina sigue teniendo turno. Escribe de un pueblo con dueño y sube o baja un 25 % su próxima noche (se acumulan hasta dos críticas y se gastan al dormir alguien). En los puentes también elige destino, sin pagar.
+- **Por qué desde la ronda 13:** la propuesta era poder caer desde el principio y subir un 25 % por temporada. Simulada, con 6 jugadores duraba casi dos horas y el primero en caer esperaba más de una. Las partidas guardadas y la corta no llevan ninguno de los campos nuevos.
+- **Duración estimada de la larga** (1.000 partidas de máquinas por tamaño con el motor real; se calculan 25 s por turno, 20 s por subasta o suceso y 10 s por crítica; sin medir con personas):
+
+| Jugadores | Mediana (y de cada 10, 8 entre) | Del primer arruinado al final | Críticas por partida |
+| --- | --- | --- | --- |
+| 2 | 24 min (18–34) | acaba ahí | 0 |
+| 3 | 35 min (29–45) | 6 min | 4 |
+| 4 | 46 min (39–57) | 13 min | 11 |
+| 5 | 60 min (52–71) | 20 min | 21 |
+| 6 | 74 min (63–87) | 27 min | 36 |
+
+- **En La tarde de juegos** siempre se juega la corta.
 - **Socios:** desde 5 jugadores, quien duerme en un hotel ajeno puede proponer comprar la mitad.
 - **Tablero** (`tablero.ts`): el mapa es una maqueta 3D fotografiada de día y de noche (`arte/`, con las coordenadas en `mapa.ts`). Se compone una vez en dos lienzos a pantalla completa y la noche entra cambiando solo la opacidad. Coches, monedas y hoteles que crecen usan `transform` y `opacity`. Es el único juego sin panel lateral: `boardW` es 1920 y el letrero va abajo a la derecha. El mapa se prepara en la pantalla de reglas (`preload`).
 - **Con móviles** (`movil/hotel.ts`): el mapa se mira en la tele; el móvil es el mando y guarda los secretos (pujas, precios y destinos). Con un solo mando, los secretos se piden por turnos.

@@ -18,7 +18,7 @@ import type { PanelButton, Summary, TableConfig } from '../types';
 import { decide } from './ai';
 import type { XY } from './mapa';
 import {
-  act, buildable, buildShare, canBuild, create, halfPrice, holds, invested, leaders, night, pending, POSTCARDS, season, soleOf, STAR_NAMES, SUITCASE, TOWNS, townsOf,
+  act, alive, buildable, buildShare, canBuild, climb, create, finale, halfPrice, holds, invested, isOut, leaders, MAX_REVIEWS, night, pending, POSTCARDS, reviewable, RISE_FROM, RISE_FROM_QUICK, season, soleOf, stop, STAR_NAMES, SUITCASE, TOWNS, townsOf,
   WEDDING_MAX, WEDDING_MIN, worth, type Act, type EventKind, type HState, type Offer, type Step,
 } from './rules';
 import { HotelMap, preloadMap, SNOW, SUN, type Look } from './tablero';
@@ -31,8 +31,20 @@ const HOW = [
   '5. Gana quien sume más entre dinero, parcelas y estrellas cuando alguien complete las vueltas. Eso marca el puesto de arriba.',
 ].join('\n');
 
+/** La partida larga, hasta que quede uno. `from`: ronda en la que empieza la recta final. */
+const howLong = (from: number): string =>
+  [
+    '1. Antes de tirar puedes hacer una obra o proponer un trato. Luego tiras, y compras o pagas la noche.',
+    `2. Hasta la ronda ${from - 1} nadie cae: si no te llega, el banco te recompra lo que tengas y friegas platos.`,
+    `3. En la ronda ${from} empieza la recta final: la Salida ya no paga y las noches suben en cada ronda.`,
+    '4. Desde entonces, quien no pueda pagar cae y se hace crítico: en su turno sube o baja la próxima noche de un hotel.',
+    '5. Gana quien se queda solo. Si se hace tarde, en el menú podéis terminar y contar.',
+  ].join('\n');
+
 /** 1240 → «1.240». */
 export const money = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+/** Por cuánto se multiplican las noches en la recta final: 1,5 / 2 / 2,5… */
+const times = (s: HState): string => `×${String(1 + climb(s)).replace('.', ',')}`;
 const starsText = (k: number): string => (k ? ` (${k} estrella${k > 1 ? 's' : ''})` : '');
 
 const EVENTS: Record<EventKind, { title: string; phones: string; remote: string }> = {
@@ -59,6 +71,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   private asking = false;
   private lastRound = 0;
   private asked = '';
+  /** Orden en que ha caído cada uno, según lo que se está enseñando (va por detrás del estado). */
+  private gone: number[];
+  /** Han pedido terminar la partida larga y contar. */
+  private wantStop = false;
 
   constructor(app: App, table: SavedTable) {
     super(app, table, 'hotel', 1920);
@@ -67,6 +83,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.panel.removeAttribute('style');
     this.cash = [...this.state.cash];
     this.look = this.lookOf(this.state);
+    this.gone = [...(this.state.out ?? [])];
     this.map = new HotelMap(this.look.ids);
     this.box = h('div', { class: 'ho-box', hidden: true });
     this.seasonChip = h('div', { class: 'ho-chip ho-season' });
@@ -82,7 +99,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.top.append(this.seasonChip);
     this.board.append(this.map.el, this.top, this.box);
     if (table.cfg.variants.movil === 'si') this.phones = new PhoneTable(this as never);
-    this.map.park(this.state.pos);
+    this.map.park(this.state.pos, this.gone);
     this.render();
   }
 
@@ -117,14 +134,24 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   }
   cancelSelection(): boolean {
     // El autobús hay que cogerlo: Atrás solo abre la pausa y, al volver, los pueblos siguen ahí.
-    if (!this.stopPick || this.s.phase === 'bus') return false;
+    if (!this.stopPick || this.s.phase === 'bus' || this.s.phase === 'critic') return false;
     this.stopPick();
     this.stopPick = null;
     this.humanTurn();
     return true;
   }
   pauseExtras(): PanelButton[] {
-    return [...super.pauseExtras(), { label: 'Cómo jugar', key: 'como', onClick: () => void this.app.notice('Pensión completa · Cómo jugar', HOW, 'Entendido') }];
+    const end: PanelButton[] = this.s.out && this.s.phase !== 'over' ? [{ label: 'Terminar y contar', key: 'contar', onClick: () => void this.askStop() }] : [];
+    return [...super.pauseExtras(), ...end, { label: 'Cómo jugar', key: 'como', onClick: () => void this.app.notice('Pensión completa · Cómo jugar', this.how(), 'Entendido') }];
+  }
+  private how(): string {
+    return this.s.rise ? howLong(this.s.rise) : HOW;
+  }
+  /** La partida larga se puede dejar en cualquier momento: gana quien más tenga. */
+  private async askStop(): Promise<void> {
+    if (!(await this.app.confirm('¿Terminamos aquí?', 'Se cuentan dinero, parcelas y estrellas, y gana quien más tenga de los que siguen en pie.', 'Terminar y contar', 'Seguir jugando')) || !this.alive) return;
+    this.wantStop = true;
+    void this.flow();
   }
   pause(): void {
     if (this.phones) this.phones.pause(this.pauseExtras(), () => this.resume());
@@ -141,7 +168,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   // ---------- Dibujo ----------
 
   lookOf(s: HState): Look {
-    return { owner: [...s.owner], half: [...s.half], stars: [...s.stars], ids: this.cfg.seats.map((x) => x.identity) };
+    return { owner: [...s.owner], half: [...s.half], stars: [...s.stars], ids: this.cfg.seats.map((x) => x.identity), reviews: [...(s.reviews ?? [])] };
   }
 
   render(): void {
@@ -149,29 +176,34 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     if (!this.busy) {
       this.cash = [...s.cash];
       this.look = this.lookOf(s);
-      this.map.park(s.pos);
+      this.gone = [...(s.out ?? [])];
+      this.map.park(s.pos, this.gone);
       void this.map.sync(this.look);
     }
     this.renderChips();
     const sea = season(s);
     const lap = Math.min(s.laps, Math.max(...s.lap) + 1);
+    // Corta: la vuelta. Larga: la ronda y, en la recta final, por cuánto van las noches.
+    const [k, v, say] = s.laps ? ['Vuelta', `${lap}/${s.laps}`, `vuelta ${lap} de ${s.laps}`] : finale(s) ? ['Final', times(s), `recta final, noches ${times(s)}`] : ['Ronda', String(s.round), `ronda ${s.round}`];
     this.seasonChip.innerHTML = sea ? SNOW : SUN;
-    this.seasonChip.append(h('p', {}, h('span', {}, 'Vuelta'), h('b', {}, `${lap}/${s.laps}`)));
-    this.seasonChip.setAttribute('aria-label', `${sea ? 'Invierno' : 'Verano'}, vuelta ${lap} de ${s.laps}`);
+    this.seasonChip.append(h('p', {}, h('span', {}, k), h('b', { class: v.length > 4 ? 'largo' : '' }, v)));
+    this.seasonChip.setAttribute('aria-label', `${sea ? 'Invierno' : 'Verano'}, ${say}`);
   }
 
   renderChips(): void {
     const who = this.s.phase === 'over' ? -1 : this.s.turn;
     // El puesto va por patrimonio, que es lo que decide quién gana; el número grande es el dinero para gastar.
     const now = { ...this.s, cash: this.cash, owner: this.look.owner, half: this.look.half, stars: this.look.stars };
-    const total = this.cfg.seats.map((_, i) => worth(now, i));
+    // Quien ha caído va por detrás de todos, en el orden en que cayó.
+    const total = this.cfg.seats.map((_, i) => (this.gone[i] ? this.gone[i] - 100 : worth(now, i)));
     const even = total.every((w) => w === total[0]);
     this.chips.forEach((c, i) => {
       const place = 1 + total.filter((w) => w > total[i]).length;
       setText(c.rank, even ? '' : `${place}.º`);
       c.rank.classList.toggle('first', place === 1);
       setText(c.name, this.slotName(i));
-      setText(c.cash, money(this.cash[i]));
+      setText(c.cash, this.gone[i] ? 'Crítico' : money(this.cash[i]));
+      c.el.classList.toggle('out', !!this.gone[i]);
       c.el.classList.toggle('on', i === who);
       c.el.classList.toggle('off', !!this.phones && !this.isMachine(i) && this.phones.status(i) !== 'Con su móvil');
     });
@@ -319,6 +351,41 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         await this.beat(1400);
         break;
       }
+      case 'out':
+        this.gone[x.seat] = 1 + Math.max(...this.gone);
+        this.sfx('slam');
+        show();
+        this.map.leave(x.seat, this.dur(700));
+        this.popBox(h('h3', {}, `${this.name(x.seat)} se arruina`), h('p', {}, `Le faltaban ${money(x.k)}. ${x.place === 2 ? 'Se queda en segundo lugar.' : 'Desde ahora es crítico: en su turno sube o baja la próxima noche de un hotel.'}`));
+        this.say(`A ${this.name(x.seat)} no le llega y cae.${x.place === 2 ? '' : ' Ahora es crítico de hoteles.'}`);
+        this.short(`${this.name(x.seat)} queda en el puesto ${x.place}.`);
+        await this.beat(3000);
+        this.showBox();
+        break;
+      case 'review':
+        L.reviews![x.town] += x.up ? 1 : -1;
+        this.sfx('paper');
+        this.map.mark(x.town);
+        this.map.amount(`${x.up ? '▲' : '▼'} ${money(x.night)}`, this.map.roof(x.town, L), this.dur(1500), !x.up);
+        this.say(x.up ? `${this.name(x.seat)} pone ${this.town(x.town)} por las nubes: la próxima noche, ${money(x.night)}.` : `${this.name(x.seat)} pone verde ${this.town(x.town)}: la próxima noche, ${money(x.night)}.`, '', 'jugada');
+        await this.map.sync(L);
+        await this.beat(1500);
+        this.map.mark(null);
+        break;
+      case 'rise':
+        this.render();
+        if (!x.first) {
+          this.say(`Suben las noches: ya cuestan ${times(this.s).slice(1)} veces lo normal.`, '', 'jugada');
+          await this.beat(1200);
+          break;
+        }
+        this.sfx('horn');
+        this.popBox(h('h3', {}, '¡Recta final!'), h('p', {}, 'La Salida ya no paga, las noches suben en cada ronda y quien no pueda pagar, cae.'));
+        this.say('¡Recta final! La Salida ya no paga, las noches suben en cada ronda y quien no pueda pagar, cae.');
+        this.short('Desde aquí, solo puede quedar uno.');
+        await this.beat(4200);
+        this.showBox();
+        break;
       case 'dishes':
         this.sfx('water');
         this.say(`${this.name(x.seat)} friega platos: se le perdonan ${money(x.k)}.`, 'Y que queden bien secos');
@@ -443,6 +510,8 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const L = this.look;
     const roof = this.map.roof(x.town, L);
     this.map.mark(x.town);
+    // Con esta noche se gasta lo que hubieran escrito los críticos.
+    if (L.reviews?.[x.town]) L.reviews[x.town] = 0;
     await this.map.nightfall(L, this.dur(420));
     if (!this.alive) return;
     this.sfx('door');
@@ -503,7 +572,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       if (this.phones) ok = await this.phones.ensure();
       if (ok && !this.helped && this.s.rev === 0) {
         this.helped = true;
-        await this.app.notice('Pensión completa · Cómo jugar', HOW, 'Entendido');
+        await this.app.notice('Pensión completa · Cómo jugar', this.how(), 'Entendido');
       }
     } finally {
       this.flowing = false;
@@ -516,6 +585,19 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.phones?.hub.publish();
     this.stopPick?.();
     this.stopPick = null;
+    if (this.s.out && this.s.phase !== 'over') {
+      // Si ya solo quedan máquinas en pie, no hay que esperar a que se arruinen entre ellas.
+      const people = this.cfg.seats.map((_, i) => i).filter((i) => !this.isMachine(i));
+      if (people.length && people.every((i) => isOut(this.s, i))) {
+        this.wantStop = true;
+        this.say('Ya solo quedan máquinas: se cuenta lo que tienen.');
+        this.busy = true;
+        await this.beat(2600);
+        this.busy = false;
+        if (!this.alive) return;
+      }
+      if (this.wantStop) this.commit(stop(this.s));
+    }
     const s = this.s;
     this.render();
     this.map.mark(s.phase === 'buy' || s.phase === 'auction' || s.phase === 'partner' ? s.town : null);
@@ -531,7 +613,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     if (s.phase === 'turn' && s.round !== this.lastRound) {
       // Al empezar cada ronda, un vistazo a la clasificación (si se relata la partida).
       this.lastRound = s.round;
-      const c = this.tabla(this.cfg.seats.map((_, i) => worth(s, i)));
+      const c = alive(s).length === s.n ? this.tabla(this.cfg.seats.map((_, i) => worth(s, i))) : null;
       if (c) this.cuenta([c]);
     }
     const seat = pending(s)[0];
@@ -674,6 +756,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       case 'bus':
         text = `${who}, ¿adónde te lleva el autobús?`;
         break;
+      case 'critic':
+        if (p) this.callTurn(i, `${s.round}`);
+        text = p ? `${who} escribe su crítica.` : `${who}, ¿de qué hotel escribes?`;
+        break;
       case 'trade':
         text = s.offer ? this.offerText(s.offer) : '';
         voice = 'jugada';
@@ -693,14 +779,37 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     }
     if (s.phase === 'bus') {
       this.standardActions([]);
-      this.stopPick = this.map.pick(TOWNS.map((_, k) => ({ town: k, note: s.owner[k] < 0 ? `En venta, ${TOWNS[k].price}` : holds(s, k, i) ? 'Tuyo' : `Noche ${night(s, k)}` })), (k) => {
+      this.stopPick = this.map.pick(TOWNS.map((_, k) => ({ town: k, note: s.owner[k] < 0 ? `En venta, ${TOWNS[k].price}` : holds(s, k, i) ? 'Tuyo' : `Noche ${money(night(s, k))}` })), (k) => {
         this.stopPick?.();
         this.stopPick = null;
         void this.perform(i, { t: 'bus', town: k });
       });
       return;
     }
+    if (s.phase === 'critic') {
+      this.standardActions([]);
+      this.stopPick = this.map.pick(reviewable(s).map((k) => ({ town: k, note: `Noche ${money(night(s, k))}` })), (k) => {
+        this.stopPick?.();
+        this.stopPick = null;
+        void this.askReview(i, k);
+      });
+      return;
+    }
     this.standardActions(btns, focus);
+  }
+
+  /** La crítica con el mando: ya se sabe el pueblo; falta si es buena o mala. */
+  private async askReview(i: number, t: number): Promise<void> {
+    const s = this.s;
+    const now = s.reviews?.[t] ?? 0;
+    const to = (d: number) => `la próxima noche, ${money(night(s, t, s.stars[t], now + d))}`;
+    const up = await this.app.choose<boolean>(`${this.name(i)}, ¿qué escribes de ${this.town(t)}?`, [
+      { value: true, label: 'Lo pongo por las nubes', sub: now < MAX_REVIEWS ? to(1) : 'ya no puede tener mejor fama', disabled: now >= MAX_REVIEWS },
+      { value: false, label: 'Lo pongo verde', sub: now > -MAX_REVIEWS ? to(-1) : 'ya no puede tener peor fama', disabled: now <= -MAX_REVIEWS },
+    ], { cancel: 'Otro hotel' });
+    if (!this.alive || this.s.rev !== s.rev) return;
+    if (up === null) this.humanTurn();
+    else await this.perform(i, { t: 'review', town: t, up });
   }
 
   pickBuild(i: number): void {
@@ -772,25 +881,28 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.busy = true;
     this.standardActions([]);
     this.renderChips();
-    const total = this.cfg.seats.map((_, i) => worth(s, i));
+    // Quien cayó va detrás de los que siguen, en el orden en que cayó.
+    const total = this.cfg.seats.map((_, i) => (s.out?.[i] ? s.out[i] - 100 : worth(s, i)));
     const order = total.map((_, i) => i).sort((a, b) => total[a] - total[b]);
     const top = leaders(s);
-    this.say('Fin de la partida. Contamos dinero, parcelas y estrellas.');
+    const last1 = alive(s).length === 1;
+    const place = (i: number) => `${1 + total.filter((w) => w > total[i]).length}.º`;
+    this.say(last1 ? `Solo queda ${this.name(top[0])}. Fin de la partida.` : 'Fin de la partida. Contamos dinero, parcelas y estrellas.');
     const rows: HTMLElement[] = [];
     for (const i of order) {
-      rows.unshift(h('div', { class: `ho-total${top.includes(i) ? ' win' : ''}` }, h('i', { html: tokenSvg(this.seat(i).identity, 48) }), h('span', {}, this.slotName(i)), h('b', {}, money(total[i]))));
-      this.showBox(h('h3', {}, 'Patrimonio'), h('div', { class: 'ho-totals' }, ...rows));
+      rows.unshift(h('div', { class: `ho-total${top.includes(i) ? ' win' : ''}` }, h('i', { html: tokenSvg(this.seat(i).identity, 48) }), h('span', {}, this.slotName(i)), h('b', {}, isOut(s, i) ? place(i) : money(total[i]))));
+      this.showBox(h('h3', {}, last1 ? 'Así habéis quedado' : 'Patrimonio'), h('div', { class: 'ho-totals' }, ...rows));
       this.sfx('ball');
       await this.beat(700);
     }
     const winner = top.map((i) => this.name(i)).join(' y ');
     this.say(`${winner} gana${top.length > 1 ? 'n' : ''} con ${money(total[top[0]])}.`, '¡Enhorabuena!');
     await this.beat(2600);
-    const facts = [[...order].reverse().map((i) => `${this.name(i)} ${money(total[i])}`).join(' · ')];
+    const facts = [[...order].reverse().map((i) => `${this.name(i)} ${isOut(s, i) ? place(i) : money(total[i])}`).join(' · ')];
     if (s.top) facts.push(`La noche más cara: ${this.name(s.top.seat)} pagó ${money(s.top.k)} en ${this.town(s.top.town)}.`);
     const best = Math.max(...s.earned);
     if (best > 0 && s.n < 5) facts.push(`Quien más ha cobrado por noches: ${this.name(s.earned.indexOf(best))}, ${money(best)}.`);
-    await this.finish({ winner, identity: top.length > 1 ? -1 : this.seat(top[0]).identity, motto: 'Completo hasta la bandera', facts, winners: top, last: soleLast(total) });
+    await this.finish({ winner, identity: top.length > 1 ? -1 : this.seat(top[0]).identity, motto: last1 ? 'El último hotelero en pie' : 'Completo hasta la bandera', facts, winners: top, last: soleLast(total) });
   }
 
   // ---------- Móviles ----------
@@ -822,6 +934,8 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       case 'bus':
       case 'pick':
         return t === null ? null : { t: c.t, town: t };
+      case 'review':
+        return t === null || typeof c.up !== 'boolean' ? null : { t: 'review', town: t, up: c.up };
       case 'buy':
       case 'answer':
       case 'half':
@@ -854,24 +968,28 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const sent = still && together && s.secret[seat] >= 0;
     const turnName = s.turn < s.n ? this.name(s.turn) : '';
     const o = s.offer;
+    const rev = (t: number, d: number) => (Math.abs((s.reviews?.[t] ?? 0) + d) > MAX_REVIEWS ? 0 : night(s, t, s.stars[t], (s.reviews?.[t] ?? 0) + d));
     return {
       game: 'hotel',
       key: this.key(),
       ask,
       sent,
       over: s.phase === 'over',
-      title: s.phase === 'over' ? 'Fin de la partida' : sent ? 'Sobre entregado' : !still ? 'Mira la tele' : together ? (s.phase === 'auction' ? `Subasta de ${this.town(s.town)}` : EVENTS[s.event!.kind].title) : s.phase === 'trade' && o ? `${this.name(o.to)} se lo piensa` : `Juega ${this.name(pending(s)[0] ?? s.turn) || turnName}`,
+      title: s.phase === 'over' ? 'Fin de la partida' : sent ? 'Sobre entregado' : !still ? 'Mira la tele' : together ? (s.phase === 'auction' ? `Subasta de ${this.town(s.town)}` : EVENTS[s.event!.kind].title) : s.phase === 'trade' && o ? `${this.name(o.to)} se lo piensa` : s.phase === 'critic' ? `Crítica de ${this.name(s.turn)}` : `Juega ${this.name(pending(s)[0] ?? s.turn) || turnName}`,
       cash: this.cash[seat],
       worth: Math.round(worth(s, seat)),
       lap: s.lap[seat],
       laps: s.laps,
+      round: s.round,
+      finale: finale(s) ? times(s).slice(1) : '',
+      out: !!this.gone[seat],
       season: season(s) ? 'invierno' : 'verano',
       mine: townsOf(s, seat).map((t) => ({ ...this.info(t), build: ask === 'turn' && !s.done && canBuild(s, seat, t) ? buildShare(s, t) : 0, next: s.stars[t] < 4 ? night(s, t, s.stars[t] + 1) : 0, half: s.half[t] >= 0 })),
       canOffer: ask === 'turn' && !s.done && !s.offered && this.canTrade(seat),
       rivals: ask === 'turn' ? this.cfg.seats.map((x, i) => ({ seat: i, name: this.name(i), color: IDENTITIES[x.identity].color, cash: s.cash[i], towns: deal(i) })).filter((r) => r.seat !== seat && (r.towns.length || deal(seat).length)) : [],
       deal: ask === 'turn' ? deal(seat) : [],
       town: s.town >= 0 && ask ? { ...this.info(s.town), price: s.phase === 'partner' ? halfPrice(s, s.town) : TOWNS[s.town].price } : null,
-      options: ask === 'bus' ? TOWNS.map((_, t) => this.info(t)) : ask === 'puente' ? s.event!.options.map((t) => this.info(t)) : [],
+      options: ask === 'bus' ? TOWNS.map((_, t) => this.info(t)) : ask === 'puente' ? s.event!.options.map((t) => this.info(t)) : ask === 'critic' ? reviewable(s).map((t) => ({ ...this.info(t), up: rev(t, 1), down: rev(t, -1) })) : [],
       offer: ask === 'trade' && o ? { from: this.name(o.from), give: label(o.give), get: label(o.get), cash: o.cash } : null,
       range: [WEDDING_MIN, WEDDING_MAX],
       last: this.lastText,
@@ -892,9 +1010,9 @@ function summary(cfg: TableConfig, s: HState): Summary {
   const name = (i: number) => seatName(cfg.seats[i], cfg.seats);
   const top = leaders(s);
   return {
-    line: cfg.seats.map((_, i) => i).sort((a, b) => worth(s, b) - worth(s, a)).map((i) => `${name(i)} ${money(worth(s, i))}`).join(', '),
+    line: cfg.seats.map((_, i) => i).sort((a, b) => worth(s, b) - worth(s, a) || (s.out?.[b] ?? 0) - (s.out?.[a] ?? 0)).map((i) => `${name(i)} ${isOut(s, i) ? 'crítico' : money(worth(s, i))}`).join(', '),
     leader: null,
-    facts: [...(top.length === 1 ? [`Va ganando ${name(top[0])}`] : []), `Vuelta ${Math.min(s.laps, Math.max(...s.lap) + 1)} de ${s.laps}`, `${s.owner.filter((o) => o < 0).length} pueblos en venta`, season(s) ? 'Es invierno' : 'Es verano'],
+    facts: [...(top.length === 1 ? [`Va ganando ${name(top[0])}`] : []), s.laps ? `Vuelta ${Math.min(s.laps, Math.max(...s.lap) + 1)} de ${s.laps}` : finale(s) ? `Recta final: quedan ${alive(s).length}` : `Ronda ${s.round}, hasta que quede uno`, `${s.owner.filter((o) => o < 0).length} pueblos en venta`, season(s) ? 'Es invierno' : 'Es verano'],
   };
 }
 
@@ -917,7 +1035,7 @@ export const HOTEL: GameDef<HState> = {
   name: 'Pensión completa',
   min: 2,
   max: 6,
-  create: (cfg, seed) => create(cfg.seats.length, { laps: cfg.quick ? 2 : Number(cfg.variants.vueltas ?? 3), partners: cfg.variants.socios !== 'no', race: cfg.variants.movil === 'si' }, seed),
+  create: (cfg, seed) => create(cfg.seats.length, { laps: cfg.variants.partida === 'uno' ? 0 : cfg.quick ? 2 : Number(cfg.variants.vueltas ?? 3), rise: cfg.quick ? RISE_FROM_QUICK : RISE_FROM, partners: cfg.variants.socios !== 'no', race: cfg.variants.movil === 'si' }, seed),
   summary,
   thumb,
   view: HotelView,

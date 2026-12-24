@@ -1308,6 +1308,7 @@ main.oca.hotel .btn { min-height: 58px; }
 .ho-cash { font-size: 24px; }
 main.oca.hotel > .ho-main { flex: 1 1 0; min-height: 90px; border-radius: 26px; font-size: 38px; }
 main.oca.hotel > .ho-grab { font-size: 52px; max-height: none; }
+main.oca.hotel > .ho-bad { background: #7c1d18; color: #fff; }
 main.oca.hotel > .ho-back { flex: none; }
 .ho-two { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ho-two .btn { min-height: 104px; border-radius: 22px; font-size: 25px; }
@@ -1358,6 +1359,8 @@ main.oca.hotel .ho-step-row .btn { min-height: clamp(70px, 15vh, 120px); padding
   main.oca.hotel > .ho-back { grid-column: 1 / -1; grid-row: 4; min-height: 48px; padding-block: 4px; }
   /* Tu turno: tirar a la izquierda; obra, trato y hoteles a la derecha. */
   main.oca.hotel > .ho-main:has(+ .ho-two) { grid-column: 1; }
+  main.oca.hotel > .ho-main:has(+ .ho-bad) { grid-column: 1; grid-row: 3; }
+  main.oca.hotel > .ho-bad { grid-row: 3; }
   main.oca.hotel > .ho-main + .ho-two { grid-row: 3; grid-template-columns: 1fr 1fr; }
   main.oca.hotel > .ho-two + .ho-back { grid-column: 2; }
   /* El dinero de un trato: el resumen encima de los botones de sumar y restar. */

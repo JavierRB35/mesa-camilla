@@ -161,6 +161,14 @@ const BRISCA: GameGuide = { title: 'Brisca', steps: [
   'As: 11; tres: 10; rey: 4; caballo: 3; sota: 2. Gana la mano quien más puntos consiga.',
 ] };
 
+const HOTEL_LONG: GameGuide = { title: 'Pensión completa, hasta que quede uno', steps: [
+  'Antes de tirar puedes hacer una obra o un trato. En un pueblo libre, lo compras o sale a subasta; en el de otro, pagas la noche.',
+  'Al principio nadie cae: si no te llega, el banco te recompra lo que tengas a mitad de precio y friegas platos.',
+  'En la ronda 13 (la 7 si es rápida) empieza la recta final: la Salida ya no paga y las noches suben en cada ronda.',
+  'Desde entonces, quien no pueda pagar cae y se hace crítico: en su turno sube o baja la próxima noche de un hotel.',
+  'Gana quien se queda solo. En el menú podéis terminar antes y contar: gana quien más tenga.',
+] };
+
 const THREE: GameGuide = { title: 'Tres en raya', steps: [
   'Coloca tu ficha en cualquier casilla vacía del tablero.',
   'Alinea tres fichas propias en horizontal, vertical o diagonal antes que el rival.',
@@ -169,6 +177,7 @@ const THREE: GameGuide = { title: 'Tres en raya', steps: [
 
 export function gameGuide(id: GameId, variants: Readonly<Record<string, string>> = {}): GameGuide {
   if (id === 'tute' && variants.modo === 'brisca') return BRISCA;
+  if (id === 'hotel' && variants.partida === 'uno') return HOTEL_LONG;
   if (id === 'raya' && variants.modo === 'tres') return THREE;
   if (id === 'raya' && variants.modo === 'cinco') return { title: 'Cinco en raya', steps: GUIDES.raya.steps.map((s) => s.replace('cuatro fichas', 'cinco fichas')) };
   return GUIDES[id];

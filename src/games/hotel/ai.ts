@@ -1,6 +1,6 @@
 /** Los rivales del Hotel: cuentas y un poco de azar, en tres niveles (paseo, tertulia y maestro). */
 import type { Level } from '../../core/players';
-import { act, buildable, buildShare, halfPrice, holds, invested, night, r10, soleOf, TOWNS, townsOf, SQUARES, WEDDING_MIN, type Act, type HState, type Offer } from './rules';
+import { act, buildable, buildShare, alive, halfPrice, holds, invested, isOut, MAX_REVIEWS, night, pending, r10, reviewable, soleOf, TOWNS, townsOf, SQUARES, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
 
 /** Lo que puede doler la próxima noche: la media de lo que cobran los demás. */
 function threat(s: HState, i: number): number {
@@ -14,7 +14,7 @@ export function reserve(s: HState, i: number, lvl: Level): number {
   return lvl === 'maestro' ? Math.min(500, 60 + t * 4) : Math.min(350, 100 + t * 2);
 }
 /** ¿Queda poco? Al final cuenta el patrimonio: las parcelas valen lo que cuestan. */
-const late = (s: HState): boolean => Math.max(...s.lap) >= s.laps - 1;
+const late = (s: HState): boolean => s.laps > 0 && Math.max(...s.lap) >= s.laps - 1;
 
 /** Lo que vale para uno tener un pueblo: lo invertido y algo más por lo que dará. */
 function value(s: HState, t: number): number {
@@ -36,7 +36,7 @@ function wantTrade(s: HState, i: number, lvl: Level, rnd: () => number): Offer |
   const spare = s.cash[i] - reserve(s, i, lvl);
   const opts: Offer[] = [];
   for (let j = 0; j < s.n; j++) {
-    if (j === i || townsOf(s, j).length < 2) continue;
+    if (j === i || isOut(s, j) || townsOf(s, j).length < 2) continue;
     for (const t of soleOf(s, j)) {
       const k = r10(invested(s, t) * 1.3);
       if (k <= spare) opts.push({ from: i, to: j, give: null, get: t, cash: k });
@@ -68,6 +68,19 @@ function busStop(s: HState, i: number, lvl: Level, rnd: () => number): number {
   return mine ?? all.sort((a, b) => (s.owner[a] < 0 ? 0 : night(s, a)) - (s.owner[b] < 0 ? 0 : night(s, b)))[0];
 }
 
+/** El crítico va contra quien más tiene: le tira por tierra el mejor hotel, o le hace propaganda al más pobre. */
+function review(s: HState, lvl: Level, rnd: () => number): Act {
+  const all = reviewable(s);
+  const can = (t: number, up: boolean) => s.reviews?.[t] !== (up ? MAX_REVIEWS : -MAX_REVIEWS);
+  const up = rnd() < 0.5;
+  const rank = alive(s).sort((a, b) => worth(s, b) - worth(s, a));
+  const who = up ? rank[rank.length - 1] : rank[0];
+  const own = all.filter((t) => s.owner[t] === who && can(t, up)).sort((a, b) => night(s, b) - night(s, a));
+  if (own.length && lvl !== 'paseo') return { t: 'review', town: own[0], up };
+  const t = all[Math.floor(rnd() * all.length)];
+  return { t: 'review', town: t, up: can(t, up) ? up : !up };
+}
+
 /** Qué hace la máquina en el asiento `i`. */
 export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act {
   switch (s.phase) {
@@ -95,6 +108,8 @@ export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act
       if (!s.ask) return { t: 'half', yes: s.cash[i] - k >= reserve(s, i, lvl) && rnd() < (lvl === 'paseo' ? 0.4 : 0.7) };
       return { t: 'half', yes: s.cash[i] < reserve(s, i, lvl) * 2 || rnd() < (lvl === 'maestro' ? 0.25 : 0.5) };
     }
+    case 'critic':
+      return review(s, lvl, rnd);
     case 'event': {
       const ev = s.event;
       if (ev?.kind === 'puente') {
@@ -116,7 +131,7 @@ export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act
 export function selfPlay(s: HState, levels: Level[], rnd: () => number, max = 5000): { s: HState; acts: number } {
   let acts = 0;
   while (s.phase !== 'over' && acts < max) {
-    const seats = s.phase === 'turn' && s.turn < s.n ? [s.turn] : [...Array(s.n).keys()];
+    const seats = pending(s);
     let done = false;
     for (const i of seats) {
       const r = act(s, i, decide(s, i, levels[i], rnd));
