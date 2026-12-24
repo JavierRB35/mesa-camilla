@@ -326,7 +326,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     for (const x of log) {
       if (!this.alive) return;
       // Lo importante corta lo que se esté diciendo: antes, un momento para que acabe la frase.
-      if (['event', 'season', 'stay', 'out'].includes(x.t) || (x.t === 'build' && x.stars === 4) || (x.t === 'pay' && x.k >= 300)) await this.wait(Math.min(2600, talking()));
+      if (['event', 'season', 'rise', 'stay', 'out'].includes(x.t) || (x.t === 'build' && x.stars === 4) || (x.t === 'pay' && x.k >= 300)) await this.wait(Math.min(2600, talking()));
       if (!this.alive) return;
       await this.step(x);
       this.cash = [...x.c];
