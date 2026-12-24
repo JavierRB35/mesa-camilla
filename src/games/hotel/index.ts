@@ -56,7 +56,7 @@ const EVENTS: Record<EventKind, { title: string; phones: string; remote: string 
   puente: { title: 'Puente de mayo', phones: 'Elegid destino en secreto. Donde coincidáis más, se paga la noche.', remote: 'Elegid destino por turnos. Donde coincidáis más, se paga la noche.' },
   boda: { title: 'La boda de la sobrina', phones: 'Los hoteleros ofrecen precio en secreto. El más barato se lleva el banquete.', remote: 'Los hoteleros ofrecen precio por turnos. El más barato se lleva el banquete.' },
   ola: { title: 'Ola de calor', phones: 'Hasta que acabe la próxima ronda, los hoteles con piscina cobran el doble.', remote: 'Hasta que acabe la próxima ronda, los hoteles con piscina cobran el doble.' },
-  culpa: { title: '¿Quién ha sido?', phones: `Señalad en secreto en el móvil. El más señalado paga ${BLAME} a cada uno que le señale.`, remote: `Señalad por turnos. El más señalado paga ${BLAME} a cada uno que le señale.` },
+  culpa: { title: '¿Quién ha sido?', phones: `Señalad en secreto en el móvil. El más señalado paga ${BLAME} a cada uno de los que le señalen.`, remote: `Señalad por turnos. El más señalado paga ${BLAME} a cada uno de los que le señalen.` },
   reto: { title: 'Reto en la mesa', phones: `Primero, hacedlo todos. Luego votad al mejor en el móvil: se lleva ${PRIZE}.`, remote: `Primero, hacedlo todos. Luego votad al mejor por turnos: se lleva ${PRIZE}.` },
 };
 const EVENT_ART: Record<EventKind, Vig> = { maleta: 'maleta', puente: 'atasco', boda: 'boda', ola: 'ola', culpa: 'culpa', reto: 'reto' };
@@ -540,7 +540,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         await this.beat(1500);
         const g = x.guilty.map((i) => this.name(i)).join(' y ');
         this.sfx(x.guilty.length ? 'slam' : 'nope');
-        this.say(x.guilty.length ? `¡${x.guilty.length > 1 ? 'Han sido' : 'Ha sido'} ${g}! Paga${x.guilty.length > 1 ? 'n' : ''} ${BLAME} a cada uno que le${x.guilty.length > 1 ? 's' : ''} ha señalado.` : 'Nadie se pone de acuerdo: caso archivado.');
+        this.say(x.guilty.length ? `¡${x.guilty.length > 1 ? 'Han sido' : 'Ha sido'} ${g}! Paga${x.guilty.length > 1 ? 'n' : ''} ${BLAME} a cada uno de los que le${x.guilty.length > 1 ? 's' : ''} han señalado.` : 'Nadie se pone de acuerdo: caso archivado.');
         for (const i of x.guilty) this.map.shake(i, this.dur(700));
         x.paid.forEach((k, i) => {
           if (k > 0) void this.map.coins(this.chipAt(x.guilty[0]), this.chipAt(i), 2, this.dur(700));
