@@ -7,10 +7,12 @@
 import type { App } from '../../app';
 import { IDENTITIES, seatName, type Seat } from '../../core/players';
 import type { SavedTable } from '../../core/save';
+import { talking } from '../../core/voice';
 import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, HotelAsk, HotelPhoneView, HotelTownInfo } from '../../remote/protocol';
 import { h, setText } from '../../ui/dom';
+import { openPause } from '../../screens/pause';
 import { cloud, confetti, stars as starBurst } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
 import { GameView, pausedMsg, soleLast, type GameDef, type Voz } from '../base';
@@ -84,6 +86,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   private gone: number[];
   /** Han pedido terminar la partida larga y contar. */
   private wantStop = false;
+  /** Se está preguntando si terminar. */
+  private stopping = false;
+  /** Reto con el mando por el que ya se ha pasado a votar. */
+  private dared = -1;
   /** Lo último que le ha pasado a cada uno, para su móvil. */
   private news: string[] = [];
   /** Hay coches de puente, fuera de su casilla. */
@@ -162,9 +168,18 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   }
   /** La partida larga se puede dejar en cualquier momento: gana quien más tenga. */
   private async askStop(): Promise<void> {
-    if (!(await this.app.confirm('¿Terminamos aquí?', 'Se cuentan dinero, parcelas y estrellas, y gana quien más tenga de los que siguen en pie.', 'Terminar y contar', 'Seguir jugando')) || !this.alive) return;
-    this.wantStop = true;
+    this.stopping = true;
+    const yes = await this.app.confirm('¿Terminamos aquí?', 'Se cuentan dinero, parcelas y estrellas, y gana quien más tenga de los que siguen en pie.', 'Terminar y contar', 'Seguir jugando');
+    this.stopping = false;
+    if (!this.alive) return;
+    if (yes) this.wantStop = true;
     void this.flow();
+  }
+  /** Atrás en una pregunta de la tele (sobre, voto, broma): pausa y, al seguir, se vuelve a preguntar. */
+  private async pauseAsk(): Promise<void> {
+    await openPause(this.app, this, this.pauseExtras());
+    // Si ha elegido «Terminar y contar», ya sigue desde ahí.
+    if (!this.stopping) this.resume();
   }
   pause(): void {
     if (this.phones) this.phones.pause(this.pauseExtras(), () => this.resume());
@@ -310,6 +325,9 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   async play(log: Step[]): Promise<void> {
     for (const x of log) {
       if (!this.alive) return;
+      // Lo importante corta lo que se esté diciendo: antes, un momento para que acabe la frase.
+      if (['event', 'season', 'stay', 'out'].includes(x.t) || (x.t === 'build' && x.stars === 4) || (x.t === 'pay' && x.k >= 300)) await this.wait(Math.min(2600, talking()));
+      if (!this.alive) return;
       await this.step(x);
       this.cash = [...x.c];
       this.renderChips();
@@ -379,7 +397,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
           await this.beat(900);
           break;
         }
-        await this.beat(3000);
+        await this.beat(Math.max(3000, (text.length + sum.length) * 50));
         this.showBox();
         if (POSTCARDS[x.card].swap && x.other !== undefined) {
           this.sfx('horn');
@@ -489,7 +507,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         this.popBox(pic('luna'), h('h3', {}, `${this.name(x.seat)} se echa la siesta`), h('p', {}, `${dream}.`));
         this.say(`${this.name(x.seat)} se echa la siesta. ${dream}.`, '', 'jugada');
         this.short(`${this.name(x.by)} va a gastarle una broma.`);
-        await this.beat(2800);
+        await this.beat(3600);
         this.showBox();
         break;
       }
@@ -654,7 +672,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         this.popBox(pic(EVENT_ART[x.kind]), q ? h('p', { class: 'ho-tit' }, e.title) : '', h('h3', {}, q || e.title), h('p', {}, how));
         this.say(`${e.title.replace(/[¡!]/g, '').replace(/([^?])$/, '$1.')} ${q ? `${q} ` : ''}${how}`);
         this.short(this.phones ? 'Suceso para todos.' : 'Suceso para todos, por turnos.');
-        await this.beat(x.kind === 'maleta' ? 1200 : x.kind === 'reto' ? 5200 : q ? 4000 : 2800);
+        await this.beat(x.kind === 'maleta' ? 1200 : x.kind === 'reto' ? 5200 : q ? 4000 : 3600);
         break;
       }
       case 'suitcase':
@@ -904,6 +922,12 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         const i = pending(s).find((k) => !this.isMachine(k));
         if (i === undefined || s.rev !== rev || !this.alive) break;
         const name = this.name(i);
+        if (s.event?.kind === 'reto' && this.dared !== rev) {
+          // Con el mando no hay prisa: se vota cuando todos lo han hecho.
+          this.dared = rev;
+          await this.app.notice(this.question(), 'Hacedlo todos, por turnos o a la vez. Cuando acabéis, id pasando el mando para votar al mejor.', 'Ya está, a votar');
+          if (!this.alive || this.s.rev !== rev) break;
+        }
         let a: Act | null = null;
         if (s.phase === 'auction') {
           const k = await this.askAmount(`${name}, ¿cuánto das por ${this.town(s.town)}?`, `La parcela vale ${TOWNS[s.town].price} y tienes ${money(s.cash[i])}. Los demás no miréis.`, { min: 0, max: Math.floor(s.cash[i] / 10) * 10, start: Math.min(Math.floor(s.cash[i] / 20) * 10, Math.round(TOWNS[s.town].price * 0.07) * 10), ok: 'Cerrar el sobre', label: (v) => (v ? money(v) : 'Paso') });
@@ -927,7 +951,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     } finally {
       this.asking = false;
     }
-    if (quit && this.alive) this.pause();
+    if (quit && this.alive) void this.pauseAsk();
   }
 
   nightNote(t: number, i: number): string {
@@ -1056,7 +1080,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const prop = await this.app.choose<number>(`${this.name(i)}, ¿qué le pones en el coche a ${this.name(s.turn)}?`, s.prank.options.map((k) => ({ value: k, label: PROP_ART[k].name.replace(/^una? /, '').replace(/^./, (c) => c.toUpperCase()), icon: `<img src="${propUrl[k]}" alt="" width="72" height="72">` })), { text: 'Está durmiendo y no se entera.' });
     this.asking = false;
     if (!this.alive || this.s.rev !== s.rev) return;
-    if (prop === null) this.pause();
+    if (prop === null) void this.pauseAsk();
     else await this.perform(i, { t: 'prank', prop });
   }
 
