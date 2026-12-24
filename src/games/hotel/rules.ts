@@ -170,9 +170,25 @@ export const POSTCARDS: Postcard[] = [
   { text: 'Apuestas a que el agua no está fría. Está fría', k: -30 },
 ];
 
-export type EventKind = 'maleta' | 'puente' | 'boda' | 'ola' | 'culpa' | 'reto';
+export type EventKind = 'maleta' | 'puente' | 'boda' | 'ola' | 'culpa' | 'reto' | 'noticia';
 /** De qué va cada votación: cuántas acusaciones y cuántos retos hay (los textos, en `gracias.ts`). */
 export const ASKS = { culpa: 14, reto: 14 };
+/** «Última hora»: noticias que tocan a todos y se resuelven solas. `k`: lo que cobra (o paga) cada uno, por
+ *  cabeza, por pueblo o por estrella, o solo quien va primero o último. El orden no se cambia: va en las partidas guardadas. */
+export const NEWS: { text: string; k: number; per: 'cabeza' | 'pueblo' | 'estrella' | 'primero' | 'ultimo' }[] = [
+  { text: 'Una revista elige vuestros pueblos como los más bonitos', k: 20, per: 'pueblo' },
+  { text: 'Plaga de mosquitos: se agotan las espirales', k: -10, per: 'pueblo' },
+  { text: 'Una famosa se graba en todas las piscinas', k: 10, per: 'estrella' },
+  { text: 'Desaparecen todas las toallas del país', k: -10, per: 'estrella' },
+  { text: 'Ruedan una serie en la costa y hay que dar de cenar al equipo', k: 50, per: 'cabeza' },
+  { text: 'Se va la luz y hay que cenar pizza con velas', k: -30, per: 'cabeza' },
+  { text: 'Toca la lotería en el bar de la esquina, justo a quien iba último', k: 150, per: 'ultimo' },
+  { text: 'A quien va primero le toca pagar la verbena', k: -100, per: 'primero' },
+  { text: 'Las gaviotas se declaran en huelga. No pasa nada', k: 0, per: 'cabeza' },
+  { text: 'La tuna viene a cantar y no se va si no cobra', k: -20, per: 'cabeza' },
+  { text: 'Cuatrocientos jubilados reservan sin preguntar el precio', k: 20, per: 'pueblo' },
+  { text: 'Concurso de tortillas: gana quien va último, que venía con hambre', k: 100, per: 'ultimo' },
+];
 /** Lo que decide el inspector. */
 export type Ruling = 'sube' | 'baja' | 'cierra';
 export type Phase = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'event' | 'inspect' | 'prank' | 'over';
@@ -220,6 +236,7 @@ export type Step = { c: number[] } & (
   | { t: 'nap'; seat: number; by: number }
   | { t: 'prank'; seat: number; by: number; prop: number }
   | { t: 'stick'; seat: number; to: number; prop: number }
+  | { t: 'news'; ask: number; paid: number[] }
   | { t: 'blame'; ask: number; picks: number[]; guilty: number[]; paid: number[] }
   | { t: 'contest'; ask: number; picks: number[]; winners: number[]; k: number }
 );
@@ -243,7 +260,7 @@ export interface HState {
   folk?: number[];
   props?: number[];
   prank?: { by: number; options: number[] } | null;
-  asks?: { culpa: number[]; reto: number[] };
+  asks?: { culpa: number[]; reto: number[]; noticia?: number[] };
   /** Para los premios del final: siestas, veces señalado, retos ganados y lo pagado por noches. */
   naps?: number[];
   blamed?: number[];
@@ -515,7 +532,7 @@ function sleep(s: HState, i: number, t: number): void {
 }
 
 function eventOptions(s: HState): EventKind[] {
-  const out: EventKind[] = ['puente'];
+  const out: EventKind[] = ['puente', 'noticia'];
   if (s.race) out.push('maleta');
   if (new Set(TOWNS.flatMap((_, t) => [s.owner[t], s.half[t]]).filter((x) => x >= 0)).size >= 2) out.push('boda');
   if (s.stars.some((x) => x >= POOL_STARS) && s.round > s.heat) out.push('ola');
@@ -551,11 +568,34 @@ function startEvent(s: HState, from: 'square' | 'season', rng: Rng): void {
   s.event = { kind, from, options, ...(ask !== undefined ? { ask } : {}) };
   s.phase = 'event';
   add(s, { t: 'event', kind });
+  if (kind === 'noticia') {
+    headline(s, rng);
+    closeEvent(s, rng);
+  }
   if (kind === 'ola') {
     s.heat = s.round + 1;
     add(s, { t: 'heat' });
     closeEvent(s, rng);
   }
+}
+
+/** «Última hora»: cobran o pagan los que siguen en pie; como mucho, lo que lleven encima. */
+function headline(s: HState, rng: Rng): void {
+  const decks = (s.asks ??= { culpa: [], reto: [] });
+  if (!decks.noticia?.length) decks.noticia = rng.shuffle(NEWS.map((_, i) => i));
+  const ask = decks.noticia.pop() as number;
+  const { k, per } = NEWS[ask];
+  const all = alive(s);
+  const w = s.cash.map((_, i) => worth(s, i));
+  const end = (per === 'primero' ? Math.max : Math.min)(...all.map((i) => w[i]));
+  const times = (i: number): number => {
+    if (per === 'cabeza') return 1;
+    if (per === 'primero' || per === 'ultimo') return w[i] === end ? 1 : 0;
+    return townsOf(s, i).reduce((a, t) => a + (per === 'pueblo' ? 1 : s.stars[t]), 0);
+  };
+  const paid = s.cash.map((c, i) => (all.includes(i) ? Math.max(-c, k * times(i)) || 0 : 0));
+  paid.forEach((x, i) => (s.cash[i] += x));
+  add(s, { t: 'news', ask, paid });
 }
 
 function closeEvent(s: HState, rng: Rng): void {
