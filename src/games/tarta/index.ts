@@ -32,6 +32,8 @@ const BW = 1728;
 const LETRAS = 'ABCD';
 /** Sin narrador, lo que se da para leer la pregunta antes de que empiece a correr el tiempo. */
 const LEER_MS = 5000;
+/** Lo que tarda en hacer caso a OK un botón al que el foco ha llegado solo, porque la partida ha avanzado. */
+const CALMA_MS = 3000;
 const TICK = '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2B211B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
 
 const lista = (xs: string[]): string => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}` : (xs[0] ?? ''));
@@ -54,6 +56,9 @@ class TartaView extends GameView<TState> implements RemoteGame {
   flowing = false;
   lastText = '';
   cardKey = '';
+  /** Botón que tiene el foco de serie, y hasta cuándo no se le hace caso a OK. */
+  enfocado = '';
+  calma = 0;
 
   constructor(app: App, table: SavedTable) {
     super(app, table, 'tarta', BW);
@@ -64,6 +69,7 @@ class TartaView extends GameView<TState> implements RemoteGame {
     this.board.style.cssText = 'left:0;top:0;width:1920px;height:1080px';
     this.board.append(h('div', { class: 'ta-wheel-shadow' }), this.wheel, h('div', { class: 'ta-pointer' }, bakeImg(pointerSvg())), this.card, this.row, this.actions);
     this.actions.classList.add('ta-actions');
+    this.actions.addEventListener('keydown', (e) => this.sinQuerer(e), true);
     this.panel.style.display = 'none';
     this.setAngle(this.state.actual ? wheelAngle(this.state.actual.tema) : 0);
     this.buildRow();
@@ -98,7 +104,19 @@ class TartaView extends GameView<TState> implements RemoteGame {
 
   standardActions(extra: PanelButton[], focus?: string): void {
     this.undoState = null;
+    // La partida avanza sola: quien iba a pulsar «Empezar» o «Seguir» se encontraría con «Menú».
+    if (focus && focus !== this.enfocado) this.calma = focus === 'sig' ? 0 : performance.now() + CALMA_MS;
+    if (focus) this.enfocado = focus;
     super.standardActions(extra, focus);
+  }
+
+  /** Un OK que llega tarde no abre la pausa ni empieza sin esperar. El ratón y Atrás van siempre, y mover el foco lo quita. */
+  sinQuerer(e: KeyboardEvent): void {
+    if (e.key.startsWith('Arrow')) this.calma = 0;
+    else if (e.key === 'Enter' && performance.now() < this.calma) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
   }
 
   cancelSelection(): boolean {
@@ -272,7 +290,7 @@ class TartaView extends GameView<TState> implements RemoteGame {
     this.phones.hub.publish();
     const s = this.s;
     if (s.fase === 'quien') {
-      this.standardActions([{ label: 'Empezar', key: 'ya', onClick: () => this.start() }], 'menu');
+      this.standardActions([{ label: 'Empezar', key: 'ya', onClick: () => this.start() }], 'ya');
       return;
     }
     // Con el reloj de este momento ya en marcha (se vuelve de una pausa), basta con los botones.
