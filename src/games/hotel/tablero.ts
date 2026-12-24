@@ -418,15 +418,16 @@ export class HotelMap {
 
   // ---------- Elegir un pueblo con el mando o el ratón ----------
 
-  /** Rótulos que se pueden pulsar. Las flechas saltan de uno a otro por el mapa. */
-  pick(options: { town: number; note: string }[], done: (t: number) => void): () => void {
+  /** Rótulos que se pueden pulsar. Las flechas saltan de uno a otro por el mapa. `from`: el que empieza marcado. */
+  pick(options: { town: number; note: string }[], done: (t: number) => void, from = -1): () => void {
+    const first = Math.max(0, options.findIndex((o) => o.town === from));
     this.labels.classList.add('picking');
     const btns = options.map(({ town, note }, i) =>
-      h('button', { type: 'button', class: 'ho-pick focusable', style: `left:${Math.max(200, Math.min(1720, SITES[town].label[0] + (PICK_OFF[town]?.[0] ?? 0)))}px;top:${Math.min(980, SITES[town].label[1] + (PICK_OFF[town]?.[1] ?? 0))}px`, 'data-autofocus': i === 0 ? true : undefined, onclick: () => done(town) }, h('b', {}, TOWNS[town].name), h('i', {}, note)),
+      h('button', { type: 'button', class: 'ho-pick focusable', style: `left:${Math.max(200, Math.min(1720, SITES[town].label[0] + (PICK_OFF[town]?.[0] ?? 0)))}px;top:${Math.min(980, SITES[town].label[1] + (PICK_OFF[town]?.[1] ?? 0))}px`, 'data-autofocus': i === first ? true : undefined, onclick: () => done(town) }, h('b', {}, TOWNS[town].name), h('i', {}, note)),
     );
     options.forEach(({ town }) => (this.tags[town].el.style.visibility = 'hidden'));
     this.overlay.append(...btns);
-    setTimeout(() => btns[0]?.isConnected && btns[0].focus({ preventScroll: true }), 0);
+    setTimeout(() => btns[first]?.isConnected && btns[first].focus({ preventScroll: true }), 0);
     return () => {
       this.labels.classList.remove('picking');
       this.tags.forEach((g) => (g.el.style.visibility = ''));

@@ -148,7 +148,13 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
 function hotels(g: HotelPhoneView, c: GameCtx): HTMLElement {
   const { el } = c;
   const sea = g.season === 'verano' ? 'Verano: temporada alta en la playa' : 'Invierno: temporada alta en el interior';
-  if (g.out) return el('div', { class: 'ho-mine' }, el('p', { class: 'ho-none' }, 'Te has arruinado y ahora eres crítico. En tu turno escribes de un hotel y cambias lo que costará su próxima noche. En los puentes también eliges destino, y no pagas.'));
+  if (g.out)
+    return el(
+      'div',
+      { class: 'ho-mine' },
+      el('div', { class: 'ho-card ho-press' }, g.press || 'Te has arruinado y ahora eres crítico de hoteles.'),
+      g.over ? null : el('p', { class: 'ho-none' }, 'En tu turno subes o bajas la próxima noche de un hotel. En los puentes también eliges destino, y no pagas.'),
+    );
   const when = g.laps ? `Llevas ${g.lap} de ${g.laps} vueltas.` : g.finale ? `Recta final: las noches cuestan ${g.finale} veces lo normal.` : `Ronda ${g.round}.`;
   return el(
     'div',

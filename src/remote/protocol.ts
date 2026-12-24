@@ -594,6 +594,8 @@ export interface HotelPhoneView {
   finale: string;
   /** Se arruinó: ahora es crítico. */
   out: boolean;
+  /** Crítico: lo último que escribió y qué ha pasado después; vacío si aún no ha escrito. */
+  press: string;
   season: 'verano' | 'invierno';
   mine: HotelMine[];
   canOffer: boolean;
