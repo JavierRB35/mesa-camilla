@@ -14,7 +14,7 @@ import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, SietePhoneView } from '../../remote/protocol';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, type GameDef, pausedMsg } from '../base';
+import { GameView, type GameDef, pausedMsg, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { bankPoints, bet, cardsOf, create, draw, isNatural, leaders, MACHINE_BANK, machineBet, machineDraws, maxBet, needsBet, nextHand, order, pointsText, stand, total, TOP, type Level, type SState } from './rules';
 
@@ -70,7 +70,7 @@ export class SieteView extends GameView<SState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Turno de|Cada uno escanea)|móvil\.$/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -313,6 +313,7 @@ export class SieteView extends GameView<SState> implements RemoteGame {
     const bankTurn = s.phase === 'bank';
     if (this.phones) {
       this.say(needsBet(s) ? `${who}, ¿cuántos garbanzos pones? Dilo en tu móvil.` : bankTurn ? `${who} juega la banca desde su móvil.` : `${who} pide desde su móvil.`, '', false);
+      this.callTurn(i, needsBet(s) ? 'pone' : s.phase);
       this.standardActions([]);
       return;
     }
@@ -356,7 +357,7 @@ export class SieteView extends GameView<SState> implements RemoteGame {
     this.commit(r);
     this.render();
     this.sfx('ball');
-    this.say(`${this.name(seat)} pone ${k} garbanzo${k > 1 ? 's' : ''}.`, '', false);
+    this.say(`${this.name(seat)} pone ${k} garbanzo${k > 1 ? 's' : ''}.`, '', 'jugada');
     await this.wait(this.dur(500) || 120);
     this.busy = false;
     if (this.alive) void this.flow();
@@ -396,7 +397,7 @@ export class SieteView extends GameView<SState> implements RemoteGame {
     const last = r.last;
     if (last?.what === 'stand') {
       this.sfx('click');
-      this.say(`${name} se planta${who === before.bank || who === MACHINE_BANK ? '' : '.'}${who === before.bank || who === MACHINE_BANK ? ` con ${pointsText(total(cs))}.` : ''}`, '', false);
+      this.say(`${name} se planta${who === before.bank || who === MACHINE_BANK ? '' : '.'}${who === before.bank || who === MACHINE_BANK ? ` con ${pointsText(total(cs))}.` : ''}`, '', 'jugada');
     } else if (last?.card !== undefined) {
       this.sfx('slide');
       const el = [...this.board.querySelectorAll<HTMLElement>('.sm-card.last')].pop();
@@ -405,11 +406,11 @@ export class SieteView extends GameView<SState> implements RemoteGame {
       if (last.what === 'bust') {
         this.sfx('nope');
         const lost = who === MACHINE_BANK || who === before.bank ? '' : ` Pierde ${before.bets[who]} garbanzo${before.bets[who] > 1 ? 's' : ''}.`;
-        this.say(`${name} saca ${cardName(last.card)} y se pasa con ${pointsText(t)}.${lost}`, '¡Te has pasado!');
+        this.say(`${name} saca ${cardName(last.card)} y se pasa con ${pointsText(t)}.${lost}`, (this.relata() && who !== MACHINE_BANK ? this.momento('cartas.sePasa', { jugador: name })?.texto : '') || '¡Te has pasado!');
       } else if (last.what === 'top') {
         this.sfx('xylo');
         this.say(`${name} saca ${cardName(last.card)}: ¡siete y media!`, isNatural(cs) ? '¡Con dos cartas!' : '');
-      } else this.say(`${name} pide otra: ${cardName(last.card)}.`, '', false);
+      } else this.say(`${name} pide otra: ${cardName(last.card)}.`, '', 'jugada');
     }
     await this.wait(this.dur(last?.what === 'draw' ? 700 : 1300) || 200);
     this.busy = false;

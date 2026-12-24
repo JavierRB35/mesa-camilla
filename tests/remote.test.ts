@@ -9,11 +9,11 @@ function req(method: string, path: string, body?: unknown, auth = '', query = ''
 }
 
 /** Vincula un móvil al asiento y devuelve su sesión. */
-async function link(hub: RemoteHub, seat: number): Promise<string> {
+async function link(hub: RemoteHub, seat: number, device?: string): Promise<string> {
   let jr: JoinRequest | null = null;
   hub.listeners.add({ joinRequested: (r) => (jr = r) });
   const inv = hub.invite(seat);
-  const j = (await hub.handle(req('POST', '/v1/join', { invite: inv }))).body as { pending: string; digits: string };
+  const j = (await hub.handle(req('POST', '/v1/join', { invite: inv, ...(device ? { device } : {}) }))).body as { pending: string; digits: string };
   expect(jr!.digits).toBe(j.digits);
   expect((await hub.handle(req('POST', '/v1/claim', {}, j.pending))).status).toBe(202);
   hub.decide(jr!.requestId, true);
@@ -112,7 +112,7 @@ describe('centro de móviles', () => {
     const hub = new RemoteHub();
     hub.seatInfo = (seat) => ({ seat, label: ['Javier', 'Mar', 'Abuela'][seat], name: '', color: '#888', dark: '#444', colorName: '', shape: '', shapeName: '' });
     hub.open('mesa');
-    const s = await link(hub, 1);
+    const s = await link(hub, 1, 'e'.repeat(32));
     hub.close();
     // No puede jugar en la mesa cerrada, pero sigue unido: ve que espera la siguiente partida.
     expect((await hub.handle(req('POST', '/v1/cmd', { commandId: 'a', cmd: { t: 'x' } }, s))).status).toBe(409);
@@ -284,7 +284,8 @@ describe('entrar sin cámara y móviles conocidos', () => {
     // Otra mesa: el mismo móvil pide sitio sin código y la tele ya sabe quién es.
     hub.close();
     hub.open('t4');
-    expect((await hub.handle(req('POST', '/v1/hello', { device: dev }))).status).toBe(409);
+    // Sin asiento que llamar, un móvil conocido sigue en la mesa (ya no hay «no hay partida»).
+    expect((await hub.handle(req('POST', '/v1/hello', { device: dev }))).status).toBe(200);
     let jr: JoinRequest | null = null;
     hub.listeners.add({ joinRequested: (r) => (jr = r) });
     hub.invite(1);
@@ -312,7 +313,7 @@ describe('la mesa de la tarde', () => {
     hub.listeners.delete(l);
     return ((await hub.handle(req('POST', '/v1/claim', {}, j.pending))).body as { session: string }).session;
   }
-  const view = async (hub: RemoteHub, s: string) => (await hub.handle(req('GET', '/v1/view', undefined, s, 'after=0'))).body as { ask?: string; sitting?: boolean; waiting?: boolean };
+  const view = async (hub: RemoteHub, s: string) => (await hub.handle(req('GET', '/v1/view', undefined, s, 'after=0'))).body as { next?: string; sitting?: boolean; waiting?: boolean };
 
   it('de la Oca en pausa a Cuatro en raya sin esperar al cierre, con un móvil nuevo y otro en espera', async () => {
     const hub = new RemoteHub();
@@ -330,11 +331,10 @@ describe('la mesa de la tarde', () => {
     for (const token of [a, b, c]) {
       const poll = () => hub.handle(req('GET', '/v1/view', undefined, token, 'after=' + old));
       const first = await poll();
-      expect(first.body).toMatchObject({ ask: 'Cuatro en raya' });
+      expect(first.body).toMatchObject({ sitting: true, next: 'Cuatro en raya' });
       expect(await poll()).toEqual(first); // respuesta perdida
-      expect((await view(hub, token)).ask).toBe('Cuatro en raya'); // recarga
+      expect((await view(hub, token)).next).toBe('Cuatro en raya'); // recarga
     }
-    for (const token of [a, b]) await hub.handle(req('POST', '/v1/sit', { sit: true }, token));
     hub.callTable(null);
     hub.open('raya');
     expect(hub.paused).toBe(false);
@@ -345,57 +345,9 @@ describe('la mesa de la tarde', () => {
     expect(await view(hub, d)).toMatchObject({ seat: { seat: 2 } });
     expect((await view(hub, c)).waiting).toBe(true);
     hub.callTable('Parchís');
-    for (const token of [a, b, c, d]) expect((await view(hub, token)).ask).toBe('Parchís');
+    for (const token of [a, b, c, d]) expect(await view(hub, token)).toMatchObject({ sitting: true, next: 'Parchís' });
   });
 
-  it('al preparar otro juego cada móvil pregunta si se sienta; «Sí» entra solo y «Hoy no» se levanta', async () => {
-    globalThis.localStorage?.clear?.();
-    const hub = new RemoteHub();
-    hub.seatInfo = info(['Javi', 'Mar']);
-    hub.open('m1');
-    const a = await linked(hub, 0, 'a'.repeat(32));
-    const b = await linked(hub, 1, 'b'.repeat(32));
-    hub.close();
-    let changes = 0;
-    hub.listeners.add({ table: () => changes++ });
-    hub.callTable('Parchís');
-    expect((await view(hub, a)).ask).toBe('Parchís');
-    // «Sí, me siento»: aparece en «¿Quién juega?» con su color y su forma.
-    expect((await hub.handle(req('POST', '/v1/sit', { sit: true }, a))).status).toBe(200);
-    expect((await view(hub, a)).sitting).toBe(true);
-    expect(hub.sittingPhones()).toEqual([{ device: 'a'.repeat(32), name: 'Javi', identity: 0 }]);
-    // «Hoy no»: se suelta de la mesa.
-    expect((await hub.handle(req('POST', '/v1/sit', { sit: false }, b))).status).toBe(200);
-    expect((await hub.handle(req('GET', '/v1/view', undefined, b, 'after=0'))).status).toBe(401);
-    expect(changes).toBeGreaterThanOrEqual(3);
-    // Empieza la partida: se sienta por su móvil aunque el asiento tenga otro nombre.
-    hub.callTable(null);
-    hub.seatInfo = info(['Abuela', 'Javier']);
-    hub.open('m2');
-    expect(hub.adopt([{ seat: 0, name: 'Abuela' }, { seat: 1, name: 'Javier', device: 'a'.repeat(32) }])).toEqual([1]);
-  });
-
-  it('quien dijo «Hoy no» vuelve con «Sentarme», sin cifras, mientras la tele prepara partida', async () => {
-    globalThis.localStorage?.clear?.();
-    const hub = new RemoteHub();
-    hub.seatInfo = info(['Javi', 'Mar'], ['circulo', 'estrella']);
-    hub.open('m3');
-    const s = await linked(hub, 1, 'c'.repeat(32));
-    await hub.handle(req('POST', '/v1/cmd', { commandId: 'n', cmd: { t: 'name', name: 'Mar' } }, s));
-    hub.close();
-    hub.callTable('Oca');
-    await hub.handle(req('POST', '/v1/sit', { sit: false }, s));
-    expect(hub.sittingPhones()).toEqual([]);
-    hub.callTable(null);
-    // Sin partida en preparación, «Sentarme» no tiene adónde ir.
-    expect((await hub.handle(req('POST', '/v1/hello', { device: 'c'.repeat(32) }))).status).toBe(409);
-    hub.callTable('Damas');
-    const r = await hub.handle(req('POST', '/v1/hello', { device: 'c'.repeat(32) }));
-    expect(r.status).toBe(200);
-    expect((await view(hub, (r.body as { session: string }).session)).sitting).toBe(true);
-    // Con su color y forma de antes (estrella = 5).
-    expect(hub.sittingPhones()).toEqual([{ device: 'c'.repeat(32), name: 'Mar', identity: 5 }]);
-  });
 });
 
 describe('asiento libre por inactividad', () => {
@@ -438,88 +390,6 @@ describe('cambiar de juego sin reconectar', () => {
   const view = async (hub: RemoteHub, s: string, after = 0) => (await hub.handle(req('GET', '/v1/view', undefined, s, `after=${after}`))).body as { rev: number; ask?: string; sitting?: boolean; missed?: string; benched?: boolean; next?: string };
   const A = 'a'.repeat(32);
   const B = 'b'.repeat(32);
-
-  it('la pregunta llega al instante a un móvil que estaba esperando', async () => {
-    globalThis.localStorage?.clear?.();
-    const hub = new RemoteHub();
-    hub.seatInfo = info(['Javi']);
-    hub.open('c1');
-    const a = await linked(hub, 0, A);
-    hub.close();
-    const w = await view(hub, a);
-    // El móvil está esperando cambios (consulta larga) y la tele empieza a preparar otro juego.
-    const pending = hub.handle(req('GET', '/v1/view', undefined, a, `after=${w.rev}`));
-    hub.callTable('Oca');
-    expect((await pending).status).toBe(204);
-    expect((await view(hub, a, w.rev)).ask).toBe('Oca');
-  });
-
-  it('quien no contesta antes de empezar sabe que esta vez juegan sin él; quien dijo sí entra solo', async () => {
-    globalThis.localStorage?.clear?.();
-    const hub = new RemoteHub();
-    hub.seatInfo = info(['Javi', 'Mar']);
-    hub.open('c2');
-    const a = await linked(hub, 0, A);
-    const b = await linked(hub, 1, B);
-    hub.close();
-    hub.callTable('Parchís');
-    await hub.handle(req('POST', '/v1/sit', { sit: true }, a));
-    expect(hub.tablePhones().map((p) => p.state).sort()).toEqual(['pregunta', 'si']);
-    hub.begin('Parchís', [A]);
-    expect((await view(hub, a)).missed).toBeUndefined();
-    expect((await view(hub, b)).missed).toBe('Parchís');
-    hub.open('c3');
-    expect(hub.adopt([{ seat: 0, name: 'Javi', device: A }])).toEqual([0]);
-    // El siguiente juego le vuelve a preguntar, sin aviso viejo.
-    hub.callTable('Damas');
-    const v = await view(hub, b);
-    expect(v.ask).toBe('Damas');
-    expect(v.missed).toBeUndefined();
-  });
-
-  it('volver atrás en la tele no borra el «Sí» al mismo juego; otro juego se pregunta otra vez', async () => {
-    globalThis.localStorage?.clear?.();
-    let t = 1_000_000;
-    const hub = new RemoteHub(() => t);
-    hub.seatInfo = info(['Javi']);
-    hub.open('c6');
-    const a = await linked(hub, 0, A);
-    hub.close();
-    hub.callTable('Damas');
-    await hub.handle(req('POST', '/v1/sit', { sit: true }, a));
-    hub.callTable(null);
-    expect((await view(hub, a)).sitting).toBe(true);
-    hub.callTable('Damas');
-    expect((await view(hub, a)).sitting).toBe(true);
-    expect(hub.sittingPhones().map((p) => p.device)).toEqual([A]);
-    // Otro juego: se le pregunta otra vez.
-    hub.callTable(null);
-    hub.callTable('La Oca');
-    expect((await view(hub, a)).ask).toBe('La Oca');
-    await hub.handle(req('POST', '/v1/sit', { sit: true }, a));
-    // Mucho después, en otra preparación, se le vuelve a preguntar.
-    hub.callTable(null);
-    t += 11 * 60_000;
-    hub.callTable('Parchís');
-    expect((await view(hub, a)).ask).toBe('Parchís');
-  });
-
-  it('si la tele quita su asiento, el móvil lo sabe y puede pedir sitio otra vez', async () => {
-    globalThis.localStorage?.clear?.();
-    const hub = new RemoteHub();
-    hub.seatInfo = info(['Javi']);
-    hub.open('c4');
-    const a = await linked(hub, 0, A);
-    hub.close();
-    hub.callTable('Oca');
-    await hub.handle(req('POST', '/v1/sit', { sit: true }, a));
-    hub.unsit(A);
-    const v = await view(hub, a);
-    expect(v.benched).toBe(true);
-    expect(hub.sittingPhones()).toEqual([]);
-    await hub.handle(req('POST', '/v1/sit', { sit: true }, a));
-    expect(hub.sittingPhones().map((p) => p.device)).toEqual([A]);
-  });
 
   it('un móvil que pierde su sesión vuelve solo a su asiento, sin ocupar el de otro', async () => {
     globalThis.localStorage?.clear?.();

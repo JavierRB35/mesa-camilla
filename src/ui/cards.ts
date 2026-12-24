@@ -9,6 +9,7 @@ import { cupSvg, pokerDie } from '../games/mentiroso/art';
 import { maskSvg } from '../games/impostor';
 import { fleetArt } from '../games/flota';
 import { cardSvg } from '../cards/baraja';
+import { figureSvg } from '../games/ahorcado/art';
 
 const ink = '#30201a';
 const series = (n: number, draw: (i: number) => string) => Array.from({length: n}, (_, i) => draw(i)).join('');
@@ -97,6 +98,31 @@ ${series(10, i => `<g transform="translate(${55+38*(i%5)} ${70+38*Math.floor(i/5
       const t = [['#fff4d8', '#fa6755'], ['#ffdc72', '#5cbfc8'], ['#fff4d8', '#fa6755'], ['#ffdc72', '#5cbfc8']];
       return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="rotate(-5 150 130)">${t.map(([bg, fg], i) => `<g transform="translate(${50 + (i % 2) * 106} ${26 + Math.floor(i / 2) * 106})"><rect width="94" height="94" rx="16" stroke="${ink}" stroke-width="5" fill="${bg}"/><circle cx="47" cy="47" r="24" fill="${fg}" stroke="${ink}" stroke-width="4"/></g>`).join('')}</g>`;
     }
+    case 'tinta': {
+      // Palabras de colores escritas con otra tinta.
+      const word = (y: number, txt: string, c: string, r: number) => `<g transform="rotate(${r} 150 ${y})"><rect x="40" y="${y - 34}" width="220" height="56" rx="12" fill="#fff4d8" stroke="${ink}" stroke-width="5"/><text x="150" y="${y + 8}" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="36" fill="${c}">${txt}</text></g>`;
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${word(70, 'ROJO', '#1F4E9C', -4)}${word(140, 'AZUL', '#1E6B32', 3)}${word(210, 'VERDE', '#B3261E', -2)}`;
+    }
+    case 'cambio': {
+      // Dos estantes, antes y después: la misma fila con una cosa cambiada y unas flechas.
+      const shelf = (y: number) => `<rect x="22" y="${y}" width="256" height="10" rx="3" fill="#905030" stroke="${ink}" stroke-width="3"/>`;
+      const ball = (x: number, y: number, c: string) => `<circle cx="${x}" cy="${y}" r="19" fill="${c}" stroke="${ink}" stroke-width="4"/>`;
+      const box = (x: number, y: number, c: string) => `<rect x="${x - 18}" y="${y - 18}" width="36" height="36" rx="6" fill="${c}" stroke="${ink}" stroke-width="4"/>`;
+      const row = (y: number, odd: string) => `${shelf(y + 22)}${ball(70, y, '#fa6755')}${odd}${ball(230, y, '#5cbfc8')}`;
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${row(62, ball(150, 62, '#f8ce45'))}${row(186, box(150, 186, '#ba8edb'))}<path d="M150 104v34" stroke="#F7D046" stroke-width="7" stroke-linecap="round"/><path d="M138 128l12 14l12 -14" fill="none" stroke="#F7D046" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="150" cy="186" r="34" fill="none" stroke="#F7D046" stroke-width="6"/>`;
+    }
+    case 'intruso': {
+      // Una fila de cuatro: tres círculos iguales y un triángulo que sobra, señalado.
+      const tile = (x: number, inner: string) => `<g transform="translate(${x} 84)"><rect width="56" height="56" rx="10" fill="#fff4d8" stroke="${ink}" stroke-width="4"/>${inner}</g>`;
+      const dot = `<circle cx="28" cy="28" r="15" fill="#fa6755" stroke="${ink}" stroke-width="3.5"/>`;
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${tile(22, dot)}${tile(88, dot)}${tile(220, dot)}<g transform="rotate(-8 182 112)">${tile(154, `<path d="M28 10L46 44H10Z" fill="#5cbfc8" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"/>`)}</g><circle cx="182" cy="112" r="46" fill="none" stroke="#F7D046" stroke-width="7"/><text x="150" y="210" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="34" fill="#fff4d8">¿Cuál sobra?</text>`;
+    }
+    case 'veo': {
+      // Un estante con cosas y una lupa grande con la letra.
+      const shelf = (y: number) => `<rect x="22" y="${y}" width="256" height="10" rx="3" fill="#905030" stroke="${ink}" stroke-width="3"/>`;
+      const thing = (x: number, y: number, c: string) => `<circle cx="${x}" cy="${y}" r="20" fill="${c}" stroke="${ink}" stroke-width="4"/>`;
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${shelf(96)}${shelf(186)}${thing(60, 74, '#fa6755')}${thing(112, 74, '#f8ce45')}${thing(60, 164, '#5cbfc8')}${thing(112, 164, '#ba8edb')}<circle cx="200" cy="112" r="56" fill="#fff4d8" stroke="${ink}" stroke-width="8"/><path d="M240 152l34 34" stroke="${ink}" stroke-width="16" stroke-linecap="round"/><text x="200" y="134" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="64" fill="${ink}">P</text>`;
+    }
     case 'entendedor': {
       // Dos columnas: principios y finales, con una línea que une un refrán.
       const row = (x: number, y: number, w: number, hi: boolean) => `<rect x="${x}" y="${y}" width="${w}" height="44" rx="10" fill="${hi ? '#ffdc72' : '#fff4d8'}" stroke="${ink}" stroke-width="4"/><rect x="${x + 14}" y="${y + 19}" width="${w - 40}" height="6" rx="3" fill="${ink}" opacity=".55"/>`;
@@ -121,6 +147,17 @@ ${series(20, i => `<text x="${74 + 38 * (i % 5)}" y="${86 + 38 * Math.floor(i / 
       return `<rect width="300" height="260" fill="#1F5A44"/>
 ${[3, 4, 5].map((p, k) => `<g transform="translate(${46 + k * 70} 40) scale(.52)">${inner(p)}</g>`).join('')}
 ${[4, 5].map((p, k) => `<g transform="translate(${81 + k * 70} 120) scale(.52)">${inner(20 + p)}</g>`).join('')}`;
+    }
+    case 'pocha': {
+      // Tres cartas en abanico y un círculo con las bazas pedidas.
+      const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${[0, 1, 2].map((k) => `<g transform="translate(${48 + k * 52} ${36 + Math.abs(k - 1) * 10}) rotate(${(k - 1) * 12} 50 75) scale(.62)">${inner([0, 12, 29][k])}</g>`).join('')}<circle cx="236" cy="196" r="40" fill="#F7D046" stroke="${ink}" stroke-width="6"/><text x="236" y="214" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="52" fill="${ink}">3</text>`;
+    }
+    case 'burro': {
+      // Cuatro reyes en abanico y la palabra BURRO a medio completar.
+      const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');
+      const word = [...'BURRO'].map((l, k) => `<rect x="${48 + k * 42}" y="196" width="36" height="44" rx="7" fill="${k < 2 ? '#8E1C24' : '#FFF5D9'}" stroke="${ink}" stroke-width="3"/><text x="${66 + k * 42}" y="228" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="28" fill="${k < 2 ? '#FFF5D9' : '#b8a888'}">${l}</text>`).join('');
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${[0, 1, 2, 3].map((k) => `<g transform="translate(${54 + k * 40} ${30 + Math.abs(k - 1.5) * 8}) rotate(${(k - 1.5) * 12} 50 75) scale(.58)">${inner(9 + k * 10)}</g>`).join('')}${word}`;
     }
     case 'siete': {
       const inner = (c: number) => cardSvg(c).replace(/<\/?svg[^>]*>/g, '');
@@ -152,6 +189,11 @@ ${[11, 12, 13, 14, 15].map((c, k) => `<g transform="translate(${30 + k * 50} ${5
     case 'flota': {
       const waves = [0, 1, 2].map((k) => `<path d="M0 ${200 + k * 22} Q 25 ${190 + k * 22} 50 ${200 + k * 22} T 100 ${200 + k * 22} T 150 ${200 + k * 22} T 200 ${200 + k * 22} T 250 ${200 + k * 22} T 300 ${200 + k * 22}" fill="none" stroke="#7FB3D5" stroke-width="5"/>`).join('');
       return `<rect width="300" height="260" fill="#1F4E79"/>${fleetArt()}${waves}`;
+    }
+    case 'ahorcado': {
+      const fig = figureSvg(4, 6, '#FFF5D9').replace(/<\/?svg[^>]*>/g, '');
+      const tiles = ['O', '', 'A'].map((c, i) => `<rect x="${60 + i * 64}" y="196" width="54" height="50" rx="8" fill="#FFF5D9" stroke="${ink}" stroke-width="4"/><text x="${87 + i * 64}" y="234" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="38" fill="${ink}">${c}</text>`).join('');
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="translate(78 8) scale(.76)">${fig}</g>${tiles}`;
     }
     case 'impostor': {
       const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');

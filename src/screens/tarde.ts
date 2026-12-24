@@ -8,7 +8,7 @@ import { play } from '../core/audio';
 import { seatName, type Seat } from '../core/players';
 import { newSeed } from '../core/rng';
 import type { SavedTable } from '../core/save';
-import { eligibleGames, finished, MAX_GAMES, MIN_GAMES, newTarde, standings, tardeVariants, type Tarde } from '../core/tarde';
+import { eligibleGames, finished, honors, isSobremesaGame, MAX_GAMES, MIN_GAMES, newTarde, pickSobremesa, standings, tardeVariants, type Tarde } from '../core/tarde';
 import { meta } from '../games/meta';
 import { REGISTRY } from '../games/registry';
 import type { GameId, TableConfig } from '../games/types';
@@ -27,7 +27,15 @@ interface TDraft {
   games: GameId[];
   quick: boolean;
   movil: boolean;
+  /** La sobremesa: solo juegos de «Todos a una», con reconocimientos en el diploma. */
+  sobremesa: boolean;
 }
+
+/** Cómo se llama la tarde en pantalla. */
+const tardeName = (sobremesa: boolean) => (sobremesa ? 'La sobremesa' : 'La tarde de juegos');
+
+/** «Ana», «Ana y Luis», «Ana, Luis y Mar». */
+const andList = (names: string[]) => (names.length < 3 ? names.join(' y ') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`);
 
 /** Desde el inicio: la tarde en curso o una nueva. */
 export function openTarde(app: App): void {
@@ -35,7 +43,7 @@ export function openTarde(app: App): void {
     app.show(hubScreen(app));
     return;
   }
-  const d: TDraft = { game: 'parchis', seats: defaultSeats(app, 6, 3), games: [], quick: true, movil: false };
+  const d: TDraft = { game: 'parchis', seats: defaultSeats(app, 6, 3), games: [], quick: true, movil: false, sobremesa: false };
   // Los móviles de la partida anterior preguntan «¿Te sientas a jugar a la tarde de juegos?».
   callTable('la tarde de juegos');
   app.show(playersScreen(app, d));
@@ -102,12 +110,21 @@ function gamesScreen(app: App, d: TDraft): Screen {
   const grid = h('div', { class: 'tarde-games' });
   const opts = h('div', { class: 'tarde-opts' });
   const note = h('div', { class: 'light tarde-note' });
+  const startBtn = h('button', { class: 'btn big', type: 'button', 'data-autofocus': true }, '');
   const draw = () => {
-    const ok = eligibleGames(seats, d.movil);
+    startBtn.textContent = d.sobremesa ? '¡Empieza la sobremesa!' : '¡Empieza la tarde!';
+    const ok = eligibleGames(seats, d.movil).filter((g) => !d.sobremesa || isSobremesaGame(g));
     d.games = d.games.filter((g) => ok.includes(g));
     const row = (key: string, label: string, value: string, onClick: () => void) =>
       h('button', { class: 'rule paper focusable tarde-opt', type: 'button', 'data-focus-key': `opt-${key}`, onclick: onClick }, h('span', { style: 'font-weight:700' }, label), h('span', { class: 'val' }, value));
     opts.replaceChildren(
+      row('sobremesa', 'La sobremesa', d.sobremesa ? 'Sí' : 'No', () => {
+        play('click');
+        d.sobremesa = !d.sobremesa;
+        // Ya preparada: unos juegos de «Todos a una» al azar, que se pueden cambiar.
+        if (d.sobremesa) d.games = pickSobremesa(seats, d.movil);
+        draw();
+      }),
       row('dur', 'Partidas', d.quick ? 'Rápidas' : 'Completas', () => {
         play('click');
         d.quick = !d.quick;
@@ -143,7 +160,14 @@ function gamesScreen(app: App, d: TDraft): Screen {
         );
       }),
     );
-    note.textContent = d.games.length ? `Orden: ${d.games.map((g) => REGISTRY[g].name).join(' → ')}` : `Elige de ${MIN_GAMES} a ${MAX_GAMES} juegos, en el orden en que se jugarán. Solo salen los que valen para ${seats.length}, cada uno por su cuenta.`;
+    const order = `Orden: ${d.games.map((g) => REGISTRY[g].name).join(' → ')}`;
+    // El orden ya se ve en las fichas (1º, 2º…): con seis nombres largos va en una línea, sin pisar los botones.
+    note.classList.toggle('una', !d.sobremesa && d.games.length > 0);
+    note.textContent = d.sobremesa
+      ? `${d.games.length ? `${order}. ` : ''}Quien gana cada juego se lleva su título en el diploma: Calculadora humana, Vista de lince…`
+      : d.games.length
+        ? order
+        : `Elige de ${MIN_GAMES} a ${MAX_GAMES} juegos, en el orden en que se jugarán. Solo salen los que valen para ${seats.length}, cada uno por su cuenta.`;
   };
   draw();
   const back = () => app.show(playersScreen(app, d));
@@ -154,9 +178,10 @@ function gamesScreen(app: App, d: TDraft): Screen {
     }
     if (!(await readyToStart(app))) return;
     play('click');
-    app.save.update((s) => (s.tarde = newTarde(seats, d.games, d.quick, d.movil)));
+    app.save.update((s) => (s.tarde = newTarde(seats, d.games, d.quick, d.movil, Date.now(), d.sobremesa && d.games.every(isSobremesaGame))));
     app.show(hubScreen(app));
   };
+  startBtn.onclick = () => void start();
   const el = h(
     'div',
     {},
@@ -167,7 +192,7 @@ function gamesScreen(app: App, d: TDraft): Screen {
       opts,
       grid,
       note,
-      h('div', { class: 'setup-bottom' }, h('button', { class: 'btn sec', type: 'button', onclick: back }, 'Volver'), h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: start }, '¡Empieza la tarde!')),
+      h('div', { class: 'setup-bottom' }, h('button', { class: 'btn sec', type: 'button', onclick: back }, 'Volver'), startBtn),
     ),
   );
   return { el, back, refresh: draw };
@@ -183,14 +208,20 @@ export function hubScreen(app: App): Screen {
   if (!t) return { el: h('div'), back: () => app.goHome() };
   const done = finished(t);
   const name = (i: number) => seatName(t.seats[i], t.seats);
+  const who = (seats: number[]) => andList(seats.map(name));
+  const titles = new Map(honors(t).map((x) => [x.game, x.title]));
   const games = h(
     'div',
-    { class: 'tarde-list' },
+    { class: `tarde-list${t.games.length > 4 ? ' many' : ''}` },
     ...t.games.map((g, i) => {
       const r = t.results[i];
       const state = r ? 'done' : i === t.round ? 'now' : '';
-      const who = r ? (r.winners.length ? `Gana ${r.winners.map(name).join(' y ')}` : 'Sin ganador') : i === t.round ? (currentTable(app, t) ? 'A medias' : 'La siguiente') : '';
-      return h('div', { class: `tarde-round paper ${state}` }, h('span', { class: 'n' }, `${i + 1}`), h('span', { class: 'g' }, REGISTRY[g].name), h('span', { class: 'w' }, who));
+      const title = r && t.sobremesa && r.winners.length ? titles.get(r.game) : undefined;
+      // En La sobremesa, el título y las fichas de quien lo gana (sus nombres están en la tabla): cabe en una línea.
+      const line = title
+        ? h('span', { class: 'w sm-honor', 'aria-label': `${title}: ${who(r!.winners)}` }, title, ...r!.winners.map((k) => h('span', { html: tokenSvg(t.seats[k].identity, 44) })))
+        : h('span', { class: 'w' }, r ? (r.winners.length ? `Gana ${who(r.winners)}` : 'Sin ganador') : i === t.round ? (currentTable(app, t) ? 'A medias' : 'La siguiente') : '');
+      return h('div', { class: `tarde-round paper ${state}` }, h('span', { class: 'n' }, `${i + 1}`), h('span', { class: 'g' }, REGISTRY[g].name), line);
     }),
   );
   const rows = standings(t);
@@ -212,7 +243,7 @@ export function hubScreen(app: App): Screen {
   const next = done ? null : t.games[t.round];
   const live = done ? null : currentTable(app, t);
   const primary = done
-    ? h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: () => tardeDiploma(app) }, 'Ver el diploma de la tarde')
+    ? h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: () => tardeDiploma(app) }, t.sobremesa ? 'Ver el diploma de la sobremesa' : 'Ver el diploma de la tarde')
     : h(
         'button',
         {
@@ -234,7 +265,7 @@ export function hubScreen(app: App): Screen {
           class: 'btn sec',
           type: 'button',
           onclick: async () => {
-            const ok = await app.confirm('¿Terminamos la tarde aquí?', t.results.length ? 'Se da el diploma con las rondas jugadas.' : 'Aún no se ha jugado ninguna ronda: la tarde se borra.', 'Terminar la tarde', 'Seguir');
+            const ok = await app.confirm(t.sobremesa ? '¿Terminamos la sobremesa aquí?' : '¿Terminamos la tarde aquí?', t.results.length ? 'Se da el diploma con las rondas jugadas.' : 'Aún no se ha jugado ninguna ronda: la tarde se borra.', t.sobremesa ? 'Terminar la sobremesa' : 'Terminar la tarde', 'Seguir');
             if (!ok) return;
             if (!t.results.length) {
               app.save.update((s) => (s.tarde = null));
@@ -245,7 +276,7 @@ export function hubScreen(app: App): Screen {
             tardeDiploma(app);
           },
         },
-        'Terminar la tarde',
+        t.sobremesa ? 'Terminar la sobremesa' : 'Terminar la tarde',
       );
   const sub = done ? 'Clasificación final' : t.results.length ? `Ronda ${t.round + 1} de ${t.games.length}` : `${t.games.length} juegos · ${t.quick ? 'partidas rápidas' : 'partidas completas'}`;
   const el = h(
@@ -254,12 +285,12 @@ export function hubScreen(app: App): Screen {
     h(
       'div',
       { class: 'safe setup-page' },
-      h('div', { class: 'setup-head' }, h('h1', {}, 'La tarde de juegos'), h('h2', {}, sub)),
+      h('div', { class: 'setup-head' }, h('h1', {}, tardeName(t.sobremesa)), h('h2', {}, sub)),
       h(
         'div',
         { class: 'tarde-hub' },
         games,
-        h('div', {}, table, h('div', { class: 'light tarde-note' }, 'Ganar una partida da 100 puntos; los demás se reparten lo que queda según cuántos sean.')),
+        h('div', {}, table, h('div', { class: 'light tarde-note' }, t.sobremesa ? 'Ganar un juego da 100 puntos y su título para el diploma; los demás se reparten lo que queda.' : 'Ganar una partida da 100 puntos; los demás se reparten lo que queda según cuántos sean.')),
       ),
       h('div', { class: 'setup-bottom' }, h('button', { class: 'btn sec', type: 'button', onclick: () => app.goHome() }, 'Volver al inicio'), end, primary),
     ),
@@ -297,12 +328,18 @@ function tardeDiploma(app: App): void {
   const rows = standings(t);
   const top = rows.filter((r) => r.place === 1);
   const name = (i: number) => seatName(t.seats[i], t.seats);
-  const winner = top.map((r) => name(r.seat)).join(' y ');
-  const facts = [
-    `${t.results.length} juegos: ${t.results.map((r) => REGISTRY[r.game].name).join(', ')}.`,
-    rows.map((r) => `${name(r.seat)} ${r.total}`).join(' · '),
-  ];
+  const winner = andList(top.map((r) => name(r.seat)));
+  const score = rows.map((r) => `${name(r.seat)} ${r.total}`).join(' · ');
+  const facts = t.sobremesa ? [score] : [`${t.results.length} juegos: ${t.results.map((r) => REGISTRY[r.game].name).join(', ')}.`, score];
+  // Reconocimientos de La sobremesa: el título de cada juego para quien lo ganó.
+  const list = t.sobremesa ? honors(t).map((x) => ({ title: x.title, who: andList(x.seats.map(name)), identity: x.seats.length === 1 ? t.seats[x.seats[0]].identity : -1 })) : undefined;
   app.save.update((s) => (s.tarde = null));
   play('applause');
-  showDiploma(app, { game: t.games[0], seats: t.seats, teams: null, variants: {}, quick: t.quick }, t.games[0], { winner, identity: top.length === 1 ? t.seats[top[0].seat].identity : -1, motto: top.length === 1 ? 'Primer puesto de la tarde' : 'Empate en el primer puesto', facts, winners: top.map((r) => r.seat) }, { title: 'LA TARDE DE JUEGOS', next: { label: 'Volver al inicio', go: () => app.goHome() } });
+  showDiploma(
+    app,
+    { game: t.games[0], seats: t.seats, teams: null, variants: {}, quick: t.quick },
+    t.games[0],
+    { winner, identity: top.length === 1 ? t.seats[top[0].seat].identity : -1, motto: top.length === 1 ? (t.sobremesa ? 'Primer puesto de la sobremesa' : 'Primer puesto de la tarde') : 'Empate en el primer puesto', facts, winners: top.map((r) => r.seat) },
+    { title: t.sobremesa ? 'LA SOBREMESA' : 'LA TARDE DE JUEGOS', honors: list, next: { label: 'Volver al inicio', go: () => app.goHome() } },
+  );
 }

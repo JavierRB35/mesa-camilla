@@ -545,6 +545,9 @@ main.oca.mando .raya-pad { min-height: 200px; }
   main.oca > .dom-hint { grid-column: 2; grid-row: 4; margin: 0; }
   main.oca.mando > .big-roll, main.oca > .oca-roll { grid-column: 2; grid-row: 2 / 5; min-height: 0; }
   main.oca > .oca-track { max-height: 100%; overflow: hidden; }
+  /* Oca con una sola ficha que mover: la tarjeta va bajo los dados y el botón ocupa la derecha. */
+  main.oca.mando > .par-move:has(~ .big-roll) { grid-column: 1; grid-row: 4; }
+  main.oca.mando > .par-move:has(~ .big-roll) ~ .dom-hint { display: none; }
   /* Damas: el tablero pequeño ocupa la columna izquierda entera. */
   main.raya.mando > .damas-top { display: contents; }
   main.raya.mando .damas-board.mini { grid-column: 1; grid-row: 2 / 5; width: auto; height: 100%; max-width: 100%; justify-self: center; align-self: center; }
@@ -1145,10 +1148,40 @@ main.todos .tu-m.done::before { content: ''; position: absolute; inset: 0; borde
 main.todos .tu-m.done.mine::before { opacity: .6; }
 main.todos .tu-m.done.gold { box-shadow: 0 0 0 4px #F7D046; }
 main.todos .tu-m:disabled { cursor: default; }
+/* El intruso: filas resueltas apagadas y un poco más de aire entre filas. */
+main.todos .tu-mgrid.in-filas { row-gap: 14px; }
+main.todos .tu-m.in-hecha { opacity: .38; box-shadow: none; }
+/* ¿Qué ha cambiado?: «Ya lo tengo», grande y separado de la estantería. */
+main.todos .qc-listo { flex: none; margin: 8px auto 0; min-height: 56px; padding: 10px 28px; border: 3px solid #2a1b12; border-radius: 16px; background: #F7D046; color: #2a1b12; font-family: inherit; font-weight: 800; font-size: 22px; line-height: 1; box-shadow: 0 4px 0 #2a1b12; }
+main.todos .qc-listo:disabled { background: #e9dcc0; box-shadow: none; }
 main.todos .tu-m { display: grid; place-items: center; }
 /* El dibujo se mide por la ficha, no al revés: en fichas anchas y bajas (móvil tumbado) se salía. */
 main.todos .tu-m > .tu-pic { position: absolute; inset: 8%; }
 main.todos .tu-m .tu-art { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* Al pie de la letra: fichas apaisadas; lo tuyo lleva un visto, sin color de jugador. */
+main.todos .tu-m.ink { position: relative; padding: 0; }
+main.todos .tu-m.ink .tu-face { position: absolute; inset: 0; display: grid; place-items: center; }
+main.todos .tu-m.ink .tu-ink { font: 800 clamp(13px, calc(min(100cqw / var(--c), 140cqh / var(--r)) * .17), 40px)/1 Lora, serif; }
+main.todos .tu-m.ink .tu-ink:first-child { padding-bottom: .12em; border-bottom: .2em solid currentColor; }
+main.todos .tu-m.ink .tu-shape { position: absolute; left: 50%; top: 7%; width: 86%; height: 86%; transform: translateX(-50%); }
+main.todos .tu-m.ink .tu-shape + .tu-ink { position: relative; color: #2B211B; font-size: clamp(11px, calc(min(100cqw / var(--c), 140cqh / var(--r)) * .13), 26px); paint-order: stroke; -webkit-text-stroke: 4px #FFF8E7; }
+.tu-muestra-m { display: inline-flex; vertical-align: middle; margin-left: 10px; }
+.tu-muestra-m .tu-muestra { display: grid; place-items: center; width: 64px; height: 34px; border-radius: 8px; background: #FFF8E7; }
+.tu-muestra-m .tu-muestra > i { display: block; width: 46px; height: 14px; border-radius: 7px; }
+.tu-muestra-m .tu-muestra > svg { width: 28px; height: 28px; }
+/* Sin tocar --c: aquí es el número de columnas y de él sale el tamaño de la letra. */
+main.todos .tu-m.ink.done { border-color: #2B211B; }
+main.todos .tu-m.ink.done::before { background: #2B211B; }
+main.todos .tu-m.ink.done .tu-face { opacity: .4; }
+main.todos .tu-m.ink .tu-mine { position: absolute; right: 6%; top: 6%; display: grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: 50%; background: #2B211B; color: #FFF8E7; font: 700 14px/1 sans-serif; }
+/* Veo, veo: los estantes de la tele, cuadrados y tan grandes como quepan. */
+main.todos .tu-mgrid.scene { display: block; position: relative; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); border-radius: 12px; }
+main.todos .tu-mgrid.scene .tu-m.reto { padding: 0; border: 0; background: none; box-shadow: none; }
+main.todos .tu-mgrid.scene .tu-m.reto::before { content: ''; position: absolute; left: 6%; top: 4%; width: 88%; height: 90%; border-radius: 16%; background: #FFF8E7; opacity: .82; }
+main.todos .tu-mgrid.scene .tu-m.reto > svg { position: relative; }
+main.todos .tu-mgrid.scene .tu-m.reto.done { opacity: 1; background: none; }
+main.todos .tu-mgrid.scene .tu-m.reto.done::after { content: ''; position: absolute; left: 10%; top: 8%; width: 80%; height: 80%; border-radius: 50%; background: var(--c); opacity: .45; }
+main.todos .tu-mgrid.scene .tu-m.reto.done.gold { box-shadow: inset 0 0 0 4px #F7D046; }
 /* A buen entendedor: dos columnas de frases que llenan el hueco. */
 main.todos .tu-mgrid.words { width: 100cqw; height: 100cqh; gap: 6px; }
 main.todos .tu-m.words { padding: 2px 8px; border-radius: 12px; font: 700 clamp(14px, min(5cqw, calc(100cqh / var(--r) * .27)), 26px)/1.12 Lora, serif; text-align: left; place-items: center start; }
@@ -1167,4 +1200,105 @@ body:has(main.todos) .toast { top: calc(4px + env(safe-area-inset-top)); padding
   main.oca.todos > .tu-status { grid-column: 1; grid-row: 2; align-self: center; }
   main.oca.todos > .tu-mwrap { grid-column: 2; grid-row: 2 / 4; }
   main.oca.todos > .dom-people { grid-column: 1; grid-row: 3; }
+}
+
+/* ---------- El Burro en el móvil ----------
+   Las cuatro cartas ocupan lo que sobra (2 × 2 de pie, en fila tumbado) y el botón «¡Burro!» va
+   aparte, separado de las cartas, para no pulsarlo sin querer. */
+main.oca.burro > .bu-mhand { flex: 1 1 0; min-height: 0; container-type: size; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 16px 4px 2px; }
+.bu-mcard { position: relative; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; cursor: pointer; }
+.bu-mcard img { display: block; width: min(calc((100cqw - 10px) / 2), calc((100cqh - 26px) / 2 / 1.5)); aspect-ratio: 2 / 3; border-radius: 10px; box-shadow: 0 4px 0 rgba(0, 0, 0, .3); transition: transform .15s, opacity .15s; }
+.bu-mcard:disabled { cursor: default; }
+.bu-mcard.picked img { opacity: .45; transform: translateY(-10px); }
+.bu-mcard.fresh img { box-shadow: 0 0 0 4px #F7D046, 0 4px 0 rgba(0, 0, 0, .3); }
+.bu-tag { position: absolute; z-index: 2; left: 50%; top: -12px; transform: translateX(-50%); padding: 1px 10px; border-radius: 999px; background: #FFF5D9; color: #2B211B; border: 2px solid #2B211B; font: 700 15px/1.3 'Atkinson Hyperlegible', sans-serif; white-space: nowrap; }
+.bu-tag.new { background: #F7D046; }
+.bu-gap { flex: none; height: 18px; }
+main.oca.burro > .bu-burro { flex: none; min-height: 92px; font-size: 38px; border-radius: 24px; }
+main.oca.burro > .bu-burro.now { background: linear-gradient(180deg, #ffe27a, var(--gold)); color: var(--ink); text-shadow: none; box-shadow: 0 0 0 5px #FFF5D9, 0 5px 0 rgba(0, 0, 0, .35); }
+.bu-mword { display: flex; gap: 2px; font-family: Lora, serif; letter-spacing: 1px; }
+.bu-mword span { opacity: .3; }
+.bu-mword span.on { opacity: 1; color: #FFDA87; }
+@media (orientation: landscape) {
+  main.oca.burro { grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr); column-gap: 24px; grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  main.oca.burro > .bu-mhand { grid-column: 1; grid-row: 2 / 5; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+  main.oca.burro .bu-mcard img { width: min(calc((100cqw - 30px) / 4), calc((100cqh - 18px) / 1.5)); }
+  main.oca.burro > .dom-status { grid-column: 2; grid-row: 2; align-self: center; }
+  main.oca.burro > .bu-gap { display: none; }
+  main.oca.burro > .bu-burro { grid-column: 2; grid-row: 3 / 5; min-height: 0; }
+}
+
+/* ---------- La Pocha en el móvil ----------
+   La mano ocupa lo que sobra; al pedir, números grandes; al jugar, el mando de siempre. */
+.po-mmesa { flex: none; display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 14px; background: rgba(0, 0, 0, .2); color: #FFF5D9; overflow: hidden; }
+.po-mtrump { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.1; }
+.po-mtrump img { width: 34px; height: 51px; border-radius: 4px; box-shadow: 0 0 0 2px #F7D046; }
+.po-mtrump b { color: #F7D046; font-size: 15px; }
+.po-mme { display: flex; flex-direction: column; margin-right: auto; font-size: 13px; }
+.po-mme b { font-size: 17px; }
+.po-mtrick { flex: none; display: flex; gap: 6px; justify-content: center; padding: 4px; border-radius: 12px; background: rgba(0, 0, 0, .14); color: #FFF5D9; }
+.po-mplay { display: flex; flex-direction: column; align-items: center; font-size: 12px; min-width: 0; max-width: 64px; }
+.po-mplay img { width: 40px; height: 60px; border-radius: 4px; }
+.po-mplay span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* La mano siempre cabe entera: cada carta mide lo que dejan el ancho y el alto del hueco (--pc columnas, --pr filas).
+   Antes, al tocarte, el mando empujaba la mano y la segunda fila quedaba cortada. */
+main.oca.pocha > .po-mhand { --pc: 2; --pr: 2; flex: 1 1 0; min-height: 0; container-type: size; overflow: hidden; display: grid; grid-template-columns: repeat(var(--pc), auto); gap: 6px; justify-content: center; align-content: center; padding: 12px 2px 4px; }
+main.oca.pocha > .po-mhand:not(:has(> :nth-child(3))) { --pr: 1; }
+main.oca.pocha > .po-mhand.mid { --pc: 3; }
+main.oca.pocha > .po-mhand.mid:has(> :nth-child(7)) { --pc: 4; }
+main.oca.pocha > .po-mhand.many { --pc: 5; }
+main.oca.pocha > .raya-pad { flex: 0 0 auto; height: clamp(110px, 20vh, 170px); }
+.po-mcard { width: min(calc((100cqw - 6px * (var(--pc) - 1)) / var(--pc)), calc((100cqh - 6px * (var(--pr) - 1)) / var(--pr) / 1.5)); padding: 0; border: 0; background: none; border-radius: 8px; transition: transform 200ms ease-out; }
+.po-mcard img { width: 100%; height: auto; display: block; border-radius: 8px; }
+.po-mcard:disabled { opacity: 1; }
+.po-mcard.off { opacity: .45; }
+.po-mcard.sel { box-shadow: 0 0 0 4px #F7D046; transform: translateY(-10px); }
+.po-mbids { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 8px; }
+.po-mbid { min-height: 72px; font-size: 34px; border-radius: 18px; padding: 0; }
+.po-mbids.many .po-mbid { min-height: 60px; font-size: 28px; }
+.po-mbid:disabled { opacity: .35; text-decoration: line-through; }
+/* El botón de echar: letra que quepa en un móvil estrecho («Echar cinco de copas»). */
+#app.pocha > .raya-pad .drop { font-size: clamp(18px, 5.6vw, 26px); overflow-wrap: normal; word-break: normal; hyphens: none; }
+@media (orientation: landscape) {
+  /* Tumbado: a la izquierda el triunfo y la mano; a la derecha el aviso, la baza y el mando, que se queda con el alto que sobra. */
+  main.oca.pocha { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }
+  main.oca.pocha > .po-mmesa { grid-column: 1; grid-row: 2; padding-block: 3px; }
+  main.oca.pocha > .po-mhand { grid-column: 1; grid-row: 3 / -1; --pc: 4; --pr: 1; padding-top: 12px; }
+  main.oca.pocha > .po-mhand.mid { --pc: 4; --pr: 2; }
+  main.oca.pocha > .po-mhand.mid:not(:has(> :nth-child(5))) { --pr: 1; }
+  main.oca.pocha > .po-mhand.many { --pc: 5; --pr: 2; }
+  main.oca.pocha > .dom-status { grid-column: 2; grid-row: 2; }
+  main.oca.pocha > .po-mtrick { grid-column: 2; grid-row: 3; }
+  main.oca.pocha .po-mplay img { width: 34px; height: 51px; }
+  main.oca.pocha > .po-mbids, main.oca.pocha > .raya-pad { grid-column: 2; grid-row: 4; min-height: 0; height: auto; align-self: stretch; }
+  main.oca.pocha > .po-mbids { grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); gap: 6px; align-content: start; }
+  #app.pocha > .raya-pad .drop { font-size: 20px; }
+  main.oca.pocha .po-mbid, main.oca.pocha .po-mbids.many .po-mbid { min-height: 50px; font-size: 26px; border-radius: 14px; }
+}
+
+/* ---------- Ahorcado en el móvil: un mando con el abecedario lo más grande posible. ---------- */
+.ah-mtop { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px; background: rgba(0, 0, 0, .2); color: #FFF5D9; }
+.ah-mword { display: flex; gap: 4px; justify-content: center; }
+.ah-mword span { width: 30px; height: 38px; display: grid; place-items: center; border-bottom: 4px solid #FFF5D9; font: 700 26px/1 Lora, serif; color: #2B211B; }
+.ah-mword span.on { background: #FFF5D9; border-radius: 6px; border-bottom-color: #c9b48a; }
+.ah-mword.long { gap: 3px; }
+.ah-mword.long span { width: 26px; font-size: 22px; }
+.ah-minfo { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; }
+.ah-minfo b.warn { color: #FFC1B6; }
+main.oca.ahorcado > .ah-mabc { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 1fr; gap: 6px; }
+.ah-mkey { position: relative; min-height: 0; padding: 0; border: 0; border-radius: 14px; background: #FFF5D9; color: #2B211B; font: 700 30px/1 Lora, serif; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); }
+.ah-mkey small { position: absolute; right: 5px; bottom: 3px; font: 700 12px/1 'Atkinson Hyperlegible', sans-serif; color: #8E1C24; }
+.ah-mkey:disabled { opacity: 1; }
+/* Las vocales que cuestan un punto, en amarillo como en la tele (antes solo un «−1» de 12 px). */
+.ah-mkey:has(small):not(.ah-ok):not(.ah-ko) { background: #F9DF8C; }
+.ah-mkey small { font-size: 14px; }
+main.oca.ahorcado .ah-mkey:disabled:not(.ah-ok):not(.ah-ko) { opacity: .55; }
+.ah-mkey.ah-ok { background: #3E7D32; color: #fff; opacity: .75; box-shadow: none; }
+.ah-mkey.ah-ko { background: rgba(0, 0, 0, .3); color: #FFF5D9; opacity: .5; text-decoration: line-through; box-shadow: none; }
+@media (orientation: landscape) {
+  main.oca.ahorcado { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  main.oca.ahorcado > .dom-status { grid-column: 1; grid-row: 2; }
+  main.oca.ahorcado > .ah-mtop { grid-column: 2; grid-row: 2; padding: 4px 8px; }
+  main.oca.ahorcado > .ah-mabc { grid-column: 1 / -1; grid-row: 3; grid-template-columns: repeat(9, 1fr); }
+  .ah-mkey { font-size: 26px; }
 }

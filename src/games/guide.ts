@@ -55,6 +55,10 @@ const GUIDES: Record<GameId, GameGuide> = {
   cuenta: { title: 'La cuenta de la vieja', steps: ['Toca dos números que juntos sumen lo que pide la tele.', 'Con mando, por turnos: OK en uno y OK en su pareja. Con móviles, todos a la vez.', 'Cada pareja vale un punto; la de oro, tres. Gana quien más sume.'] },
   oveja: { title: 'Cada oveja con su pareja', steps: ['Busca los dos dibujos iguales y tócalos. Ojo: alguno está suelto y no tiene pareja.', 'Con mando, por turnos: OK en uno y OK en su pareja. Con móviles, todos a la vez.', 'Cada pareja vale un punto; la de oro, tres. Gana quien más sume.'] },
   entendedor: { title: 'A buen entendedor', steps: ['A la izquierda, principios de refranes; a la derecha, finales. Une cada principio con su final.', 'Con mando, por turnos: OK en uno y OK en el otro. Con móviles, todos a la vez.', 'Cada refrán vale un punto; el de oro, tres. Gana quien más sume.'] },
+  veo: { title: 'Veo, veo', steps: ['La tele dice una letra: «Veo, veo… con la P».', 'Busca en los estantes las cosas que empiezan por esa letra y tócalas. Con mando, por turnos y una cada vez; con móviles, todos a la vez.', 'Cada cosa vale un punto; la de oro, tres. Gana quien más sume.'] },
+  cambio: { title: '¿Qué ha cambiado?', steps: ['Primero se mira la estantería, sin reloj y sin prisa. Cuando todos lo tengan, se pulsa «Ya lo tengo» (con móviles, cada uno en el suyo).', 'La estantería cambia unas pocas cosas: una cambiada por otra, una que ya no está o una que aparece en un hueco.', 'Toca lo que ha cambiado (también los huecos). Con mando, por turnos; con móviles, todos a la vez. Cada cambio vale un punto; el de oro, tres.'] },
+  intruso: { title: 'El intruso', steps: ['Cada fila tiene cuatro dibujos y en todas sobra uno: tres van juntos (son frutas, vuelan, dan luz…) y el cuarto no.', 'Toca el que sobra. Al acertar, la tele dice qué tenían en común los otros tres y la fila queda resuelta.', 'Con mando, por turnos; con móviles, todos a la vez. Cada intruso vale un punto; el de oro, tres.'] },
+  tinta: { title: 'Al pie de la letra', steps: ['Cada ficha dice un color, pero está escrita con otra tinta. La tele pide una tinta: «Toca la tinta azul».', 'Toca las fichas escritas en esa tinta, digan lo que digan. En la variante de figuras, toca la figura pedida, no la palabra que lleva dentro.', 'Con mando, por turnos; con móviles, todos a la vez. Cada acierto vale un punto; la ficha de oro, tres.'] },
   diferencias: { title: 'Las siete diferencias', steps: ['Compara los dos dibujos. Toca cualquier lado de cada pareja diferente.', 'Con mando, pulsa OK. Con móviles, todos a la vez.', 'Cada acierto vale un punto. Gana quien más sume.'] },
   sopa: { title: 'Sopa de letras', steps: [
     'Encuentra en la cuadrícula las palabras de la lista.',
@@ -81,6 +85,18 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Si puedes poner carta, debes hacerlo; si no, pasa.',
     'Gana la ronda quien se queda antes sin cartas, y la partida quien alcanza las rondas pactadas.',
   ] },
+  burro: { title: 'El Burro', steps: [
+    'Cada uno tiene cuatro cartas en su móvil. Se trata de juntar cuatro iguales: cuatro reyes, cuatro sotas…',
+    'A la vez, todos tocan la carta que pasan al de su derecha. Cuando han pasado todos, llegan las nuevas.',
+    'Quien junta cuatro iguales pulsa «¡Burro!», y entonces todos a pulsarlo cuanto antes.',
+    'El último se lleva una letra de B-U-R-R-O, y pulsar sin tener cuatro iguales también. Quien la completa es el burro.',
+  ] },
+  pocha: { title: 'La Pocha', steps: [
+    'Cada ronda se reparte una carta más (y, si se juega así, luego una menos). Una carta descubierta marca el triunfo.',
+    'Antes de jugar, cada uno dice cuántas bazas hará.',
+    'Hay que asistir al palo que sale. Gana la baza el triunfo más alto o, si no, la más alta del palo.',
+    'Acertar da 10 puntos más 5 por baza; fallar resta 5 por cada baza de diferencia.',
+  ] },
   siete: { title: 'Siete y media', steps: [
     'Del as al siete, cada carta vale lo que marca; la sota, el caballo y el rey, medio punto.',
     'Cada uno recibe una carta tapada y dice cuántos garbanzos pone, de 1 a 3.',
@@ -92,6 +108,12 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Agrupa cartas del mismo número o escaleras de tres o más del mismo palo.',
     'Cierra cuando los puntos de cartas sueltas lo permitan. La mesa cuenta las combinaciones.',
     'Superar el límite de puntos elimina, salvo reenganche si se permite. Una escalera de siete es chinchón.',
+  ] },
+  ahorcado: { title: 'Ahorcado', steps: [
+    'La tele elige una palabra del tema. Cada uno, en su turno, dice una letra con el mando o con su móvil.',
+    'Si está, se descubre y suma un punto por cada vez que sale. Si no, se dibuja una parte de la figura.',
+    'Las vocales cuestan un punto. Quien descubre la última letra gana la palabra y 5 puntos más.',
+    'Todos a una: jugáis juntos contra la figura y contáis las palabras salvadas.',
   ] },
   impostor: { title: 'El Impostor', steps: [
     'Todos reciben una palabra en privado salvo el impostor, que recibe la categoría.',

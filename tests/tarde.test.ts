@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Seat } from '../src/core/players';
 import { sanitizeSave } from '../src/core/save';
-import { eligibleGames, finished, newTarde, recordRound, roundPoints, standings, whyNot } from '../src/core/tarde';
+import { eligibleGames, finished, honors, isSobremesaGame, newTarde, pickSobremesa, recordRound, roundPoints, SOBREMESA_GAMES, SOBREMESA_SIZE, standings, whyNot } from '../src/core/tarde';
 
 const P = (name: string, identity: number): Seat => ({ kind: 'persona', name, identity });
 const M = (identity: number): Seat => ({ kind: 'maquina', name: '', identity, level: 'tertulia' });
@@ -45,5 +45,36 @@ describe('La tarde de juegos', () => {
     expect(back.tarde).toEqual(t);
     expect(sanitizeSave({ version: 2, tarde: { ...t, games: ['nada'] } }).tarde).toBeNull();
     expect(sanitizeSave({ version: 2 }).tarde).toBeNull();
+  });
+
+  it('La sobremesa: juegos de «Todos a una» al azar, sin repetir, y cada tarde distintos', () => {
+    const four = [P('Ana', 0), P('Luis', 1), M(2), M(3)];
+    const a = pickSobremesa(four, false, () => 0.1);
+    expect(a).toHaveLength(SOBREMESA_SIZE);
+    expect(new Set(a).size).toBe(a.length);
+    expect(a.every(isSobremesaGame)).toBe(true);
+    expect(a.every((g) => !whyNot(g, four, false))).toBe(true);
+    expect(pickSobremesa(four, false, () => 0.9)).not.toEqual(a);
+    expect(SOBREMESA_GAMES).toEqual(expect.arrayContaining(['cuenta', 'veo', 'entendedor']));
+    expect(isSobremesaGame('parchis')).toBe(false);
+  });
+
+  it('reconocimientos: el título de cada juego para quien lo gana; empates compartidos y sin ganador, nada', () => {
+    let t = newTarde([P('Ana', 0), P('Luis', 1), M(2)], ['cuenta', 'veo', 'parchis', 'entendedor'], true, false, 1, true);
+    t = recordRound(t, [0]);
+    t = recordRound(t, [1, 2]);
+    t = recordRound(t, [1]);
+    t = recordRound(t, []);
+    expect(honors(t)).toEqual([
+      { title: 'Calculadora humana', game: 'cuenta', seats: [0] },
+      { title: 'Vista de lince', game: 'veo', seats: [1, 2] },
+    ]);
+  });
+
+  it('La sobremesa se guarda; una tarde vieja sin la marca sigue siendo tarde normal', () => {
+    const t = newTarde([P('Ana', 0), M(1)], ['cuenta', 'tinta'], true, false, 5, true);
+    expect(sanitizeSave({ version: 2, tarde: JSON.parse(JSON.stringify(t)) }).tarde?.sobremesa).toBe(true);
+    const { sobremesa: _, ...old } = t;
+    expect(sanitizeSave({ version: 2, tarde: old }).tarde?.sobremesa).toBe(false);
   });
 });

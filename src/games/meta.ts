@@ -16,6 +16,8 @@ export interface GameMeta {
   check?: (n: number, v: Record<string, string>, seats?: { kind: string }[]) => string | null;
   /** Solo personas (se juega con el móvil de cada uno). */
   humansOnly?: boolean;
+  /** Las personas juegan siempre con su móvil (la máquina puede rellenar asientos). */
+  phones?: boolean;
   /** Grupo en el que sale en el inicio. */
   family: FamilyId;
   /** `false`: la partida rápida no cambia nada en este juego y no se ofrece la regla «Duración». */
@@ -79,6 +81,8 @@ export const GAMES: GameMeta[] = [
     variants: [
       { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil es el cubilete: cada uno tira desde el suyo y la ficha avanza en la tele. Sin instalar nada.', options: SI_NO, def: 'no' },
       { key: 'equipos', label: 'Equipos', help: 'Varios comparten ficha y tiran por turnos.', options: [{ value: 'no', label: 'Cada uno la suya' }, { value: '2', label: 'Equipos de 2' }, { value: '3', label: 'Equipos de 3' }], def: 'no', when: (n) => n >= 4 },
+      { key: 'fichas', label: 'Fichas', help: 'Con varias, eliges cuál mueves. Dos tuyas en la misma casilla hacen barrera: los demás no pasan, rebotan y cuentan hacia atrás. Gana quien las lleva todas al jardín.', options: [{ value: '1', label: 'Una' }, { value: '2', label: 'Dos' }, { value: '3', label: 'Tres' }, { value: '4', label: 'Cuatro' }], def: '1' },
+      { key: 'mover', label: 'Mover la ficha', help: 'Tras tirar, la tele enseña en qué casilla caes y tú mueves la ficha. O que ande sola.', options: [{ value: 'yo', label: 'La mueves tú' }, { value: 'sola', label: 'Anda sola' }], def: 'yo' },
       { key: 'dados', label: 'Dados', help: 'Se avanza la suma de los dados.', options: [{ value: '2', label: 'Dos' }, { value: '1', label: 'Uno' }], def: '2' },
       { key: 'primera', label: 'Primera tirada', help: 'Con 6 + 3 a la 26 y con 5 + 4 a la 53.', options: [{ value: 'no', label: 'Normal' }, { value: 'si', label: '6+3 y 5+4' }], def: 'no' },
       { key: 'pozo', label: 'Pozo', help: 'Cuánto se queda quien cae en el pozo.', options: [{ value: 'rescate', label: 'Hasta que le rescaten' }, { value: '2', label: '2 turnos' }], def: 'rescate' },
@@ -268,6 +272,35 @@ export const GAMES: GameMeta[] = [
     ],
   },
   {
+    id: 'burro',
+    family: 'cartas',
+    name: 'El Burro',
+    min: 3,
+    max: 6,
+    start: 4,
+    blurb: 'Junta cuatro iguales y pulsa «¡Burro!». El último, burro.',
+    phones: true,
+    variants: [
+      { key: 'partida', label: 'Partida', help: 'Larga: hasta completar B-U-R-R-O. Corta: todos empiezan ya con B-U.', options: [{ value: 'larga', label: 'Larga' }, { value: 'corta', label: 'Corta' }], def: 'larga' },
+    ],
+  },
+  {
+    id: 'pocha',
+    family: 'cartas',
+    name: 'La Pocha',
+    min: 3,
+    max: 6,
+    start: 4,
+    blurb: 'Di cuántas bazas harás y acierta. Sube y baja una carta cada ronda.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno ve sus cartas solo en su móvil y pide y juega desde ahí. La mesa se ve en la tele. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'vista', label: 'Cartas', help: 'La cortinilla oculta la mano hasta pulsar OK. Los demás deben apartar la vista.', options: [{ value: 'abierta', label: 'A la vista' }, { value: 'cortinilla', label: 'Cortinilla' }], def: 'cortinilla', when: (_n, v) => v.movil !== 'si' },
+      { key: 'rondas', label: 'Rondas', help: 'Sube de una carta hasta el máximo y vuelve a bajar, o solo sube.', options: [{ value: 'subebaja', label: 'Sube y baja' }, { value: 'sube', label: 'Solo sube' }], def: 'subebaja' },
+      { key: 'cuadrar', label: 'Que no cuadre', help: 'El último en pedir no puede hacer que la suma de lo pedido sea igual a las cartas de la ronda.', options: SI_NO, def: 'si' },
+      { key: 'montar', label: 'Montar', help: 'Además de asistir al palo, hay que ganar la baza si se puede y, sin el palo, fallar con triunfo.', options: SI_NO, def: 'no' },
+    ],
+  },
+  {
     id: 'chinchon',
     family: 'cartas',
     name: 'Chinchón',
@@ -313,6 +346,23 @@ export const GAMES: GameMeta[] = [
       { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil hace de mando: eliges ficha y destino y la tele lo señala. Sin instalar nada.', options: SI_NO, def: 'no' },
     ],
     check: (n) => (n === 5 ? 'Se juega a 2, 3, 4 o 6: con 5 una punta se quedaría sin rival enfrente.' : null),
+  },
+  {
+    id: 'ahorcado',
+    family: 'salon',
+    name: 'Ahorcado',
+    min: 1,
+    max: 6,
+    start: 3,
+    blurb: 'Letra a letra, antes de que se complete la figura.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Cada uno elige su letra en un abecedario grande en su móvil. Sin instalar nada.', options: SI_NO, def: 'no' },
+      { key: 'modo', label: 'Modo', help: 'Por turnos con puntos, o todos a una contra la figura.', options: [{ value: 'turnos', label: 'Por turnos' }, { value: 'juntos', label: 'Todos a una' }], def: 'turnos' },
+      { key: 'fallos', label: 'Fallos', help: 'Cuántos fallos completan la figura.', options: ['6', '8', '10'].map((value) => ({ value, label: `${value} fallos` })), def: '8' },
+      { key: 'tema', label: 'Tema', help: 'De qué son las palabras.', options: [{ value: 'variado', label: 'Variado' }, { value: 'comida', label: 'Comida' }, { value: 'animales', label: 'Animales' }, { value: 'casa', label: 'La casa' }, { value: 'pueblos', label: 'Fiestas y pueblo' }, { value: 'oficios', label: 'Oficios' }, { value: 'viaje', label: 'España' }, { value: 'mar', label: 'El mar' }], def: 'variado' },
+      { key: 'largo', label: 'Palabras', help: 'Cortas (hasta 5 letras), largas (7 o más) o de todo.', options: [{ value: 'todas', label: 'De todo' }, { value: 'corta', label: 'Cortas' }, { value: 'larga', label: 'Largas' }], def: 'todas' },
+      { key: 'palabras', label: 'Partida', help: 'Cuántas palabras tiene la partida.', options: ['3', '5', '8'].map((value) => ({ value, label: `${value} palabras` })), def: '5' },
+    ],
   },
   {
     id: 'impostor',
@@ -377,6 +427,47 @@ export const GAMES: GameMeta[] = [
       { key: 'nivel', label: 'Refranes', help: 'Cuántos refranes hay en cada tablero.', options: [{ value: 'facil', label: 'Cuatro' }, { value: 'media', label: 'Seis' }, { value: 'dificil', label: 'Siete' }], def: 'media' },
       { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas, sin repetir refranes; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
       { key: 'oro', label: 'Refrán de oro', help: 'En cada ronda hay un refrán escondido que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
+    id: 'veo', family: 'todos', name: 'Veo, veo', min: 1, max: 6, start: 4,
+    blurb: 'La tele dice una letra; busca en los estantes las cosas que empiezan por ella.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Estantes', help: 'Cuántas cosas hay a la vista.', options: [{ value: 'facil', label: 'Pocos (16)' }, { value: 'media', label: 'Bastantes (25)' }, { value: 'dificil', label: 'Muchos (36)' }], def: 'media' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas, cada una con otra letra; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Cosa de oro', help: 'En cada ronda hay una cosa escondida que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
+    id: 'cambio', family: 'todos', name: '¿Qué ha cambiado?', min: 1, max: 6, start: 4,
+    blurb: 'Mira bien la estantería; cuando todos lo tengan, cambian unas cosas. ¿Cuáles?',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Estantería', help: 'Cuántas cosas hay que recordar y cuántas cambian.', options: [{ value: 'facil', label: 'Pequeña (9, 2 cambios)' }, { value: 'media', label: 'Mediana (16, 3 cambios)' }, { value: 'dificil', label: 'Grande (25, 4 cambios)' }], def: 'media' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas, con otra estantería; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Cambio de oro', help: 'En cada ronda hay un cambio escondido que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
+    id: 'intruso', family: 'todos', name: 'El intruso', min: 1, max: 6, start: 4,
+    blurb: 'Filas de cuatro dibujos: en cada una sobra uno. ¿Cuál?',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'nivel', label: 'Filas', help: 'Cuántas filas hay y lo rebuscadas que son.', options: [{ value: 'facil', label: 'Pocas y claras (3)' }, { value: 'media', label: 'Bastantes (4)' }, { value: 'dificil', label: 'Muchas y pensadas (5)' }], def: 'media' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas, con filas nuevas; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Intruso de oro', help: 'En cada ronda hay un intruso escondido que vale 3 puntos.', options: SI_NO, def: 'si' },
+    ],
+  },
+  {
+    id: 'tinta', family: 'todos', name: 'Al pie de la letra', min: 1, max: 6, start: 4,
+    blurb: 'Palabras de colores escritas con otra tinta: toca la tinta pedida, no lo que dice.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'Todos a la vez desde el móvil o por turnos con el mando.', options: SI_NO, def: 'no' },
+      { key: 'tipo', label: 'Se juega con', help: 'Colores: se mira la tinta. Figuras: se mira el dibujo; mejor si alguien confunde los colores.', options: [{ value: 'colores', label: 'Colores' }, { value: 'formas', label: 'Figuras' }], def: 'colores' },
+      { key: 'nivel', label: 'Fichas', help: 'Cuántas fichas hay en el tablero.', options: [{ value: 'facil', label: 'Pocas (12)' }, { value: 'media', label: 'Bastantes (16)' }, { value: 'dificil', label: 'Muchas (20)' }], def: 'media' },
+      { key: 'rondas', label: 'Campeonato', help: 'Varias rondas seguidas, cada una pidiendo otra cosa; gana quien más sume al final.', options: [{ value: '1', label: 'Una ronda' }, { value: '3', label: '3 rondas' }, { value: '5', label: '5 rondas' }], def: '1' },
+      { key: 'oro', label: 'Ficha de oro', help: 'En cada ronda hay una ficha escondida que vale 3 puntos.', options: SI_NO, def: 'si' },
     ],
   },
   {

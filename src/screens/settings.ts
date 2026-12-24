@@ -5,7 +5,7 @@
 import type { App } from '../app';
 import { play } from '../core/audio';
 import type { Settings } from '../core/save';
-import { availableUpdate, checkForUpdate, INSTALLED_VERSION, installUpdate } from '../core/updates';
+import { availableUpdate, canInstallUpdates, checkForUpdate, INSTALLED_VERSION, installUpdate } from '../core/updates';
 import { h } from '../ui/dom';
 
 interface Item {
@@ -29,7 +29,7 @@ const ITEMS: Item[] = [
   { key: 'sfx', label: 'Sonidos', values: SN('Sí', 'No') },
   { key: 'ambient', label: 'Sonido de ambiente', values: SN('Sí', 'No') },
   { key: 'music', label: 'Música de fondo', values: SN('Sí', 'No') },
-  { key: 'voice', label: 'Voz que lee', values: SN('Sí', 'No') },
+  { key: 'voice', label: 'Voz', values: [{ v: 'relata', label: 'Relata con móviles' }, { v: 'importante', label: 'Solo lo importante' }, { v: 'no', label: 'Callada' }] },
   { key: 'clearVoices', label: 'Voces claras', values: SN('Sí (más fuerte)', 'No') },
 ];
 
@@ -105,28 +105,38 @@ async function updates(app: App): Promise<void> {
   const ok = await app.confirm(`Versión ${l.versionName}`, l.notes || 'Hay una versión nueva de La Mesa Camilla. Las partidas guardadas se conservan.', 'Instalar', 'Ahora no');
   if (!ok) return;
   const latest = l;
-  let setPct: (p: number) => void = () => undefined;
-  let closeBox: (v: boolean | null) => void = () => undefined;
-  void app.dialog<boolean>((close) => {
-    closeBox = close;
-    const bar = h('div', { style: 'height:40px;width:0;background:var(--cereza);border-radius:20px;transform-origin:left' });
-    const pct = h('p', {}, 'Descargando… 0 %');
-    setPct = (p) => {
-      bar.style.width = `${Math.round(p * 100)}%`;
-      pct.textContent = `Descargando… ${Math.round(p * 100)} %`;
-    };
-    return h(
-      'div',
-      { style: 'display:flex;flex-direction:column;gap:30px;width:1100px;text-align:center' },
-      h('h2', {}, 'Actualizando'),
-      h('div', { style: 'height:40px;background:#e6d6b5;border-radius:20px;overflow:hidden' }, bar),
-      pct,
-      h('button', { class: 'btn sec', type: 'button', 'data-autofocus': true, onclick: () => close(null) }, 'Ocultar'),
-    );
-  });
-  const r = await installUpdate(latest, (p) => setPct(p));
-  closeBox(true);
-  if (r === 'permission') await app.notice('Falta un permiso', 'Android pide permitir instalar aplicaciones desde La Mesa Camilla. Actívalo en la pantalla que se ha abierto y vuelve a pulsar «Instalar».');
-  else if (r === 'error') await app.notice('No se pudo', 'La descarga no se completó o no era correcta. Prueba otra vez más tarde.');
-  else if (r === 'browser') await app.notice('Descarga abierta', 'La versión nueva se descarga en el navegador.');
+  // Una segunda vuelta solo si faltaba el permiso y al volver de Ajustes ya está dado.
+  for (let vuelta = 0; vuelta < 2; vuelta++) {
+    let setPct: (p: number) => void = () => undefined;
+    let closeBox: (v: boolean | null) => void = () => undefined;
+    void app.dialog<boolean>((close) => {
+      closeBox = close;
+      const bar = h('div', { style: 'height:40px;width:0;background:var(--cereza);border-radius:20px;transform-origin:left' });
+      const pct = h('p', {}, 'Descargando… 0 %');
+      setPct = (p) => {
+        bar.style.width = `${Math.round(p * 100)}%`;
+        pct.textContent = `Descargando… ${Math.round(p * 100)} %`;
+      };
+      return h(
+        'div',
+        { style: 'display:flex;flex-direction:column;gap:30px;width:1100px;text-align:center' },
+        h('h2', {}, 'Actualizando'),
+        h('div', { style: 'height:40px;background:#e6d6b5;border-radius:20px;overflow:hidden' }, bar),
+        pct,
+        h('button', { class: 'btn sec', type: 'button', 'data-autofocus': true, onclick: () => close(null) }, 'Ocultar'),
+      );
+    });
+    const r = await installUpdate(latest, (p) => setPct(p));
+    closeBox(true);
+    if (r === 'permission') {
+      // En algunas teles (Xiaomi con dos usuarios) La Mesa Camilla sale dos veces en esa lista y solo vale uno de los dos.
+      await app.notice('Falta un permiso', 'Android pide permitir instalar aplicaciones desde La Mesa Camilla. En la pantalla que se ha abierto, activa La Mesa Camilla. Si aparece dos veces, actívala en las dos. Luego vuelve con Atrás y pulsa OK aquí.');
+      if (vuelta === 0 && (await canInstallUpdates())) continue;
+      await app.notice('Sigue sin permiso', 'Android todavía no deja instalar desde La Mesa Camilla. Ve a Ajustes de la tele › Aplicaciones › Permisos especiales › Instalar aplicaciones desconocidas, activa La Mesa Camilla (las dos, si sale dos veces) y vuelve a pulsar «Instalar».');
+      return;
+    }
+    if (r === 'error') await app.notice('No se pudo', 'La descarga no se completó o no era correcta. Prueba otra vez más tarde.');
+    else if (r === 'browser') await app.notice('Descarga abierta', 'La versión nueva se descarga en el navegador.');
+    return;
+  }
 }

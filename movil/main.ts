@@ -7,7 +7,7 @@ import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lora/700.css';
 import './style.css';
-import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, EscobaPhoneView, CinquilloPhoneView, SietePhoneView, TodosPhoneView, ChinchonPhoneView, ImpostorPhoneView, FlotaPhoneView, TutePhoneView, ChinasPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
+import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, EscobaPhoneView, CinquilloPhoneView, SietePhoneView, BurroPhoneView, PochaPhoneView, AhorcadoPhoneView, TodosPhoneView, ChinchonPhoneView, ImpostorPhoneView, FlotaPhoneView, TutePhoneView, ChinasPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
 import { renderDomino } from './domino';
 import { renderOca } from './oca';
 import { renderRaya } from './raya';
@@ -19,6 +19,9 @@ import { renderPoker } from './poker';
 import { renderEscoba } from './escoba';
 import { renderCinquillo } from './cinquillo';
 import { renderSiete } from './siete';
+import { renderBurro } from './burro';
+import { renderPocha } from './pocha';
+import { renderAhorcado } from './ahorcado';
 import { renderTodos } from './todos';
 import { renderChinchon } from './chinchon';
 import { renderImpostor } from './impostor';
@@ -36,6 +39,12 @@ const KEY_DEVICE = 'mc.device';
 const KEY_KNOWN = 'mc.known';
 /** Esta persona se ha levantado de la mesa a propósito: no se vuelve a sentar sola. */
 const KEY_STOOD = 'mc.stood';
+// «Me levanto» ya no existe (las bajas se dan en la tele): quien se levantó con una versión anterior vuelve solo.
+try {
+  localStorage.removeItem(KEY_STOOD);
+} catch {
+  /* sin almacenamiento */
+}
 const device = (() => {
   let d = localStorage.getItem(KEY_DEVICE) ?? '';
   if (!/^[0-9a-f]{32}$/.test(d)) {
@@ -409,7 +418,7 @@ function home(msg = ''): void {
       el('h1', {}, 'La Mesa Camilla'),
       msg ? el('p', { class: 'lead warn' }, msg) : null,
       known
-        ? el('div', { class: 'home-seat' }, el('p', { class: 'lead' }, 'Cuando la tele esté preparando una partida, toca:'), el('button', { class: 'btn ok', type: 'button', onclick: () => void joinWith('/v1/hello', { device }, true) }, 'Sentarme en la mesa'))
+        ? el('div', { class: 'home-seat' }, el('p', { class: 'lead' }, 'La tele ya conoce este móvil. Si no entra solo en unos segundos, toca:'), el('button', { class: 'btn ok', type: 'button', onclick: () => void joinWith('/v1/hello', { device }, true) }, 'Volver a la mesa'))
         : null,
       el('label', { for: 'tv-code', class: known ? 'muted' : 'lead' }, known ? 'O usa las cuatro cifras de la tele' : 'Escribe las cuatro cifras que aparecen debajo del QR en la tele.'),
       el('div', { class: 'code-row' }, input, el('button', { class: known ? 'btn' : 'btn ok', type: 'button', onclick: go }, 'Entrar')),
@@ -459,11 +468,13 @@ function noNetwork(): void {
   );
 }
 
-function lost(): void {
+function lost(baja = false): void {
   session = '';
   localStorage.removeItem(KEY_SESSION);
   view = null;
-  home('Este móvil ya no está unido a la partida. Cuando la tele te llame, vuelve a entrar: no perderás lo tuyo.');
+  // Baja desde la tele: la tele ya no conoce este móvil, así que no se ofrece «Volver a la mesa» (no funcionaría).
+  if (baja) localStorage.removeItem(KEY_KNOWN);
+  home(baja ? 'La tele ha dado de baja este móvil. Para volver a jugar, escanea el código de la tele o escribe sus cuatro cifras.' : 'Este móvil ya no está en la mesa. Para volver, escanea el código de la tele o escribe sus cuatro cifras.');
 }
 
 /**
@@ -471,7 +482,7 @@ function lost(): void {
  * sienta si la tele prepara partida) sin que nadie toque nada. Nunca si se levantó a propósito.
  */
 async function comeBack(my: number): Promise<boolean> {
-  if (localStorage.getItem(KEY_KNOWN) !== '1' || localStorage.getItem(KEY_STOOD) === '1') return false;
+  if (localStorage.getItem(KEY_KNOWN) !== '1') return false;
   let r: { status: number; data: unknown };
   try {
     r = await api('POST', '/v1/back', { device }, '');
@@ -490,7 +501,7 @@ async function comeBack(my: number): Promise<boolean> {
 
 /** En la portada, un móvil conocido sigue intentando volver solo cada pocos segundos. */
 function retryComeBack(my: number): void {
-  if (localStorage.getItem(KEY_KNOWN) !== '1' || localStorage.getItem(KEY_STOOD) === '1') return;
+  if (localStorage.getItem(KEY_KNOWN) !== '1') return;
   void (async () => {
     while (my === gen) {
       if (document.visibilityState === 'visible' && (await comeBack(my))) return;
@@ -524,7 +535,7 @@ async function loop(): Promise<void> {
     if (r.status === 204) online();
     fails = 0;
     if (r.status === 401) {
-      lost();
+      lost((r.data as { error?: string } | null)?.error === 'baja');
       return;
     }
     if (r.status === 200) {
@@ -589,27 +600,23 @@ function render(): void {
     renderName(view.seat);
     return;
   }
-  if (view.waiting && view.ask) {
-    renderAsk(view.seat, view.ask, !!view.benched);
-    return;
-  }
   if (view.waiting) {
+    // La mesa fija (Javi, 23-12): el móvil no pregunta ni se da de baja; entra solo y la tele manda.
     const who = view.seat.name || view.seat.label;
     const [title, text] = view.sitting
       ? [`¡Juegas a ${view.next ?? 'la siguiente'}!`, 'Ya tienes sitio. En cuanto la tele empiece, entrarás directamente.']
-      : view.missed
-        ? [`${view.missed} ha empezado sin ti`, 'Sigues en la mesa. Cuando la tele prepare el siguiente juego, te preguntaré si te sientas.']
-        : [`¡Hola, ${who}!`, 'Sigues en la mesa. Cuando la tele prepare otro juego, te preguntaré si te sientas.'];
+      : view.benched
+        ? [`Esta partida de ${view.next ?? 'la tele'} no juegas`, 'La tele ha dejado tu asiento libre o la mesa está llena. Sigues en la mesa: en el siguiente juego entrarás directamente.']
+        : view.missed
+          ? [`${view.missed} ha empezado sin tu móvil`, 'Para entrar ahora, en la tele: Menú y «Jugar con los móviles». Si no, sigues en la mesa y en el siguiente juego entrarás directamente.']
+          : [`¡Hola, ${who}!`, 'Sigues en la mesa. Cuando la tele prepare un juego, entrarás directamente, sin tocar nada.'];
+    if (view.sitting && askedFor !== view.next) {
+      askedFor = view.next ?? '';
+      buzz(120);
+    }
     screen(
       header(view.seat),
-      el(
-        'section',
-        { class: 'paper center' },
-        el('h1', {}, title),
-        el('p', { class: 'lead' }, text),
-        el('button', { class: 'btn sec', type: 'button', onclick: () => void sit(false) }, 'Me levanto de la mesa'),
-        standalone() ? null : el('button', { class: 'btn sec', type: 'button', onclick: iconHelp }, 'Poner la mesa en la pantalla de inicio'),
-      ),
+      el('section', { class: 'paper center' }, el('h1', {}, title), el('p', { class: 'lead' }, text), standalone() ? null : el('button', { class: 'btn sec', type: 'button', onclick: iconHelp }, 'Poner la mesa en la pantalla de inicio')),
     );
     return;
   }
@@ -637,6 +644,9 @@ function render(): void {
   else if (g.game === 'escoba') renderEscoba(view.game as EscobaPhoneView, ctx);
   else if (g.game === 'cinquillo') renderCinquillo(view.game as CinquilloPhoneView, ctx);
   else if (g.game === 'siete') renderSiete(view.game as SietePhoneView, ctx);
+  else if (g.game === 'burro') renderBurro(view.game as BurroPhoneView, ctx);
+  else if (g.game === 'pocha') renderPocha(view.game as PochaPhoneView, ctx);
+  else if (g.game === 'ahorcado') renderAhorcado(view.game as AhorcadoPhoneView, ctx);
   else if (g.game === 'todos') renderTodos(view.game as TodosPhoneView, ctx);
   else if (g.game === 'chinchon') renderChinchon(view.game as ChinchonPhoneView, ctx);
   else if (g.game === 'impostor') renderImpostor(view.game as ImpostorPhoneView, ctx);
@@ -645,52 +655,8 @@ function render(): void {
   else if (g.game === 'chinas') renderChinas(view.game as ChinasPhoneView, ctx);
 }
 
-/** La tele prepara otra partida: «¿Te sientas a jugar a…?». */
 /** Juego por el que ya se ha avisado (vibración), para no repetirlo en cada vista. */
 let askedFor = '';
-
-/**
- * La tele prepara otro juego: «¿Te sientas a jugar a…?», al momento y con un aviso en el móvil.
- * `benched`: la tele ha quitado su asiento o no le cabe; puede volver a pedir sitio.
- */
-function renderAsk(s: SeatInfo, game: string, benched: boolean): void {
-  if (askedFor !== game + benched) {
-    askedFor = game + benched;
-    buzz(benched ? 40 : 250);
-  }
-  screen(
-    header(s),
-    el(
-      'section',
-      { class: 'paper center' },
-      el('h1', {}, benched ? `Esta vez no estás en ${game}` : `¿Te sientas a jugar a ${game}?`),
-      el('p', { class: 'lead' }, benched ? 'La tele ha quitado tu asiento o la mesa está llena. Sigues en la mesa para el siguiente juego.' : 'Si dices que sí, entrarás directamente, con tu color y tu forma, sin escanear nada.'),
-      el('button', { class: 'btn big', type: 'button', onclick: () => void sit(true) }, benched ? 'Quiero jugar' : 'Sí, me siento'),
-      el('button', { class: 'btn sec', type: 'button', onclick: () => void sit(false) }, benched ? 'Me levanto de la mesa' : 'Hoy no'),
-    ),
-  );
-}
-
-/** Contesta a la tele. «Hoy no» suelta este móvil de la mesa; la tele lo recuerda para «Sentarme». */
-async function sit(yes: boolean): Promise<void> {
-  buzz();
-  let r: { status: number; data: unknown };
-  try {
-    r = await api('POST', '/v1/sit', { sit: yes });
-  } catch {
-    toast('No llega a la tele. Comprueba la wifi.', 'bad');
-    return;
-  }
-  if (yes) {
-    if (r.status !== 200) toast('No ha llegado. Prueba otra vez.', 'bad');
-    return;
-  }
-  session = '';
-  localStorage.removeItem(KEY_SESSION);
-  localStorage.setItem(KEY_STOOD, '1');
-  view = null;
-  home('Te has levantado de la mesa. Cuando quieras volver, abre la mesa y toca «Sentarme».');
-}
 
 function header(s: SeatInfo, right?: Node): HTMLElement {
   return el('header', { class: 'bar' }, seatChip(s), right ?? null);

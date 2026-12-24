@@ -13,7 +13,7 @@ import type { Command, CommandReply, SopaPhoneView } from '../../remote/protocol
 import { h } from '../../ui/dom';
 import { stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, type GameDef, pausedMsg } from '../base';
+import { GameView, type GameDef, pausedMsg, type Voz } from '../base';
 import type { Summary, TableConfig } from '../types';
 import { claim, create, finished, line, remaining, type Level, type SState } from './rules';
 import { challenge } from './retos';
@@ -106,7 +106,7 @@ class SopaView extends GameView<SState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -333,7 +333,7 @@ class SopaView extends GameView<SState> implements RemoteGame {
       const hit = this.cells[a];
       if (hit.parentElement?.classList.contains('escena')) stars(BX + this.ox + hit.parentElement!.offsetLeft + hit.offsetLeft + hit.offsetWidth/2, BY + this.oy + hit.parentElement!.offsetTop + hit.offsetTop + hit.offsetHeight/2);
       else stars(BX + c.x, BY + c.y);
-      this.say(`${this.name(seat)} encuentra ${label(r.state, w)}.`, pick(FOUND));
+      this.say(`${this.name(seat)} encuentra ${label(r.state, w)}.`, (turns ? null : this.quick(seat, r.state.words.filter((x) => x.by === null).length, r.state.words.length))?.texto ?? pick(FOUND));
       this.turnBox.querySelector('.sub')?.replaceChildren(this.count());
       if (finished(r.state)) void this.end();
       else if (turns) this.later(this.dur(700) || 100, () => this.flow());
@@ -352,7 +352,7 @@ class SopaView extends GameView<SState> implements RemoteGame {
       this.render();
       this.say(`Ahí no hay un acierto.`, this.state.mode ? 'Prueba otra vez.' : pick(MISS));
       this.later(this.dur(1200) || 200, () => this.flow());
-    }
+    } else this.cuenta([this.chispa('rapidez.precipitado', { jugador: this.name(seat) })]);
     return { ok: false, msg: this.state.mode ? 'Prueba otra vez.' : pick(MISS) };
   }
 

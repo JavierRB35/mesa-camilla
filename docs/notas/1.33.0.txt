@@ -1,0 +1,1 @@
+La Oca: ahora cada uno mueve su ficha cuando ve dónde va a caer, y hay una modalidad de 1 a 4 fichas por jugador, con barreras que no deja pasar al rival (rebota y cuenta hacia atrás). Parchís: los premios de 20 al comer y de 10 al llegar a casa se cuentan aunque no queden dados por mover. Incluye La sobremesa de la 1.32.0.

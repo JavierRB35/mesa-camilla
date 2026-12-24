@@ -12,7 +12,10 @@ import { POKER } from './poker';
 import { ESCOBA } from './escoba';
 import { CINQUILLO } from './cinquillo';
 import { SIETE } from './siete';
-import { CUENTA_GAME, ENTENDEDOR_GAME, OVEJA_GAME } from './todos';
+import { BURRO } from './burro';
+import { POCHA } from './pocha';
+import { AHORCADO } from './ahorcado';
+import { CUENTA_GAME, ENTENDEDOR_GAME, OVEJA_GAME, CAMBIO_GAME, INTRUSO_GAME, TINTA_GAME, VEO_GAME } from './todos';
 import { CHINCHON } from './chinchon';
 import { IMPOSTOR } from './impostor';
 import { FLOTA } from './flota';
@@ -34,12 +37,19 @@ export const REGISTRY: Record<GameId, GameDef<any>> = {
   cuenta: CUENTA_GAME,
   oveja: OVEJA_GAME,
   entendedor: ENTENDEDOR_GAME,
+  veo: VEO_GAME,
+  tinta: TINTA_GAME,
+  intruso: INTRUSO_GAME,
+  cambio: CAMBIO_GAME,
 
   bingo: BINGO,
   poker: POKER,
   escoba: ESCOBA,
   cinquillo: CINQUILLO,
   siete: SIETE,
+  burro: BURRO,
+  pocha: POCHA,
+  ahorcado: AHORCADO,
   chinchon: CHINCHON,
   impostor: IMPOSTOR,
   flota: FLOTA,

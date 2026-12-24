@@ -19,8 +19,10 @@ import { show } from '../ui/nav';
 import { tokenSvg } from '../ui/shapes';
 import { openTable } from './home';
 import { arrangeDomino, dominoTables, type DominoTable } from './dominoTables';
-import { callTable, onSitting, phonesLine, readyToStart, seatPhones } from '../remote/sitting';
+import { benchedPhones, callTable, keepSeats, offlinePhones, onSitting, phonesLine, readyToStart, seatPhones } from '../remote/sitting';
 import { getHub } from '../remote/hub';
+import { linkPhones } from '../remote/lobby';
+import { startServer } from '../remote/transport';
 
 interface Draft {
   game: GameId;
@@ -31,6 +33,9 @@ interface Draft {
 }
 
 /** Asientos de partida: los habituales primero, con su color, y sin repetir identidad. */
+/** Un móvil pequeño, para la tarjeta de quien juega con el suyo. */
+const PHONE_ICON = '<svg viewBox="0 0 40 60" width="40" height="60"><rect x="3" y="3" width="34" height="54" rx="7" fill="#173f34" stroke="#2B211B" stroke-width="4"/><rect x="8" y="10" width="24" height="34" rx="2" fill="#ffe9a8"/><circle cx="20" cy="50" r="3" fill="#ffe9a8"/></svg>';
+
 export function defaultSeats(app: App, max: number, start: number): (Seat | null)[] {
   const profiles = app.save.data.profiles;
   const fallback = ['Abuela', 'Abuelo', 'Mamá', 'Papá', 'Tía', 'Tío'];
@@ -100,6 +105,8 @@ export function seatPicker(app: App, d: Pick<Draft, 'game' | 'seats'>, min: numb
             },
           },
           s ? h('span', { class: 'tk', html: tokenSvg(s.identity, 140) }) : h('span', { class: 'tk', 'aria-hidden': true }, '+'),
+          // Quién juega con su móvil se ve en la propia tarjeta, no solo en la línea de abajo.
+          s?.device && s.fromPhone ? h('span', { class: 'seat-tel', role: 'img', 'aria-label': 'Con su móvil', html: PHONE_ICON }) : null,
           h(
             'span',
             {},
@@ -176,16 +183,55 @@ function playersScreen(app: App, d: Draft): Screen {
 
 export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: number): Promise<void> {
   const s = d.seats[i];
-  const opts = [
-    { value: 'persona', label: 'Persona', sub: 'elige el nombre de la lista', selected: s?.kind === 'persona' },
+  const phone = !!s?.device && !!s.fromPhone;
+  const kinds = [
+    { value: 'persona', label: 'Persona', sub: phone ? 'jugará con el mando; elige el nombre de la lista' : 'con el mando; elige el nombre de la lista', selected: s?.kind === 'persona' && !phone },
     ...(meta(d.game).humansOnly ? [] : LEVELS).map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: `${MACHINE[l].levelName}. ${MACHINE[l].desc}`, selected: s?.kind === 'maquina' && s.level === l })),
-    ...(s ? [{ value: 'id', label: 'Cambiar color y forma' }, { value: 'vacio', label: 'Dejar el asiento vacío' }] : []),
+  ];
+  const opts = [
+    // El asiento de un móvil: primero lo que se hace con esa persona (dejarla fuera o darla de baja).
+    ...(phone
+      ? [
+          { value: 'vacio', label: 'Esta partida no juega', sub: 'su móvil sigue en la mesa para el siguiente juego' },
+          { value: 'baja', label: 'Dar de baja de la mesa', sub: 'su móvil sale de la mesa; para volver, escaneará el código' },
+          { value: 'id', label: 'Cambiar color y forma' },
+        ]
+      : []),
+    // Asiento libre: primero los móviles (uno nuevo, o los de la mesa que quedaron fuera de esta partida).
+    ...(s ? [] : benchedPhones(d.seats).map((p) => ({ value: `tel:${p.device}`, label: `${p.name}, con su móvil`, sub: 'ya está en la mesa' }))),
+    ...(s ? [] : [{ value: 'nuevo', label: 'Móvil nuevo', sub: 'escanea el código de la tele y queda en la mesa' }]),
+    ...kinds,
+    // Quien no está conectado no tiene asiento: se le da de baja desde cualquier asiento libre.
+    ...(s ? [] : offlinePhones().map((p) => ({ value: `quita:${p.id}`, label: `Quitar de la mesa a ${p.name}`, sub: 'su móvil está sin conexión; para volver, escaneará el código' }))),
+    ...(s && !phone ? [{ value: 'id', label: 'Cambiar color y forma' }, { value: 'vacio', label: 'Dejar el asiento vacío' }] : []),
   ];
   const v = await app.choose<string>(s ? seatName(s, d.seats) : 'Asiento libre', opts, { cancel: 'Volver' });
   if (!v) return;
   const free = () => [0, 1, 2, 3, 4, 5].find((k) => !d.seats.some((x, j) => j !== i && x?.identity === k)) ?? 0;
   if (v === 'vacio') {
     d.seats[i] = null;
+    return;
+  }
+  if (v === 'baja') {
+    if (!s?.device || !(await app.confirm(`¿Dar de baja a ${s.name}?`, 'Su móvil sale de la mesa y su asiento queda libre para otra persona. Si quiere volver, tendrá que escanear el código de la tele.', 'Dar de baja', 'Volver'))) return;
+    getHub().dropPhone(s.device);
+    d.seats[i] = null;
+    return;
+  }
+  if (v === 'nuevo') {
+    keepSeats(d.seats);
+    await addPhone(app, d, i);
+    return;
+  }
+  if (v.startsWith('quita:')) {
+    const who = offlinePhones().find((p) => p.id === v.slice(6));
+    if (who && (await app.confirm(`¿Quitar de la mesa a ${who.name}?`, 'La tele deja de esperarle. Si quiere volver, tendrá que escanear el código de la tele.', 'Quitar', 'Volver'))) getHub().dropPhone(who.id);
+    return;
+  }
+  if (v.startsWith('tel:')) {
+    // seatPhones lo sienta en el primer asiento libre, con su nombre, su color y su forma.
+    keepSeats(d.seats);
+    getHub().resit(v.slice(4));
     return;
   }
   if (v === 'id') {
@@ -202,11 +248,49 @@ export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: nu
   const prof = app.save.data.profiles.find((p) => p.name === name);
   let identity = s?.identity ?? free();
   if (prof && !d.seats.some((x, j) => j !== i && x?.identity === prof.identity)) identity = prof.identity;
-  d.seats[i] = { kind: 'persona', name, identity };
+  d.seats[i] = { kind: 'persona', name, identity, picked: true };
   if (!s) {
     const id = await pickIdentity(app, d, i);
     if (id !== null) d.seats[i]!.identity = id;
   }
+}
+
+/**
+ * Asiento libre → «Móvil nuevo»: la tele enseña el código, el móvil lo escanea, escribe su nombre y
+ * queda en la mesa (para esta partida y las siguientes). Así dejar un hueco y conectar a otra persona
+ * se hace sin salir de «¿Quién juega?» (Javi, 23-12).
+ */
+async function addPhone(app: App, d: Pick<Draft, 'game' | 'seats'>, i: number): Promise<void> {
+  const hub = getHub();
+  let base: string;
+  try {
+    base = await startServer(hub);
+  } catch (e) {
+    await app.notice('No puedo conectar con los móviles', `${(e as Error).message} Comprobad que la tele está en la wifi o el cable de casa.`, 'Volver');
+    return;
+  }
+  const identity = [0, 1, 2, 3, 4, 5].find((k) => !d.seats.some((x) => x?.identity === k)) ?? 0;
+  const id = IDENTITIES[identity];
+  let name = '';
+  const info = (seat: number) => ({ seat, label: name || 'Móvil nuevo', name, color: id.color, dark: id.dark, colorName: id.colorName, shape: id.shape, shapeName: id.shapeName });
+  const before = hub.seatInfo;
+  const l = { named: (_seat: number, n: string) => void (name = n) };
+  // Una sala de paso solo para vincularlo: al cerrarla, el móvil queda en la mesa como los demás.
+  hub.seatInfo = info;
+  hub.open(`alta-${Date.now().toString(36)}`);
+  hub.listeners.add(l);
+  let device = '';
+  try {
+    await linkPhones(app, hub, base, [{ seat: i, identity }], info, [], false, 'Listo');
+    device = hub.deviceAt(i);
+    name ||= hub.deviceName(device) ?? '';
+  } finally {
+    hub.listeners.delete(l);
+    hub.close();
+    hub.seatInfo = before;
+  }
+  // seatPhones lo sienta al momento, con su nombre, su color y su forma.
+  if (device) hub.resit(device);
 }
 
 async function pickIdentity(app: App, d: Pick<Draft, 'seats'>, i: number): Promise<number | null> {

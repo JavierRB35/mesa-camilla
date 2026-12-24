@@ -48,7 +48,7 @@ Cada juego exporta un `GameDef<S>`:
 | Juego | Estado (`rules.ts`) | Jugada |
 |---|---|---|
 | Parchís | fichas por color (casa, casilla 0–67/0–101, pasillo, meta), turno, dado(s), premio pendiente (20/10), seises seguidos, barreras, estadísticas | `{ piece, steps }` |
-| Oca | casilla de cada lado, turnos perdidos, pozo, dados, miembro que tira | tirada y efecto de casilla |
+| Oca | casilla de cada ficha de cada lado, castigos por ficha, dados, fase (tirar o mover) | `roll` tira, `moves` dice adónde iría cada ficha (con rebote en barreras) y `move` la mueve |
 | Damas | tablero 8×8 o 10×10, turno, serie (`Match`) | recorrido de casillas con capturas |
 | Dominó | manos, pozo, cadena con extremos, pasadas, puntos por equipo | `{ tile, end: 'L' | 'R' }` o robar/pasar |
 | Cuatro en raya | rejilla, turno, gravedad, raya necesaria, serie | columna (o casilla en tres en raya) |
@@ -72,7 +72,7 @@ Las reglas por defecto y las variantes son las de la sección 6 del encargo; las
 - **Jugada en dos pasos:** primero se elige la pieza (con vista previa del recorrido, fantasma y aviso de captura), luego el destino; Atrás deshace la selección.
 - **Pausa** (Atrás o Menú): seguir, ayuda del juego, cambiar quién juega, guardar y salir, abandonar.
 - **Diploma:** ganador, lema, datos de la partida y prendas del bingo; OK vuelve al inicio.
-- **Ajustes:** velocidad, efectos de fiesta (muchos/pocos/ninguno), animaciones, tirar los dados (con OK o solo), deshacer, pistas, sonidos, ambiente, música, voz que lee, voces claras, y «Buscar actualizaciones» con un punto cuando hay versión nueva.
+- **Ajustes:** velocidad, efectos de fiesta (muchos/pocos/ninguno), animaciones, tirar los dados (con OK o solo), deshacer, pistas, sonidos, ambiente, música, voz (relata con móviles, solo lo importante o callada; ver `docs/narrador/MAPA.md`), voces claras, y «Buscar actualizaciones» con un punto cuando hay versión nueva.
 
 **Mando y ratón** (`src/ui/nav.ts`): siempre hay un único elemento con foco visible. Las flechas mueven el foco al vecino más cercano en esa dirección; los grupos con `data-cycle` (columnas, fichas de la mano) dan la vuelta. OK pulsa. Atrás corto vuelve; Atrás mantenido 1 s va a la pausa. El ratón enfoca al pasar y pulsa al hacer clic; la rueda equivale a Arriba/Abajo; el botón derecho es Atrás.
 

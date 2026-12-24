@@ -13,7 +13,7 @@ import { PhoneTable } from '../../remote/phones';
 import type { ChinchonPhoneView, Command, CommandReply } from '../../remote/protocol';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, pausedMsg, type GameDef } from '../base';
+import { GameView, pausedMsg, type GameDef, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { arrange, canClose, CLOSE_MAX, create, discard, draw, looseAfter, machineDiscard, machineDraw, nextRound, type HState, type Level, type Melded } from './rules';
 
@@ -69,7 +69,7 @@ class ChinchonView extends GameView<HState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Turno de|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -248,6 +248,7 @@ class ChinchonView extends GameView<HState> implements RemoteGame {
     const who = this.name(s.turn);
     if (this.phones) {
       this.say(`Le toca a ${who}.`, 'Juega desde el móvil.', false);
+      this.callTurn(s.turn);
       this.standardActions([]);
       return;
     }
@@ -302,8 +303,8 @@ class ChinchonView extends GameView<HState> implements RemoteGame {
     this.commit(r);
     this.sfx('slide');
     this.render();
-    if (from === 'descarte') this.say(`${this.name(seat)} coge ${cardName(r.last!.took!)} del descarte.`, '', false);
-    else this.say(`${this.name(seat)} roba del mazo.`, '', false);
+    if (from === 'descarte') this.say(`${this.name(seat)} coge ${cardName(r.last!.took!)} del descarte.`, '', 'jugada');
+    else this.say(`${this.name(seat)} roba del mazo.`, '', 'jugada');
     await this.wait(this.dur(450) || 100);
     this.busy = false;
     if (!this.alive) return;
@@ -330,7 +331,7 @@ class ChinchonView extends GameView<HState> implements RemoteGame {
       this.say(e.chinchon ? `¡Chinchón de ${this.name(seat)}!` : `${this.name(seat)} tira ${cardName(c)} y cierra.`, e.chinchon ? '¡Siete en escalera!' : 'Se cuentan los puntos.');
       await this.wait(this.dur(1500) || 300);
     } else {
-      this.say(`${this.name(seat)} tira ${cardName(c)}.`, '', false);
+      this.say(`${this.name(seat)} tira ${cardName(c)}.`, '', 'jugada');
       await this.wait(this.dur(500) || 100);
     }
     this.busy = false;

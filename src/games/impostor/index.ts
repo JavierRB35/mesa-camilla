@@ -12,7 +12,7 @@ import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, ImpostorPhoneView } from '../../remote/protocol';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, pausedMsg, type GameDef } from '../base';
+import { GameView, pausedMsg, type GameDef, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { catOf, closeVote, cluesTotal, create, guess, markSeen, nextClue, nextRound, speaker, startClues, startVote, vote, winners, wordOf, type IState, type Result } from './rules';
 import { CATEGORIES } from './words';
@@ -61,7 +61,7 @@ class ImpostorView extends GameView<IState> implements RemoteGame {
     this.phones.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Turno de|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones.hub.publish();

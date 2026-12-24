@@ -9,7 +9,7 @@ import { bakeCanvas, bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { bubble, hop, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { arc, GameView, walk, type GameDef, pausedMsg } from '../base';
+import { arc, GameView, walk, type GameDef, pausedMsg, type Voz } from '../base';
 import type { Diploma, PanelButton, Summary, TableConfig } from '../types';
 import { chooseMove } from './ai';
 import { boardSvg, geom, type Geom, type Pt } from './board';
@@ -301,14 +301,14 @@ class ParchisView extends GameView<PState> {
       if (e.t === 'roll') {
         const total = e.dice.join(' y ');
         const lucky = this.state.v.dados === 2 ? e.dice[0] === e.dice[1] : e.dice[0] === 6;
-        this.say(`${this.name(seat)} saca ${total}.`, lucky ? pick(LINES.six) : old ? pick(LINES.barrierOld) : '', true);
+        // Si no puede mover, se dice todo en una frase (dos seguidas se pisaban y no se oía la tirada).
+        if (r.events.some((x) => x.t === 'noMove')) this.say(`${this.name(seat)} saca ${total} y no puede mover.`, pick(LINES.noMove));
+        else this.say(`${this.name(seat)} saca ${total}.`, lucky ? pick(LINES.six) : old ? pick(LINES.barrierOld) : '', true);
       } else if (e.t === 'threeSixes') {
         this.sfx('nope');
         this.say(`¡Tres ${this.state.v.dados === 2 ? 'dobles' : 'seises'} seguidos!`, e.piece ? `${pick(LINES.three)} Esa ficha vuelve a casa.` : 'Pierde el turno.');
         if (e.piece) await this.sendHome(e.piece[0], e.piece[1], this.state);
         await this.wait(1600);
-      } else if (e.t === 'noMove') {
-        this.say(`${this.name(seat)} no puede mover.`, pick(LINES.noMove));
       }
     }
     this.resume();
@@ -350,6 +350,7 @@ class ParchisView extends GameView<PState> {
     let msg = '';
     let saying = '';
     let pauseMs = 0;
+    let quiet = false;
     for (const e of r.events) {
       if (e.t === 'capture') {
         const [vs, vi] = e.victim;
@@ -378,6 +379,8 @@ class ParchisView extends GameView<PState> {
       } else if (e.t === 'barrier') {
         msg = msg || `${this.name(e.seat)} hace barrera.`;
       } else if (e.t === 'extraRoll') {
+        // Solo en el panel: la voz ya lo ha dicho con la tirada («Seis: repite»).
+        if (!msg) quiet = true;
         msg = msg || `${this.name(e.seat)} vuelve a tirar.`;
       } else if (e.t === 'win') {
         this.render();
@@ -386,7 +389,7 @@ class ParchisView extends GameView<PState> {
       }
     }
     this.render();
-    if (msg) this.say(msg.trim(), saying);
+    if (msg) this.say(msg.trim(), saying, !quiet);
     else if (r.state.turn !== seat) this.say('', '', false);
     if (pauseMs) await this.wait(this.dur(pauseMs) || 300);
     this.resume();
@@ -451,7 +454,7 @@ class ParchisRemoteView extends ParchisView implements RemoteGame {
     super.standardActions(extra, focus);
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Cada uno escanea)/.test(text) && !/: (Elige|Cuenta|¡Un 5)/.test(text) && !text.endsWith(', tira.')) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -508,6 +511,7 @@ class ParchisRemoteView extends ParchisView implements RemoteGame {
       this.turnTick(s.arms.some((_, i) => inMeta(s, i) >= piecesPerSeat(s.v) - 1));
       this.showTurn();
       this.say(`Le toca a ${this.name(s.turn)}.`, '¡A tirar desde el móvil!', false);
+      this.callTurn(s.turn);
       this.standardActions([{ label: 'Tirar desde la tele', key: 'roll', onClick: () => void this.doRoll() }]);
       return;
     }

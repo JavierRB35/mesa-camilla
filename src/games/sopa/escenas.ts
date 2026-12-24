@@ -64,8 +64,8 @@ export function painting(place:Place,n:number,alto=600) {
   </svg>`;
 }
 
-export function stageScene(board: HTMLElement, place: Place, double: boolean, stacked=false, alto=600) {
-  const n=double?4:6;
+export function stageScene(board: HTMLElement, place: Place, double: boolean, stacked=false, alto=600, rows?: number) {
+  const n=rows ?? (double?4:6);
   board.classList.add('escenario');
   const url = 'url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(painting(place,n,alto))+'")';
   const cells=Array.from(board.children) as HTMLElement[];
@@ -78,10 +78,28 @@ export function stageScene(board: HTMLElement, place: Place, double: boolean, st
       : event.key === 'ArrowLeft' && i % cols > 0 ? -1
       : event.key === 'ArrowRight' && i % cols < cols - 1 ? 1 : 0;
     if (!step) return;
-    const next = cells[i + step];
-    if (!next || next.matches(':disabled')) return;
+    // Salta las casillas ya resueltas en la misma línea; al subir o bajar, si la columna se acaba,
+    // va a la libre más cercana de las filas siguientes.
+    const free = (k: number) => !!cells[k] && !cells[k].matches(':disabled');
+    let k = i + step;
+    while (cells[k] && !free(k) && (Math.abs(step) === cols || Math.floor(k / cols) === Math.floor(i / cols))) {
+      if (Math.abs(step) === 1 && (k % cols === 0 || k % cols === cols - 1)) { k = -1; break; }
+      k += step;
+    }
+    if (!free(k) && Math.abs(step) === cols) {
+      const col = i % cols;
+      const rows = Math.ceil(cells.length / cols);
+      const dir = step > 0 ? 1 : -1;
+      k = -1;
+      for (let r = Math.floor(i / cols) + dir; r >= 0 && r < rows && k < 0; r += dir) {
+        let best = -1;
+        for (let c = 0; c < cols; c++) if (free(r * cols + c) && (best < 0 || Math.abs(c - col) < Math.abs(best - col))) best = c;
+        if (best >= 0) k = r * cols + best;
+      }
+    }
+    if (!free(k)) return;
     event.preventDefault();
-    next.focus({ preventScroll: true });
+    cells[k].focus({ preventScroll: true });
   };
   for(let panel=0;panel<(double?2:1);panel++){
     const layer=document.createElement('div');

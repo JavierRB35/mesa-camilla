@@ -160,10 +160,29 @@ export interface DominoPhoneView {
 
 // ---------- La Oca ----------
 
+/** Una ficha que se puede mover en la Oca y adónde iría. */
+export interface OcaPhoneMove {
+  i: number;
+  /** Dónde está: «Salida» o «Casilla 14». */
+  from: string;
+  to: number;
+  /** La frase de la tele: «De la 14 a la 21 (Oca).» */
+  what: string;
+  /** Etiqueta corta de la casilla de llegada («Oca», «Pozo», «Rebota»); vacía si es normal. */
+  tag: string;
+  bad: boolean;
+}
+
 export interface OcaPhoneView {
   game: 'oca';
   key: string;
   phase: 'play' | 'over';
+  /** En tu turno: primero se tira (roll) y luego se mueve la ficha (move). */
+  stage: 'roll' | 'move';
+  /** Jugadas posibles tras tirar; vacío si no es tu turno. */
+  moves: OcaPhoneMove[];
+  /** Mi color. */
+  color: string;
   myTurn: boolean;
   /** Quién tira ahora (nombre de la persona). */
   turnName: string;
@@ -175,7 +194,7 @@ export interface OcaPhoneView {
   /** Le toca otra vez por caer en una oca: «¡Y tiro porque me toca!». */
   again?: boolean;
   /** Fichas en el tablero: nombre del lado, casilla y si es la mía. */
-  sides: { name: string; pos: number; me: boolean; turn: boolean; color: string; wait: string }[];
+  sides: { name: string; pos: number; /** Todas sus fichas. */ all: number[]; me: boolean; turn: boolean; color: string; wait: string }[];
   last: string;
   result: string;
 }
@@ -311,7 +330,7 @@ export interface SopaPhoneView {
 
 export interface TodosPhoneView {
   game: 'todos';
-  kind: 'cuenta' | 'oveja' | 'entendedor';
+  kind: 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso' | 'cambio';
   round: number;
   rounds: number;
   cols: number;
@@ -320,7 +339,13 @@ export interface TodosPhoneView {
   /** Lo que se busca: «Suman 20». */
   goal: string;
   /** Por ficha: quién la encontró (su color) o null si sigue libre. */
-  taken: ({ color: string; mine: boolean; gold: boolean } | null)[];
+  taken: ({ color: string; mine: boolean; gold: boolean; settled?: boolean } | null)[];
+  /** ¿Qué ha cambiado?: la estantería que se miró (para el mismo escenario), la fase y quién ya lo tiene. */
+  before?: string[];
+  phase?: 'mira' | 'busca';
+  ready?: boolean;
+  readyCount?: number;
+  readyNeed?: number;
   left: number;
   players: { name: string; color: string; score: number; me: boolean }[];
   last: string;
@@ -381,6 +406,87 @@ export interface CinquilloPhoneView {
   rows: ([number, number] | null)[];
   players: { name: string; color: string; cards: number; me: boolean; turn: boolean; wins: number }[];
   target: number;
+  last: string;
+  result: string;
+}
+
+// ---------- El Burro ----------
+
+export interface BurroPhoneView {
+  game: 'burro';
+  /** «mano.pase»: un toque de un pase viejo ya no vale. */
+  key: string;
+  phase: 'pass' | 'burro' | 'hand' | 'over';
+  /** Solo las cartas de este asiento. */
+  cards: number[];
+  /** La que acaba de llegar (o null). */
+  fresh: number | null;
+  /** La que ha elegido para pasar y aún no se ha ido (o null). */
+  picked: number | null;
+  passed: number;
+  players: { name: string; color: string; letters: number; me: boolean; called: number }[];
+  letters: number;
+  word: string;
+  /** Puesto en que ha pulsado «¡Burro!» en esta mano (0: aún no). */
+  called: number;
+  firstName: string;
+  lostName: string;
+  lostWhy: '' | 'ultimo' | 'falso';
+  lostMe: boolean;
+  busy: boolean;
+  last: string;
+  result: string;
+}
+
+// ---------- Ahorcado ----------
+
+export interface AhorcadoPhoneView {
+  game: 'ahorcado';
+  key: string;
+  phase: 'play' | 'round' | 'over';
+  mode: 'turnos' | 'juntos';
+  myTurn: boolean;
+  turnName: string;
+  /** La palabra: cada letra descubierta, o null en los huecos. */
+  shown: (string | null)[];
+  themeName: string;
+  used: string[];
+  /** Las usadas que sí estaban. */
+  hits: string[];
+  misses: number;
+  maxMiss: number;
+  score: number;
+  round: number;
+  rounds: number;
+  last: string;
+  result: string;
+}
+
+// ---------- La Pocha ----------
+
+export interface PochaPhoneView {
+  game: 'pocha';
+  key: string;
+  phase: 'bid' | 'play' | 'round' | 'over';
+  myTurn: boolean;
+  turnName: string;
+  /** Le toca decir cuántas bazas hará (de 0 a `cards`), sin poder decir `forbid`. */
+  needBid: boolean;
+  forbid: number | null;
+  cards: number;
+  round: number;
+  rounds: number;
+  hand: number[];
+  legal: number[];
+  trick: { card: number; name: string }[];
+  trumpCard: number;
+  trumpName: string;
+  mount: boolean;
+  players: { name: string; color: string; bid: number | null; won: number; score: number; me: boolean; turn: boolean }[];
+  myBid: number | null;
+  myWon: number;
+  score: number;
+  delta: number | null;
   last: string;
   result: string;
 }

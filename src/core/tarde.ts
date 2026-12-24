@@ -8,6 +8,7 @@
 import type { Seat } from './players';
 import { defaultVariants, meta, GAMES as METAS } from '../games/meta';
 import type { GameId } from '../games/types';
+import { MOTTOS, type TodosKind } from '../games/todos/rules';
 
 export interface TardeRound {
   game: GameId;
@@ -28,6 +29,8 @@ export interface Tarde {
   tableId: string | null;
   results: TardeRound[];
   started: number;
+  /** La sobremesa: tarde ya preparada de «Todos a una», con reconocimientos en el diploma. */
+  sobremesa: boolean;
 }
 
 export const MIN_GAMES = 2;
@@ -85,6 +88,7 @@ export function whyNot(game: GameId, seats: Seat[], movil: boolean): string | nu
   if (n < m.min) return `Hacen falta al menos ${m.min}.`;
   if (n > m.max) return `Es de ${m.min} a ${m.max}.`;
   if (m.humansOnly && seats.some((s) => s.kind === 'maquina')) return 'Solo personas, cada una con su móvil.';
+  if (m.phones && !movil && seats.some((s) => s.kind === 'persona')) return 'Se juega con el móvil de cada uno.';
   const v = tardeVariants(game, n, movil);
   if (m.teams?.(n, v)) return 'Con este número se juega por parejas.';
   const c = m.check?.(n, v, seats);
@@ -95,8 +99,41 @@ export function eligibleGames(seats: Seat[], movil: boolean): GameId[] {
   return METAS.map((g) => g.id).filter((g) => !whyNot(g, seats, movil));
 }
 
-export function newTarde(seats: Seat[], games: GameId[], quick: boolean, movil: boolean, now = Date.now()): Tarde {
-  return { id: `tarde${now.toString(36)}`, seats: seats.map((s) => ({ ...s })), games: [...games], quick, movil, round: 0, tableId: null, results: [], started: now };
+export function newTarde(seats: Seat[], games: GameId[], quick: boolean, movil: boolean, now = Date.now(), sobremesa = false): Tarde {
+  return { id: `tarde${now.toString(36)}`, seats: seats.map((s) => ({ ...s })), games: [...games], quick, movil, round: 0, tableId: null, results: [], started: now, sobremesa };
+}
+
+/** Los juegos de La sobremesa: los de «Todos a una» (hoja de ruta 9.5). */
+export const SOBREMESA_GAMES = Object.keys(MOTTOS) as TodosKind[];
+/** Cuántos juegos trae La sobremesa ya preparada. */
+export const SOBREMESA_SIZE = 4;
+
+export const isSobremesaGame = (g: GameId): boolean => (SOBREMESA_GAMES as string[]).includes(g);
+
+/** La sobremesa preparada: unos juegos de «Todos a una» al azar, cada tarde distintos. */
+export function pickSobremesa(seats: Seat[], movil: boolean, rand: () => number = Math.random): GameId[] {
+  const ok: GameId[] = SOBREMESA_GAMES.filter((g) => !whyNot(g, seats, movil));
+  for (let i = ok.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [ok[i], ok[j]] = [ok[j], ok[i]];
+  }
+  return ok.slice(0, SOBREMESA_SIZE);
+}
+
+export interface Honor {
+  /** «Calculadora humana». */
+  title: string;
+  game: GameId;
+  /** Asientos que se lo llevan (empate: varios). */
+  seats: number[];
+}
+
+/** Reconocimientos de la tarde: el título de cada juego para quien lo ganó. Sin ganador, no hay. */
+export function honors(t: Tarde): Honor[] {
+  return t.results.flatMap((r) => {
+    const title = (MOTTOS as Partial<Record<GameId, string>>)[r.game];
+    return title && r.winners.length ? [{ title, game: r.game, seats: [...r.winners] }] : [];
+  });
 }
 
 /** Apunta el resultado de la ronda en juego y pasa a la siguiente. */
@@ -135,5 +172,6 @@ export function sanitizeTarde(raw: unknown, isGame: (g: unknown) => g is GameId)
     tableId: typeof t.tableId === 'string' ? t.tableId : null,
     results,
     started: typeof t.started === 'number' ? t.started : 0,
+    sobremesa: t.sobremesa === true,
   };
 }

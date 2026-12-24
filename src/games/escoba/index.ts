@@ -13,7 +13,7 @@ import type { Command, CommandReply, EscobaPhoneView } from '../../remote/protoc
 import { cardImg } from '../../cards/img';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, type GameDef, pausedMsg } from '../base';
+import { GameView, type GameDef, pausedMsg, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { captures, create, machineMove, nextRound, play, value, winnerTeam, type EState, type Level } from './rules';
 
@@ -69,7 +69,7 @@ export class EscobaView extends GameView<EState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Turno de|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -262,6 +262,7 @@ export class EscobaView extends GameView<EState> implements RemoteGame {
     const who = this.name(s.turn);
     if (this.phones) {
       this.say(`Le toca a ${who}.`, 'Juega desde el móvil.', false);
+      this.callTurn(s.turn);
       this.standardActions([]);
       return;
     }
@@ -328,8 +329,9 @@ export class EscobaView extends GameView<EState> implements RemoteGame {
       this.say(`¡Escoba de ${who}!`, `Con ${cardName(c)}.`);
     } else if (take.length) {
       this.sfx('swish');
-      this.say(`${who} se lleva ${take.length + 1} cartas con ${cardName(c)}.`, '', false);
-    } else this.say(`${who} deja ${cardName(c)} en la mesa.`, '', false);
+      // La carta echada y las que se lleva están boca arriba en la mesa: se pueden nombrar.
+      if (!this.cuenta([this.jugada('cartas.recoge', { jugador: who }), `Con ${cardName(c)}.`])) this.say(`${who} se lleva ${take.length + 1} cartas con ${cardName(c)}.`, '', false);
+    } else this.say(`${who} deja ${cardName(c)} en la mesa.`, '', 'jugada');
     if (r.deck.length !== before.deck.length) this.sfx('shuffle');
     await this.wait(this.dur(r.last?.escoba ? 1400 : 500) || 100);
     this.busy = false;

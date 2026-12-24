@@ -10,7 +10,7 @@ import { bakeCanvas, bakeImg, svgUrl } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { bubble, confetti, hop } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { arc, GameView, type GameDef, pausedMsg } from '../base';
+import { arc, GameView, type GameDef, pausedMsg, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { chooseMove } from './ai';
 import { END_TAGS } from './endTags';
@@ -384,9 +384,9 @@ class DominoView extends GameView<MState> {
     this.render();
     if (m.t === 'play') {
       const dbl = isDouble(m.tile);
-      this.say(`${this.name(seat)} pone el ${tileA(m.tile)}-${tileB(m.tile)}.`, dbl && Math.random() < 0.4 ? pick(['¡Doble!', 'Ahí va un doble.', 'Con doble, que pesa.']) : '', this.isMachine(seat));
-    } else if (m.t === 'pass') this.say(`${this.name(seat)} pasa.`, pick(['Toc, toc.', 'Paso, y no digo más.', '']), this.isMachine(seat));
-    else this.say(`${this.name(seat)} roba del pozo.`, '', false);
+      this.say(`${this.name(seat)} pone el ${tileA(m.tile)}-${tileB(m.tile)}.`, dbl && Math.random() < 0.4 ? pick(['¡Doble!', 'Ahí va un doble.', 'Con doble, que pesa.']) : '', this.isMachine(seat) ? true : 'jugada');
+    } else if (m.t === 'pass') this.say(`${this.name(seat)} pasa.`, pick(['Toc, toc.', 'Paso, y no digo más.', '']), this.isMachine(seat) ? true : 'jugada');
+    else this.say(`${this.name(seat)} roba del pozo.`, '', 'jugada');
     if (after.phase !== 'play') {
       await this.wait(this.dur(700) || 300);
       await this.handOver();
@@ -476,7 +476,7 @@ class DominoRemoteView extends DominoView implements RemoteGame {
     super.standardActions(extra, focus);
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (/ pone el | pasa\.| roba del pozo/.test(text)) this.lastText = text;
   }
@@ -552,6 +552,7 @@ class DominoRemoteView extends DominoView implements RemoteGame {
     const moves = legalMoves(s);
     const hint = moves[0].t === 'draw' ? 'No tiene ficha: le toca robar.' : moves[0].t === 'pass' ? 'No puede poner: le toca pasar.' : s.line.length ? '' : 'Sale.';
     this.say(`Le toca a ${name}.`, hint, false);
+    this.callTurn(s.turn);
     this.phones.hub.publish();
   }
 

@@ -20,13 +20,20 @@ const GAME_NAMES: Record<GameId, string> = {
   cuenta: 'La cuenta de la vieja',
   oveja: 'Cada oveja con su pareja',
   entendedor: 'A buen entendedor',
+  veo: 'Veo, veo',
+  tinta: 'Al pie de la letra',
+  intruso: 'El intruso',
+  cambio: '¿Qué ha cambiado?',
   sopa: 'Sopa de letras',
   poker: 'Póker de dados',
   escoba: 'Escoba',
   cinquillo: 'Cinquillo',
   siete: 'Siete y media',
+  burro: 'El Burro',
+  pocha: 'La Pocha',
   chinchon: 'Chinchón',
   impostor: 'El Impostor',
+  ahorcado: 'Ahorcado',
   flota: 'Hundir la flota',
   tute: 'Tute y Brisca',
   chinas: 'Damas chinas',
@@ -45,6 +52,28 @@ export interface DiplomaOpts {
   next?: { label: string; go: () => void };
   /** Segundo botón, el primero en el foco: «Otra partida» con los mismos jugadores. */
   again?: { label: string; go: () => void };
+  /** Lo que dice la voz en lugar de leer el diploma (el narrador, cuando se relata la partida). */
+  voice?: string;
+  /** Reconocimientos (La sobremesa): un título por juego y quién se lo lleva. */
+  honors?: { title: string; who: string; identity: number }[];
+}
+
+/** Los reconocimientos, en tarjetas de dos o tres por fila. */
+function honorsBox(list: DiplomaOpts['honors']): HTMLElement | null {
+  if (!list?.length) return null;
+  const cols = list.length <= 3 ? list.length : list.length === 4 ? 2 : 3;
+  return h(
+    'div',
+    { class: 'dp-honors', style: `grid-template-columns:repeat(${cols}, minmax(0, 1fr))` },
+    ...list.map((x) =>
+      h(
+        'div',
+        { class: 'dp-honor' },
+        h('div', { class: 'dp-title' }, x.title),
+        h('div', { class: 'dp-who' }, x.identity >= 0 ? h('span', { html: tokenSvg(x.identity, 44) }) : null, h('span', {}, x.who)),
+      ),
+    ),
+  );
 }
 
 export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diploma, opts: DiplomaOpts = {}): void {
@@ -64,12 +93,13 @@ export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diplom
     : null;
   const box = h(
     'div',
-    { class: 'diploma paper' },
+    { class: `diploma paper${opts.honors?.length ? ' with-honors' : ''}` },
     h('div', { style: 'font-family:var(--serif);font-size:44px;letter-spacing:4px' }, opts.title ?? `DIPLOMA · ${GAME_NAMES[game].toUpperCase()}`),
     d.identity >= 0 ? h('span', { html: tokenSvg(d.identity, 112) }) : null,
     h('div', { class: 'big' }, d.winner),
     d.motto ? h('div', { style: 'font-family:var(--serif);font-size:52px;font-style:italic' }, d.motto) : null,
     h('div', { class: 'facts' }, ...d.facts.slice(0, 3).map((f) => h('div', {}, f))),
+    honorsBox(opts.honors),
     forfeits,
     h('div', { style: 'font-size:36px;color:#5a4a3c;margin-top:auto' }, `La Mesa Camilla · ${date}`),
     ok,
@@ -80,6 +110,6 @@ export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diplom
   };
   app.show(scr);
   play('paper');
-  speak(`${d.winner}. ${d.motto ?? ''}`);
+  speak(opts.voice ?? `${d.winner}. ${d.motto ?? ''}${opts.honors?.length ? `. ${opts.honors.map((x) => `${x.title}: ${x.who}`).join('. ')}` : ''}`);
   void cfg;
 }

@@ -12,7 +12,7 @@ import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, PokerPhoneView } from '../../remote/protocol';
 import { h } from '../../ui/dom';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, type GameDef, pausedMsg } from '../base';
+import { GameView, type GameDef, pausedMsg, type Voz } from '../base';
 import { cupSvg, pokerDie } from '../mentiroso/art';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { bestSoFar, champion, create, evaluate, handText, keepPlan, roll, shouldStand, stand, toggle, type PState, type Result } from './rules';
@@ -66,7 +66,7 @@ class PokerView extends GameView<PState> implements RemoteGame {
     this.phones?.hub.publish();
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Cada uno escanea)/.test(text)) this.lastText = saying ? `${text} «${saying}»` : text;
     this.phones?.hub.publish();
@@ -207,6 +207,7 @@ class PokerView extends GameView<PState> implements RemoteGame {
     const who = this.name(s.turn);
     if (this.phones) {
       this.say(s.rolls ? `${who} mira sus dados.` : `Le toca a ${who}.`, s.rolls ? '' : 'Tira desde el móvil.', false);
+      this.callTurn(s.turn);
       this.standardActions([]);
       return;
     }

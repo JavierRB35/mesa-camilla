@@ -10,7 +10,7 @@ import { bakeCanvas, bakeImg } from '../../ui/bake';
 import { h } from '../../ui/dom';
 import { confetti, stars } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
-import { GameView, type GameDef, pausedMsg } from '../base';
+import { GameView, type GameDef, pausedMsg, type Voz } from '../base';
 import { makeMatch, matchLine, matchResultText } from '../duel';
 import { countMove, recordResult, seatFor, type Match } from '../match';
 import type { PanelButton, Summary, TableConfig } from '../types';
@@ -374,7 +374,7 @@ class RayaRemoteView extends RayaView implements RemoteGame {
     super.standardActions(extra, focus);
   }
 
-  say(text: string, saying = '', voice = true): void {
+  say(text: string, saying = '', voice: Voz = true): void {
     super.say(text, saying, voice);
     if (!/^(Le toca a|Cada uno escanea)/.test(text) && !text.endsWith('piensa…')) this.lastText = text;
     this.phones?.hub.publish();
@@ -433,6 +433,7 @@ class RayaRemoteView extends RayaView implements RemoteGame {
     this.hits.replaceChildren();
     this.showTurn();
     this.say(`Le toca a ${this.name(seat)}.`, 'Elige en el móvil.', false);
+    this.callTurn(seat);
     this.standardActions([]);
   }
 

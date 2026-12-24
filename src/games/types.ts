@@ -1,7 +1,7 @@
 /** Interfaz común de los juegos (sección 7 del encargo). */
 import type { Seat } from '../core/players';
 
-export type GameId = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'partidas' | 'mercado' | 'diferencias' | 'cuenta' | 'oveja' | 'entendedor' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'siete' | 'chinchon' | 'impostor' | 'flota' | 'tute' | 'chinas';
+export type GameId = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'partidas' | 'mercado' | 'diferencias' | 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso' | 'cambio' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'siete' | 'burro' | 'pocha' | 'chinchon' | 'impostor' | 'ahorcado' | 'flota' | 'tute' | 'chinas';
 
 export interface VariantOption {
   value: string;
@@ -47,6 +47,8 @@ export interface Diploma {
   facts: string[];
   /** Asientos ganadores (para estadísticas). */
   winners: number[];
+  /** Asiento que cierra la clasificación, si el juego la tiene y no hay empate en la cola. */
+  last?: number;
   /** Tarjeta de prendas (bingo). */
   forfeits?: { name: string; task: string }[];
   /** Estadísticas por asiento para los perfiles: claves libres (comidas, pozo…). */

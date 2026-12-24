@@ -13,6 +13,7 @@ export const INSTALLED_CODE = __APP_VERSION_CODE__;
 
 interface ApkUpdaterPlugin {
   downloadAndInstall(o: { url: string; sha256: string; size: number }): Promise<{ status: string }>;
+  canInstall(): Promise<{ ok: boolean }>;
   addListener(ev: 'progress', fn: (e: { done: number; total: number }) => void): Promise<PluginListenerHandle>;
 }
 const ApkUpdater = registerPlugin<ApkUpdaterPlugin>('ApkUpdater');
@@ -39,6 +40,16 @@ export async function checkForUpdate(save: SaveStore, force = false): Promise<{ 
     return { ok: true, latest: availableUpdate(save) };
   } catch {
     return { ok: false, latest: availableUpdate(save) };
+  }
+}
+
+/** ¿Android ya deja instalar desde la app? (Fuera de Android, siempre sí.) */
+export async function canInstallUpdates(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable('ApkUpdater')) return true;
+  try {
+    return (await ApkUpdater.canInstall()).ok;
+  } catch {
+    return false;
   }
 }
 
