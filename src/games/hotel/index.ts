@@ -22,7 +22,7 @@ import { PROP_ART, propUrl, vig, type Vig } from './dibujos';
 import { aVeces, awards, BLAMES, DARES, POSTCARD_ART, saca, STAY_ART, type Pila } from './gracias';
 import { SITES, type XY } from './mapa';
 import {
-  act, alive, BLAME, buildable, buildShare, canBuild, climb, create, finale, halfPrice, holds, invested, isOut, leaders, night, pending, POSTCARDS, PRIZE, r10, RISE_FROM, RISE_FROM_QUICK, rulings, season, shut, soleOf, STAYS, stop, STAR_NAMES, SUITCASE, TOWNS, townsOf,
+  act, alive, BLAME, buildable, buildShare, canBuild, climb, create, finale, halfPrice, holds, invested, isOut, leaders, night, pending, NEWS, POSTCARDS, PRIZE, r10, RISE_FROM, RISE_FROM_QUICK, rulings, season, shut, soleOf, STAYS, stop, STAR_NAMES, SUITCASE, TOWNS, townsOf,
   WEDDING_MAX, WEDDING_MIN, worth, type Act, type EventKind, type HState, type Offer, type Ruling, type Step,
 } from './rules';
 import { HotelMap, preloadMap, SNOW, SUN, type Look } from './tablero';
@@ -57,9 +57,10 @@ const EVENTS: Record<EventKind, { title: string; phones: string; remote: string 
   boda: { title: 'La boda de la sobrina', phones: 'Los hoteleros ofrecen precio en secreto. El más barato se lleva el banquete.', remote: 'Los hoteleros ofrecen precio por turnos. El más barato se lleva el banquete.' },
   ola: { title: 'Ola de calor', phones: 'Hasta que acabe la próxima ronda, los hoteles con piscina cobran el doble.', remote: 'Hasta que acabe la próxima ronda, los hoteles con piscina cobran el doble.' },
   culpa: { title: '¿Quién ha sido?', phones: `Señalad en secreto en el móvil. El más señalado paga ${BLAME} a cada uno de los que le señalen.`, remote: `Señalad por turnos. El más señalado paga ${BLAME} a cada uno de los que le señalen.` },
+  noticia: { title: 'Última hora', phones: '', remote: '' },
   reto: { title: 'Reto en la mesa', phones: `Primero, hacedlo todos. Luego votad al mejor en el móvil: se lleva ${PRIZE}.`, remote: `Primero, hacedlo todos. Luego votad al mejor por turnos: se lleva ${PRIZE}.` },
 };
-const EVENT_ART: Record<EventKind, Vig> = { maleta: 'maleta', puente: 'atasco', boda: 'boda', ola: 'ola', culpa: 'culpa', reto: 'reto' };
+const EVENT_ART: Record<EventKind, Vig> = { maleta: 'maleta', puente: 'atasco', boda: 'boda', ola: 'ola', culpa: 'culpa', reto: 'reto', noticia: 'noticia' };
 const pic = (k: Vig): HTMLElement => h('img', { class: 'ho-vig', src: vig(k), alt: '' });
 const lower = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
 /** La postal, con el nombre de a quién salpica. */
@@ -90,6 +91,8 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   private stopping = false;
   /** Reto con el mando por el que ya se ha pasado a votar. */
   private dared = -1;
+  /** Cómo se llama el suceso de ahora: hay varios puentes y varias bodas. */
+  private titulo = '';
   /** Lo último que le ha pasado a cada uno, para su móvil. */
   private news: string[] = [];
   /** Hay coches de puente, fuera de su casilla. */
@@ -278,7 +281,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const kids: (Node | string)[] = [];
     if (s.phase === 'auction') kids.push(h('h3', {}, `Subasta: ${TOWNS[s.town].name}`), h('p', {}, `Vale ${TOWNS[s.town].price}. Gana el más alto.`), this.envelopes(() => null));
     else if (s.event) {
-      const e = EVENTS[s.event.kind];
+      const e = { ...EVENTS[s.event.kind], title: this.eventTitle(s.event.kind) };
       const q = this.question();
       if (q) kids.push(h('p', { class: 'ho-tit' }, e.title), h('h3', { class: 'ho-quest' }, q));
       else kids.push(h('h3', {}, e.title));
@@ -292,6 +295,9 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     else this.showBox(...kids);
   }
 
+  private eventTitle(kind: EventKind): string {
+    return this.titulo || EVENTS[kind].title;
+  }
   /** La pregunta de «¿Quién ha sido?» o el reto que toca; vacío si es otro suceso. */
   private question(): string {
     const e = this.s.event;
@@ -665,14 +671,38 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         await this.beat(1700);
         break;
       case 'event': {
-        const e = EVENTS[x.kind];
+        // Lo cuenta entero su propio paso.
+        if (x.kind === 'noticia') break;
+        this.titulo = x.kind === 'puente' ? saca('puentes') : x.kind === 'boda' ? saca('bodas') : '';
+        const e = { ...EVENTS[x.kind], title: this.eventTitle(x.kind) };
         this.sfx('whistle');
         const q = this.question();
-        const how = this.phones ? e.phones : e.remote;
+        const how = `${x.kind === 'maleta' ? `${saca('maletas')}. ` : ''}${this.phones ? e.phones : e.remote}`;
         this.popBox(pic(EVENT_ART[x.kind]), q ? h('p', { class: 'ho-tit' }, e.title) : '', h('h3', {}, q || e.title), h('p', {}, how));
         this.say(`${e.title.replace(/[¡!]/g, '').replace(/([^?])$/, '$1.')} ${q ? `${q} ` : ''}${how}`);
         this.short(this.phones ? 'Suceso para todos.' : 'Suceso para todos, por turnos.');
         await this.beat(x.kind === 'maleta' ? 1200 : x.kind === 'reto' ? 5200 : q ? 4000 : 3600);
+        break;
+      }
+      case 'news': {
+        const { text, k, per } = NEWS[x.ask];
+        const who = x.paid.map((p, i) => (p ? i : -1)).filter((i) => i >= 0);
+        const verb = k > 0 ? 'cobra' : 'paga';
+        const names = who.map((i) => this.name(i)).join(' y ');
+        const each = { cabeza: `Cada uno ${verb} ${Math.abs(k)}`, pueblo: `Cada uno ${verb} ${Math.abs(k)} por pueblo`, estrella: `Cada uno ${verb} ${Math.abs(k)} por estrella`, primero: '', ultimo: '' }[per] || `${names} ${verb}${who.length > 1 ? 'n' : ''} ${Math.abs(k)}`;
+        const sum = k ? (who.length ? `${each}.` : 'Esta vez no le toca a nadie.') : 'Ni para bien ni para mal.';
+        this.sfx('paper');
+        this.popBox(pic('noticia'), h('p', { class: 'ho-tit' }, 'Última hora'), h('h3', {}, `${text}.`), h('p', {}, sum));
+        this.say(`Última hora. ${text}. ${sum}`);
+        this.short('Última hora.');
+        x.paid.forEach((p, i) => {
+          if (p) this.news[i] = `${text}. ${p > 0 ? 'Cobras' : 'Pagas'} ${Math.abs(p)}.`;
+        });
+        await this.beat(1200);
+        for (const i of who) if (x.paid[i] > 0) void this.map.coins([960, 540], this.chipAt(i), 2, this.dur(700));
+        show();
+        await this.beat(Math.max(2800, (text.length + sum.length) * 40));
+        this.showBox();
         break;
       }
       case 'suitcase':
@@ -686,7 +716,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       case 'bridge': {
         this.sfx('slide');
         const crowded = this.cfg.seats.map((_, i) => i).filter((i) => x.crowd.includes(x.picks[i]));
-        this.showBox(h('h3', {}, 'Puente de mayo'), this.envelopes((i) => this.town(x.picks[i]), crowded));
+        this.showBox(h('h3', {}, this.eventTitle('puente')), this.envelopes((i) => this.town(x.picks[i]), crowded));
         const free = x.crowd.every((t) => L.owner[t] < 0);
         this.say(x.crowd.length ? `¡Atasco en ${x.crowd.map((t) => this.town(t)).join(' y ')}!${free ? (x.crowd.length > 1 ? ' Como están en venta, acampáis gratis.' : ' Como está en venta, acampáis gratis.') : ''}` : 'Cada uno se ha ido por su lado: nadie paga.');
         if (x.crowd.length) {
@@ -708,7 +738,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       }
       case 'wedding': {
         this.sfx('bell');
-        this.showBox(h('h3', {}, 'La boda de la sobrina'), this.envelopes((i) => (x.offers[i] > 0 ? String(x.offers[i]) : 'No juega'), x.winners));
+        this.showBox(h('h3', {}, this.eventTitle('boda')), this.envelopes((i) => (x.offers[i] > 0 ? String(x.offers[i]) : 'No juega'), x.winners));
         this.say(x.winners.length > 1 ? `Empate: ${x.winners.map((i) => this.name(i)).join(' y ')} se reparten la boda, ${x.k} cada uno.` : `El banquete es para ${this.name(x.winners[0])} por ${x.k}.`, saca('boda'));
         for (const i of x.winners) {
           void this.map.coins([266, 640], this.chipAt(i), 3, this.dur(700));
@@ -1266,7 +1296,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       ask,
       sent,
       over: s.phase === 'over',
-      title: s.phase === 'over' ? 'Fin de la partida' : sent ? 'Sobre entregado' : !still ? 'Mira la tele' : together ? (s.phase === 'auction' ? `Subasta de ${this.town(s.town)}` : EVENTS[s.event!.kind].title) : s.phase === 'trade' && o ? `${this.name(o.to)} se lo piensa` : s.phase === 'inspect' ? `Inspección de ${this.town(s.visit?.town ?? 0)}` : s.phase === 'prank' ? `${this.name(s.turn)} duerme la siesta` : `Juega ${this.name(pending(s)[0] ?? s.turn) || turnName}`,
+      title: s.phase === 'over' ? 'Fin de la partida' : sent ? 'Sobre entregado' : !still ? 'Mira la tele' : together ? (s.phase === 'auction' ? `Subasta de ${this.town(s.town)}` : this.eventTitle(s.event!.kind)) : s.phase === 'trade' && o ? `${this.name(o.to)} se lo piensa` : s.phase === 'inspect' ? `Inspección de ${this.town(s.visit?.town ?? 0)}` : s.phase === 'prank' ? `${this.name(s.turn)} duerme la siesta` : `Juega ${this.name(pending(s)[0] ?? s.turn) || turnName}`,
       cash: this.cash[seat],
       worth: Math.round(worth(s, seat)),
       lap: s.lap[seat],

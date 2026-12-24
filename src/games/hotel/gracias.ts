@@ -63,6 +63,10 @@ const PILES = {
   noche3: ['Me han doblado hasta los calcetines.', 'El albornoz se viene a casa conmigo.', 'Comí por tres. Pagué por seis.', 'La piscina, estupenda. La factura, más honda.', 'He repetido postre por amortizar.', 'Hasta la croqueta llevaba apellidos.', 'Me llamaron «excelencia». Y lo cobraron.'],
   carisima: ['Con lo que he pagado, una llave es mía.', 'He dejado de propina el reloj.', 'La cuenta venía con pañuelos.', '¿Esto era por noche o por año?', 'He pedido la cuenta desde la cama, por si acaso.', 'Me llevo el jabón. Y el grifo.'],
   obra: ['El albañil dice que mañana sin falta', 'Lleva dos cafés y un ladrillo', 'El plano era una servilleta', 'Ha quedado recto, si inclinas la cabeza', 'Falta una puerta, pero sobra una ventana', 'Los vecinos ya preguntan cuánto queda', 'Eso no estaba en el presupuesto', 'Aquí iba un baño'],
+  /** Cómo se llama cada suceso que vuelve a salir. */
+  puentes: ['Puente de mayo', 'Puente del Pilar', 'Puente de agosto', 'Puente de la Constitución', 'Puente de Todos los Santos', 'Acueducto de diciembre'],
+  bodas: ['La boda de la sobrina', 'La boda del primo del pueblo', 'La boda de la vecina del quinto', 'La boda del cuñado, la tercera'],
+  maletas: ['Huele a chorizo', 'Dentro hay algo que ronca', 'Pesa como si llevara un jamonero', 'Suena a castañuelas', 'Pone «Benidorm 1987»', 'Lleva tres sombrillas atadas', 'Gotea horchata'],
   boda: ['¡Vivan los novios!', '¡Que se besen!', 'El cuñado ya ha cogido el micrófono', 'La tarta ha llegado entera. Casi', 'El primo del pueblo pide otra de gambas'],
   platos: ['Y que queden bien secos', 'La sartén de la paella es suya', 'Aún quedan los de la boda', 'Con guantes, que es de categoría', 'El estropajo ya le conoce'],
   martillo: ['¡Adjudicado!', '¡A la una, a las dos y vendido!', 'Y no se admiten devoluciones', '¡Suyo, con goteras y todo!'],

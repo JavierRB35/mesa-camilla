@@ -3,7 +3,7 @@ import type { Level } from '../src/core/players';
 import { acceptsTrade, selfPlay } from '../src/games/hotel/ai';
 import { DARES, BLAMES, POSTCARD_ART, STAY_ART, TODAS, awards, saca, type Pila } from '../src/games/hotel/gracias';
 import { PROP_ART, propUrl, vig } from '../src/games/hotel/dibujos';
-import { ASKS, act, bestBid, alive, create, halfPrice, invested, leaders, night, pending, POSTCARDS, PROPS, r10, RISE, RISE_FROM, rulings, shut, SQUARES, starCost, STAYS, stop, TOWNS, worth, type Act, type HState } from '../src/games/hotel/rules';
+import { ASKS, act, bestBid, alive, create, halfPrice, invested, leaders, NEWS, night, pending, POSTCARDS, PROPS, r10, RISE, RISE_FROM, rulings, shut, SQUARES, starCost, STAYS, stop, TOWNS, worth, type Act, type HState } from '../src/games/hotel/rules';
 
 const ok = (r: HState | string): HState => {
   if (typeof r === 'string') throw new Error(r);
@@ -443,6 +443,26 @@ describe('Pensión completa: situaciones de risa', () => {
       expect(x.other === undefined).toBe(p.who === 'todos');
       expect(p.text.includes('{otro}')).toBe(p.who === 'otro');
       if (p.swap) expect(s.pos[x.other!]).toBe(POSTAL);
+    });
+  });
+  it('«Última hora» toca a todos los que siguen, sin dejar a nadie en números rojos', () => {
+    const E = SQUARES.indexOf('E');
+    NEWS.forEach((x, ask) => {
+      // Con dos, sin móviles y sin hoteles solo pueden salir el puente y la noticia: se quita el puente.
+      const base = { ...owned(owned(make(3, { race: false }), ALTEA, 1, 2), COMBARRO, 2), asks: { culpa: [], reto: [], noticia: [ask] }, cash: [2000, 5, 900] };
+      let r: HState | undefined;
+      for (let seed = 1; seed < 400 && !r; seed++) {
+        const pos = [E - 7 + (E < 7 ? 36 : 0), 0, 0];
+        const s = act({ ...structuredClone(base), pos, seed, lastEvent: 'puente' }, 0, { t: 'roll' });
+        if (typeof s !== 'string' && s.log.some((q) => q.t === 'news')) r = s;
+      }
+      const step = r!.log.find((q) => q.t === 'news') as { ask: number; paid: number[] };
+      expect(step.ask).toBe(ask);
+      expect(r!.cash.every((c) => c >= 0)).toBe(true);
+      const all = { cabeza: [1, 1, 1], pueblo: [0, 1, 1], estrella: [0, 2, 0], primero: null, ultimo: null }[x.per];
+      if (all) expect(step.paid).toEqual(all.map((q, i) => Math.max(q * x.k, -[2300, 5, 900][i]) || 0));
+      else expect(step.paid.filter((p) => p !== 0)).toHaveLength(1);
+      if (x.per === 'primero') expect(step.paid[0]).toBe(x.k);
     });
   });
   it('hay un dibujo y un texto para cada cosa que puede salir', () => {
