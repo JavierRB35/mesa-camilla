@@ -288,6 +288,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     if (!v) return;
     const t = v.town;
     const kids = [pic(STAY_ART[v.stay]), h('h3', {}, `${STAYS[v.stay].text}`), h('p', {}, `${STAR_NAMES[this.s.stars[t]]} de ${this.town(t)}, de ${this.name(this.s.owner[t])}. La noche cuesta ${money(night(this.s, t))}.`)];
+    if (!pop) kids.push(h('p', { class: 'ho-tit' }, `Subir a ${money(this.ruled('sube'))}${rulings(this.s).includes('cierra') ? ', ' : ' o '}bajar a ${money(this.ruled('baja'))}${rulings(this.s).includes('cierra') ? ' o cerrar' : ''}`));
     if (pop) this.popBox(...kids);
     else this.showBox(...kids);
     this.box.classList.add('visita');
@@ -442,7 +443,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         await this.beat(900);
         this.sfx(STAYS[x.stay].good ? 'xylo' : 'nope');
         this.stayBox(true);
-        this.say(`Inspección de ${this.name(x.seat)} en ${this.town(x.town)}: ${lower(STAYS[x.stay].text)}.`, '', 'jugada');
+        this.say(`Inspección de ${this.name(x.seat)} en ${this.town(x.town)}: ${lower(STAYS[x.stay].text)}.`);
         this.short(`${this.name(x.seat)} inspecciona ${this.town(x.town)}.`);
         await this.beat(2300);
         break;
@@ -467,7 +468,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
           this.map.amount(`${up ? '+' : '−'}${Math.abs(x.pct)} %`, this.map.roof(x.town, L), this.dur(1800), !up);
           // Hace lo contrario de lo que pedía el suceso: eso siempre se comenta.
           const quip = up !== good ? saca(up ? 'soborno' : 'ingrato') : aVeces(up ? 'sube' : 'baja');
-          this.say(`${w} ${up ? 'sube' : 'baja'} un ${Math.abs(x.pct)} % el precio de ${t}.`, quip, 'jugada');
+          this.say(`${w} ${up ? 'sube' : 'baja'} un ${Math.abs(x.pct)} % el precio de ${t}.`, quip);
           this.news[L.owner[x.town]] = `${w} te ${up ? 'sube' : 'baja'} un ${Math.abs(x.pct)} % el precio de ${t}.`;
           await this.map.sync(L);
           await this.beat(quip ? 2300 : 1700);
@@ -651,7 +652,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         const q = this.question();
         const how = this.phones ? e.phones : e.remote;
         this.popBox(pic(EVENT_ART[x.kind]), q ? h('p', { class: 'ho-tit' }, e.title) : '', h('h3', {}, q || e.title), h('p', {}, how));
-        this.say(`${e.title.replace(/[¡!]/g, '')}. ${q ? `${q} ` : ''}${how}`);
+        this.say(`${e.title.replace(/[¡!]/g, '').replace(/([^?])$/, '$1.')} ${q ? `${q} ` : ''}${how}`);
         this.short(this.phones ? 'Suceso para todos.' : 'Suceso para todos, por turnos.');
         await this.beat(x.kind === 'maleta' ? 1200 : x.kind === 'reto' ? 5200 : q ? 4000 : 2800);
         break;
@@ -1001,7 +1002,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       case 'inspect': {
         const v = s.visit;
         text = p ? `${who} decide qué hace con ${this.town(v?.town ?? 0)}.` : `${who}, ¿qué haces con ${this.town(v?.town ?? 0)}?`;
-        if (v) btns = rulings(s).map((w): PanelButton => ({ label: w === 'cierra' ? 'Cerrar' : `${w === 'sube' ? 'Subir' : 'Bajar'} a ${money(this.ruled(w))}`, key: w, primary: w === (STAYS[v.stay].good ? 'sube' : 'baja'), onClick: go({ t: 'rule', what: w }) }));
+        if (v) btns = rulings(s).map((w): PanelButton => ({ label: w === 'cierra' ? 'Cerrar' : w === 'sube' ? 'Subir' : 'Bajar', key: w, primary: w === (STAYS[v.stay].good ? 'sube' : 'baja'), onClick: go({ t: 'rule', what: w }) }));
         focus ??= v && STAYS[v.stay].good ? 'sube' : 'baja';
         break;
       }
@@ -1153,7 +1154,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       if (!this.alive) return;
       this.sfx('xylo');
       this.popBox(pic('premio'), h('p', { class: 'ho-tit' }, 'Premios de la casa'), h('h3', {}, a.title), h('p', {}, `${this.name(a.seat)}. ${a.why}.`));
-      this.say(`${a.title}: ${this.name(a.seat)}. ${a.why}.`, '', 'jugada');
+      this.say(`${a.title}: ${this.name(a.seat)}. ${a.why}.`);
       this.short(`${a.title}: ${this.name(a.seat)}.`);
       await this.beat(2900);
     }

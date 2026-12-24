@@ -116,7 +116,7 @@ export const GAMES: GameMeta[] = [
       { key: 'partida', label: 'Cómo acaba', help: 'Por vueltas: corta y sin eliminados. Hasta que quede uno: larga, unos tres cuartos de hora con cuatro y hora y cuarto con seis.', options: [{ value: 'vueltas', label: 'Por vueltas' }, { value: 'uno', label: 'Hasta que quede uno' }], def: 'vueltas' },
       { key: 'vueltas', label: 'Vueltas', help: 'La partida acaba cuando alguien completa estas vueltas y termina la ronda. Con tres, unos 28 minutos si sois cuatro.', options: [{ value: '3', label: 'Tres' }, { value: '2', label: 'Dos' }, { value: '4', label: 'Cuatro' }], def: '3', when: (_n, v) => v.partida !== 'uno' },
       { key: 'socios', label: 'Sociedades', help: 'Si duermes en el hotel de otro, puedes proponerle comprar la mitad: obras y noches, a medias.', options: SI_NO, def: 'si', when: (n) => n >= 5 },
-      { key: 'retos', label: 'Retos en la mesa', help: 'De vez en cuando, todos hacéis una payasada, como imitar a una gaviota, y votáis al mejor. Hacen falta tres personas.', options: SI_NO, def: 'si', when: (n) => n >= 3 },
+      { key: 'retos', label: 'Retos en la mesa', help: 'De vez en cuando, todos imitáis algo y votáis al mejor. Hacen falta tres personas.', options: SI_NO, def: 'si', when: (n) => n >= 3 },
     ],
   },
   {
