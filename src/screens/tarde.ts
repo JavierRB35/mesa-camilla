@@ -5,6 +5,7 @@
  */
 import type { App, Screen } from '../app';
 import { play } from '../core/audio';
+import { lista } from '../core/lista';
 import { seatName, type Seat } from '../core/players';
 import { newSeed } from '../core/rng';
 import type { SavedTable } from '../core/save';
@@ -33,9 +34,6 @@ interface TDraft {
 
 /** Cómo se llama la tarde en pantalla. */
 const tardeName = (sobremesa: boolean) => (sobremesa ? 'La sobremesa' : 'La tarde de juegos');
-
-/** «Ana», «Ana y Luis», «Ana, Luis y Mar». */
-const andList = (names: string[]) => (names.length < 3 ? names.join(' y ') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`);
 
 /** Desde el inicio: la tarde en curso o una nueva. */
 export function openTarde(app: App): void {
@@ -208,7 +206,7 @@ export function hubScreen(app: App): Screen {
   if (!t) return { el: h('div'), back: () => app.goHome() };
   const done = finished(t);
   const name = (i: number) => seatName(t.seats[i], t.seats);
-  const who = (seats: number[]) => andList(seats.map(name));
+  const who = (seats: number[]) => lista(seats.map(name));
   const titles = new Map(honors(t).map((x) => [x.game, x.title]));
   const games = h(
     'div',
@@ -328,11 +326,11 @@ function tardeDiploma(app: App): void {
   const rows = standings(t);
   const top = rows.filter((r) => r.place === 1);
   const name = (i: number) => seatName(t.seats[i], t.seats);
-  const winner = andList(top.map((r) => name(r.seat)));
+  const winner = lista(top.map((r) => name(r.seat)));
   const score = rows.map((r) => `${name(r.seat)} ${r.total}`).join(' · ');
   const facts = t.sobremesa ? [score] : [`${t.results.length} juegos: ${t.results.map((r) => REGISTRY[r.game].name).join(', ')}.`, score];
   // Reconocimientos de La sobremesa: el título de cada juego para quien lo ganó.
-  const list = t.sobremesa ? honors(t).map((x) => ({ title: x.title, who: andList(x.seats.map(name)), identity: x.seats.length === 1 ? t.seats[x.seats[0]].identity : -1 })) : undefined;
+  const list = t.sobremesa ? honors(t).map((x) => ({ title: x.title, who: lista(x.seats.map(name)), identity: x.seats.length === 1 ? t.seats[x.seats[0]].identity : -1 })) : undefined;
   app.save.update((s) => (s.tarde = null));
   play('applause');
   showDiploma(
