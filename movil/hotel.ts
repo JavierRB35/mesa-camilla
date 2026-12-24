@@ -98,7 +98,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
       case 'culpa':
       case 'reto':
         parts.push(
-          head(g.question, g.ask === 'culpa' ? 'El más señalado paga 50 a cada uno que le señale.' : 'Primero hacedlo todos. Luego vota al mejor.'),
+          head(g.question, g.ask === 'culpa' ? 'El más señalado paga 50 a cada uno de los que le señalen.' : 'Primero hacedlo todos. Luego vota al mejor.'),
           el('div', { class: `ho-grid${g.people.length <= 3 ? ' pocos' : ''}` }, ...g.people.map((x) => townBtn(c, x.name, '', '', can, go({ t: 'vote', who: x.seat }), x.color))),
         );
         break;
