@@ -798,8 +798,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   onCommand(seat: number, cmd: Command): CommandReply {
     if (!this.alive || this.seat(seat)?.kind !== 'persona') return { ok: false, msg: 'Este asiento no está en la partida.' };
     if (this.phones?.hub.paused || this.app.hasDialog()) return { ok: false, msg: pausedMsg(this.app) };
+    // La maleta se decide al momento, aunque la tele aún esté contando de quién es. Quien la cogió puede tocar dos veces.
+    if (cmd.t === 'grab' && cmd.key !== this.key()) return this.s.log.some((x) => x.t === 'suitcase' && x.seat === seat) ? { ok: true } : { ok: false, msg: 'Se te han adelantado.' };
     if (this.busy || this.flowing) return { ok: false, retry: cmd.t !== 'grab', msg: 'Un momento, que la tele aún lo está enseñando.' };
-    if (cmd.key !== this.key()) return { ok: false, msg: cmd.t === 'grab' ? 'Se te han adelantado.' : 'Eso ya pasó: mira la tele.' };
+    if (cmd.key !== this.key()) return { ok: false, msg: 'Eso ya pasó: mira la tele.' };
     const a = this.parse(seat, cmd);
     if (!a) return { ok: false, msg: 'No te he entendido.' };
     const r = act(this.s, seat, a);
