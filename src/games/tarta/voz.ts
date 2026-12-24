@@ -24,6 +24,7 @@ const SUENA: [string, string][] = (
     ['Jurassic Park', 'Yurásic Park'], ['Master and Commander', 'Máster and Comander'], ['Blow-Up', 'Blou ap'], ['Stop motion', 'Stop moushon'], ['Motion capture', 'Moushon cápcher'], ['Cel shading', 'Sel sheidin'],
     ['Mayflower', 'Méiflauer'], ['Endeavour', 'Endévor'], ['Bounty', 'Baunti'], ['Beagle', 'Bígel'], ['Jolly Roger', 'Yoli Róyer'], ['Union Jack', 'Yunion Yak'], ['Old Glory', 'Ould Glori'],
     ['World Wide Web', 'Uorl Uaid Ueb'], ['Software', 'Sófgüer'], ['James Webb', 'Yeims Ueb'], ['Bill of Rights', 'Bil of Raits'], ['Petition of Right', 'Petishon of Rait'], ['US Open', 'Iu Es Oupen'], ['PGA Championship', 'Pe Ge A Chámpionship'], ['Baker Street', 'Béiker Strit'],
+    ['MasterChef', 'Máster chef'], ['Bake Off', 'Beik of'], ['Snowboard', 'Snóubor'], ['Camellia', 'Camelia'], ['Alcáçovas', 'Alcásovas'],
   ] as [string, string][]
 ).sort((a, b) => b[0].length - a[0].length);
 const escapa = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

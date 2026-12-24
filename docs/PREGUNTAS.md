@@ -1,6 +1,6 @@
 # Las preguntas de La tarta del saber
 
-Van escritas en la app: seis temas y dos niveles, en `src/games/tarta/preguntas/`. Los ficheros `creativo-*.json` son las de la persona creativa, ya revisadas; los `propias-*.json`, las nuestras.
+Van escritas en la app: seis temas y dos niveles, en `src/games/tarta/preguntas/`. Los ficheros `creativo-*.json` y `creativo2.json` (su segunda tanda) son las de la persona creativa, ya revisadas; los `propias-*.json`, las nuestras.
 
 ## Comprobar lo que hay
 
@@ -17,6 +17,8 @@ Cuenta las preguntas por tema y nivel, y avisa de fallos de formato, repetidas y
 3. Lee las que pasan: el detector mira la forma y las repeticiones, **no si la respuesta es verdad**. Hay que contrastarla con su fuente.
 4. `node scripts/preguntas.mjs entrega.txt --guardar nombre` guarda las buenas con su identificador.
 5. `npx vitest run tests/tarta.test.ts`.
+
+Solo hay dos niveles. Si una entrega trae el nivel «medio», se reparte pregunta a pregunta entre `facil` y `dificil` antes de pasarla.
 
 ## Qué se descarta
 
