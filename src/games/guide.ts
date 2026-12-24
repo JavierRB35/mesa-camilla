@@ -97,6 +97,13 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Hay que asistir al palo que sale. Gana la baza el triunfo más alto o, si no, la más alta del palo.',
     'Acertar da 10 puntos más 5 por baza; fallar resta 5 por cada baza de diferencia.',
   ] },
+  hotel: { title: 'Pensión completa', steps: [
+    'Antes de tirar puedes hacer una obra (una estrella más en uno de tus hoteles) o proponer un trato.',
+    'Tira los dos dados. En un pueblo libre, lo compras o sale a subasta con sobres cerrados.',
+    'En el pueblo de otro pagas la noche: más cara cuantas más estrellas y en temporada. En el tuyo descansas gratis.',
+    'Si no te llega, el banco te recompra estrellas y parcelas a mitad de precio. Nadie queda eliminado.',
+    'Cuando alguien completa las vueltas y acaba la ronda, gana quien sume más entre dinero, parcelas y estrellas. Eso marca el puesto (1.º, 2.º…) de cada uno.',
+  ] },
   siete: { title: 'Siete y media', steps: [
     'Del as al siete, cada carta vale lo que marca; la sota, el caballo y el rey, medio punto.',
     'Cada uno recibe una carta tapada y dice cuántos garbanzos pone, de 1 a 3.',
@@ -108,6 +115,12 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Agrupa cartas del mismo número o escaleras de tres o más del mismo palo.',
     'Cierra cuando los puntos de cartas sueltas lo permitan. La mesa cuenta las combinaciones.',
     'Superar el límite de puntos elimina, salvo reenganche si se permite. Una escalera de siete es chinchón.',
+  ] },
+  tarta: { title: 'La tarta del saber', steps: [
+    'La ruleta elige el tema y la tele hace una pregunta. Contestáis todos a la vez, cada uno en su móvil y en secreto.',
+    'Tenéis 20 segundos y una sola respuesta. Los peques pueden jugar con dos opciones en vez de cuatro.',
+    'Con dos aciertos de un tema ganas su porción de la tarta. Fallar no quita nada.',
+    'En la partida corta gana quien tenga más porciones. En la completa, quien junte las seis y acierte después una pregunta final.',
   ] },
   ahorcado: { title: 'Ahorcado', steps: [
     'La tele elige una palabra del tema. Cada uno, en su turno, dice una letra con el mando o con su móvil.',

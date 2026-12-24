@@ -1302,3 +1302,110 @@ main.oca.ahorcado .ah-mkey:disabled:not(.ah-ok):not(.ah-ko) { opacity: .55; }
   main.oca.ahorcado > .ah-mabc { grid-column: 1 / -1; grid-row: 3; grid-template-columns: repeat(9, 1fr); }
   .ah-mkey { font-size: 26px; }
 }
+
+/* ---------- Pensión completa (hoteles) ---------- */
+main.oca.hotel .btn { min-height: 58px; }
+.ho-cash { font-size: 24px; }
+main.oca.hotel > .ho-main { flex: 1 1 0; min-height: 90px; border-radius: 26px; font-size: 38px; }
+main.oca.hotel > .ho-grab { font-size: 52px; max-height: none; }
+main.oca.hotel > .ho-back { flex: none; }
+.ho-two { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ho-two .btn { min-height: 104px; border-radius: 22px; font-size: 25px; }
+.ho-card, .ho-deal { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 14px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 20px; text-align: center; overflow: auto; }
+.ho-card h2 { margin: 0; font: 700 38px/1.1 Lora, serif; }
+.ho-card p { margin: 0; font-size: 20px; }
+.ho-card strong { font: 700 28px/1.2 Lora, serif; color: #7c1d18; }
+.ho-deal { gap: 14px; }
+.ho-deal > div { width: 100%; }
+.ho-deal > div + div { border-top: 2px dashed #b9a27a; padding-top: 12px; }
+.ho-deal span { display: block; font-size: 18px; }
+.ho-deal strong { font: 700 26px/1.2 Lora, serif; }
+.ho-stepper { flex: none; display: flex; flex-direction: column; gap: 10px; }
+.ho-stepper output { padding: 10px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 20px; font: 700 48px/1.15 Lora, serif; text-align: center; }
+.ho-step-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+main.oca.hotel .ho-step-row .btn { min-height: clamp(70px, 15vh, 120px); padding: 0; font-size: 26px; }
+.ho-mine { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.ho-facts, .ho-none { margin: 0; color: var(--cream); text-align: center; font-size: 17px; }
+.ho-none { padding: 24px 8px; font-size: 20px; }
+.ho-list { flex: 1 1 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 8px; }
+.ho-row { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 14px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-left: 12px solid var(--seat); border-radius: 14px; }
+.ho-row strong { display: block; font: 700 22px/1.2 Lora, serif; }
+.ho-row span { font-size: 17px; }
+.ho-row b { font-size: 19px; white-space: nowrap; }
+.btn.ho-town { --c: var(--seat); flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; background: var(--paper); border-left: 14px solid var(--c); padding: 8px 12px; }
+.ho-town span { min-width: 0; }
+.ho-town strong { display: block; font: 700 22px/1.15 Lora, serif; }
+.ho-town small { display: block; font-size: 16px; font-weight: 400; line-height: 1.2; }
+.ho-town b { flex: none; font-size: 21px; }
+.ho-grid { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(58px, 1fr); gap: 7px; padding-bottom: 6px; }
+.ho-grid .btn.ho-town { min-height: 0; padding: 4px 8px; }
+.ho-grid .ho-town strong { font-size: 20px; }
+.ho-grid .ho-town small { font-size: 15px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ho-grid:not(.pocos) { grid-auto-rows: minmax(48px, 1fr); }
+.ho-grid:not(.pocos) .btn.ho-town { padding-block: 0; }
+.ho-grid.pocos { grid-template-columns: 1fr; }
+.ho-grid.pocos .ho-town strong { font-size: 28px; }
+.ho-grid.pocos .ho-town small { font-size: 19px; }
+@media (orientation: landscape) {
+  /* Lo que se mira o se elige, a la izquierda; los botones que cierran la jugada, a la derecha. */
+  main.oca.hotel { max-width: 900px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 8px 12px; }
+  main.oca.hotel > .dom-status { grid-column: 1 / -1; grid-row: 2; }
+  main.oca.hotel > .ho-card, main.oca.hotel > .ho-stepper { grid-column: 1; grid-row: 3 / 5; }
+  main.oca.hotel > .ho-mine, main.oca.hotel > .ho-list, main.oca.hotel > .ho-grid { grid-column: 1 / -1; grid-row: 3; }
+  main.oca.hotel > .ho-main { grid-column: 2; grid-row: 3 / 5; min-height: 0; }
+  main.oca.hotel > .ho-grab { grid-column: 1 / -1; }
+  main.oca.hotel > .ho-two { grid-column: 2; grid-row: 3 / 5; grid-template-columns: 1fr; }
+  main.oca.hotel > .ho-back { grid-column: 1 / -1; grid-row: 4; min-height: 48px; padding-block: 4px; }
+  /* Tu turno: tirar a la izquierda; obra, trato y hoteles a la derecha. */
+  main.oca.hotel > .ho-main:has(+ .ho-two) { grid-column: 1; }
+  main.oca.hotel > .ho-main + .ho-two { grid-row: 3; grid-template-columns: 1fr 1fr; }
+  main.oca.hotel > .ho-two + .ho-back { grid-column: 2; }
+  /* El dinero de un trato: el resumen encima de los botones de sumar y restar. */
+  main.oca.hotel > .ho-deal { grid-column: 1; grid-row: 3 / 5; flex-direction: row; padding: 6px 12px; }
+  main.oca.hotel > .ho-deal > div + div { border-top: 0; border-left: 2px dashed #b9a27a; padding: 0 0 0 12px; }
+  main.oca.hotel > .ho-deal:has(+ .ho-stepper) { grid-row: 3; }
+  main.oca.hotel > .ho-deal + .ho-stepper { grid-row: 4; }
+  main.oca.hotel > .ho-deal + .ho-stepper + .ho-main { grid-row: 3; font-size: 26px; }
+  main.oca.hotel > .ho-deal + .ho-stepper ~ .ho-back { grid-column: 2; min-height: 0; }
+  .ho-deal + .ho-stepper output { padding: 2px; font-size: 32px; }
+  main.oca.hotel .ho-step-row .btn { min-height: 54px; }
+  .ho-two .btn { min-height: 0; }
+  .ho-list { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+  .ho-grid { grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(48px, 1fr); }
+  .ho-grid.pocos { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- La tarta del saber ---------- */
+main.tarta .dom-status.ask strong { font-size: 24px; color: #FFF8E7; text-wrap: balance; }
+.ta-mas { flex: 1 1 auto; min-height: 0; display: grid; grid-auto-rows: minmax(0, 1fr); gap: 12px; padding-bottom: 6px; }
+.ta-ma { min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 4px 16px; border: 3px solid #2B211B; border-radius: 18px; background: #FFF8E7; color: #2B211B; font: 700 25px/1.08 'Atkinson Hyperlegible', system-ui, sans-serif; text-align: left; box-shadow: 0 5px 0 rgba(0, 0, 0, .35); }
+.ta-ma b { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; background: #173F34; color: #FFDFA3; font: 700 30px Lora, serif; }
+.ta-ma span { min-width: 0; overflow-wrap: anywhere; }
+.ta-ma:disabled { opacity: 1; }
+/* Con dos botones sobra sitio: letra más grande. */
+.ta-mas.two .ta-ma { font-size: 34px; }
+.ta-mas.two .ta-ma b { width: 64px; height: 64px; font-size: 40px; }
+.ta-ma.on { background: #F7D046; }
+.ta-ma.good { background: #CDEED3; border-color: #14532A; }
+.ta-ma.good b { background: #14532A; color: #fff; }
+.ta-ma.bad { background: #F3C9C2; border-color: #8E1C24; }
+.ta-ma.bad b { background: #8E1C24; color: #fff; }
+.ta-ma.off { background: #D9D2BE; color: #5A4A3C; box-shadow: none; }
+.ta-mgo { flex: none; min-height: 58px; }
+.ta-mpie { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; }
+.ta-mpie svg { width: 100%; height: 100%; max-height: 300px; }
+.ta-mleg { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; color: #FFF5D9; font-size: 18px; }
+.ta-mleg span { display: flex; align-items: center; gap: 8px; }
+.ta-mleg i { width: 18px; height: 18px; border-radius: 5px; background: var(--c); border: 2px solid #FFF5D9; }
+@media (orientation: landscape) {
+  main.oca.tarta { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px 16px; }
+  main.oca.tarta > .bar { grid-column: 1 / -1; }
+  main.oca.tarta > .dom-status { grid-column: 1; grid-row: 2; align-self: center; }
+  main.oca.tarta > .ta-mas, main.oca.tarta > .ta-mpie { grid-column: 2; grid-row: 2 / 4; }
+  main.oca.tarta > .ta-mgo, main.oca.tarta > .ta-mleg { grid-column: 1; grid-row: 3; }
+  .ta-mleg { grid-template-columns: max-content; justify-content: center; gap: 2px; line-height: 1.25; }
+  .ta-ma { min-height: 0; font-size: 21px; }
+  .ta-ma b { width: 38px; height: 38px; font-size: 24px; }
+  .ta-mas.two .ta-ma { font-size: 28px; }
+  .ta-mas.two .ta-ma b { width: 54px; height: 54px; font-size: 34px; }
+}

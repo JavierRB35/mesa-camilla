@@ -101,6 +101,20 @@ export const GAMES: GameMeta[] = [
     },
   },
   {
+    id: 'hotel',
+    family: 'tablero',
+    name: 'Pensión completa',
+    min: 2,
+    max: 6,
+    start: 4,
+    blurb: 'Compra pueblos, levanta hoteles y cobra la noche.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil es el mando y guarda los sobres de las subastas. El tablero se ve en la tele. Sin instalar nada.', options: SI_NO, def: 'si' },
+      { key: 'vueltas', label: 'Vueltas', help: 'La partida acaba cuando alguien completa estas vueltas y termina la ronda. Con tres, unos 28 minutos si sois cuatro.', options: [{ value: '3', label: 'Tres' }, { value: '2', label: 'Dos' }, { value: '4', label: 'Cuatro' }], def: '3' },
+      { key: 'socios', label: 'Sociedades', help: 'Si duermes en el hotel de otro, puedes proponerle comprar la mitad: obras y noches, a medias.', options: SI_NO, def: 'si', when: (n) => n >= 5 },
+    ],
+  },
+  {
     id: 'damas',
     family: 'tablero',
     name: 'Damas',
@@ -346,6 +360,21 @@ export const GAMES: GameMeta[] = [
       { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil hace de mando: eliges ficha y destino y la tele lo señala. Sin instalar nada.', options: SI_NO, def: 'no' },
     ],
     check: (n) => (n === 5 ? 'Se juega a 2, 3, 4 o 6: con 5 una punta se quedaría sin rival enfrente.' : null),
+  },
+  {
+    id: 'tarta',
+    quick: false,
+    family: 'salon',
+    name: 'La tarta del saber',
+    min: 2,
+    max: 6,
+    start: 4,
+    blurb: 'Preguntas para todos a la vez. Con el móvil de cada uno.',
+    variants: [
+      { key: 'partida', label: 'Partida', help: 'Corta: gana quien tenga más porciones al acabar las preguntas. Completa: las seis porciones y una pregunta final.', options: [{ value: '20', label: 'Corta (20 preguntas)' }, { value: '12', label: 'Muy corta (12)' }, { value: 'completa', label: 'Tarta completa' }], def: '20' },
+      { key: 'nivel', label: 'Preguntas', help: 'Los peques pueden jugar con dos respuestas en vez de cuatro: cada uno lo elige en su móvil.', options: [{ value: 'mezcla', label: 'Mezcladas' }, { value: 'facil', label: 'Fáciles' }, { value: 'dificil', label: 'Difíciles' }], def: 'mezcla' },
+    ],
+    humansOnly: true,
   },
   {
     id: 'ahorcado',

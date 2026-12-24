@@ -9,6 +9,8 @@ import { cupSvg, pokerDie } from '../games/mentiroso/art';
 import { maskSvg } from '../games/impostor';
 import { fleetArt } from '../games/flota';
 import { cardSvg } from '../cards/baraja';
+import { facade } from '../games/hotel';
+import { cakeSvg } from '../games/tarta/art';
 import { figureSvg } from '../games/ahorcado/art';
 
 const ink = '#30201a';
@@ -55,6 +57,8 @@ function scene(g: GameId): string {
 <path d="M35 94l-6 -19M64 106l3 -20M260 115l6 -18" stroke="#70391a" stroke-width="11" stroke-linecap="round"/>
 <g transform="translate(142 111) scale(1.86)">${goose()}</g>
 <g transform="translate(200 162) rotate(13 34 34)">${dieSvg(6,68)}</g>`;
+    case 'hotel':
+      return `<rect width="300" height="260" fill="#9ED3EA"/><path d="M0 176Q75 160 150 176T300 176V260H0Z" fill="#1F86B8"/><g transform="translate(20 -10) scale(1.28)">${facade()}</g><text x="150" y="246" font-size="34" fill="#F7D046" stroke="${ink}" stroke-width="5" paint-order="stroke" text-anchor="middle" font-family="sans-serif">★★★★</text>`;
     case 'chinas':
       return `<rect width="300" height="260" fill="#E8D3A8"/><g transform="translate(30 0) scale(.2675)">${starSvg(['#D7322B', '#2F6FB2', '#F2BE22', '#3E8E41', '#8E44AD', '#E67E22']).replace(/<\/?svg[^>]*>/g, '')}</g>`;
     case 'damas':
@@ -195,6 +199,8 @@ ${[11, 12, 13, 14, 15].map((c, k) => `<g transform="translate(${30 + k * 50} ${5
       const tiles = ['O', '', 'A'].map((c, i) => `<rect x="${60 + i * 64}" y="196" width="54" height="50" rx="8" fill="#FFF5D9" stroke="${ink}" stroke-width="4"/><text x="${87 + i * 64}" y="234" text-anchor="middle" font-family="Lora, serif" font-weight="700" font-size="38" fill="${ink}">${c}</text>`).join('');
       return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="translate(78 8) scale(.76)">${fig}</g>${tiles}`;
     }
+    case 'tarta':
+      return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="translate(12 24) scale(.92)">${cakeSvg([2, 2, 2, 2, 0, 2]).replace(/<\/?svg[^>]*>/g, '').replace(/^/, '<g transform="translate(150 132)">')}</g></g>`;
     case 'impostor': {
       const inner = (s: string) => s.replace(/<\/?svg[^>]*>/g, '');
       return `<rect width="300" height="260" fill="#5E3D8F"/><circle cx="150" cy="130" r="112" fill="#7A55B0"/>

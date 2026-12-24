@@ -16,11 +16,13 @@ import { BURRO } from './burro';
 import { POCHA } from './pocha';
 import { AHORCADO } from './ahorcado';
 import { CUENTA_GAME, ENTENDEDOR_GAME, OVEJA_GAME, CAMBIO_GAME, INTRUSO_GAME, TINTA_GAME, VEO_GAME } from './todos';
+import { TARTA } from './tarta';
 import { CHINCHON } from './chinchon';
 import { IMPOSTOR } from './impostor';
 import { FLOTA } from './flota';
 import { TUTE } from './tute';
 import { CHINAS } from './chinas';
+import { HOTEL } from './hotel';
 import type { GameId } from './types';
 
 export const REGISTRY: Record<GameId, GameDef<any>> = {
@@ -50,9 +52,11 @@ export const REGISTRY: Record<GameId, GameDef<any>> = {
   burro: BURRO,
   pocha: POCHA,
   ahorcado: AHORCADO,
+  tarta: TARTA,
   chinchon: CHINCHON,
   impostor: IMPOSTOR,
   flota: FLOTA,
   tute: TUTE,
   chinas: CHINAS,
+  hotel: HOTEL,
 };
