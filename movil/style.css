@@ -1331,6 +1331,8 @@ main.oca.hotel .ho-step-row .btn { min-height: clamp(70px, 15vh, 120px); padding
 /* Lo último que le ha pasado a este jugador, mientras mira la tele. */
 .ho-news { margin: 0; padding: 10px 14px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; font: 700 19px/1.25 Lora, serif; text-align: center; }
 main.oca.hotel > .ho-vig { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; }
+.ho-rule { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+.ho-rule .btn { font-size: 29px; }
 .ho-rule.tres .btn:last-child { grid-column: 1 / -1; min-height: 72px; }
 .ho-props { flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; }
 main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 0; padding: 8px 14px; border-radius: 22px; font-size: 24px; line-height: 1.15; }

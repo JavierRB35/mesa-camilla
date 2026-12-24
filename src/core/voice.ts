@@ -50,6 +50,11 @@ export function setVoiceSink(fn: ((text: string) => void) | null): void {
   busyUntil = 0;
 }
 
+/** Lo que le queda a la frase que se está diciendo, en milisegundos (0: callado). */
+export function talking(): number {
+  return level === 'no' ? 0 : Math.max(0, busyUntil - Date.now());
+}
+
 /** Lo que tarda, más o menos, en decirse una frase. */
 export function spokenMs(text: string): number {
   return 500 + text.length * 68;
