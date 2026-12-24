@@ -559,9 +559,6 @@ export interface HotelTownInfo {
   /** Nombre y color del dueño; vacío si está en venta. */
   owner: string;
   color: string;
-  /** Solo para el crítico: la próxima noche si lo pone por las nubes o verde; 0 si ya no puede. */
-  up?: number;
-  down?: number;
 }
 export interface HotelMine extends HotelTownInfo {
   /** Lo que me cuesta la siguiente estrella; 0 si no se puede hacer ahora. */
@@ -571,7 +568,7 @@ export interface HotelMine extends HotelTownInfo {
   /** A medias con otro jugador. */
   half: boolean;
 }
-export type HotelAsk = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'critic';
+export type HotelAsk = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank';
 
 export interface HotelPhoneView {
   game: 'hotel';
@@ -592,10 +589,18 @@ export interface HotelPhoneView {
   round: number;
   /** Recta final de la larga: por cuánto van las noches («1,5»); vacío si no ha empezado. */
   finale: string;
-  /** Se arruinó: ahora es crítico. */
+  /** Se arruinó: ahora es inspector. */
   out: boolean;
-  /** Crítico: lo último que escribió y qué ha pasado después; vacío si aún no ha escrito. */
-  press: string;
+  /** Lo último que le ha pasado a este jugador («Has cobrado 180 de Mar…»); vacío si nada. */
+  news: string;
+  /** Votaciones: a quién se puede elegir. */
+  people: { seat: number; name: string; color: string }[];
+  /** La acusación o el reto que se vota; en la broma, quién duerme. */
+  question: string;
+  /** Broma de la siesta: lo que se le puede poner en el coche (número de `PROP_ART`). */
+  props: number[];
+  /** Inspector: qué le ha pasado, dónde y lo que puede decidir. `art`: nombre de la viñeta. */
+  visit: { town: string; owner: string; text: string; art: string; night: number; up: number; down: number; close: boolean } | null;
   season: 'verano' | 'invierno';
   mine: HotelMine[];
   canOffer: boolean;

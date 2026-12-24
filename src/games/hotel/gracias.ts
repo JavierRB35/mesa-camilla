@@ -1,0 +1,124 @@
+/**
+ * Los textos de risa de Pensión completa: quejas de los huéspedes, votaciones, retos, sueños, obras y
+ * premios del final. Las reglas solo saben de números; aquí se les pone cara y voz.
+ *
+ * Nada se repite hasta que se gasta su montón (los montones duran mientras la app esté abierta), y los
+ * remates de lo que pasa a menudo salen una de cada tres veces, como los del narrador.
+ */
+import { tocaGracia } from '../../core/relato';
+import type { Vig } from './dibujos';
+import type { HState } from './rules';
+
+/** Viñeta de cada postal, en el orden de `POSTCARDS`. */
+export const POSTCARD_ART: Vig[] = [
+  'boda', 'autocar', 'comida', 'sobre', 'playa', 'sobre', 'fiesta', 'croqueta', 'ducha', 'loro', 'croqueta', 'ducha', 'violin', 'obras', 'playa', 'autocar',
+  'loro', 'obras', 'fiesta', 'fiesta', 'coches', 'luna', 'gaviota', 'playa', 'playa', 'foto', 'croqueta', 'ducha',
+];
+/** Viñeta de cada suceso del inspector, en el orden de `STAYS`. */
+export const STAY_ART: Vig[] = [
+  'mosca', 'bicho', 'ardilla', 'ducha', 'cama', 'cama', 'gallo', 'tuna', 'comida', 'comida', 'jabali', 'tuba', 'hundida', 'pulpo', 'poster', 'botones',
+  'servicio', 'croqueta', 'cisne', 'luna', 'abuela', 'violin', 'perro', 'comida', 'churros', 'espuma', 'llave', 'luna', 'llave', 'violin', 'gato', 'luna',
+];
+
+/** «¿Quién ha sido?», en el orden que barajan las reglas. */
+export const BLAMES: string[] = [
+  '¿Quién ha dejado la ducha abierta toda la noche?',
+  '¿Quién ha escondido una tortilla en la caja fuerte?',
+  '¿Quién ha roncado tanto que ha saltado la alarma?',
+  '¿Quién se ha llevado las zapatillas, el albornoz y la lámpara?',
+  '¿Quién ha guardado la tumbona con la toalla a las seis de la mañana?',
+  '¿Quién ha metido al perro en el ascensor y ha dicho que era su primo?',
+  '¿Quién ha llamado a recepción para preguntar dónde está recepción?',
+  '¿Quién ha freído sardinas en la plancha de la ropa?',
+  '¿Quién ha vaciado el minibar y lo ha rellenado con agua?',
+  '¿Quién ha cantado en el pasillo a las cuatro de la mañana?',
+  '¿Quién ha pedido diecisiete almohadas?',
+  '¿Quién se ha comido el centro de mesa?',
+  '¿Quién ha puesto a remojo los garbanzos en el jacuzzi?',
+  '¿Quién ha contado el final de la película en el cine de verano?',
+];
+/** Retos en la mesa, en el orden que barajan las reglas. Todos se hacen sentados y en unos segundos. */
+export const DARES: string[] = [
+  'Imitad a una gaviota que os quita el bocadillo',
+  'Poned la cara de ver la cuenta del minibar',
+  'Anunciad vuestro hotel como en la radio, en diez segundos',
+  'Roncad como quien ha comido cocido',
+  'Cantad en la ducha con el agua helada',
+  'Decid «no me gusta» a la croqueta de vuestra suegra sin que se note',
+  'Imitad la voz que anuncia los trenes con retraso',
+  'Entrad en el agua fría, dedo a dedo',
+  'Haced de estatua de plaza a la que se le posa una paloma',
+  'Despedíos de una visita que no se va nunca',
+  'Pedid silencio a la habitación de al lado, sin levantar la voz',
+  'Bailad un pasodoble sin levantaros de la silla',
+  'Explicad con gestos que se ha atascado el váter',
+  'Dad las gracias por un regalo horrible',
+];
+
+type Pile = readonly string[];
+const PILES = {
+  /** Quejas y piropos de los huéspedes, según lo que hay construido. */
+  noche0: ['Vistas magníficas: no había paredes.', 'Muy ventilado. Demasiado.', 'La ducha era la lluvia.', 'Dormí junto a un saco de cemento. Encantador.', 'El desayuno lo trajeron las hormigas.', 'Mil estrellas. Todas arriba.'],
+  noche1: ['El colchón y yo ya nos tuteamos.', 'La llave abría las cuatro habitaciones.', 'El váter hacía eco.', 'Pedí wifi y me trajeron una revista.', 'La almohada era una idea.', 'Baño compartido. Y cepillo.', 'La toalla venía ya mojada.'],
+  noche3: ['Me han doblado hasta los calcetines.', 'El albornoz se viene a casa conmigo.', 'Comí por tres. Pagué por seis.', 'La piscina, estupenda. La factura, más honda.', 'He repetido postre por amortizar.', 'Hasta la croqueta llevaba apellidos.', 'Me llamaron «excelencia». Y lo cobraron.'],
+  carisima: ['Con lo que he pagado, una llave es mía.', 'He dejado de propina el reloj.', 'La cuenta venía con pañuelos.', '¿Esto era por noche o por año?', 'He pedido la cuenta desde la cama, por si acaso.', 'Me llevo el jabón. Y el grifo.'],
+  obra: ['El albañil dice que mañana sin falta', 'Lleva dos cafés y un ladrillo', 'El plano era una servilleta', 'Ha quedado recto, si inclinas la cabeza', 'Falta una puerta, pero sobra una ventana', 'Los vecinos ya preguntan cuánto queda', 'Eso no estaba en el presupuesto', 'Aquí iba un baño'],
+  boda: ['¡Vivan los novios!', '¡Que se besen!', 'El cuñado ya ha cogido el micrófono', 'La tarta ha llegado entera. Casi', 'El primo del pueblo pide otra de gambas'],
+  platos: ['Y que queden bien secos', 'La sartén de la paella es suya', 'Aún quedan los de la boda', 'Con guantes, que es de categoría', 'El estropajo ya le conoce'],
+  martillo: ['¡Adjudicado!', '¡A la una, a las dos y vendido!', 'Y no se admiten devoluciones', '¡Suyo, con goteras y todo!'],
+  medias: ['Cuentas claras y chocolate espeso', 'Uno pone la cama y otro la almohada', 'A ver quién limpia la piscina'],
+  trato: ['¡Venga esa mano!', 'Firmado en una servilleta', 'Ninguno duerme hoy tranquilo'],
+  calabazas: ['Ni por una caja de gambas', 'Se ha reído y todo', 'Ha dicho que se lo piensa. Que no'],
+  sueno: ['Sueña que el inspector es su suegra', 'Sueña con croquetas que le persiguen', 'Sueña que cobra. Sonríe', 'Ronca en tres idiomas', 'Sueña que la piscina es de gazpacho', 'Habla en sueños y da el número de la caja fuerte', 'Sueña que encuentra aparcamiento en agosto', 'Pone el despertador para la semana que viene'],
+  /** Sentencia del inspector: hace caso a lo que le ha pasado, o hace justo lo contrario. */
+  sube: ['Que se note en la factura', 'Y que pongan más de lo mismo', 'Lo bueno se paga'],
+  baja: ['Y que den las gracias', 'Por ese precio, que traigan una manta', 'Queda apuntado en la libreta'],
+  soborno: ['Aquí huele a jamón de regalo', 'Dice que le da carácter', 'Sale silbando y con una cesta', 'Pues a él le ha gustado'],
+  ingrato: ['No le gusta ni lo bueno', 'Algo habría que quitarle', 'Tenía el día torcido', 'Se ha comido tres y aun así'],
+  cierra: ['Precinto, llave y a otra cosa', 'Que no se escape el bicho', 'El cocinero ha salido por la ventana'],
+  cerrado: ['Duerme en el coche, y gratis', 'Se lleva la almohada y ronca en el aparcamiento', 'Ha dormido con el bicho, pero no paga'],
+} satisfies Record<string, Pile>;
+export type Pila = keyof typeof PILES;
+export const TODAS: Record<Pila, Pile> = PILES;
+
+const left = new Map<Pila, string[]>();
+const last = new Map<Pila, string>();
+/** Una frase del montón, sin repetir hasta gastarlas todas (ni dos veces seguidas al rebarajar). */
+export function saca(k: Pila, rnd: () => number = Math.random): string {
+  let pile = left.get(k);
+  if (!pile?.length) {
+    pile = PILES[k].filter((f) => PILES[k].length < 2 || f !== last.get(k));
+    left.set(k, pile);
+  }
+  const f = pile.splice(Math.floor(rnd() * pile.length), 1)[0];
+  last.set(k, f);
+  return f;
+}
+/** Lo mismo, pero solo una de cada tres veces; si no, nada. */
+export const aVeces = (k: Pila, n = 3): string => (tocaGracia(`hotel:${k}`, n) ? saca(k) : '');
+
+export interface Award {
+  seat: number;
+  title: string;
+  why: string;
+}
+/** Premios de broma del final: como mucho tres, y no más de uno por cabeza. */
+export function awards(s: HState, n = 3): Award[] {
+  const times = (k: number, one: string, many: string) => (k === 1 ? one : many.replace('#', String(k)));
+  const list: { who: number[] | undefined; min: number; title: string; why: (k: number) => string }[] = [
+    { who: s.blamed, min: 1, title: 'Sospechoso Habitual', why: (k) => times(k, 'Le echaron la culpa, y sería por algo', 'Le echaron la culpa # veces, y sería por algo') },
+    { who: s.stage, min: 1, title: 'Artista de la Casa', why: (k) => times(k, 'Ganó un reto delante de testigos', 'Ganó # retos delante de testigos') },
+    { who: s.dishes, min: 1, title: 'Estropajo de Oro', why: (k) => times(k, 'Fregó los platos una vez', 'Fregó los platos # veces') },
+    { who: s.naps, min: 1, title: 'Marmota de Honor', why: (k) => times(k, 'Se durmió en plena partida', 'Se durmió # veces en plena partida') },
+    { who: s.spent, min: 300, title: 'Huésped del Año', why: (k) => `Se dejó ${String(k).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} en hoteles ajenos` },
+  ];
+  const out: Award[] = [];
+  for (const { who, min, title, why } of list) {
+    if (!who || out.length >= n) continue;
+    const best = Math.max(...who);
+    // Si empatan, para quien aún no tenga premio.
+    const seat = who.findIndex((k, i) => k === best && !out.some((a) => a.seat === i));
+    if (best >= min && seat >= 0) out.push({ seat, title, why: why(best) });
+  }
+  return out;
+}

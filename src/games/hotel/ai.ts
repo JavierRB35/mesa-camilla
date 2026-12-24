@@ -1,6 +1,6 @@
 /** Los rivales del Hotel: cuentas y un poco de azar, en tres niveles (paseo, tertulia y maestro). */
 import type { Level } from '../../core/players';
-import { act, buildable, buildShare, alive, halfPrice, holds, invested, isOut, MAX_REVIEWS, night, pending, r10, reviewable, soleOf, TOWNS, townsOf, SQUARES, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
+import { act, buildable, buildShare, alive, halfPrice, holds, invested, isOut, night, pending, r10, rulings, soleOf, STAYS, TOWNS, townsOf, SQUARES, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
 
 /** Lo que puede doler la próxima noche: la media de lo que cobran los demás. */
 function threat(s: HState, i: number): number {
@@ -68,24 +68,31 @@ function busStop(s: HState, i: number, lvl: Level, rnd: () => number): number {
   return mine ?? all.sort((a, b) => (s.owner[a] < 0 ? 0 : night(s, a)) - (s.owner[b] < 0 ? 0 : night(s, b)))[0];
 }
 
-/** El crítico va contra quien más tiene: le tira por tierra el mejor hotel, o le hace propaganda al más pobre. */
-function review(s: HState, lvl: Level, rnd: () => number): Act {
-  const all = reviewable(s);
-  const can = (t: number, up: boolean) => s.reviews?.[t] !== (up ? MAX_REVIEWS : -MAX_REVIEWS);
-  const up = rnd() < 0.5;
-  const rank = alive(s).sort((a, b) => worth(s, b) - worth(s, a));
-  const who = up ? rank[rank.length - 1] : rank[0];
-  const own = all.filter((t) => s.owner[t] === who && can(t, up)).sort((a, b) => night(s, b) - night(s, a));
-  if (own.length && lvl !== 'paseo') return { t: 'review', town: own[0], up };
-  const t = all[Math.floor(rnd() * all.length)];
-  return { t: 'review', town: t, up: can(t, up) ? up : !up };
+/** La sentencia: suele hacer caso a lo que le ha pasado; el que sabe va contra quien más tiene y perdona al más pobre. */
+function ruling(s: HState, lvl: Level, rnd: () => number): Act {
+  const can = rulings(s);
+  const v = s.visit;
+  const good = !!v && !!STAYS[v.stay].good;
+  let down = !good;
+  if (v && lvl !== 'paseo' && rnd() < (lvl === 'maestro' ? 0.7 : 0.3)) {
+    const rank = alive(s).sort((a, b) => worth(s, b) - worth(s, a));
+    down = s.owner[v.town] === rank[0];
+  }
+  return { t: 'rule', what: !down ? 'sube' : can.includes('cierra') && rnd() < 0.7 ? 'cierra' : 'baja' };
+}
+
+/** A quién señala: la máquina que sabe, a quien va ganando; las demás, a cualquiera. */
+function suspect(s: HState, i: number, lvl: Level, rnd: () => number): number {
+  const all = (s.event?.options ?? []).filter((j) => j !== i);
+  if (lvl === 'maestro' && rnd() < 0.6) return all.sort((a, b) => worth(s, b) - worth(s, a))[0];
+  return all[Math.floor(rnd() * all.length)];
 }
 
 /** Qué hace la máquina en el asiento `i`. */
 export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act {
   switch (s.phase) {
     case 'turn': {
-      if (!s.done) {
+      if (!s.done && !isOut(s, i)) {
         const t = wantBuild(s, i, lvl, rnd);
         if (t !== null) return { t: 'build', town: t };
         const o = wantTrade(s, i, lvl, rnd);
@@ -108,10 +115,15 @@ export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act
       if (!s.ask) return { t: 'half', yes: s.cash[i] - k >= reserve(s, i, lvl) && rnd() < (lvl === 'paseo' ? 0.4 : 0.7) };
       return { t: 'half', yes: s.cash[i] < reserve(s, i, lvl) * 2 || rnd() < (lvl === 'maestro' ? 0.25 : 0.5) };
     }
-    case 'critic':
-      return review(s, lvl, rnd);
+    case 'inspect':
+      return ruling(s, lvl, rnd);
+    case 'prank': {
+      const o = s.prank?.options ?? [0];
+      return { t: 'prank', prop: o[Math.floor(rnd() * o.length)] };
+    }
     case 'event': {
       const ev = s.event;
+      if (ev?.kind === 'culpa' || ev?.kind === 'reto') return { t: 'vote', who: suspect(s, i, lvl, rnd) };
       if (ev?.kind === 'puente') {
         const o = ev.options;
         const mine = o.filter((t) => holds(s, t, i));

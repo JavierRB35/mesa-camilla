@@ -11,15 +11,17 @@ import type { RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { Command, CommandReply, HotelAsk, HotelPhoneView, HotelTownInfo } from '../../remote/protocol';
 import { h, setText } from '../../ui/dom';
-import { cloud, stars as starBurst } from '../../ui/fx';
+import { cloud, confetti, stars as starBurst } from '../../ui/fx';
 import { tokenSvg } from '../../ui/shapes';
 import { GameView, pausedMsg, soleLast, type GameDef, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { decide } from './ai';
-import type { XY } from './mapa';
+import { PROP_ART, propUrl, vig, type Vig } from './dibujos';
+import { aVeces, awards, BLAMES, DARES, POSTCARD_ART, saca, STAY_ART, type Pila } from './gracias';
+import { SITES, type XY } from './mapa';
 import {
-  act, alive, buildable, buildShare, canBuild, climb, create, finale, halfPrice, holds, invested, isOut, leaders, MAX_REVIEWS, night, pending, POSTCARDS, r10, REVIEW, reviewable, RISE_FROM, RISE_FROM_QUICK, season, soleOf, stop, STAR_NAMES, SUITCASE, TOWNS, townsOf,
-  WEDDING_MAX, WEDDING_MIN, worth, type Act, type EventKind, type HState, type Offer, type Step,
+  act, alive, BLAME, buildable, buildShare, canBuild, climb, create, finale, halfPrice, holds, invested, isOut, leaders, night, pending, POSTCARDS, PRIZE, r10, RISE_FROM, RISE_FROM_QUICK, rulings, season, shut, soleOf, STAYS, stop, STAR_NAMES, SUITCASE, TOWNS, townsOf,
+  WEDDING_MAX, WEDDING_MIN, worth, type Act, type EventKind, type HState, type Offer, type Ruling, type Step,
 } from './rules';
 import { HotelMap, preloadMap, SNOW, SUN, type Look } from './tablero';
 
@@ -37,7 +39,7 @@ const howLong = (from: number): string =>
     '1. Antes de tirar puedes hacer una obra o proponer un trato. Luego tiras, y compras o pagas la noche.',
     `2. Hasta la ronda ${from - 1} nadie cae: si no te llega, el banco te recompra lo que tengas y friegas platos.`,
     `3. En la ronda ${from} empieza la recta final: la Salida ya no paga y las noches suben en cada ronda.`,
-    '4. Desde entonces, quien no pueda pagar cae y se hace crítico: en su turno sube o baja la próxima noche de un hotel.',
+    '4. Desde entonces, quien no pueda pagar cae y se hace inspector: tira, le pasa algo en el hotel donde cae y sube el precio, lo baja o lo cierra.',
     '5. Gana quien se queda solo. Si se hace tarde, en el menú podéis terminar y contar.',
   ].join('\n');
 
@@ -52,7 +54,14 @@ const EVENTS: Record<EventKind, { title: string; phones: string; remote: string 
   puente: { title: 'Puente de mayo', phones: 'Elegid destino en secreto. Donde coincidáis más, se paga la noche.', remote: 'Elegid destino por turnos. Donde coincidáis más, se paga la noche.' },
   boda: { title: 'La boda de la sobrina', phones: 'Los hoteleros ofrecen precio en secreto. El más barato se lleva el banquete.', remote: 'Los hoteleros ofrecen precio por turnos. El más barato se lleva el banquete.' },
   ola: { title: 'Ola de calor', phones: 'Hasta que acabe la próxima ronda, los hoteles con piscina cobran el doble.', remote: 'Hasta que acabe la próxima ronda, los hoteles con piscina cobran el doble.' },
+  culpa: { title: '¿Quién ha sido?', phones: `Señalad en secreto en el móvil. El más señalado paga ${BLAME} a cada uno que le señale.`, remote: `Señalad por turnos. El más señalado paga ${BLAME} a cada uno que le señale.` },
+  reto: { title: 'Reto en la mesa', phones: `Primero, hacedlo todos. Luego votad al mejor en el móvil: se lleva ${PRIZE}.`, remote: `Primero, hacedlo todos. Luego votad al mejor por turnos: se lleva ${PRIZE}.` },
 };
+const EVENT_ART: Record<EventKind, Vig> = { maleta: 'maleta', puente: 'atasco', boda: 'boda', ola: 'ola', culpa: 'culpa', reto: 'reto' };
+const pic = (k: Vig): HTMLElement => h('img', { class: 'ho-vig', src: vig(k), alt: '' });
+const lower = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
+/** La postal, con el nombre de a quién salpica. */
+const cardText = (card: number, other: string): string => POSTCARDS[card].text.replace('{otro}', other);
 
 export class HotelView extends GameView<HState> implements RemoteGame {
   phones: PhoneTable | null = null;
@@ -75,12 +84,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   private gone: number[];
   /** Han pedido terminar la partida larga y contar. */
   private wantStop = false;
-  /** Críticas que esperan a que alguien duerma: quién escribió de cada pueblo y si fue buena. */
-  private notes: { seat: number; town: number; up: boolean }[] = [];
-  /** Lo que ve cada crítico en su móvil: su última crítica y qué ha pasado con ella. */
-  private press: string[] = [];
-  /** El último pueblo que miró el crítico, para volver a él con «Otro hotel». */
-  private about = -1;
+  /** Lo último que le ha pasado a cada uno, para su móvil. */
+  private news: string[] = [];
+  /** Hay coches de puente, fuera de su casilla. */
+  private away: number[] = [];
 
   constructor(app: App, table: SavedTable) {
     super(app, table, 'hotel', 1920);
@@ -105,7 +112,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.top.append(this.seasonChip);
     this.board.append(this.map.el, this.top, this.box);
     if (table.cfg.variants.movil === 'si') this.phones = new PhoneTable(this as never);
-    this.map.park(this.state.pos, this.gone);
+    this.map.park(this.state.pos, this.gone, this.state.props);
     this.render();
   }
 
@@ -140,7 +147,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   }
   cancelSelection(): boolean {
     // El autobús hay que cogerlo: Atrás solo abre la pausa y, al volver, los pueblos siguen ahí.
-    if (!this.stopPick || this.s.phase === 'bus' || this.s.phase === 'critic') return false;
+    if (!this.stopPick || this.s.phase === 'bus') return false;
     this.stopPick();
     this.stopPick = null;
     this.humanTurn();
@@ -174,7 +181,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   // ---------- Dibujo ----------
 
   lookOf(s: HState): Look {
-    return { owner: [...s.owner], half: [...s.half], stars: [...s.stars], ids: this.cfg.seats.map((x) => x.identity), reviews: [...(s.reviews ?? [])] };
+    return { owner: [...s.owner], half: [...s.half], stars: [...s.stars], ids: this.cfg.seats.map((x) => x.identity), fame: s.verdicts?.map((v) => v?.pct ?? 0), shut: TOWNS.map((_, t) => shut(s, t)) };
   }
 
   render(): void {
@@ -183,7 +190,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       this.cash = [...s.cash];
       this.look = this.lookOf(s);
       this.gone = [...(s.out ?? [])];
-      this.map.park(s.pos, this.gone);
+      this.map.park(s.pos, this.gone, s.props);
       void this.map.sync(this.look);
     }
     this.renderChips();
@@ -208,7 +215,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       setText(c.rank, even ? '' : `${place}.º`);
       c.rank.classList.toggle('first', place === 1);
       setText(c.name, this.slotName(i));
-      setText(c.cash, this.gone[i] ? 'Crítico' : money(this.cash[i]));
+      setText(c.cash, this.gone[i] ? 'Inspector' : money(this.cash[i]));
       c.el.classList.toggle('out', !!this.gone[i]);
       c.el.classList.toggle('on', i === who);
       c.el.classList.toggle('off', !!this.phones && !this.isMachine(i) && this.phones.status(i) !== 'Con su móvil');
@@ -225,6 +232,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
    * que pensar mirando los pueblos: entonces va a la izquierda, sobre el campo vacío. Sin nada, se quita.
    */
   showBox(...kids: (Node | string)[]): void {
+    this.box.classList.remove('visita', 'libro');
     this.box.classList.toggle('side', kids.some((k) => typeof k !== 'string' && (k as HTMLElement).classList?.contains('ho-envs')));
     this.box.hidden = !kids.length;
     this.box.replaceChildren(...kids);
@@ -256,7 +264,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     if (s.phase === 'auction') kids.push(h('h3', {}, `Subasta: ${TOWNS[s.town].name}`), h('p', {}, `Vale ${TOWNS[s.town].price}. Gana el más alto.`), this.envelopes(() => null));
     else if (s.event) {
       const e = EVENTS[s.event.kind];
-      kids.push(h('h3', {}, e.title));
+      const q = this.question();
+      if (q) kids.push(h('p', { class: 'ho-tit' }, e.title), h('h3', { class: 'ho-quest' }, q));
+      else kids.push(h('h3', {}, e.title));
+      if (s.event.kind === 'maleta') kids.unshift(pic('maleta'));
       if (s.event.kind === 'maleta') kids.push(h('p', {}, e.phones));
       if (s.event.kind === 'boda') kids.push(h('p', {}, 'Gana el más barato.'));
       if (s.event.kind === 'puente') kids.push(h('p', { class: 'ho-opts' }, s.event.options.map((t) => TOWNS[t].name).join(', ')));
@@ -264,6 +275,28 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     } else return;
     if (pop) this.popBox(...kids);
     else this.showBox(...kids);
+  }
+
+  /** La pregunta de «¿Quién ha sido?» o el reto que toca; vacío si es otro suceso. */
+  private question(): string {
+    const e = this.s.event;
+    return e?.kind === 'culpa' ? (BLAMES[e.ask ?? 0] ?? '') : e?.kind === 'reto' ? `${DARES[e.ask ?? 0] ?? ''}.` : '';
+  }
+  /** Lo que le ha pasado al inspector, mientras decide. */
+  private stayBox(pop = false): void {
+    const v = this.s.visit;
+    if (!v) return;
+    const t = v.town;
+    const kids = [pic(STAY_ART[v.stay]), h('h3', {}, `${STAYS[v.stay].text}`), h('p', {}, `${STAR_NAMES[this.s.stars[t]]} de ${this.town(t)}, de ${this.name(this.s.owner[t])}. La noche cuesta ${money(night(this.s, t))}.`)];
+    if (pop) this.popBox(...kids);
+    else this.showBox(...kids);
+    this.box.classList.add('visita');
+  }
+  /** Lo que dice de su estancia quien acaba de pagar, en el libro de reclamaciones. */
+  private complaint(x: Extract<Step, { t: 'pay' }>): string {
+    const st = this.look.stars[x.town];
+    const k: Pila = x.k >= 400 ? 'carisima' : st === 0 ? 'noche0' : st < 3 ? 'noche1' : 'noche3';
+    return x.k > 0 && !x.verdict ? aVeces(k, x.k >= 400 ? 2 : 3) : '';
   }
 
   // ---------- Contar lo que ha pasado ----------
@@ -319,19 +352,39 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       case 'lose':
         this.sfx(x.k ? 'stamp' : 'bell');
         if (x.k) this.map.amount(`−${x.k}`, this.map.carAt(x.seat), this.dur(1100), true);
-        this.say(x.k ? `Inspección: ${this.name(x.seat)} paga ${x.k}, veinte por estrella.` : `Inspección: ${this.name(x.seat)} no tiene estrellas y no paga nada.`, '', 'jugada');
+        this.say(x.k ? `Tasa turística: ${this.name(x.seat)} paga ${x.k}, veinte por estrella.` : `Tasa turística: ${this.name(x.seat)} no tiene estrellas y no paga nada.`, '', 'jugada');
         show();
         await this.beat(1500);
         break;
       case 'postal': {
-        const c = POSTCARDS[x.card];
+        const other = x.other === undefined ? '' : this.name(x.other);
+        const text = cardText(x.card, other);
+        const all = POSTCARDS[x.card].who === 'todos';
+        const sum = x.k > 0 ? `Cobras ${x.k}${all ? ' entre todos' : other ? ` de ${other}` : ''}` : x.k < 0 ? `Pagas ${-x.k}${all ? ' entre todos' : other ? ` a ${other}` : ''}` : POSTCARDS[x.card].swap ? '¡Cambio de coches!' : 'Ni frío ni calor';
         this.sfx('paper');
-        this.popBox(h('div', { class: 'ho-post' }, h('h3', {}, 'Postal'), h('p', {}, `${c.text}.`), h('strong', { class: x.k < 0 ? 'bad' : '' }, x.k > 0 ? `Cobras ${x.k}` : x.k < 0 ? `Pagas ${-x.k}` : 'Ni frío ni calor')));
-        this.say(`Postal para ${this.name(x.seat)}: ${c.text.charAt(0).toLowerCase()}${c.text.slice(1)}. ${x.k > 0 ? `Cobra ${x.k}.` : x.k < 0 ? `Paga ${-x.k}.` : ''}`.trim(), '', 'jugada');
+        this.popBox(h('div', { class: 'ho-post' }, pic(POSTCARD_ART[x.card]), h('p', {}, `${text}.`), h('strong', { class: x.k < 0 ? 'bad' : '' }, sum)));
+        this.say(`Postal para ${this.name(x.seat)}: ${lower(text)}. ${x.k > 0 ? `Cobra ${x.k}.` : x.k < 0 ? `Paga ${-x.k}.` : ''}`.trim(), '', 'jugada');
         this.short(`Postal para ${this.name(x.seat)}.`);
+        this.news[x.seat] = `${text}. ${sum}.`;
+        if (x.other !== undefined && x.k) this.news[x.other] = `Por la postal de ${this.name(x.seat)}, ${x.k > 0 ? 'pagas' : 'cobras'} ${Math.abs(x.k)}.`;
         show();
-        await this.beat(2800);
+        if (POSTCARD_ART[x.card] === 'gaviota') {
+          await this.beat(900);
+          this.showBox();
+          this.sfx('swish');
+          const [cx, cy] = this.map.carAt(x.seat);
+          await this.map.gull([cx, cy], this.dur(1500));
+          this.map.amount(`−${-x.k}`, [cx, cy], this.dur(1000), true);
+          await this.beat(900);
+          break;
+        }
+        await this.beat(3000);
         this.showBox();
+        if (POSTCARDS[x.card].swap && x.other !== undefined) {
+          this.sfx('horn');
+          await Promise.all([x.seat, x.other].map((i) => this.map.hop(i, this.s.pos[i], this.dur(1000))));
+          this.sfx('toc');
+        }
         break;
       }
       case 'rest':
@@ -361,26 +414,141 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         this.gone[x.seat] = 1 + Math.max(...this.gone);
         this.sfx('slam');
         show();
-        this.map.leave(x.seat, this.dur(700));
-        this.popBox(h('h3', {}, `${this.name(x.seat)} se arruina`), h('p', {}, `Le faltaban ${money(x.k)}. ${x.place === 2 ? 'Se queda en segundo lugar.' : 'Desde ahora es crítico: en su turno sube o baja la próxima noche de un hotel.'}`));
-        this.say(`A ${this.name(x.seat)} no le llega y cae.${x.place === 2 ? '' : ' Ahora es crítico de hoteles.'}`);
+        this.say(`A ${this.name(x.seat)} no le llega y se arruina.${x.place === 2 ? '' : ' Pero cambia de coche: ahora es inspector de hoteles.'}`);
         this.short(`${this.name(x.seat)} queda en el puesto ${x.place}.`);
-        await this.beat(3000);
+        this.news[x.seat] = `Has quedado en el puesto ${x.place}.${x.place === 2 ? '' : ' Ahora eres inspector: que tiemblen los hoteles.'}`;
+        if (x.place > 2) {
+          await this.beat(700);
+          this.sfx('whistle');
+          await this.map.promote(x.seat, this.dur(650), this.s.props?.[x.seat] ?? -1);
+        }
+        this.popBox(h('h3', {}, `${this.name(x.seat)} se arruina`), h('p', {}, `Le faltaban ${money(x.k)}. ${x.place === 2 ? 'Se queda en segundo lugar.' : 'Vuelve como inspector: tira los dados y, en el hotel donde caiga, sube el precio, lo baja o lo cierra.'}`));
+        await this.beat(3200);
         this.showBox();
         break;
-      case 'review':
-        L.reviews![x.town] += x.up ? 1 : -1;
-        this.notes.push({ seat: x.seat, town: x.town, up: x.up });
-        this.press[x.seat] = `Has puesto ${this.town(x.town)} ${x.up ? 'por las nubes' : 'verde'}. A ver quién duerme allí.`;
-        this.about = -1;
-        this.sfx('paper');
+      case 'idle':
+        this.say(`${this.name(x.seat)} no encuentra ningún hotel abierto que inspeccionar.`, '', 'jugada');
+        await this.beat(1400);
+        break;
+      case 'cruise':
+        this.say(`Ahí no hay nada que inspeccionar: ${this.name(x.seat)} sigue hasta ${this.town(this.s.visit?.town ?? 0)}.`, '', false);
+        await this.map.drive(x.seat, x.from, x.to, this.dur(Math.min(900, 260 + ((x.to - x.from + 36) % 36) * 70)));
+        this.sfx('toc');
+        break;
+      case 'stay':
         this.map.mark(x.town);
-        this.map.amount(`${x.up ? '▲' : '▼'} ${money(x.night)}`, this.map.roof(x.town, L), this.dur(1500), !x.up);
-        this.say(x.up ? `${this.name(x.seat)} pone ${this.town(x.town)} por las nubes: la próxima noche, ${money(x.night)}.` : `${this.name(x.seat)} pone verde ${this.town(x.town)}: la próxima noche, ${money(x.night)}.`, '', 'jugada');
-        await this.map.sync(L);
-        await this.beat(1500);
+        this.sfx('door');
+        this.say(`${this.name(x.seat)} inspecciona ${this.town(x.town)}.`, '', false);
+        await this.beat(900);
+        this.sfx(STAYS[x.stay].good ? 'xylo' : 'nope');
+        this.stayBox(true);
+        this.say(`Inspección de ${this.name(x.seat)} en ${this.town(x.town)}: ${lower(STAYS[x.stay].text)}.`, '', 'jugada');
+        this.short(`${this.name(x.seat)} inspecciona ${this.town(x.town)}.`);
+        await this.beat(2300);
+        break;
+      case 'verdict': {
+        const good = !!STAYS[x.stay].good;
+        const w = this.name(x.seat);
+        const t = this.town(x.town);
+        const o = this.name(L.owner[x.town]);
+        this.showBox();
+        this.map.mark(x.town);
+        L.fame![x.town] = x.pct;
+        if (x.what === 'cierra') {
+          L.shut![x.town] = true;
+          this.sfx('slam');
+          this.say(`¡${w} cierra ${t}! Hasta que acabe la próxima ronda, allí no paga nadie.`, saca('cierra'));
+          this.news[L.owner[x.town]] = `${w} te ha cerrado ${t}. Abre cuando acabe la próxima ronda.`;
+          await this.map.seal(x.town, L, this.dur(520));
+          await this.beat(2600);
+        } else {
+          const up = x.what === 'sube';
+          this.sfx('stamp');
+          this.map.amount(`${up ? '+' : '−'}${Math.abs(x.pct)} %`, this.map.roof(x.town, L), this.dur(1800), !up);
+          // Hace lo contrario de lo que pedía el suceso: eso siempre se comenta.
+          const quip = up !== good ? saca(up ? 'soborno' : 'ingrato') : aVeces(up ? 'sube' : 'baja');
+          this.say(`${w} ${up ? 'sube' : 'baja'} un ${Math.abs(x.pct)} % el precio de ${t}.`, quip, 'jugada');
+          this.news[L.owner[x.town]] = `${w} te ${up ? 'sube' : 'baja'} un ${Math.abs(x.pct)} % el precio de ${t}.`;
+          await this.map.sync(L);
+          await this.beat(quip ? 2300 : 1700);
+        }
+        this.news[x.seat] = x.what === 'cierra' ? `Has cerrado ${t}, de ${o}.` : `Has ${x.what === 'sube' ? 'subido' : 'bajado'} un ${Math.abs(x.pct)} % el precio de ${t}, de ${o}. A ver quién duerme allí.`;
         this.map.mark(null);
         break;
+      }
+      case 'shut':
+        this.sfx('door');
+        this.say(`${this.town(x.town)} está cerrado: ${this.name(x.seat)} no paga.`, saca('cerrado'), 'jugada');
+        this.news[x.seat] = `${this.town(x.town)} estaba cerrado: duermes gratis.`;
+        await this.beat(2300);
+        break;
+      case 'nap': {
+        const dream = saca('sueno');
+        this.sfx('water');
+        this.popBox(pic('luna'), h('h3', {}, `${this.name(x.seat)} se echa la siesta`), h('p', {}, `${dream}.`));
+        this.say(`${this.name(x.seat)} se echa la siesta. ${dream}.`, '', 'jugada');
+        this.short(`${this.name(x.by)} va a gastarle una broma.`);
+        await this.beat(2800);
+        this.showBox();
+        break;
+      }
+      case 'prank': {
+        this.sfx('swish');
+        this.map.dress(x.seat, !!this.gone[x.seat], x.prop);
+        await this.map.drop(x.seat, this.dur(700));
+        this.sfx('quack');
+        const name = PROP_ART[x.prop].name;
+        this.say(`${this.name(x.by)} le planta ${name} en el coche a ${this.name(x.seat)}.`, '', 'jugada');
+        this.news[x.seat] = `${this.name(x.by)} te ha puesto ${name} en el coche. Se lo pegas a quien pilles en tu casilla.`;
+        await this.beat(1900);
+        break;
+      }
+      case 'stick': {
+        const name = PROP_ART[x.prop].name;
+        this.sfx('quack');
+        this.map.dress(x.seat, !!this.gone[x.seat], -1);
+        this.map.dress(x.to, !!this.gone[x.to], x.prop);
+        void this.map.drop(x.to, this.dur(500));
+        this.say(`¡Choque! ${this.name(x.seat)} le pega ${name} a ${this.name(x.to)}.`, '', 'jugada');
+        this.news[x.to] = `${this.name(x.seat)} te ha pegado ${name}.`;
+        await this.beat(1700);
+        break;
+      }
+      case 'blame': {
+        this.sfx('drum');
+        const hit = this.cfg.seats.map((_, i) => i).filter((i) => x.guilty.includes(x.picks[i]));
+        this.showBox(h('h3', { class: 'ho-quest' }, BLAMES[x.ask] ?? ''), this.envelopes((i) => (x.picks[i] >= 0 ? this.name(x.picks[i]) : 'No juega'), hit));
+        await this.beat(1500);
+        const g = x.guilty.map((i) => this.name(i)).join(' y ');
+        this.sfx(x.guilty.length ? 'slam' : 'nope');
+        this.say(x.guilty.length ? `¡${x.guilty.length > 1 ? 'Han sido' : 'Ha sido'} ${g}! Paga${x.guilty.length > 1 ? 'n' : ''} ${BLAME} a cada uno que le${x.guilty.length > 1 ? 's' : ''} ha señalado.` : 'Nadie se pone de acuerdo: caso archivado.');
+        for (const i of x.guilty) this.map.shake(i, this.dur(700));
+        x.paid.forEach((k, i) => {
+          if (k > 0) void this.map.coins(this.chipAt(x.guilty[0]), this.chipAt(i), 2, this.dur(700));
+          if (x.guilty.includes(i)) this.news[i] = `Te han echado la culpa. ${k < 0 ? `Pagas ${-k}.` : ''}`.trim();
+          else if (k > 0) this.news[i] = `Has acertado a señalar: cobras ${k}.`;
+        });
+        await this.beat(900);
+        show();
+        await this.beat(2200);
+        this.showBox();
+        break;
+      }
+      case 'contest': {
+        this.sfx('drum');
+        const w = x.winners.map((i) => this.name(i)).join(' y ');
+        this.showBox(h('h3', { class: 'ho-quest' }, `${DARES[x.ask] ?? ''}.`), this.envelopes((i) => (x.picks[i] >= 0 ? this.name(x.picks[i]) : 'No vota'), this.cfg.seats.map((_, i) => i).filter((i) => x.winners.includes(x.picks[i]))));
+        await this.beat(1500);
+        this.sfx('applause');
+        confetti(undefined, { x: 420, y: 120, w: 1100, h: 700 }, false, 14);
+        this.say(x.winners.length > 1 ? `Empate de artistas: ${w} se reparten el premio, ${x.k} cada uno.` : `¡Ovación para ${w}! Gana el reto y ${this.gone[x.winners[0]] ? 'la gloria' : x.k}.`);
+        for (const i of x.winners) this.news[i] = `¡Has ganado el reto!${this.gone[i] ? '' : ` Cobras ${x.k}.`}`;
+        await this.beat(900);
+        show();
+        await this.beat(2200);
+        this.showBox();
+        break;
+      }
       case 'rise':
         this.render();
         if (!x.first) {
@@ -397,7 +565,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         break;
       case 'dishes':
         this.sfx('water');
-        this.say(`${this.name(x.seat)} friega platos: se le perdonan ${money(x.k)}.`, 'Y que queden bien secos');
+        this.say(`${this.name(x.seat)} friega platos: se le perdonan ${money(x.k)}.`, saca('platos'));
         await this.beat(2000);
         break;
       case 'buy':
@@ -413,10 +581,25 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         L.stars[x.town] = x.stars;
         this.sfx('knock');
         show();
-        this.say(x.stars === 4 ? `¡${this.town(x.town)} ya es un Gran Hotel!` : `${this.name(x.seat)} hace obra: ${STAR_NAMES[x.stars].toLowerCase()} en ${this.town(x.town)}.`, '', x.stars === 4 ? true : 'jugada');
+        this.say(x.stars === 4 ? `¡${this.town(x.town)} ya es un Gran Hotel!` : `${this.name(x.seat)} hace obra: ${STAR_NAMES[x.stars].toLowerCase()} en ${this.town(x.town)}.`, x.stars === 4 ? '' : aVeces('obra'), x.stars === 4 ? true : 'jugada');
         await this.map.raise(x.town, L, this.dur(800));
         const [sx, sy] = this.map.roof(x.town, L);
         this.sfx(x.stars === 4 ? 'xylo' : 'bell');
+        if (x.stars === 4 && this.dur(400)) {
+          // Inauguración: cae la noche, se encienden las ventanas y hay fuegos artificiales.
+          this.map.mark(x.town);
+          await this.map.nightfall(L, this.dur(400));
+          for (const [dx, dy] of [[-150, -20], [140, -60], [0, 30]]) {
+            if (!this.alive) return;
+            this.sfx('zas');
+            starBurst(Math.max(180, Math.min(1740, sx + dx)), Math.max(230, sy + dy), true);
+            await this.beat(420);
+          }
+          await this.beat(700);
+          await this.map.sunrise(this.dur(400));
+          this.map.mark(null);
+          break;
+        }
         starBurst(sx, sy + 50, x.stars === 4);
         await this.beat(1100);
         break;
@@ -435,14 +618,14 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         const o = x.offer;
         if (!x.ok) {
           this.sfx('nope');
-          this.say(`${this.name(o.to)} dice que ni hablar.`, '', 'jugada');
+          this.say(`${this.name(o.to)} dice que ni hablar.`, aVeces('calabazas', 2), 'jugada');
           await this.beat(1300);
           break;
         }
         this.sfx('stamp');
         if (o.give !== null) L.owner[o.give] = o.to;
         if (o.get !== null) L.owner[o.get] = o.from;
-        this.say(`Trato hecho entre ${this.name(o.from)} y ${this.name(o.to)}.`, '¡Venga esa mano!');
+        this.say(`Trato hecho entre ${this.name(o.from)} y ${this.name(o.to)}.`, saca('trato'));
         if (o.cash) await this.map.coins(this.chipAt(o.cash > 0 ? o.from : o.to), this.chipAt(o.cash > 0 ? o.to : o.from), 4, this.dur(700));
         show();
         await this.map.sync(L);
@@ -457,7 +640,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         }
         this.sfx('stamp');
         L.half[x.town] = x.seat;
-        this.say(`${this.name(x.seat)} y ${this.name(x.owner)} van a medias en ${this.town(x.town)}.`, 'Cuentas claras y chocolate espeso');
+        this.say(`${this.name(x.seat)} y ${this.name(x.owner)} van a medias en ${this.town(x.town)}.`, saca('medias'));
         show();
         await this.map.sync(L);
         await this.beat(1700);
@@ -465,10 +648,12 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       case 'event': {
         const e = EVENTS[x.kind];
         this.sfx('whistle');
-        this.popBox(h('h3', {}, e.title), h('p', {}, this.phones ? e.phones : e.remote));
-        this.say(`${e.title.replace(/[¡!]/g, '')}. ${this.phones ? e.phones : e.remote}`);
+        const q = this.question();
+        const how = this.phones ? e.phones : e.remote;
+        this.popBox(pic(EVENT_ART[x.kind]), q ? h('p', { class: 'ho-tit' }, e.title) : '', h('h3', {}, q || e.title), h('p', {}, how));
+        this.say(`${e.title.replace(/[¡!]/g, '')}. ${q ? `${q} ` : ''}${how}`);
         this.short(this.phones ? 'Suceso para todos.' : 'Suceso para todos, por turnos.');
-        await this.beat(x.kind === 'maleta' ? 1200 : 2600);
+        await this.beat(x.kind === 'maleta' ? 1200 : x.kind === 'reto' ? 5200 : q ? 4000 : 2800);
         break;
       }
       case 'suitcase':
@@ -485,15 +670,33 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         this.showBox(h('h3', {}, 'Puente de mayo'), this.envelopes((i) => this.town(x.picks[i]), crowded));
         const free = x.crowd.every((t) => L.owner[t] < 0);
         this.say(x.crowd.length ? `¡Atasco en ${x.crowd.map((t) => this.town(t)).join(' y ')}!${free ? (x.crowd.length > 1 ? ' Como están en venta, acampáis gratis.' : ' Como está en venta, acampáis gratis.') : ''}` : 'Cada uno se ha ido por su lado: nadie paga.');
-        await this.beat(3000);
+        if (x.crowd.length) {
+          // Atasco: los coches se van de verdad al pueblo y pitan.
+          this.away = crowded;
+          const n = new Map<number, number>();
+          await Promise.all(crowded.map((i) => {
+            const t = x.picks[i];
+            const k = n.get(t) ?? 0;
+            n.set(t, k + 1);
+            return this.map.visit(i, t, k, crowded.filter((j) => x.picks[j] === t).length, this.dur(800));
+          }));
+          this.sfx('horn');
+          for (const i of crowded) this.map.shake(i, this.dur(800));
+          await this.beat(1600);
+        } else await this.beat(3000);
         this.showBox();
         break;
       }
       case 'wedding': {
         this.sfx('bell');
         this.showBox(h('h3', {}, 'La boda de la sobrina'), this.envelopes((i) => (x.offers[i] > 0 ? String(x.offers[i]) : 'No juega'), x.winners));
-        this.say(x.winners.length > 1 ? `Empate: ${x.winners.map((i) => this.name(i)).join(' y ')} se reparten la boda, ${x.k} cada uno.` : `El banquete es para ${this.name(x.winners[0])} por ${x.k}.`, '¡Vivan los novios!');
-        for (const i of x.winners) void this.map.coins([266, 640], this.chipAt(i), 3, this.dur(700));
+        this.say(x.winners.length > 1 ? `Empate: ${x.winners.map((i) => this.name(i)).join(' y ')} se reparten la boda, ${x.k} cada uno.` : `El banquete es para ${this.name(x.winners[0])} por ${x.k}.`, saca('boda'));
+        for (const i of x.winners) {
+          void this.map.coins([266, 640], this.chipAt(i), 3, this.dur(700));
+          const t = townsOf(this.s, i)[0];
+          // Lluvia de arroz sobre el hotel del banquete.
+          if (t !== undefined) confetti(['#FFFFFF', '#FFF6DC', '#E2557C'], { x: SITES[t].c[0] - 130, y: Math.max(130, SITES[t].c[1] - 260), w: 260, h: 260 }, false, Math.ceil(14 / x.winners.length));
+        }
         await this.beat(1200);
         show();
         await this.beat(1800);
@@ -519,16 +722,20 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const L = this.look;
     const roof = this.map.roof(x.town, L);
     this.map.mark(x.town);
-    // Con esta noche se gasta lo que hubieran escrito los críticos.
-    const fame = L.reviews?.[x.town] ?? 0;
-    if (fame) L.reviews![x.town] = 0;
     await this.map.nightfall(L, this.dur(420));
     if (!this.alive) return;
     this.sfx('door');
     const owners = x.to.map(([i]) => this.name(i)).join(' y ');
     const poor = x.k < x.due ? ` Solo puede pagar ${money(x.k)} de ${money(x.due)}.` : '';
-    const quip = x.k >= 300 ? this.chispa('fallo', { jugador: this.name(x.seat) })?.texto : '';
-    this.say(`${this.name(x.seat)} duerme en ${this.town(x.town)} y paga ${money(x.k)} a ${owners}.${poor}`, quip ?? '', x.k >= 300 ? true : 'jugada');
+    const quip = this.complaint(x);
+    this.say(`${this.name(x.seat)} duerme en ${this.town(x.town)} y paga ${money(x.k)} a ${owners}.${poor}`, quip, x.k >= 300 ? true : 'jugada');
+    if (quip) {
+      this.short(`${this.name(x.seat)} paga ${money(x.k)} a ${owners}.${poor}`);
+      this.showBox(h('p', { class: 'ho-tit' }, 'Libro de reclamaciones'), h('h3', { class: 'ho-quest' }, `«${quip}»`), h('p', {}, `${this.name(x.seat)}, ${this.town(x.town)}`));
+      this.box.classList.add('side', 'libro');
+    }
+    this.news[x.seat] = `Has pagado ${money(x.k)} a ${owners} por dormir en ${this.town(x.town)}.`;
+    for (const [i, k] of x.to) if (k > 0) this.news[i] = `Has cobrado ${money(k)} de ${this.name(x.seat)} por ${this.town(x.town)}.`;
     if (x.k > 0) {
       this.sfx('cascade');
       this.map.amount(`+${money(x.k)}`, roof, this.dur(1700));
@@ -536,25 +743,23 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     }
     this.cash = [...x.c];
     this.renderChips();
-    await this.beat(800);
-    await this.critique(x, fame);
+    await this.beat(quip ? 2400 : 800);
+    if (quip) this.showBox();
+    await this.critique(x);
     await this.map.sunrise(this.dur(420));
     this.map.mark(null);
   }
 
-  /** Lo que ha cambiado la cuenta por culpa (o gracias) a los críticos, para que se vea que cuentan. */
-  private async critique(x: Extract<Step, { t: 'pay' }>, fame: number): Promise<void> {
-    const wrote = this.notes.filter((n) => n.town === x.town);
-    this.notes = this.notes.filter((n) => n.town !== x.town);
-    if (!fame || !this.alive) return;
-    const plain = r10(x.due / (1 + REVIEW * fame));
-    const diff = fame > 0 ? x.k - plain : plain - x.due;
+  /** Lo que ha cambiado la cuenta por el inspector, y por qué: así se ve que cuenta. */
+  private async critique(x: Extract<Step, { t: 'pay' }>): Promise<void> {
+    const v = x.verdict;
+    if (!v || !this.alive || x.plain === undefined) return;
+    const diff = r10(v.pct > 0 ? x.k - x.plain : x.plain - x.due);
     if (diff <= 0) return;
-    const by = [...new Set(wrote.filter((n) => n.up === fame > 0).map((n) => n.seat))];
-    for (const i of by) this.press[i] = `Por tu crítica de ${this.town(x.town)}, ${this.name(x.seat)} ha pagado ${money(diff)} ${fame > 0 ? 'más' : 'menos'}.`;
-    const who = by.length === 1 ? `La crítica de ${this.name(by[0])}` : 'La fama del hotel';
-    this.say(`${who} ${fame > 0 ? 'le cuesta' : 'le ahorra'} ${money(diff)} a ${this.name(x.seat)}.`, '', 'jugada');
-    await this.beat(1500);
+    const more = v.pct > 0 ? 'más' : 'menos';
+    this.news[v.by] = `Por tu inspección de ${this.town(x.town)}, ${this.name(x.seat)} ha pagado ${money(diff)} ${more}.`;
+    this.say(`Por la inspección de ${this.name(v.by)}, ${money(diff)} ${more}: ${lower(STAYS[v.stay].text)}.`, '', 'jugada');
+    await this.beat(2000);
   }
 
   /** Los sobres se abren de menos a más, uno a uno. */
@@ -575,7 +780,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     else {
       this.sfx('slam');
       this.look.owner[x.town] = x.winner;
-      this.say(`${this.name(x.winner)} se lleva ${this.town(x.town)} por ${x.k}.`, '¡Adjudicado!');
+      this.say(`${this.name(x.winner)} se lleva ${this.town(x.town)} por ${x.k}.`, saca('martillo'));
       void this.map.sync(this.look);
     }
     this.cash = [...x.c];
@@ -635,7 +840,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       this.together();
       return;
     }
-    this.showBox();
+    if (s.phase === 'inspect') {
+      this.stayBox();
+      this.map.mark(s.visit?.town ?? null);
+    } else this.showBox();
     if (s.phase === 'turn' && s.round !== this.lastRound) {
       // Al empezar cada ronda, un vistazo a la clasificación (si se relata la partida).
       this.lastRound = s.round;
@@ -674,7 +882,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.standardActions(race && !this.phones ? people.map((i) => ({ label: this.name(i), key: `m${i}`, onClick: () => void this.perform(i, { t: 'grab' }) })) : [], race && !this.phones && people.length ? `m${people[0]}` : undefined);
     if (!people.length) return;
     if (this.phones) {
-      const text = s.phase === 'auction' ? `${this.town(s.town)} sale a subasta. Pujad en vuestro móvil.` : s.event?.kind === 'maleta' ? '¡Corred, que la maleta es del primero!' : s.event?.kind === 'boda' ? 'Hoteleros, poned precio en vuestro móvil.' : 'Elegid destino en vuestro móvil.';
+      const text = s.phase === 'auction' ? `${this.town(s.town)} sale a subasta. Pujad en vuestro móvil.` : s.event?.kind === 'maleta' ? '¡Corred, que la maleta es del primero!' : s.event?.kind === 'boda' ? 'Hoteleros, poned precio en vuestro móvil.' : s.event?.kind === 'culpa' ? 'Señalad en vuestro móvil.' : s.event?.kind === 'reto' ? 'Hacedlo todos y luego votad al mejor en el móvil.' : 'Elegid destino en vuestro móvil.';
       const mark = `${s.rev}`;
       this.say(text, '', mark !== this.asked && s.phase === 'auction' ? 'jugada' : false);
       this.asked = mark;
@@ -705,6 +913,9 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         } else if (s.event?.kind === 'puente') {
           const t = await this.app.choose<number>(`${name}, ¿adónde vas de puente?`, s.event.options.map((t) => ({ value: t, label: this.town(t), sub: this.nightNote(t, i) })), { text: 'Los demás no miréis.' });
           if (t !== null) a = { t: 'pick', town: t };
+        } else if (s.event?.kind === 'culpa' || s.event?.kind === 'reto') {
+          const who = await this.app.choose<number>(s.event.kind === 'culpa' ? `${name}: ${lower(this.question())}` : `${name}, ¿quién lo ha hecho mejor?`, s.event.options.filter((j) => j !== i).map((j) => ({ value: j, label: this.name(j), icon: tokenSvg(this.seat(j).identity, 64) })), { text: s.event.kind === 'culpa' ? 'Los demás no miréis.' : this.question() });
+          if (who !== null) a = { t: 'vote', who };
         }
         if (!a) {
           quit = true;
@@ -768,6 +979,11 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       case 'turn': {
         if (p) this.callTurn(i, `${s.round}`);
         btns = [{ label: 'Tirar', key: 'tirar', primary: true, onClick: go({ t: 'roll' }) }];
+        if (isOut(s, i)) {
+          text = p ? `Turno del inspector ${who}.` : `Inspector ${who}, tira a ver qué hotel te toca.`;
+          focus ??= 'tirar';
+          break;
+        }
         if (!s.done && buildable(s, i).length) btns.push({ label: 'Obra', key: 'obra', onClick: () => this.pickBuild(i) });
         if (!s.done && !s.offered && this.canTrade(i)) btns.push({ label: 'Trato', key: 'trato', onClick: () => void this.askTrade(i) });
         text = p ? `Turno de ${who}.` : btns.length > 1 ? `${who}, tira o haz antes una obra o un trato.` : `${who}, tira los dados.`;
@@ -782,9 +998,15 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       case 'bus':
         text = `${who}, ¿adónde te lleva el autobús?`;
         break;
-      case 'critic':
-        if (p) this.callTurn(i, `${s.round}`);
-        text = p ? `${who} escribe su crítica.` : `${who}, ¿de qué hotel escribes?`;
+      case 'inspect': {
+        const v = s.visit;
+        text = p ? `${who} decide qué hace con ${this.town(v?.town ?? 0)}.` : `${who}, ¿qué haces con ${this.town(v?.town ?? 0)}?`;
+        if (v) btns = rulings(s).map((w): PanelButton => ({ label: w === 'cierra' ? 'Cerrar' : `${w === 'sube' ? 'Subir' : 'Bajar'} a ${money(this.ruled(w))}`, key: w, primary: w === (STAYS[v.stay].good ? 'sube' : 'baja'), onClick: go({ t: 'rule', what: w }) }));
+        focus ??= v && STAYS[v.stay].good ? 'sube' : 'baja';
+        break;
+      }
+      case 'prank':
+        text = p ? `${who} le está preparando una broma a ${this.name(s.turn)}.` : `${who}, ¿qué le pones en el coche a ${this.name(s.turn)}?`;
         break;
       case 'trade':
         text = s.offer ? this.offerText(s.offer) : '';
@@ -812,31 +1034,29 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       });
       return;
     }
-    if (s.phase === 'critic') {
+    if (s.phase === 'prank') {
       this.standardActions([]);
-      this.stopPick = this.map.pick(reviewable(s).map((k) => ({ town: k, note: `Noche ${money(night(s, k))}` })), (k) => {
-        this.stopPick?.();
-        this.stopPick = null;
-        this.about = k;
-        void this.askReview(i, k);
-      }, this.about);
+      void this.askPrank(i);
       return;
     }
     this.standardActions(btns, focus);
   }
 
-  /** La crítica con el mando: ya se sabe el pueblo; falta si es buena o mala. */
-  private async askReview(i: number, t: number): Promise<void> {
+  /** La noche del hotel que se inspecciona si el inspector sube o baja el precio. */
+  private ruled(w: Ruling): number {
+    const v = this.s.visit;
+    return v ? night(this.s, v.town, this.s.stars[v.town], STAYS[v.stay].pct * (w === 'sube' ? 1 : -1)) : 0;
+  }
+
+  private async askPrank(i: number): Promise<void> {
     const s = this.s;
-    const now = s.reviews?.[t] ?? 0;
-    const to = (d: number) => `la próxima noche, ${money(night(s, t, s.stars[t], now + d))}`;
-    const up = await this.app.choose<boolean>(`${this.name(i)}, ¿qué escribes de ${this.town(t)}?`, [
-      { value: true, label: 'Lo pongo por las nubes', sub: now < MAX_REVIEWS ? to(1) : 'ya no puede tener mejor fama', disabled: now >= MAX_REVIEWS },
-      { value: false, label: 'Lo pongo verde', sub: now > -MAX_REVIEWS ? to(-1) : 'ya no puede tener peor fama', disabled: now <= -MAX_REVIEWS },
-    ], { cancel: 'Otro hotel' });
+    if (this.asking || !s.prank) return;
+    this.asking = true;
+    const prop = await this.app.choose<number>(`${this.name(i)}, ¿qué le pones en el coche a ${this.name(s.turn)}?`, s.prank.options.map((k) => ({ value: k, label: PROP_ART[k].name.replace(/^una? /, '').replace(/^./, (c) => c.toUpperCase()), icon: `<img src="${propUrl[k]}" alt="" width="72" height="72">` })), { text: 'Está durmiendo y no se entera.' });
+    this.asking = false;
     if (!this.alive || this.s.rev !== s.rev) return;
-    if (up === null) this.humanTurn();
-    else await this.perform(i, { t: 'review', town: t, up });
+    if (prop === null) this.pause();
+    else await this.perform(i, { t: 'prank', prop });
   }
 
   pickBuild(i: number): void {
@@ -852,6 +1072,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
 
   canTrade(i: number): boolean {
     const s = this.s;
+    if (isOut(s, i)) return false;
     return this.cfg.seats.some((_, j) => j !== i && soleOf(s, j).length > 0) || soleOf(s, i).length > 0;
   }
 
@@ -895,7 +1116,9 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.commit(r);
     try {
       await this.play(r.log);
+      if (this.away.length && this.alive) await Promise.all(this.away.map((i) => this.map.hop(i, r.pos[i], this.dur(700))));
     } finally {
+      this.away = [];
       this.busy = false;
     }
     if (this.alive) void this.flow();
@@ -925,10 +1148,20 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const winner = top.map((i) => this.name(i)).join(' y ');
     this.say(`${winner} gana${top.length > 1 ? 'n' : ''} con ${money(total[top[0]])}.`, '¡Enhorabuena!');
     await this.beat(2600);
+    const prizes = awards(s);
+    for (const a of prizes) {
+      if (!this.alive) return;
+      this.sfx('xylo');
+      this.popBox(pic('premio'), h('p', { class: 'ho-tit' }, 'Premios de la casa'), h('h3', {}, a.title), h('p', {}, `${this.name(a.seat)}. ${a.why}.`));
+      this.say(`${a.title}: ${this.name(a.seat)}. ${a.why}.`, '', 'jugada');
+      this.short(`${a.title}: ${this.name(a.seat)}.`);
+      await this.beat(2900);
+    }
     const facts = [[...order].reverse().map((i) => `${this.name(i)} ${isOut(s, i) ? place(i) : money(total[i])}`).join(' · ')];
     if (s.top) facts.push(`La noche más cara: ${this.name(s.top.seat)} pagó ${money(s.top.k)} en ${this.town(s.top.town)}.`);
     const best = Math.max(...s.earned);
-    if (best > 0 && s.n < 5) facts.push(`Quien más ha cobrado por noches: ${this.name(s.earned.indexOf(best))}, ${money(best)}.`);
+    if (prizes.length && s.n < 5) facts.push(`${prizes[0].title}: ${this.name(prizes[0].seat)}.`);
+    else if (best > 0 && s.n < 5) facts.push(`Quien más ha cobrado por noches: ${this.name(s.earned.indexOf(best))}, ${money(best)}.`);
     await this.finish({ winner, identity: top.length > 1 ? -1 : this.seat(top[0]).identity, motto: last1 ? 'El último hotelero en pie' : 'Completo hasta la bandera', facts, winners: top, last: soleLast(total) });
   }
 
@@ -961,8 +1194,12 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       case 'bus':
       case 'pick':
         return t === null ? null : { t: c.t, town: t };
-      case 'review':
-        return t === null || typeof c.up !== 'boolean' ? null : { t: 'review', town: t, up: c.up };
+      case 'rule':
+        return c.what === 'sube' || c.what === 'baja' || c.what === 'cierra' ? { t: 'rule', what: c.what } : null;
+      case 'prank':
+        return { t: 'prank', prop: Number(c.prop) };
+      case 'vote':
+        return { t: 'vote', who: Number(c.who) };
       case 'buy':
       case 'answer':
       case 'half':
@@ -995,14 +1232,16 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const sent = still && together && s.secret[seat] >= 0;
     const turnName = s.turn < s.n ? this.name(s.turn) : '';
     const o = s.offer;
-    const rev = (t: number, d: number) => (Math.abs((s.reviews?.[t] ?? 0) + d) > MAX_REVIEWS ? 0 : night(s, t, s.stars[t], (s.reviews?.[t] ?? 0) + d));
+    const v = ask === 'inspect' ? s.visit : null;
+    const can = rulings(s);
+    const voting = ask === 'culpa' || ask === 'reto';
     return {
       game: 'hotel',
       key: this.key(),
       ask,
       sent,
       over: s.phase === 'over',
-      title: s.phase === 'over' ? 'Fin de la partida' : sent ? 'Sobre entregado' : !still ? 'Mira la tele' : together ? (s.phase === 'auction' ? `Subasta de ${this.town(s.town)}` : EVENTS[s.event!.kind].title) : s.phase === 'trade' && o ? `${this.name(o.to)} se lo piensa` : s.phase === 'critic' ? `Crítica de ${this.name(s.turn)}` : `Juega ${this.name(pending(s)[0] ?? s.turn) || turnName}`,
+      title: s.phase === 'over' ? 'Fin de la partida' : sent ? 'Sobre entregado' : !still ? 'Mira la tele' : together ? (s.phase === 'auction' ? `Subasta de ${this.town(s.town)}` : EVENTS[s.event!.kind].title) : s.phase === 'trade' && o ? `${this.name(o.to)} se lo piensa` : s.phase === 'inspect' ? `Inspección de ${this.town(s.visit?.town ?? 0)}` : s.phase === 'prank' ? `${this.name(s.turn)} duerme la siesta` : `Juega ${this.name(pending(s)[0] ?? s.turn) || turnName}`,
       cash: this.cash[seat],
       worth: Math.round(worth(s, seat)),
       lap: s.lap[seat],
@@ -1010,17 +1249,21 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       round: s.round,
       finale: finale(s) ? times(s).slice(1) : '',
       out: !!this.gone[seat],
-      press: !this.gone[seat] ? '' : s.phase === 'over' ? `Has quedado en el puesto ${s.n + 1 - this.gone[seat]}.` : (this.press[seat] ?? ''),
+      news: s.phase === 'over' && this.gone[seat] ? `Has quedado en el puesto ${s.n + 1 - this.gone[seat]}.` : (this.news[seat] ?? ''),
+      people: voting ? s.event!.options.filter((i) => i !== seat).map((i) => ({ seat: i, name: this.name(i), color: IDENTITIES[this.seat(i).identity].color })) : [],
+      question: voting ? this.question() : ask === 'prank' ? this.name(s.turn) : '',
+      props: ask === 'prank' ? (s.prank?.options ?? []) : [],
+      visit: v ? { town: this.town(v.town), owner: this.name(s.owner[v.town]), text: STAYS[v.stay].text, art: STAY_ART[v.stay], night: night(s, v.town), up: this.ruled('sube'), down: this.ruled('baja'), close: can.includes('cierra') } : null,
       season: season(s) ? 'invierno' : 'verano',
       mine: townsOf(s, seat).map((t) => ({ ...this.info(t), build: ask === 'turn' && !s.done && canBuild(s, seat, t) ? buildShare(s, t) : 0, next: s.stars[t] < 4 ? night(s, t, s.stars[t] + 1) : 0, half: s.half[t] >= 0 })),
       canOffer: ask === 'turn' && !s.done && !s.offered && this.canTrade(seat),
       rivals: ask === 'turn' ? this.cfg.seats.map((x, i) => ({ seat: i, name: this.name(i), color: IDENTITIES[x.identity].color, cash: s.cash[i], towns: deal(i) })).filter((r) => r.seat !== seat && (r.towns.length || deal(seat).length)) : [],
       deal: ask === 'turn' ? deal(seat) : [],
       town: s.town >= 0 && ask ? { ...this.info(s.town), price: s.phase === 'partner' ? halfPrice(s, s.town) : TOWNS[s.town].price } : null,
-      options: ask === 'bus' ? TOWNS.map((_, t) => this.info(t)) : ask === 'puente' ? s.event!.options.map((t) => this.info(t)) : ask === 'critic' ? reviewable(s).map((t) => ({ ...this.info(t), up: rev(t, 1), down: rev(t, -1) })) : [],
+      options: ask === 'bus' ? TOWNS.map((_, t) => this.info(t)) : ask === 'puente' ? s.event!.options.map((t) => this.info(t)) : [],
       offer: ask === 'trade' && o ? { from: this.name(o.from), give: label(o.give), get: label(o.get), cash: o.cash } : null,
       range: [WEDDING_MIN, WEDDING_MAX],
-      last: this.gone[seat] && still && together && !ask ? (s.phase === 'auction' ? 'Los críticos no pujan.' : 'Esta vez los críticos solo miran.') : this.lastText,
+      last: this.gone[seat] && still && together && !ask ? (s.phase === 'auction' ? 'Los inspectores no pujan.' : 'Esta vez los inspectores solo miran.') : this.lastText,
       result: s.phase === 'over' ? `Gana ${leaders(s).map((i) => this.name(i)).join(' y ')}` : '',
     };
   }
@@ -1038,7 +1281,7 @@ function summary(cfg: TableConfig, s: HState): Summary {
   const name = (i: number) => seatName(cfg.seats[i], cfg.seats);
   const top = leaders(s);
   return {
-    line: cfg.seats.map((_, i) => i).sort((a, b) => worth(s, b) - worth(s, a) || (s.out?.[b] ?? 0) - (s.out?.[a] ?? 0)).map((i) => `${name(i)} ${isOut(s, i) ? 'crítico' : money(worth(s, i))}`).join(', '),
+    line: cfg.seats.map((_, i) => i).sort((a, b) => worth(s, b) - worth(s, a) || (s.out?.[b] ?? 0) - (s.out?.[a] ?? 0)).map((i) => `${name(i)} ${isOut(s, i) ? 'inspector' : money(worth(s, i))}`).join(', '),
     leader: null,
     facts: [...(top.length === 1 ? [`Va ganando ${name(top[0])}`] : []), s.laps ? `Vuelta ${Math.min(s.laps, Math.max(...s.lap) + 1)} de ${s.laps}` : finale(s) ? `Recta final: quedan ${alive(s).length}` : `Ronda ${s.round}, hasta que quede uno`, `${s.owner.filter((o) => o < 0).length} pueblos en venta`, season(s) ? 'Es invierno' : 'Es verano'],
   };
@@ -1063,7 +1306,7 @@ export const HOTEL: GameDef<HState> = {
   name: 'Pensión completa',
   min: 2,
   max: 6,
-  create: (cfg, seed) => create(cfg.seats.length, { laps: cfg.variants.partida === 'uno' ? 0 : cfg.quick ? 2 : Number(cfg.variants.vueltas ?? 3), rise: cfg.quick ? RISE_FROM_QUICK : RISE_FROM, partners: cfg.variants.socios !== 'no', race: cfg.variants.movil === 'si' }, seed),
+  create: (cfg, seed) => create(cfg.seats.length, { laps: cfg.variants.partida === 'uno' ? 0 : cfg.quick ? 2 : Number(cfg.variants.vueltas ?? 3), rise: cfg.quick ? RISE_FROM_QUICK : RISE_FROM, partners: cfg.variants.socios !== 'no', race: cfg.variants.movil === 'si', folk: cfg.variants.retos === 'no' ? undefined : cfg.seats.flatMap((x, i) => (x.kind === 'persona' ? [i] : [])) }, seed),
   summary,
   thumb,
   view: HotelView,

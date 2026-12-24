@@ -8,6 +8,7 @@ import { IDENTITIES } from '../../core/players';
 import { h, setText } from '../../ui/dom';
 import { svgUrl } from '../../ui/bake';
 import { tokenSvg } from '../../ui/shapes';
+import { GULL, propUrl, TAPE } from './dibujos';
 import { CELL_FRAMES, SITES, SPRITES, TRACK, type XY } from './mapa';
 import { NC, SQUARES, TOWNS } from './rules';
 
@@ -27,8 +28,9 @@ export interface Look {
   stars: number[];
   /** Color de cada asiento. */
   ids: number[];
-  /** Fama que le han dado los críticos a cada pueblo (de -2 a 2); solo en la partida larga. */
-  reviews?: number[];
+  /** Lo que ha cambiado el precio el inspector en cada pueblo (en tanto por ciento) y si lo ha cerrado; solo en la larga. */
+  fame?: number[];
+  shut?: boolean[];
 }
 
 /** Los rótulos de elegir son más altos: Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
@@ -147,21 +149,23 @@ export class HotelMap {
   private day = h('canvas', { class: 'ho-layer', width: W, height: H, role: 'img', 'aria-label': 'Mapa de España con dieciséis pueblos' });
   private night = h('canvas', { class: 'ho-layer ho-night', width: W, height: H, 'aria-hidden': 'true' });
   private labels = h('div', { class: 'ho-over' });
-  private cars: { el: HTMLElement; strip: HTMLImageElement; x: number; y: number; k: number }[] = [];
+  private cars: { el: HTMLElement; strip: HTMLImageElement; prop: HTMLImageElement; x: number; y: number; k: number }[] = [];
+  private tapes: (HTMLImageElement | null)[] = TOWNS.map(() => null);
   private grow = h('div', { class: 'ho-over' });
   overlay = h('div', { class: 'ho-over ho-top-over' });
-  private tags: { el: HTMLElement; name: HTMLElement; stars: HTMLElement; key: string }[] = [];
+  private tags: { el: HTMLElement; name: HTMLElement; stars: HTMLElement; fame: HTMLElement; key: string }[] = [];
   private painted = '';
   private paintedNight = '';
   private job = 0;
   private busy: Promise<void> = Promise.resolve();
 
-  constructor(ids: number[]) {
+  constructor(private ids: number[]) {
     TOWNS.forEach((town, t) => {
       const name = h('b', {}, town.name);
       const stars = h('i', {});
-      const el = h('div', { class: 'ho-tag', style: `left:${SITES[t].label[0]}px;top:${SITES[t].label[1]}px` }, name, stars);
-      this.tags.push({ el, name, stars, key: '' });
+      const fame = h('em', {});
+      const el = h('div', { class: 'ho-tag', style: `left:${SITES[t].label[0]}px;top:${SITES[t].label[1]}px` }, name, stars, fame);
+      this.tags.push({ el, name, stars, fame, key: '' });
       this.labels.append(el);
     });
     const layer = h('div', { class: 'ho-over ho-cars' });
@@ -170,9 +174,14 @@ export class HotelMap {
       strip.src = art(`coche-${id}`);
       strip.alt = '';
       strip.draggable = false;
-      const el = h('div', { class: 'ho-car' }, strip);
+      const prop = new Image();
+      prop.className = 'ho-prop';
+      prop.alt = '';
+      prop.hidden = true;
+      // La tira de rumbos va recortada en su ventana; lo del techo, fuera, para que asome.
+      const el = h('div', { class: 'ho-car' }, h('div', { class: 'ho-win' }, strip), prop);
       layer.append(el);
-      this.cars.push({ el, strip, x: 0, y: 0, k: 1 });
+      this.cars.push({ el, strip, prop, x: 0, y: 0, k: 1 });
     });
     this.el = h('div', { class: 'ho-map' }, this.day, this.night, this.grow, layer, this.labels, this.overlay);
   }
@@ -211,7 +220,10 @@ export class HotelMap {
 
   /** Pone el mapa como dice `L`. La copia de noche solo se pinta cuando va a hacer falta. */
   sync(L: Look): Promise<void> {
-    TOWNS.forEach((_, t) => this.tag(t, L));
+    TOWNS.forEach((_, t) => {
+      this.tag(t, L);
+      this.tape(t, L);
+    });
     const key = JSON.stringify([L.owner, L.half, L.stars]);
     if (key === this.painted) return this.busy;
     const job = ++this.job;
@@ -225,17 +237,44 @@ export class HotelMap {
 
   private tag(t: number, L: Look): void {
     const g = this.tags[t];
-    const fame = L.reviews?.[t] ?? 0;
-    const text = L.owner[t] < 0 ? `${TOWNS[t].price}` : '★'.repeat(L.stars[t]) + (fame ? `${L.stars[t] ? ' ' : ''}${(fame > 0 ? '▲' : '▼').repeat(Math.abs(fame))}` : '');
-    const key = `${L.owner[t]}|${L.half[t]}|${text}`;
+    const fame = L.shut?.[t] ? 0 : (L.fame?.[t] ?? 0);
+    const text = L.owner[t] < 0 ? `${TOWNS[t].price}` : '★'.repeat(L.stars[t]);
+    const note = fame ? `${fame > 0 ? '+' : '−'}${Math.abs(fame)} %` : '';
+    const key = `${L.owner[t]}|${L.half[t]}|${text}|${note}`;
     if (g.key === key) return;
     g.key = key;
     setText(g.stars, text);
+    setText(g.fame, note);
+    g.fame.classList.toggle('mal', fame < 0);
     g.el.classList.toggle('libre', L.owner[t] < 0);
     const c = L.owner[t] >= 0 ? IDENTITIES[L.ids[L.owner[t]]].color : '';
     const c2 = L.half[t] >= 0 ? IDENTITIES[L.ids[L.half[t]]].color : c;
     g.el.style.setProperty('--c', c || '#c9b48a');
     g.el.style.setProperty('--c2', c2 || '#c9b48a');
+  }
+
+  /** Cinta de «cerrado» sobre un hotel precintado. */
+  private tape(t: number, L: Look): void {
+    const on = !!L.shut?.[t];
+    if (on === !!this.tapes[t]) return;
+    this.tapes[t]?.remove();
+    this.tapes[t] = null;
+    if (!on) return;
+    const el = new Image();
+    el.src = TAPE;
+    el.alt = 'Cerrado';
+    el.className = 'ho-tape';
+    el.style.left = `${SITES[t].c[0]}px`;
+    el.style.top = `${SITES[t].c[1] - 26}px`;
+    this.labels.prepend(el);
+    this.tapes[t] = el;
+  }
+  /** El precinto cae sobre el hotel. */
+  async seal(t: number, L: Look, ms: number): Promise<void> {
+    await this.sync(L);
+    const el = this.tapes[t];
+    if (el && ms > 0)
+      await el.animate([{ transform: 'translate(-50%, -50%) scale(2.4) rotate(-14deg)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(.92) rotate(3deg)', opacity: 1, offset: 0.7 }, { transform: 'translate(-50%, -50%)', opacity: 1 }], { duration: ms, easing: 'ease-in' }).finished.catch(() => undefined);
   }
 
   // ---------- La noche ----------
@@ -309,16 +348,30 @@ export class HotelMap {
     c.strip.style.transform = `translate(${-(cell % 9) * CAR_W}px, ${-Math.floor(cell / 9) * CAR_H}px)`;
   }
 
-  /** Coloca todos los coches en su casilla (sin animar). `gone`: los que ya no juegan, que no se ven. */
-  park(pos: number[], gone: number[] = []): void {
+  /** Coloca todos los coches en su casilla (sin animar). `gone`: quienes se han arruinado, que van en el coche del inspector. */
+  park(pos: number[], gone: number[] = [], props: number[] = []): void {
     pos.forEach((p, i) => {
-      this.cars[i].el.style.opacity = gone[i] ? '0' : '';
-      if (gone[i]) return;
-      const same = pos.map((q, j) => (q === p && !gone[j] ? j : -1)).filter((j) => j >= 0);
+      this.dress(i, !!gone[i], props[i] ?? -1);
+      const same = pos.map((q, j) => (q === p ? j : -1)).filter((j) => j >= 0);
       const [dx, dy, k] = this.slot(same.length, same.indexOf(i));
       const [x, y] = TRACK[p * PER];
       this.set(i, Math.round(x + dx), Math.round(y + dy), k, p);
     });
+  }
+
+  /** Qué coche lleva y qué hay en el techo (-1: nada). */
+  dress(i: number, inspector: boolean, prop: number): void {
+    const c = this.cars[i];
+    const src = art(`${inspector ? 'inspector' : 'coche'}-${this.ids[i]}`);
+    if (c.strip.getAttribute('src') !== src) c.strip.setAttribute('src', src);
+    c.prop.hidden = prop < 0;
+    if (prop >= 0 && c.prop.getAttribute('src') !== propUrl[prop]) c.prop.setAttribute('src', propUrl[prop]);
+    c.prop.classList.toggle('alto', inspector);
+  }
+  /** Le cae del cielo lo que le han puesto en el techo. */
+  async drop(i: number, ms: number): Promise<void> {
+    const { prop } = this.cars[i];
+    if (ms > 0) await prop.animate([{ transform: 'translateY(-260px) rotate(-50deg)', opacity: 0 }, { transform: 'translateY(6px) rotate(8deg)', opacity: 1, offset: 0.7 }, { transform: 'translateY(-14px) rotate(-5deg)', opacity: 1, offset: 0.85 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: 'ease-in' }).finished.catch(() => undefined);
   }
 
   /** El coche `i` recorre la carretera de `from` a `to` (siempre hacia delante). */
@@ -344,11 +397,53 @@ export class HotelMap {
     } else this.set(i, end[0], end[1], 1, to);
   }
 
-  /** El coche de quien se arruina se va del tablero. */
-  leave(i: number, ms: number): void {
-    const { el } = this.cars[i];
-    if (ms > 0) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in' });
-    el.style.opacity = '0';
+  /** El coche de quien se arruina gira, se encoge y vuelve a salir convertido en el del inspector. */
+  async promote(i: number, ms: number, prop: number): Promise<void> {
+    const c = this.cars[i];
+    const at = (k: number, r: number) => `translate(${c.x}px, ${c.y}px) scale(${c.k * k}) rotate(${r}deg)`;
+    if (ms <= 0) return this.dress(i, true, prop);
+    // Se carga antes de girar, para que no salga un hueco.
+    await load(`inspector-${this.ids[i]}`);
+    await c.el.animate([{ transform: at(1, 0) }, { transform: at(1.5, -20), offset: 0.3 }, { transform: at(0, 380) }], { duration: ms, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => undefined);
+    this.dress(i, true, prop);
+    c.el.getAnimations().forEach((a) => a.cancel());
+    await c.el.animate([{ transform: at(0, -200) }, { transform: at(1.9, 12), offset: 0.55 }, { transform: at(1, 0) }], { duration: ms, easing: 'ease-out' }).finished.catch(() => undefined);
+  }
+
+  /** Bocinazo: el coche da saltitos en el sitio. */
+  shake(i: number, ms: number): void {
+    const c = this.cars[i];
+    if (ms <= 0) return;
+    const at = (dx: number, dy: number, r: number) => ({ transform: `translate(${c.x + dx}px, ${c.y + dy}px) scale(${c.k}) rotate(${r}deg)` });
+    c.el.animate([at(0, 0, 0), at(-5, -9, -5), at(5, 0, 4), at(-4, -8, -4), at(4, 0, 4), at(0, -6, 0), at(0, 0, 0)], { duration: ms, easing: 'ease-in-out' });
+  }
+
+  /** Atasco: el coche `i` se va de puente a un pueblo; al acabar, `park` lo devuelve a su casilla. */
+  async visit(i: number, t: number, n: number, of: number, ms: number): Promise<void> {
+    const c = this.cars[i];
+    const x = Math.round(SITES[t].c[0] + (n - (of - 1) / 2) * 52);
+    const y = Math.round(SITES[t].c[1] + 34 + (n % 2) * 14);
+    const a = c.el.animate([{ transform: `translate(${c.x}px, ${c.y}px) scale(${c.k})` }, { transform: `translate(${(c.x + x) / 2}px, ${Math.min(c.y, y) - 120}px) scale(1.2)` }, { transform: `translate(${x}px, ${y}px) scale(.8)` }], { duration: Math.max(1, ms), delay: ms > 0 ? n * 110 : 0, easing: 'ease-in-out', fill: 'forwards' });
+    c.el.style.zIndex = '2000';
+    await a.finished.catch(() => undefined);
+    Object.assign(c, { x, y, k: 0.8 });
+    c.el.style.transform = `translate(${x}px, ${y}px) scale(.8)`;
+    a.cancel();
+  }
+
+  /** Una gaviota cruza el mapa, se lanza a por algo y se va. */
+  async gull([x, y]: XY, ms: number): Promise<void> {
+    if (ms <= 0) return;
+    const el = new Image();
+    el.src = GULL;
+    el.alt = '';
+    el.className = 'ho-gull';
+    this.overlay.append(el);
+    const at = (px: number, py: number, r: number, f = 1) => `translate(${px}px, ${py}px) rotate(${r}deg) scaleY(${f})`;
+    await el
+      .animate([{ transform: at(x - 700, 60, 10) }, { transform: at(x - 420, y - 230, 14, 0.7) }, { transform: at(x - 160, y - 110, 24) }, { transform: at(x, y - 20, 0, 0.6) }, { transform: at(x + 190, y - 170, -24) }, { transform: at(x + 480, y - 300, -18, 0.7) }, { transform: at(x + 800, 20, -14) }], { duration: ms, easing: 'ease-in-out', fill: 'both' })
+      .finished.catch(() => undefined);
+    el.remove();
   }
 
   /** El autobús: un salto de una casilla a otra. */

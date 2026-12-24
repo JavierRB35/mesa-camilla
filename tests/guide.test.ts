@@ -24,7 +24,7 @@ describe('Instrucciones de juego', () => {
 
   it('la partida larga del Hotel tiene su propia guía, igual de breve', () => {
     const g = gameGuide('hotel', { partida: 'uno' });
-    expect(g.steps.join(' ')).toContain('crítico');
+    expect(g.steps.join(' ')).toContain('inspector');
     expect(g.steps.length).toBeLessThanOrEqual(5);
     expect(g.steps.every((x) => x.length <= 160)).toBe(true);
     expect(gameGuide('hotel', { partida: 'vueltas' }).steps.join(' ')).toContain('Nadie queda eliminado');

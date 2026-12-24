@@ -144,24 +144,30 @@ Javi pidió el 16-12-2026 añadir **sopas de letras con varias dificultades, gen
 
 Aprobado por Javi el 23-12-2026: las dos partidas, primero la corta y después la larga, hasta que quede uno. Se elige en la regla «Cómo acaba» (`partida`): «Por vueltas» (por defecto) o «Hasta que quede uno».
 
-- **Reglas** (`src/games/hotel/rules.ts`): 16 pueblos de playa y de interior en 36 casillas, de 2 a 6 jugadores, 2.000 pesetas al empezar. En tu turno puedes hacer una obra (una estrella, 60 % de la parcela) o un trato, y luego tiras. Pueblo libre: se compra o sale a subasta en sobre cerrado. Pueblo ajeno: se paga la noche (10, 25, 50, 80 o 120 % de la parcela según estrellas, y la mitad más en temporada alta). La temporada cambia cada tres rondas y trae un suceso para todos: maleta perdida (solo con móviles), puente de mayo, boda u ola de calor.
+- **Reglas** (`src/games/hotel/rules.ts`): 16 pueblos de playa y de interior en 36 casillas, de 2 a 6 jugadores, 2.000 pesetas al empezar. En tu turno puedes hacer una obra (una estrella, 60 % de la parcela) o un trato, y luego tiras. Pueblo libre: se compra o sale a subasta en sobre cerrado. Pueblo ajeno: se paga la noche (10, 25, 50, 80 o 120 % de la parcela según estrellas, y la mitad más en temporada alta). La temporada cambia cada tres rondas y trae un suceso para todos: maleta perdida (solo con móviles), puente de mayo, boda, ola de calor, «¿Quién ha sido?» o un reto en la mesa.
 - **Partida corta, sin eliminados:** si no llega el dinero, el banco recompra solo y a mitad de precio (primero las mitades, luego las estrellas más baratas y al final las parcelas); si aun así falta, se friegan platos y se perdona el resto. El último cobra 200 de más al pasar por la Salida.
 - **Final de la corta:** cuando alguien completa las vueltas (3; en variantes, 2 o 4) se termina la ronda. Gana quien suma más entre dinero, parcelas y estrellas.
-- **Partida larga, recta final:** hasta la ronda 12 se juega como la corta y no cae nadie. Desde la 13 (la 7 en partida rápida) la Salida deja de pagar, las noches suben la mitad de su precio en cada ronda (×1,5, ×2, ×2,5…) y quien no puede pagar se arruina: sus pueblos vuelven a estar en venta, sin estrellas. Gana el último en pie. Si solo quedan máquinas, la partida termina sola; y desde el menú se puede «Terminar y contar».
-- **El crítico:** quien se arruina sigue teniendo turno. Escribe de un pueblo con dueño y sube o baja un 25 % su próxima noche (se acumulan hasta dos críticas y se gastan al dormir alguien). En los puentes también elige destino, sin pagar.
+- **Partida larga, recta final:** hasta la ronda 12 se juega como la corta y no cae nadie. Desde la 13 (la 7 en partida rápida) la Salida deja de pagar, las noches suben tres cuartos de su precio en cada ronda (×1,75, ×2,5, ×3,25…) y quien no puede pagar se arruina: sus pueblos vuelven a estar en venta, sin estrellas. Gana el último en pie. Si solo quedan máquinas, la partida termina sola; y desde el menú se puede «Terminar y contar».
+- **El inspector** (lo pidió Javi el 24-12-2026): el coche de quien se arruina se transforma en el del inspector, negro y con lupa, con la franja de su color y su figura. Sigue teniendo turno: tira los dados y visita el hotel donde cae; si ahí no hay ninguno abierto, sigue hasta el siguiente que tenga delante. Le pasa algo al azar (32 sucesos, de la mosca en la sopa al servicio exquisito) y decide él, no el suceso: subir o bajar el precio (25, 50 o 75 %, según lo gordo que sea) o, solo si es grave, cerrar. El precio se queda hasta la inspección siguiente de ese hotel. Cerrado, no paga nadie hasta que acaba la ronda siguiente; al abrir vuelve a su precio y no se puede cerrar otra vez en dos rondas. En los puentes también elige destino, sin pagar.
+- **Situaciones de risa** (textos en `gracias.ts`, viñetas en `dibujos.ts`):
+  - *Siesta:* otro elige qué ponerle en el coche a quien duerme (flamenco, jamón, vaca…). Se le pega a quien pille en la misma casilla.
+  - *¿Quién ha sido?* (desde tres en juego): todos señalan en secreto; el más señalado, con dos votos o más, paga 50 a cada uno que le señaló. Nunca más de lo que lleva encima: por una broma nadie vende ni se arruina.
+  - *Reto en la mesa* (desde tres personas; se quita en la variante `retos`): todos hacen una payasada sentados y votan al mejor, que gana 100.
+  - *Postales* que meten a otro o a todos, *libro de reclamaciones* al pagar una noche (una de cada tres veces; una de cada dos si es muy cara) y hasta tres *premios de broma* antes del diploma.
+  - Las frases no se repiten hasta gastar su montón y todo lo cuenta el narrador, con los niveles de siempre del ajuste «Voz».
 - **Por qué desde la ronda 13:** la propuesta era poder caer desde el principio y subir un 25 % por temporada. Simulada, con 6 jugadores duraba casi dos horas y el primero en caer esperaba más de una. Las partidas guardadas y la corta no llevan ninguno de los campos nuevos.
-- **Duración estimada de la larga** (1.000 partidas de máquinas por tamaño con el motor real; se calculan 25 s por turno, 20 s por subasta o suceso y 10 s por crítica; sin medir con personas):
+- **Duración estimada de la larga** (400 partidas de máquinas por tamaño con el motor real; se calculan 25 s por turno, 10 s por tirada del inspector y 14 s por su visita, 20 s por subasta o suceso, 50 s por reto y 8 s por broma; sin medir con personas):
 
-| Jugadores | Mediana (y de cada 10, 8 entre) | Del primer arruinado al final | Críticas por partida |
+| Jugadores | Mediana (y de cada 10, 8 entre) | Del primer arruinado al final | Inspecciones por partida |
 | --- | --- | --- | --- |
-| 2 | 24 min (18–34) | acaba ahí | 0 |
-| 3 | 35 min (29–45) | 6 min | 4 |
-| 4 | 46 min (39–57) | 13 min | 11 |
-| 5 | 60 min (52–71) | 20 min | 21 |
-| 6 | 74 min (63–87) | 27 min | 36 |
+| 2 | 20 min (16–28) | acaba ahí | 0 |
+| 3 | 32 min (26–43) | 7 min | 5 |
+| 4 | 43 min (35–56) | 13 min | 11 |
+| 5 | 56 min (46–70) | 21 min | 21 |
+| 6 | 68 min (56–85) | 29 min | 32 |
 
 - **En La tarde de juegos** siempre se juega la corta.
 - **Socios:** desde 5 jugadores, quien duerme en un hotel ajeno puede proponer comprar la mitad.
-- **Tablero** (`tablero.ts`): el mapa es una maqueta 3D fotografiada de día y de noche (`arte/`, con las coordenadas en `mapa.ts`). Se compone una vez en dos lienzos a pantalla completa y la noche entra cambiando solo la opacidad. Coches, monedas y hoteles que crecen usan `transform` y `opacity`. Es el único juego sin panel lateral: `boardW` es 1920 y el letrero va abajo a la derecha. El mapa se prepara en la pantalla de reglas (`preload`).
-- **Con móviles** (`movil/hotel.ts`): el mapa se mira en la tele; el móvil es el mando y guarda los secretos (pujas, precios y destinos). Con un solo mando, los secretos se piden por turnos.
-- **Pruebas:** `tests/hotel.test.ts`.
+- **Tablero** (`tablero.ts`): el mapa es una maqueta 3D fotografiada de día y de noche (`arte/`, con las coordenadas en `mapa.ts`). Se compone una vez en dos lienzos a pantalla completa y la noche entra cambiando solo la opacidad. Coches, monedas, gaviota, precinto y hoteles que crecen usan `transform` y `opacity`. Es el único juego sin panel lateral: `boardW` es 1920 y el letrero va abajo a la derecha. El mapa se prepara en la pantalla de reglas (`preload`).
+- **Con móviles** (`movil/hotel.ts`): el mapa se mira en la tele; el móvil es el mando y guarda los secretos (pujas, precios, destinos y votos) y cuenta lo último que le ha pasado a cada uno. Con un solo mando, los secretos se piden por turnos.
+- **Pruebas:** `tests/hotel.test.ts` y `tests/hotel-movil.test.ts`.

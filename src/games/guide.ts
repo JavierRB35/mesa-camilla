@@ -165,7 +165,7 @@ const HOTEL_LONG: GameGuide = { title: 'Pensión completa, hasta que quede uno',
   'Antes de tirar puedes hacer una obra o un trato. En un pueblo libre, lo compras o sale a subasta; en el de otro, pagas la noche.',
   'Al principio nadie cae: si no te llega, el banco te recompra lo que tengas a mitad de precio y friegas platos.',
   'En la ronda 13 (la 7 si es rápida) empieza la recta final: la Salida ya no paga y las noches suben en cada ronda.',
-  'Desde entonces, quien no pueda pagar cae y se hace crítico: en su turno sube o baja la próxima noche de un hotel.',
+  'Desde entonces, quien no pueda pagar cae y se hace inspector: tira, le pasa algo en el hotel donde cae y sube el precio, lo baja o, si es grave, lo cierra.',
   'Gana quien se queda solo. En el menú podéis terminar antes y contar: gana quien más tenga.',
 ] };
 
