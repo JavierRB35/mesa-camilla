@@ -6,8 +6,8 @@
  */
 import { IDENTITIES } from '../../core/players';
 import { h, setText } from '../../ui/dom';
-import { svgUrl } from '../../ui/bake';
-import { tokenSvg } from '../../ui/shapes';
+import { ready, svgUrl } from '../../ui/bake';
+import { dieSvg, tokenSvg } from '../../ui/shapes';
 import { GULL, propUrl, TAPE } from './dibujos';
 import { CELL_FRAMES, SITES, SPRITES, TRACK, type XY } from './mapa';
 import { NC, SQUARES, TOWNS } from './rules';
@@ -21,6 +21,8 @@ const CAR_H = 84;
 const FLAG_W = 72;
 const FLAG_H = 84;
 const PER = TRACK.length / NC;
+/** Dado que rueda por el mapa. */
+const DIE = 150;
 
 export interface Look {
   owner: number[];
@@ -33,6 +35,8 @@ export interface Look {
   shut?: boolean[];
 }
 
+/** Altea sube: con las estrellas debajo, el letrero de los dados se las taparía. */
+const TAG_OFF: Record<number, number> = { 7: -26 };
 /** Los rótulos de elegir son más altos: Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
 const PICK_OFF: Record<number, XY> = { 8: [0, -22], 9: [-78, 14] };
 
@@ -55,6 +59,9 @@ export function preloadMap(): void {
   // Si al final no se juega, no se queda en memoria.
   setTimeout(() => (early = null), 60_000);
 }
+
+/** Miles con punto, como en el resto del juego. */
+const miles = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
 const mix = (hex: string, night: boolean): string => {
   const n = parseInt(hex.slice(1), 16);
@@ -149,23 +156,35 @@ export class HotelMap {
   private day = h('canvas', { class: 'ho-layer', width: W, height: H, role: 'img', 'aria-label': 'Mapa de España con dieciséis pueblos' });
   private night = h('canvas', { class: 'ho-layer ho-night', width: W, height: H, 'aria-hidden': 'true' });
   private labels = h('div', { class: 'ho-over' });
-  private cars: { el: HTMLElement; strip: HTMLImageElement; prop: HTMLImageElement; x: number; y: number; k: number }[] = [];
+  private cars: { el: HTMLElement; strip: HTMLImageElement; prop: HTMLImageElement; here: HTMLImageElement; x: number; y: number; k: number }[] = [];
   private tapes: (HTMLImageElement | null)[] = TOWNS.map(() => null);
   private grow = h('div', { class: 'ho-over' });
   overlay = h('div', { class: 'ho-over ho-top-over' });
-  private tags: { el: HTMLElement; name: HTMLElement; stars: HTMLElement; fame: HTMLElement; key: string }[] = [];
+  private tags: { el: HTMLElement; name: HTMLElement; cost: HTMLElement; stars: HTMLElement; fame: HTMLElement; key: string }[] = [];
   private painted = '';
   private paintedNight = '';
   private job = 0;
+  /** Es invierno: el interior sale nevado. */
+  winter = false;
+  /** Lo que cuesta ahora la noche en un pueblo, y si está en temporada alta. Lo sabe la pantalla del juego. */
+  price: (t: number, L: Look) => { k: number; high: boolean } = () => ({ k: 0, high: false });
+  /** Duración de una animación según la rapidez elegida; 0, sin animar. */
+  ms: (ms: number) => number = () => 0;
+  /** Dueños que se están viendo: así se sabe cuándo plantar una bandera. */
+  private owners: number[] | null = null;
+  /** De quién es el turno: su coche va delante, entero y con una flecha encima. */
+  private who = -1;
+  private ring = h('div', { class: 'ho-ring', hidden: true });
   private busy: Promise<void> = Promise.resolve();
 
   constructor(private ids: number[]) {
     TOWNS.forEach((town, t) => {
       const name = h('b', {}, town.name);
-      const stars = h('i', {});
+      const cost = h('i', {});
+      const stars = h('s', {});
       const fame = h('em', {});
-      const el = h('div', { class: 'ho-tag', style: `left:${SITES[t].label[0]}px;top:${SITES[t].label[1]}px` }, name, stars, fame);
-      this.tags.push({ el, name, stars, fame, key: '' });
+      const el = h('div', { class: 'ho-tag', style: `left:${SITES[t].label[0]}px;top:${SITES[t].label[1] + (TAG_OFF[t] ?? 0)}px` }, name, cost, fame, stars);
+      this.tags.push({ el, name, cost, stars, fame, key: '' });
       this.labels.append(el);
     });
     const layer = h('div', { class: 'ho-over ho-cars' });
@@ -179,21 +198,33 @@ export class HotelMap {
       prop.alt = '';
       prop.hidden = true;
       // La tira de rumbos va recortada en su ventana; lo del techo, fuera, para que asome.
-      const el = h('div', { class: 'ho-car' }, h('div', { class: 'ho-win' }, strip), prop);
+      const here = new Image();
+      here.src = HERE(IDENTITIES[id].color);
+      here.className = 'ho-here';
+      here.alt = '';
+      const el = h('div', { class: 'ho-car' }, h('div', { class: 'ho-win' }, strip), prop, here);
       layer.append(el);
-      this.cars.push({ el, strip, prop, x: 0, y: 0, k: 1 });
+      this.cars.push({ el, strip, prop, here, x: 0, y: 0, k: 1 });
     });
-    this.el = h('div', { class: 'ho-map' }, this.day, this.night, this.grow, layer, this.labels, this.overlay);
+    this.el = h('div', { class: 'ho-map' }, this.day, this.night, this.ring, this.grow, layer, this.labels, this.overlay);
   }
 
   // ---------- Lo quieto ----------
+
+  /** Nombre del dibujo de un pueblo: en invierno, los de interior tienen nieve en los tejados. */
+  private sprite(L: Look, t: number, n: 'd' | 'n' = 'd'): string {
+    return `${t}-${stateOf(L, t)}-${n}${this.winter && TOWNS[t].kind === 'i' ? 'i' : ''}`;
+  }
+  private keyOf(L: Look): string {
+    return JSON.stringify([L.owner, L.half, L.stars, this.winter]);
+  }
 
   private async paint(c: HTMLCanvasElement, L: Look, night: boolean): Promise<void> {
     const n = night ? 'n' : 'd';
     const first = !night && !this.painted ? early : null;
     early = null;
-    const names = TOWNS.map((_, t) => `${t}-${stateOf(L, t)}-${n}`);
-    const [base, flags, ...towns] = await Promise.all([first?.[0] ?? load(night ? 'noche' : 'dia'), load(`bandera-${n}`), ...names.map((x, t) => (first && x === `${t}-s-d` ? first[t + 1] : load(x)))]);
+    const names = TOWNS.map((_, t) => this.sprite(L, t, n));
+    const [base, flags, ...towns] = await Promise.all([this.winter ? load(`invierno-${n}`) : (first?.[0] ?? load(night ? 'noche' : 'dia')), load(`bandera-${n}`), ...names.map((x, t) => (first && x === `${t}-s-d` ? first[t + 1] : load(x)))]);
     const g = c.getContext('2d', { alpha: false });
     if (!g) return;
     g.drawImage(base, 0, 0, W, H);
@@ -224,26 +255,70 @@ export class HotelMap {
       this.tag(t, L);
       this.tape(t, L);
     });
-    const key = JSON.stringify([L.owner, L.half, L.stars]);
+    const key = this.keyOf(L);
+    const news = this.owners ? TOWNS.map((_, t) => t).filter((t) => L.owner[t] >= 0 && L.owner[t] !== this.owners![t]) : [];
+    this.owners = [...L.owner];
     if (key === this.painted) return this.busy;
     const job = ++this.job;
     this.busy = this.busy.then(async () => {
       if (job !== this.job) return;
+      // Pueblo recién comprado: el dueño planta su bandera y luego se queda pintada en el mapa.
+      const flags = news.length <= 2 ? await Promise.all(news.map((t) => this.plant(t, L))) : [];
       await this.paint(this.day, L, false);
       this.painted = key;
+      flags.forEach((el) => el?.remove());
     });
     return this.busy;
+  }
+
+  /** La bandera del dueño cae del cielo y se clava en su parcela. */
+  private async plant(t: number, L: Look): Promise<HTMLElement | null> {
+    const ms = this.ms(620);
+    if (ms <= 0) return null;
+    const strip = await load('bandera-d');
+    strip.style.transform = `translateX(${-L.ids[L.owner[t]] * FLAG_W}px)`;
+    const el = h('div', { class: 'ho-plant', style: `left:${Math.round(SITES[t].flag[0] - FLAG_W / 2)}px;top:${Math.round(SITES[t].flag[1] - 78)}px` }, strip);
+    this.grow.append(el);
+    const tag = this.tags[t].el;
+    tag.animate([{ transform: 'translate(-50%, -50%)' }, { transform: 'translate(-50%, -50%) scale(1.22)' }, { transform: 'translate(-50%, -50%)' }], { duration: ms * 0.6, delay: ms * 0.62, easing: 'ease-out' });
+    await el
+      .animate([{ transform: 'translateY(-330px) scale(1.7) rotate(-16deg)', opacity: 0 }, { transform: 'translateY(-150px) scale(1.5) rotate(-8deg)', opacity: 1, offset: 0.3 }, { transform: 'translateY(5px) scale(1.15,.8)', opacity: 1, offset: 0.68 }, { transform: 'translateY(0) scale(.94,1.12)', opacity: 1, offset: 0.84 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: 'ease-in' })
+      .finished.catch(() => undefined);
+    return el;
+  }
+
+  /** Cambia la estación: el mapa nuevo aparece poco a poco encima del viejo (con el lienzo de la noche, que está libre). */
+  async turnSeason(winter: boolean, L: Look, ms: number): Promise<void> {
+    if (winter === this.winter) return;
+    await this.busy;
+    this.winter = winter;
+    TOWNS.forEach((_, t) => this.tag(t, L));
+    if (ms > 0) {
+      await this.paint(this.night, L, false);
+      this.paintedNight = '';
+      this.night.style.visibility = 'visible';
+      await this.fade(1, ms);
+    }
+    await this.sync(L);
+    this.night.style.opacity = '0';
+    this.night.style.visibility = '';
   }
 
   private tag(t: number, L: Look): void {
     const g = this.tags[t];
     const fame = L.shut?.[t] ? 0 : (L.fame?.[t] ?? 0);
-    const text = L.owner[t] < 0 ? `${TOWNS[t].price}` : '★'.repeat(L.stars[t]);
+    const mine = L.owner[t] >= 0;
+    // En venta, lo que vale la parcela; con dueño, lo que cuesta dormir hoy.
+    const now = this.price(t, L);
+    const text = mine ? (L.shut?.[t] ? '' : miles(now.k)) : `${TOWNS[t].price}`;
+    const stars = mine ? '★'.repeat(L.stars[t]) : '';
     const note = fame ? `${fame > 0 ? '+' : '−'}${Math.abs(fame)} %` : '';
-    const key = `${L.owner[t]}|${L.half[t]}|${text}|${note}`;
+    const key = `${L.owner[t]}|${L.half[t]}|${text}|${stars}|${now.high}|${note}`;
     if (g.key === key) return;
     g.key = key;
-    setText(g.stars, text);
+    setText(g.cost, text);
+    setText(g.stars, stars);
+    g.el.classList.toggle('alta', mine && now.high);
     setText(g.fame, note);
     g.fame.classList.toggle('mal', fame < 0);
     g.el.classList.toggle('libre', L.owner[t] < 0);
@@ -280,7 +355,7 @@ export class HotelMap {
   // ---------- La noche ----------
 
   async nightfall(L: Look, ms: number): Promise<void> {
-    const key = JSON.stringify([L.owner, L.half, L.stars]);
+    const key = this.keyOf(L);
     if (key !== this.paintedNight) {
       await this.paint(this.night, L, true);
       this.paintedNight = key;
@@ -305,7 +380,7 @@ export class HotelMap {
 
   /** El hotel nuevo sale del suelo encima del viejo y luego se queda pintado en el tablero. */
   async raise(t: number, L: Look, ms: number): Promise<void> {
-    const name = `${t}-${stateOf(L, t)}-d`;
+    const name = this.sprite(L, t);
     if (ms > 0) {
       const [x, y, w, hh] = SPRITES[name];
       const img = await load(name);
@@ -353,10 +428,25 @@ export class HotelMap {
     pos.forEach((p, i) => {
       this.dress(i, !!gone[i], props[i] ?? -1);
       const same = pos.map((q, j) => (q === p ? j : -1)).filter((j) => j >= 0);
-      const [dx, dy, k] = this.slot(same.length, same.indexOf(i));
+      let [dx, dy, k] = this.slot(same.length, same.indexOf(i));
+      if (same.length > 1 && same.includes(this.who)) {
+        // Quien juega, delante y a su tamaño; los demás, detrás.
+        const rest = same.filter((j) => j !== this.who);
+        [dx, dy, k] = i === this.who ? [0, 17, 1] : this.slot(rest.length, rest.indexOf(i));
+        if (i !== this.who) [dy, k] = [dy - 21, Math.min(k, 0.7)];
+      }
       const [x, y] = TRACK[p * PER];
       this.set(i, Math.round(x + dx), Math.round(y + dy), k, p);
     });
+  }
+
+  /** Señala de quién es el turno: la flecha da un par de botes y se queda quieta. */
+  turn(who: number): void {
+    if (who === this.who) return;
+    this.who = who;
+    this.cars.forEach((c, i) => c.el.classList.toggle('juega', i === who));
+    const ms = this.ms(900);
+    if (who >= 0 && ms > 0) this.cars[who].here.animate([0, -26, 0, -14, 0].map((y) => ({ transform: `translateY(${y}px)` })), { duration: ms, easing: 'ease-in-out' });
   }
 
   /** Qué coche lleva y qué hay en el techo (-1: nada). */
@@ -382,6 +472,11 @@ export class HotelMap {
     if (ms > 0 && steps) {
       const path = Array.from({ length: steps + 1 }, (_, k) => TRACK[(from * PER + k) % TRACK.length]);
       const start = `translate(${c.x}px, ${c.y}px) scale(${c.k})`;
+      // Un aro en la casilla de llegada: se ve adónde va antes de que llegue.
+      this.ring.style.left = `${end[0]}px`;
+      this.ring.style.top = `${end[1]}px`;
+      this.ring.style.setProperty('--c', IDENTITIES[this.ids[i]].color);
+      this.ring.hidden = false;
       c.el.style.zIndex = '2000';
       const a = c.el.animate([{ transform: start }, ...path.slice(3).map(([x, y]) => ({ transform: `translate(${x}px, ${y}px) scale(1)` }))], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
       const n = steps / PER;
@@ -394,6 +489,7 @@ export class HotelMap {
       this.set(i, end[0], end[1], 1, to);
       a.cancel();
       b.cancel();
+      void this.ring.animate([{ transform: 'translate(-50%, -50%)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(1.7)', opacity: 0 }], { duration: this.ms(320) || 1, easing: 'ease-out' }).finished.then(() => (this.ring.hidden = true), () => (this.ring.hidden = true));
     } else this.set(i, end[0], end[1], 1, to);
   }
 
@@ -461,11 +557,79 @@ export class HotelMap {
     } else this.set(i, x, y, 1, to);
   }
 
+  // ---------- Los dados ----------
+
+  /** Los dados salen del coche, ruedan por el centro del mapa y se paran con su número. */
+  async throwDice(values: number[], ms: number): Promise<void> {
+    if (ms <= 0) return;
+    const from: XY = this.who >= 0 ? this.carAt(this.who) : [960, 300];
+    const dice = values.map((v, i) => {
+      // Tres caras cualesquiera y, debajo de todas, la buena: solo cambia la opacidad.
+      const faces = [v, ((v + 1 + i) % 6) + 1, ((v + 3) % 6) + 1, ((v + 4 - i) % 6) + 1].map((n) => {
+        const im = new Image();
+        im.src = face(n);
+        im.alt = '';
+        return im;
+      });
+      return { faces, el: h('div', { class: 'ho-die' }, ...faces), to: [905 + (i - (values.length - 1) / 2) * 200, 545 + (i % 2 ? 26 : -10)] as XY, spin: i % 2 ? 11 : -9 };
+    });
+    await Promise.all(dice.flatMap((d) => d.faces.map(ready)));
+    const at = ([x, y]: XY, r: number, k: number) => `translate(${x - DIE / 2}px, ${y - DIE / 2}px) rotate(${r}deg) scale(${k})`;
+    await Promise.all(
+      dice.map(({ el, faces, to, spin }, i) => {
+        this.overlay.append(el);
+        const dx = to[0] - from[0];
+        const mid: XY = [from[0] + dx * 0.6, Math.min(from[1], to[1]) - 150];
+        const side = dx < 0 ? -1 : 1;
+        const opt = { duration: ms + i * 90, fill: 'both' as const };
+        faces.slice(1).forEach((f, k) => f.animate([{ opacity: 1 }, { opacity: 0 }], { ...opt, duration: opt.duration * (0.78 - k * 0.24), easing: 'steps(1, end)' }));
+        return el.animate(
+          [
+            { transform: at(from, 0, 0.25), opacity: 0.6 },
+            { transform: at(mid, side * 330, 1.25), opacity: 1, offset: 0.42, easing: 'ease-in' },
+            { transform: at([to[0] - side * 90, to[1] + 8], side * 610, 1), offset: 0.7 },
+            { transform: at([to[0] - side * 32, to[1] - 34], side * 690, 1.04), offset: 0.84 },
+            { transform: at(to, side * 720 + spin, 1), opacity: 1 },
+          ],
+          { ...opt, easing: 'ease-out' },
+        ).finished.catch(() => undefined);
+      }),
+    );
+    // Se quedan un momento a la vista y se quitan mientras arranca el coche.
+    await new Promise((r) => setTimeout(r, ms * 0.55));
+    for (const { el, to, spin } of dice)
+      void el.animate([{ transform: at(to, spin, 1), opacity: 1 }, { transform: at(to, spin, 0.7), opacity: 0 }], { duration: ms * 0.3, easing: 'ease-in', fill: 'forwards' }).finished.then(() => el.remove(), () => el.remove());
+  }
+
+  // ---------- Acercarse ----------
+
+  private view = { x: 0, y: 0, k: 1 };
+  /** Un punto del mapa, en la pantalla (cuenta con el acercamiento). */
+  onScreen([x, y]: XY): XY {
+    return [x * this.view.k + this.view.x, y * this.view.k + this.view.y];
+  }
+  /** Se acerca a un punto sin enseñar nunca el borde del mapa (a la derecha, por encima del letrero). Sin punto, vuelve a verse entero. */
+  async zoom(to: XY | null, k: number, ms: number): Promise<void> {
+    const clamp = (v: number, size: number) => Math.min(0, Math.max(size - size * k, v));
+    const next = to && ms > 0 ? { x: clamp(960 - to[0] * k, W), y: clamp((to[0] > 1000 ? 480 : 600) - to[1] * k, H), k } : { x: 0, y: 0, k: 1 };
+    const css = (v: typeof next) => (v.k === 1 ? 'none' : `translate(${v.x}px, ${v.y}px) scale(${v.k})`);
+    const was = this.view;
+    this.view = next;
+    if (css(was) === css(next)) return;
+    const long = (v: typeof next) => `translate(${v.x}px, ${v.y}px) scale(${v.k})`;
+    if (ms > 0) {
+      const a = this.el.animate([{ transform: long(was) }, { transform: long(next) }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+      await a.finished.catch(() => undefined);
+      this.el.style.transform = css(next);
+      a.cancel();
+    } else this.el.style.transform = css(next);
+  }
+
   carAt(i: number): XY {
     return [this.cars[i].x, this.cars[i].y - 26];
   }
   roof(t: number, L: Look): XY {
-    const s = SPRITES[`${t}-${stateOf(L, t)}-d`];
+    const s = SPRITES[this.sprite(L, t)];
     return [SITES[t].c[0], Math.max(190, L.stars[t] ? s[1] : SITES[t].c[1] - 60)];
   }
 
@@ -536,6 +700,10 @@ export class HotelMap {
   }
 }
 
+const face = (n: number): string => (FACES[n] ??= svgUrl(dieSvg(n, DIE)));
+const FACES: Record<number, string> = {};
+/** Flecha sobre el coche de quien juega. */
+const HERE = (c: string): string => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 46" width="56" height="46"><path d="M6 6H50L28 40Z" fill="${c}" stroke="#fff" stroke-width="11" stroke-linejoin="round"/><path d="M6 6H50L28 40Z" fill="${c}" stroke="#2b211b" stroke-width="5" stroke-linejoin="round"/></svg>`);
 const COIN = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 52" width="48" height="52"><circle cx="24" cy="28" r="21" fill="#9a6a14"/><circle cx="24" cy="23" r="21" fill="#f7d046" stroke="#2b211b" stroke-width="3"/><circle cx="24" cy="23" r="14.5" fill="none" stroke="#c48a1b" stroke-width="2.5"/><path d="M19.5 32V14.5h7a4.5 4.5 0 0 1 0 9h-7" fill="none" stroke="#8a5a10" stroke-width="3.6"/></svg>');
 
 export const SUN = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="24" fill="#f7d046" stroke="#2b211b" stroke-width="5"/>${Array.from({ length: 8 }, (_, i) => `<path d="M50 6v13" stroke="#f07f23" stroke-width="9" stroke-linecap="round" transform="rotate(${i * 45} 50 50)"/>`).join('')}</svg>`;

@@ -7,6 +7,18 @@ import type { HotelMine, HotelPhoneView, HotelTownInfo } from '../src/remote/pro
 import { PROP_ART, propUrl, vig, type Vig } from '../src/games/hotel/dibujos';
 import { sendRetry, type GameCtx } from './ctx';
 
+/** Los mismos hoteles de la maqueta de la tele, de día. */
+const PHOTOS = import.meta.glob<string>('../src/games/hotel/arte/[0-9]*-d.webp', { eager: true, query: '?url', import: 'default' });
+/** Pone delante la foto del pueblo tal como está ahora: en venta, parcela u hotel. */
+function photo(box: HTMLElement, c: GameCtx, t: HotelTownInfo): HTMLElement {
+  const src = PHOTOS[`../src/games/hotel/arte/${t.t}-${t.owner ? t.stars : 's'}-d.webp`];
+  const img = c.el('img', { class: `ho-photo ${t.kind === 'p' ? 'playa' : 'interior'}`, src, alt: '' });
+  // Un móvil muy viejo que no entienda estas fotos se queda sin ellas, no con un hueco roto.
+  img.addEventListener('error', () => img.remove());
+  box.prepend(img);
+  return box;
+}
+
 let sending = false;
 /** Lo que se está preparando en este móvil; se olvida en cuanto la tele pide otra cosa. */
 let at = '';
@@ -151,6 +163,9 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
         parts.push(head(g.title, g.over ? g.result : g.last, false), hotels(g, c));
     }
 
+  const card = g.town ? parts.find((p) => p.classList.contains('ho-card')) : undefined;
+  if (card && g.town) photo(card, c, g.town).classList.add('foto');
+
   const right = el('div', { class: 'bar-right' }, el('div', { class: 'pts ho-cash' }, g.out ? 'Inspector' : money(g.cash)));
   c.screen(c.header(c.seat, right), ...parts);
   document.getElementById('app')!.className = 'oca hotel';
@@ -173,7 +188,7 @@ function hotels(g: HotelPhoneView, c: GameCtx): HTMLElement {
     { class: 'ho-mine' },
     g.news && !g.over ? el('p', { class: 'ho-news' }, g.news) : null,
     el('p', { class: 'ho-facts' }, `Patrimonio ${money(g.worth)}. ${when} ${sea}.`),
-    el('div', { class: 'ho-list' }, ...(g.mine.length ? g.mine.map((m) => row(c, m)) : [el('p', { class: 'ho-none' }, 'Todavía no tienes ningún pueblo.')])),
+    el('div', { class: `ho-list${g.mine.length < 4 ? ' anchas' : ''}` }, ...(g.mine.length ? g.mine.map((m) => photo(row(c, m), c, m)) : [el('img', { class: 'ho-empty', src: vig('playa'), alt: '' }), el('p', { class: 'ho-none' }, 'Todavía no tienes ningún pueblo. Cae en uno libre y cómpralo.')])),
   );
 }
 function row(c: GameCtx, m: HotelMine): HTMLElement {

@@ -99,6 +99,51 @@ export function confetti(colors = FIESTA, area = { x: 200, y: 0, w: 1520, h: 900
   }
 }
 
+/** Cuatro copos: llega el invierno. */
+export function snowfall(): void {
+  if (!allowed(false) || !layer) return;
+  for (let i = 0; i < 16; i++) {
+    const x = 90 + (i / 16) * 1740 + rand(-40, 40);
+    const y = rand(60, 260);
+    const k = rand(0.5, 1.15);
+    const el = img(FLAKE, x, y);
+    el.animate(
+      [
+        { transform: `translate(${x}px, ${y - 160}px) scale(${k}) rotate(0deg)`, opacity: 0 },
+        { transform: `translate(${x + 34}px, ${y + 120}px) scale(${k}) rotate(60deg)`, opacity: 1, offset: 0.35 },
+        { transform: `translate(${x - 26}px, ${y + 400}px) scale(${k}) rotate(120deg)`, opacity: 1, offset: 0.72 },
+        { transform: `translate(${x + 14}px, ${y + 640}px) scale(${k}) rotate(180deg)`, opacity: 0 },
+      ],
+      { duration: rand(1200, 1450), delay: rand(0, 50), easing: 'linear', fill: 'both' },
+    ).finished.then(() => el.remove(), () => el.remove());
+  }
+}
+const FLAKE = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="58" height="58" viewBox="0 0 58 58"><g stroke-linecap="round" fill="none">${['#2F73B8', '#FFFFFF'].map((c, i) => [0, 60, 120].map((a) => `<path d="M29 6V52M22 11L29 18L36 11M22 47L29 40L36 47" stroke="${c}" stroke-width="${i ? 4 : 9}" transform="rotate(${a} 29 29)"/>`).join('')).join('')}</g></svg>`);
+
+/** Un cohete que se abre: doce chispas que salen en rueda, se estiran y caen un poco. */
+export function firework(x: number, y: number, k = 0): void {
+  if (!allowed(true) || !layer) return;
+  const c = FIESTA[(k * 2 + 1) % FIESTA.length];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * 360 + k * 11;
+    const el = img(spark(i % 2 ? c : '#F7D046'), x - 45, y - 9);
+    const r = i % 2 ? 190 : 125;
+    const dx = Math.cos((a * Math.PI) / 180);
+    const dy = Math.sin((a * Math.PI) / 180);
+    const at = (d: number, down: number, s: number) => `translate(${(x - 45 + dx * d).toFixed(1)}px, ${(y - 9 + dy * d + down).toFixed(1)}px) rotate(${a}deg) scale(${s})`;
+    el.animate(
+      [
+        { transform: at(8, 0, 0.2), opacity: 1 },
+        { transform: at(r * 0.8, 0, 1.15), opacity: 1, offset: 0.35 },
+        { transform: at(r, 10, 0.9), opacity: 1, offset: 0.65 },
+        { transform: at(r * 1.08, 44, 0.3), opacity: 0 },
+      ],
+      { duration: 1050, easing: 'ease-out', fill: 'forwards' },
+    ).finished.then(() => el.remove(), () => el.remove());
+  }
+}
+const spark = (c: string): string => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="90" height="18" viewBox="0 0 90 18"><path d="M3 9Q58 0 80 2Q88 9 80 16Q58 18 3 9Z" fill="${c}"/><ellipse cx="74" cy="9" rx="11" ry="5" fill="#FFFFFF"/></svg>`);
+
 /** Estrellitas alrededor de un punto (comer en el parchís, coronar). */
 export function stars(x: number, y: number, big = false): void {
   if (!allowed(big) || !layer) return;
