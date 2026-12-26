@@ -77,7 +77,18 @@ const PILES = {
   /** Sentencia del inspector: hace caso a lo que le ha pasado, o hace justo lo contrario. */
   sube: ['Que se note en la factura', 'Y que pongan más de lo mismo', 'Lo bueno se paga'],
   baja: ['Y que den las gracias', 'Por ese precio, que traigan una manta', 'Queda apuntado en la libreta'],
-  soborno: ['Aquí huele a jamón de regalo', 'Dice que le da carácter', 'Sale silbando y con una cesta', 'Pues a él le ha gustado'],
+  regalo: ['Aquí huele a jamón de regalo', 'Dice que le da carácter', 'Sale silbando y con una cesta', 'Pues a él le ha gustado'],
+  /** Capitalismo descarnado. */
+  subsidio: ['Que no se diga que aquí no hay corazón', 'Y que no se lo gaste todo en gambas', 'A cambio, sale en la foto dando las gracias', 'Los demás ya preguntan quién paga esto', 'El mercado se regula solo. Con una ayudita', 'Es una inversión: alguien tiene que pagar las noches', 'Ha rellenado catorce impresos por triplicado'],
+  vende: ['Todo tiene un precio', 'Los sentimientos no cotizan', 'Con vistas, con goteras y con vecinos', 'Dice que es por estrategia. Ya', 'Se aceptan jamones'],
+  nadie: ['El mercado ha hablado. Y se ha reído', 'Ni regalado', 'Que lo vuelva a intentar cuando cambie el tiempo', 'Se ha oído un grillo'],
+  becarios: ['Al becario le pagaban con experiencia', 'El plano estaba al revés', 'Era su primer día. Y el último', 'Faltaba un pilar, pero ponía “opcional”', 'El encargado estaba tomando café', 'Lo han apuntado en el currículum igual'],
+  sobre: ['Es para un café. Con finca', 'Aquí nadie ha visto nada', 'Lo llama “gastos de representación”', 'Qué frío hace, y qué bien abriga', 'Sin factura, que mancha'],
+  tacano: ['Confía en la justicia. Qué cosas', 'Dice que él es de principios', 'Ni un café le ha puesto'],
+  traidor: ['El sobre, muy bien, gracias', 'Una cosa es cobrar y otra cumplir', 'No hay a quién reclamar', 'Integridad, dice. Y se guarda el sobre'],
+  multa: ['Y por el bigote falso, nada', 'Lo llevaba en el calcetín', 'Dice que era una errata', 'El asesor ha salido por la ventana', 'Dice que se le olvidó. No desgrava'],
+  honrado: ['Han mirado hasta debajo del colchón', 'El inspector se va muy triste', 'Le han pedido un selfi, por lo raro', 'Hay gente para todo'],
+  rositas: ['Los listos también pagan. Otro día', 'Hacienda somos casi todos', 'Con ese aplomo llegará a ministro'],
   ingrato: ['No le gusta ni lo bueno', 'Algo habría que quitarle', 'Tenía el día torcido', 'Se ha comido tres y aun así'],
   cierra: ['Precinto, llave y a otra cosa', 'Que no se escape el bicho', 'El cocinero ha salido por la ventana'],
   cerrado: ['Duerme en el coche, y gratis', 'Se lleva la almohada y ronca en el aparcamiento', 'Ha dormido con el bicho, pero no paga'],
@@ -109,12 +120,16 @@ export interface Award {
 /** Premios de broma del final: como mucho tres, y no más de uno por cabeza. */
 export function awards(s: HState, n = 3): Award[] {
   const times = (k: number, one: string, many: string) => (k === 1 ? one : many.replace('#', String(k)));
+  const pts = (k: number) => `${String(k).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} pesetas`;
   const list: { who: number[] | undefined; min: number; title: string; why: (k: number) => string }[] = [
+    { who: s.fines, min: 1, title: 'Contable Creativo', why: (k) => `Hacienda le quitó ${pts(k)} por mentir` },
+    { who: s.bites, min: 100, title: 'Mano Larga', why: (k) => `Se llevó ${pts(k)} en sobres siendo inspector` },
+    { who: s.flops, min: 2, title: 'Ladrillo de Plata', why: (k) => `Se le cayeron ${k} obras por ahorrar` },
     { who: s.blamed, min: 1, title: 'Sospechoso Habitual', why: (k) => times(k, 'Le echaron la culpa, y sería por algo', 'Le echaron la culpa # veces, y sería por algo') },
     { who: s.stage, min: 1, title: 'Artista de la Casa', why: (k) => times(k, 'Ganó un reto delante de testigos', 'Ganó # retos delante de testigos') },
     { who: s.dishes, min: 1, title: 'Estropajo de Oro', why: (k) => times(k, 'Fregó los platos una vez', 'Fregó los platos # veces') },
     { who: s.naps, min: 1, title: 'Marmota de Honor', why: (k) => times(k, 'Se durmió en plena partida', 'Se durmió # veces en plena partida') },
-    { who: s.spent, min: 300, title: 'Huésped del Año', why: (k) => `Se dejó ${String(k).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} en hoteles ajenos` },
+    { who: s.spent, min: 300, title: 'Huésped del Año', why: (k) => `Se dejó ${pts(k)} en hoteles ajenos` },
   ];
   const out: Award[] = [];
   for (const { who, min, title, why } of list) {
