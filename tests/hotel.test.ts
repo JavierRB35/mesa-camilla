@@ -3,7 +3,7 @@ import type { Level } from '../src/core/players';
 import { acceptsTrade, decide, outlook, selfPlay } from '../src/games/hotel/ai';
 import { DARES, BLAMES, POSTCARD_ART, STAY_ART, TODAS, awards, saca, type Pila } from '../src/games/hotel/gracias';
 import { PROP_ART, propUrl, vig } from '../src/games/hotel/dibujos';
-import { ASKS, HEAD_START, LAP_ROUNDS, LATE, ROUTES, routeBonus, act, bestBid, alive, climb, create, halfPrice, invested, leaders, NEWS, night, pending, POSTCARDS, PROPS, r10, RISE, RISE_FROM, rulings, shut, SQUARES, starCost, STAYS, stop, TOWNS, worth, type Act, type HState } from '../src/games/hotel/rules';
+import { ASKS, bankPrice, buildable, buildShare, cheapShare, sellable, HEAD_START, LAP_ROUNDS, LATE, ROUTES, routeBonus, act, bestBid, alive, climb, create, halfPrice, invested, leaders, NEWS, night, pending, POSTCARDS, PROPS, r10, RISE, RISE_FROM, rulings, shut, SQUARES, starCost, STAYS, stop, TOWNS, worth, type Act, type HState } from '../src/games/hotel/rules';
 
 const ok = (r: HState | string): HState => {
   if (typeof r === 'string') throw new Error(r);
@@ -594,5 +594,128 @@ describe('Pensión completa: rutas, dados y salida igualada', () => {
     const N = 400;
     for (let k = 0; k < N; k++) wins[leaders(selfPlay(create(4, { laps: 3, partners: true, race: true, plus: true }, k), Array(4).fill('maestro'), rnd).s)[0]]++;
     wins.forEach((w) => expect(w / N).toBeGreaterThan(0.17));
+  });
+});
+
+describe('Pensión completa: capitalismo descarnado', () => {
+  const raw = (n = 4, o = {}): HState => ({ ...make(n, { plus: true, raw: true, partners: false, ...o }), cash: Array(n).fill(1000) as number[], owner: Array(16).fill(-1) as number[] });
+  const sum = (s: HState) => s.cash.reduce((a, b) => a + b, 0);
+
+  it('subastar un pueblo propio: cobra quien vende, y luego tira', () => {
+    let s = ok(act(owned(raw(), ALTEA, 0, 2), 0, { t: 'auction', town: ALTEA, k: 400 }));
+    expect([s.phase, pending(s)]).toEqual(['auction', [1, 2, 3]]);
+    expect(act(s, 1, { t: 'bid', k: 390 })).toContain('desde 400');
+    s = ok(act(s, 1, { t: 'bid', k: 0 }));
+    s = ok(act(s, 2, { t: 'bid', k: 450 }));
+    s = ok(act(s, 3, { t: 'bid', k: 420 }));
+    expect([s.owner[ALTEA], s.stars[ALTEA], s.cash]).toEqual([2, 2, [1450, 1000, 550, 1000]]);
+    // Una por turno, en lugar de obras o trato, y ya solo queda tirar.
+    expect([s.phase, s.turn, s.done, s.lot]).toEqual(['turn', 0, true, null]);
+    expect(sellable(s, 0)).toEqual([]);
+    expect(ok(act(s, 0, { t: 'roll', n: 1 })).log[0].t).toBe('roll');
+  });
+  it('si nadie puja sigue siendo suyo, y hasta la próxima temporada no vuelve a subasta', () => {
+    let s = ok(act(owned(raw(3), ALTEA, 0), 0, { t: 'auction', town: ALTEA, k: 320 }));
+    for (const i of [1, 2]) s = ok(act(s, i, { t: 'bid', k: 0 }));
+    expect([s.owner[ALTEA], s.cash]).toEqual([0, [1000, 1000, 1000]]);
+    const again = { ...s, done: false };
+    expect(act(again, 0, { t: 'auction', town: ALTEA, k: 320 })).toContain('próxima temporada');
+    expect(sellable({ ...again, round: s.round + 3 }, 0)).toEqual([ALTEA]);
+  });
+  it('límites: ni por debajo del banco, ni a medias, ni tras una obra, ni en la última ronda de la corta', () => {
+    const s = owned(raw(5, { partners: true }), ALTEA, 0, 1);
+    expect(bankPrice(s, ALTEA)).toBe(260);
+    const go = (x: HState, k = 300) => act(x, 0, { t: 'auction', town: ALTEA, k });
+    expect(go(s, 250)).toContain('El banco');
+    expect(go(s, 305)).toContain('diez en diez');
+    expect(go(s, 1010)).toContain('Nadie lleva');
+    expect(go(owned(s, ALTEA, 0, 1, 2))).toContain('a medias');
+    expect(go(owned(s, ALTEA, 1, 1))).toContain('no es tuyo');
+    expect(go(ok(act(owned(s, COMBARRO, 0), 0, { t: 'build', town: COMBARRO })))).toContain('En cada turno');
+    expect(go({ ...s, lap: [0, 3, 0, 0, 0] })).toContain('última ronda');
+    expect(go({ ...s, raw: undefined })).toContain('antes de tirar');
+  });
+  it('con dos jugadores solo puja uno', () => {
+    const s = ok(act(owned(raw(2), ALTEA, 0), 0, { t: 'auction', town: ALTEA, k: 320 }));
+    expect(pending(s)).toEqual([1]);
+    expect(ok(act(s, 1, { t: 'bid', k: 330 })).cash).toEqual([1330, 670]);
+  });
+  it('los becarios cobran la mitad y con un uno o un dos se cae la obra', () => {
+    const s = owned(raw(), ALTEA, 0, 1);
+    expect([buildShare(s, ALTEA), cheapShare(s, ALTEA)]).toEqual([190, 95]);
+    const seen = new Map<number, number>();
+    for (let seed = 1; seed < 60; seed++) {
+      const r = ok(act({ ...s, seed }, 0, { t: 'build', town: ALTEA, cheap: true }));
+      const x = r.log[0];
+      if (x.t !== 'build' && x.t !== 'crash') throw new Error(x.t);
+      expect(r.cash[0]).toBe(905);
+      expect(r.works).toBe(ALTEA);
+      expect([x.t, r.stars[ALTEA]]).toEqual((x.die ?? 0) <= 2 ? ['crash', 1] : ['build', 2]);
+      seen.set(x.die ?? 0, 1);
+    }
+    expect(seen.size).toBe(6);
+    // Si solo llega para becarios, también se puede.
+    expect(buildable({ ...s, cash: [100, 0, 0, 0] }, 0)).toEqual([ALTEA]);
+    expect(act({ ...s, cash: [100, 0, 0, 0] }, 0, { t: 'build', town: ALTEA })).toContain('No te llega');
+  });
+  it('Hacienda cobra el 10 % de lo declarado y, a quien pilla, el doble de lo escondido', () => {
+    const start: HState = { ...raw(3), cash: [1000, 905, 5], phase: 'event', event: { kind: 'hacienda', from: 'square', options: [] }, secret: [-1, -1, 0] };
+    expect(act(start, 0, { t: 'declare', k: 1010 })).toContain('más de lo que llevas');
+    const who = new Set<number>();
+    for (let seed = 1; seed < 40; seed++) {
+      const r = ok(act(ok(act({ ...start, seed }, 0, { t: 'declare', k: 800 })), 1, { t: 'declare', k: 900 }));
+      const x = r.log.find((y) => y.t === 'tax');
+      if (x?.t !== 'tax') throw new Error('sin Hacienda');
+      who.add(x.who);
+      expect(r.cash).toEqual([x.who === 0 ? 520 : 920, 815, 5]);
+      expect([x.hidden, x.fine]).toEqual(x.who === 0 ? [200, 400] : [0, 0]);
+    }
+    expect([...who].sort()).toEqual([0, 1, 2]);
+  });
+  it('la multa se lleva, como mucho, lo que se lleva encima: por Hacienda no se arruina nadie', () => {
+    const start: HState = { ...raw(2, { laps: 0 }), round: RISE_FROM + 1, cash: [1000, 50], phase: 'event', event: { kind: 'hacienda', from: 'square', options: [] }, secret: [-1, -1] };
+    for (let seed = 1; seed < 20; seed++) {
+      const r = ok(act(ok(act({ ...start, seed }, 0, { t: 'declare', k: 0 })), 1, { t: 'declare', k: 0 }));
+      expect(Math.min(...r.cash)).toBe(0);
+      expect([r.phase === 'over', r.out]).toEqual([false, [0, 0]]);
+    }
+  });
+  it('antes de la sentencia, el dueño puede pasarle un sobre al inspector, que hace lo que quiere', () => {
+    const s: HState = { ...owned(raw(3, { laps: 0 }), ALTEA, 1, 2), out: [1, 0, 0], round: RISE_FROM, cash: [0, 400, 900] };
+    const r = landOn(s, sq(ALTEA));
+    expect([r.phase, pending(r)]).toEqual(['bribe', [1]]);
+    expect(act(r, 1, { t: 'bribe', k: 500 })).toContain('No tienes');
+    expect(act(r, 1, { t: 'bribe', k: 70 })).toContain('Elige');
+    const paid = ok(act(r, 1, { t: 'bribe', k: 200 }));
+    expect([paid.phase, pending(paid), paid.cash, paid.bites]).toEqual(['inspect', [0], [0, 200, 900], [200, 0, 0]]);
+    expect(ok(act(paid, 0, { t: 'rule', what: 'baja' })).verdicts?.[ALTEA]?.pct).toBeLessThan(0);
+    // Sin un duro no hay nada que ofrecer.
+    expect(landOn({ ...s, cash: [0, 40, 900] }, sq(ALTEA)).phase).toBe('inspect');
+  });
+  it('sin la regla, nada de esto aparece', () => {
+    const s = owned({ ...raw(4, { laps: 0 }), raw: undefined }, ALTEA, 0, 1);
+    expect([sellable(s, 0), act(s, 0, { t: 'build', town: ALTEA, cheap: true })].map((x) => (Array.isArray(x) ? x.length : typeof x === 'string' ? x : x.log[0].t))).toEqual([0, 'build']);
+  });
+  it('partidas enteras: terminan, cuadran y usan todas las reglas', { timeout: 30_000 }, () => {
+    const seen: Record<string, number> = {};
+    const levels: Level[] = ['maestro', 'tertulia', 'paseo', 'maestro', 'tertulia', 'paseo'];
+    for (let g = 0; g < 60; g++) {
+      const n = 2 + (g % 5);
+      let s = create(n, { laps: g % 2 ? 0 : 3, partners: true, race: true, plus: true, raw: true, folk: Array.from({ length: n }, (_, i) => i) }, g + 1);
+      const rng = ((x) => () => ((x = (x * 16807) % 2147483647) / 2147483647))(g + 11);
+      for (let k = 0; s.phase !== 'over'; k++) {
+        if (k > 6000) throw new Error('no termina');
+        const i = pending(s)[0];
+        const before = s;
+        s = ok(act(s, i, decide(s, i, levels[i], rng)));
+        expect(Math.min(...s.cash)).toBeGreaterThanOrEqual(0);
+        expect(s.cash.every((c) => c % 5 === 0)).toBe(true);
+        for (const x of s.log) {
+          seen[x.t] = (seen[x.t] ?? 0) + 1;
+          if (x.t === 'bids' && x.lot) expect(sum(s)).toBe(sum(before));
+        }
+      }
+    }
+    for (const t of ['lot', 'tax', 'crash', 'bribe']) expect(seen[t], t).toBeGreaterThan(10);
   });
 });

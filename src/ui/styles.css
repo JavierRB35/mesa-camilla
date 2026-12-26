@@ -1070,6 +1070,8 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-chip p span { display: block; font-size: 30px; line-height: 31px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ho-chip p b { display: block; font-size: 37px; line-height: 37px; }
 /* Puesto por patrimonio, al lado del dinero. */
+.ho-chip p b.ptas::after { content: ' ptas.'; font-size: 23px; font-weight: 400; }
+.ho-row.many .ho-chip p b.ptas::after { font-size: 20px; }
 .ho-chip p .ho-money { display: flex; align-items: center; justify-content: space-between; gap: 6px; line-height: 37px; }
 .ho-chip .ho-rank { padding: 0 7px; border-radius: 9px; background: #e9dcbd; font: 700 25px/32px var(--sans); white-space: nowrap; }
 .ho-chip .ho-rank:empty { display: none; }
@@ -1167,6 +1169,7 @@ u.casas { background: #d0663a; }
 .ho-total.win { background: var(--limon); font-weight: 700; }
 .ho-ask { display: flex; flex-direction: column; align-items: center; gap: 28px; text-align: center; }
 .ho-ask p { margin: 0; }
+.ho-ask .actions { gap: 24px; }
 .ho-steps { display: flex; align-items: center; gap: 22px; }
 .ho-count { min-width: 430px; font: 700 78px/1 var(--serif); white-space: nowrap; }
 

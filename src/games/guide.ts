@@ -169,6 +169,22 @@ const HOTEL_LONG: GameGuide = { title: 'Pensión completa, hasta que quede uno',
   'Gana quien se queda solo. En el menú podéis terminar antes y contar: gana quien más tenga.',
 ] };
 
+/** Las mismas partidas con «Capitalismo descarnado», que es lo normal. */
+const HOTEL_RAW: GameGuide = { title: 'Pensión completa', steps: [
+  'Si quieres, haz dos obras, un trato o subasta un pueblo tuyo. Luego tira dos dados o uno: con uno vas más despacio, pero eliges mejor dónde caes.',
+  'Un pueblo libre se compra o sale a subasta. En el de otro pagas la noche, más cara con estrellas, en temporada y si tiene más pueblos de la misma ruta.',
+  'En el tuyo puedes hacer otra obra. Con becarios cuesta la mitad, pero se tira un dado y con un 1 o un 2 se cae.',
+  'Hacienda se lleva el 10 % de lo que declares. Miran a uno al azar: si ha mentido, paga el doble de lo que escondió.',
+  'Si no te llega, el banco te recompra a mitad de precio. Nadie queda eliminado. Al acabar las vueltas gana quien sume más entre dinero y hoteles.',
+] };
+const HOTEL_LONG_RAW: GameGuide = { title: HOTEL_LONG.title, steps: [
+  'Si quieres, haz dos obras, un trato o subasta un pueblo tuyo. Luego tira dos dados o uno. Compras, pujas, pagas la noche o, en tu casa, haces otra obra.',
+  'Con pueblos de la misma ruta, las noches suben. Con becarios la obra cuesta la mitad, pero puede caerse. Si mientes a Hacienda y te toca, pagas el doble.',
+  HOTEL_LONG.steps[2],
+  'Quien no pueda pagar se hace inspector: sube el precio del hotel donde cae, lo baja o, si es grave, lo cierra. Antes, el dueño le puede ofrecer dinero.',
+  HOTEL_LONG.steps[4],
+] };
+
 const THREE: GameGuide = { title: 'Tres en raya', steps: [
   'Coloca tu ficha en cualquier casilla vacía del tablero.',
   'Alinea tres fichas propias en horizontal, vertical o diagonal antes que el rival.',
@@ -177,7 +193,11 @@ const THREE: GameGuide = { title: 'Tres en raya', steps: [
 
 export function gameGuide(id: GameId, variants: Readonly<Record<string, string>> = {}): GameGuide {
   if (id === 'tute' && variants.modo === 'brisca') return BRISCA;
-  if (id === 'hotel' && variants.partida === 'uno') return HOTEL_LONG;
+  if (id === 'hotel') {
+    const raw = variants.crudo !== 'no';
+    if (variants.partida === 'uno') return raw ? HOTEL_LONG_RAW : HOTEL_LONG;
+    return raw ? HOTEL_RAW : GUIDES.hotel;
+  }
   if (id === 'raya' && variants.modo === 'tres') return THREE;
   if (id === 'raya' && variants.modo === 'cinco') return { title: 'Cinco en raya', steps: GUIDES.raya.steps.map((s) => s.replace('cuatro fichas', 'cinco fichas')) };
   return GUIDES[id];
