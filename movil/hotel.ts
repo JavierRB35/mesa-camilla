@@ -5,6 +5,7 @@
  */
 import type { HotelMine, HotelPhoneView, HotelTownInfo } from '../src/remote/protocol';
 import { PROP_ART, propUrl, vig, type Vig } from '../src/games/hotel/dibujos';
+import { strides } from '../src/games/hotel/rules';
 import { sendRetry, type GameCtx } from './ctx';
 
 /** Los mismos hoteles de la maqueta de la tele, de día. */
@@ -73,13 +74,14 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
     };
     return el('div', { class: 'ho-two ho-rule ho-crew' }, one('Albañiles', full, 'Obra segura', 'claim gold', false), one('Becarios', cheap, 'Con 1 o 2 en el dado, se cae y pierdes el dinero', 'sec', true));
   };
-  const stepper = (min: number, max: number, label: (v: number) => string, big = 100) => {
+  const stepper = (min: number, max: number, label: (v: number) => string, step?: number) => {
+    const [small, big] = step ? [10, step] : strides(min, max);
     const b = (d: number) => btn(`${d > 0 ? '+' : '−'}${Math.abs(d)}`, 'sec', () => {
       amount = Math.max(min, Math.min(max, amount + d));
       c.buzz(8);
       c.rerender();
     }, d > 0 ? amount >= max : amount <= min);
-    return el('div', { class: 'ho-stepper' }, el('output', {}, label(amount)), el('div', { class: 'ho-step-row' }, b(-big), b(-10), b(10), b(big)));
+    return el('div', { class: 'ho-stepper' }, el('output', {}, label(amount)), el('div', { class: 'ho-step-row' }, b(-big), b(-small), b(small), b(big)));
   };
 
   if (c.paused) parts.push(head('Mesa en pausa', 'Esperad a que la tele siga.', false), hotels(g, c));
