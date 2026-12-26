@@ -1408,11 +1408,11 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   .ho-list.anchas .ho-row strong { font-size: 21px; line-height: 1.05; }
   .ho-list.anchas .ho-row b { font-size: 18px; }
   .ho-list.anchas .ho-photo { object-fit: contain; }
-  .ho-card.foto { display: grid; grid-template-columns: 46% minmax(0, 1fr); align-content: center; gap: 5px 14px; }
-  .ho-card.foto .ho-photo { grid-row: 1 / 9; height: 100%; min-height: 150px; }
-  .ho-card.foto h2 { font-size: 28px; }
-  .ho-card.foto p { font-size: 17px; }
-  .ho-card.foto strong { font-size: 22px; }
+  .ho-card.foto { display: grid; grid-template-columns: 36% minmax(0, 1fr); align-content: center; gap: 4px 12px; padding: 6px 10px; }
+  .ho-card.foto .ho-photo { grid-row: 1 / 9; height: 100%; min-height: 0; }
+  .ho-card.foto h2 { font-size: 25px; }
+  .ho-card.foto p { font-size: 16px; line-height: 1.12; }
+  .ho-card.foto strong { font-size: 18px; line-height: 1.12; }
   .ho-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(48px, 1fr); }
   .ho-grid.pocos { grid-template-columns: 1fr 1fr; }
 }
