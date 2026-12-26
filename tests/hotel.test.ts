@@ -3,7 +3,7 @@ import type { Level } from '../src/core/players';
 import { acceptsTrade, decide, outlook, selfPlay } from '../src/games/hotel/ai';
 import { DARES, BLAMES, POSTCARD_ART, STAY_ART, TODAS, awards, saca, type Pila } from '../src/games/hotel/gracias';
 import { PROP_ART, propUrl, vig } from '../src/games/hotel/dibujos';
-import { ASKS, bankPrice, buildable, buildShare, cheapShare, sellable, HEAD_START, LAP_ROUNDS, LATE, ROUTES, routeBonus, act, bestBid, alive, climb, create, halfPrice, invested, leaders, NEWS, night, pending, POSTCARDS, PROPS, r10, RISE, RISE_FROM, rulings, shut, SQUARES, starCost, STAYS, stop, TOWNS, worth, type Act, type HState } from '../src/games/hotel/rules';
+import { ASKS, bankPrice, buildable, buildShare, cheapShare, sellable, HEAD_START, LAP_ROUNDS, LATE, ROUTES, routeBonus, act, bestBid, alive, climb, create, halfPrice, invested, leaders, NEWS, night, pending, POSTCARDS, PROPS, r10, RISE, RISE_FROM, rulings, shut, SQUARES, starCost, STAYS, stop, strides, TOWNS, worth, type Act, type HState } from '../src/games/hotel/rules';
 
 const ok = (r: HState | string): HState => {
   if (typeof r === 'string') throw new Error(r);
@@ -717,5 +717,13 @@ describe('Pensión completa: capitalismo descarnado', () => {
       }
     }
     for (const t of ['lot', 'tax', 'crash', 'bribe']) expect(seen[t], t).toBeGreaterThan(10);
+  });
+});
+
+describe('Cuánto se suma o se quita al poner una cantidad', () => {
+  it('va de diez y cien con poco dinero, y de cincuenta y quinientos con mucho', () => {
+    expect(strides(0, 1500)).toEqual([10, 100]);
+    expect(strides(480, 3360)).toEqual([10, 100]);
+    expect(strides(0, 11240)).toEqual([50, 500]);
   });
 });
