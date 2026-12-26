@@ -1052,7 +1052,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const w = this.name(x.who);
     const free = liars.filter((i) => i !== x.who);
     this.sfx(x.fine ? 'slam' : 'bell');
-    this.showBox(title, h('p', {}, 'Declarado, y lo que había'), this.envelopes((i) => (x.said[i] < 0 ? 'No juega' : liars.includes(i) ? `${money(x.said[i])} de ${money(x.real[i])}` : 'La verdad'), [x.who]));
+    this.showBox(title, h('p', {}, 'En pesetas: dicho y real'), this.envelopes((i) => (x.said[i] < 0 ? 'No juega' : liars.includes(i) ? `${money(x.said[i])} de ${money(x.real[i])}` : 'La verdad'), [x.who]));
     this.say(x.fine ? `¡Pillado! ${w} escondía ${pesetas(x.hidden)} y paga ${money(x.fine)} de multa.` : `Hacienda mira a ${w}: todo en regla.`, x.fine ? saca('multa') : saca('honrado'));
     if (x.fine) {
       this.map.shake(x.who, this.dur(700));
