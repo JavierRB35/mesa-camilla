@@ -27,6 +27,13 @@ describe('Instrucciones de juego', () => {
     expect(g.steps.join(' ')).toContain('inspector');
     expect(g.steps.length).toBeLessThanOrEqual(5);
     expect(g.steps.every((x) => x.length <= 160)).toBe(true);
+    for (const partida of ['uno', 'vueltas'])
+      for (const crudo of ['si', 'no']) {
+        const { steps } = gameGuide('hotel', { partida, crudo });
+        expect(steps.length).toBeLessThanOrEqual(5);
+        expect(steps.every((x) => x.length <= 160)).toBe(true);
+        expect(steps.join(' ').includes('Hacienda')).toBe(crudo === 'si');
+      }
     expect(gameGuide('hotel', { partida: 'vueltas' }).steps.join(' ')).toContain('Nadie queda eliminado');
   });
 

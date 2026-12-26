@@ -566,12 +566,18 @@ export interface HotelTownInfo {
 export interface HotelMine extends HotelTownInfo {
   /** Lo que me cuesta la siguiente estrella; 0 si no se puede hacer ahora. */
   build: number;
+  /** Con becarios (la mitad, con riesgo); 0 si no se puede. */
+  cheap: number;
+  /** Precio más bajo para sacarlo ahora a subasta; 0 si no se puede. */
+  sale: number;
+  /** Lo que valen la parcela y sus estrellas. */
+  value: number;
   /** Lo que cobrará por noche con esa estrella. */
   next: number;
   /** A medias con otro jugador. */
   half: boolean;
 }
-export type HotelAsk = 'turn' | 'buy' | 'home' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank';
+export type HotelAsk = 'turn' | 'buy' | 'home' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank' | 'hacienda' | 'bribe';
 
 export interface HotelPhoneView {
   game: 'hotel';
@@ -603,7 +609,13 @@ export interface HotelPhoneView {
   /** Broma de la siesta: lo que se le puede poner en el coche (número de `PROP_ART`). */
   props: number[];
   /** Inspector: qué le ha pasado, dónde y lo que puede decidir. `art`: nombre de la viñeta. */
-  visit: { town: string; owner: string; text: string; art: string; night: number; up: number; down: number; close: boolean } | null;
+  visit: { town: string; owner: string; text: string; art: string; night: number; up: number; down: number; close: boolean; by: string; bite: number } | null;
+  /** Mordida: lo que se le puede ofrecer al inspector (`visit.by`). */
+  bribes: number[];
+  /** Subasta del pueblo de otro: quién vende y desde cuánto; null si vende el banco. */
+  lot: { from: string; min: number } | null;
+  /** Para sacar un pueblo a subasta: lo más que puede pagar otro. */
+  purse: number;
   season: 'verano' | 'invierno';
   mine: HotelMine[];
   canOffer: boolean;
@@ -616,7 +628,7 @@ export interface HotelPhoneView {
   /** Pueblos propios que entran en un trato (los que no están a medias). */
   deal: { t: number; name: string; stars: number; value: number }[];
   /** Pueblo del que se habla (comprar, subasta, sociedad) y su precio. */
-  town: (HotelTownInfo & { price: number }) | null;
+  town: (HotelTownInfo & { price: number; cheap: number }) | null;
   options: HotelTownInfo[];
   offer: { from: string; give: string; get: string; cash: number } | null;
   /** Precio más bajo y más alto en la boda. */
