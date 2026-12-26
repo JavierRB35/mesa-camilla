@@ -198,7 +198,7 @@ function hotels(g: HotelPhoneView, c: GameCtx): HTMLElement {
   );
 }
 function row(c: GameCtx, m: HotelMine): HTMLElement {
-  return c.el('div', { class: 'ho-row', style: `--seat:${c.seat.color}` }, c.el('div', {}, c.el('strong', {}, m.name), c.el('span', {}, `${m.stars ? '★'.repeat(m.stars) : 'Parcela'}${m.half ? ', a medias' : ''}${m.route ? `. ${m.route.replace('Ruta de', 'De')}${m.bonus ? `, +${m.bonus} %` : ''}` : ''}`)), c.el('b', {}, `${money(m.night)} la noche`));
+  return c.el('div', { class: 'ho-row', style: `--seat:${c.seat.color}` }, c.el('div', {}, c.el('strong', {}, m.name), c.el('span', {}, `${m.stars ? '★'.repeat(m.stars) : 'Parcela'}${m.half ? ', a medias' : ''}${m.route ? `. ${m.route.replace('Ruta de', 'De')}${m.bonus ? `, +${m.bonus}\u00a0%` : ''}` : ''}`)), c.el('b', {}, `${money(m.night)} la noche`));
 }
 
 /** Los pueblos que tienes delante: del 1 al 6 se llega con un dado. */
