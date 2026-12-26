@@ -20,6 +20,8 @@ export const SHIELDS: string[] = [
 /** El escudo de un pueblo, para su rótulo. */
 export const shield = (t: number): HTMLElement => h('u', { class: 'ho-shield', title: ROUTES[routeOf[t]].name, html: SHIELDS[routeOf[t]] });
 
+/** Casillas con el rótulo de un pueblo a su izquierda o encima (Albarracín y Cazorla): lo que se aparta su número. */
+const APART: Record<number, [number, number]> = { 17: [54, 0], 21: [54, 46] };
 /** Números de las casillas de delante: del 1 al 6 en amarillo (con un dado) y hasta el 12 en blanco (con dos). */
 export class Ahead {
   el = h('div', { class: 'ho-over ho-ahead', hidden: true });
@@ -35,7 +37,8 @@ export class Ahead {
     const per = TRACK.length / NC;
     [...this.el.children].forEach((x, k) => {
       const cell = (from + k + 1) % NC;
-      const [px, py] = TRACK[cell * per];
+      const [dx, dy] = APART[cell] ?? [0, 0];
+      const [px, py] = [TRACK[cell * per][0] + dx, TRACK[cell * per][1] + dy];
       (x as HTMLElement).style.transform = `translate(${Math.round(px)}px, ${Math.round(py)}px)`;
     });
   }

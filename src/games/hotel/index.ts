@@ -1136,7 +1136,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         }
         if (!s.done && buildable(s, i).length) btns.push({ label: 'Obra', key: 'obra', onClick: () => this.pickBuild(i) });
         if (!s.done && !s.offered && this.canTrade(i)) btns.push({ label: 'Trato', key: 'trato', onClick: () => void this.askTrade(i) });
-        text = p ? `Turno de ${who}.` : s.plus ? `${who}, ¿dos dados o uno?` : btns.length > 1 ? `${who}, tira o haz antes una obra o un trato.` : `${who}, tira los dados.`;
+        text = p ? `Turno de ${who}.` : s.plus ? `${who}, ¿dos dados, o uno y a los amarillos?` : btns.length > 1 ? `${who}, tira o haz antes una obra o un trato.` : `${who}, tira los dados.`;
         focus ??= 'tirar';
         break;
       }
