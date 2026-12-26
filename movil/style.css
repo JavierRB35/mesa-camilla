@@ -1306,6 +1306,7 @@ main.oca.ahorcado .ah-mkey:disabled:not(.ah-ok):not(.ah-ko) { opacity: .55; }
 /* ---------- Pensión completa (hoteles) ---------- */
 main.oca.hotel .btn { min-height: 58px; }
 .ho-cash { font-size: 24px; }
+@media (orientation: portrait) and (min-width: 400px) { main.oca.hotel .ho-cash { padding-inline: 8px; font-size: 19px; } }
 main.oca.hotel > .ho-main { flex: 1 1 0; min-height: 90px; border-radius: 26px; font-size: 38px; }
 main.oca.hotel > .ho-grab { font-size: 52px; max-height: none; }
 main.oca.hotel .ho-bad { background: #7c1d18; color: #fff; }
@@ -1335,7 +1336,7 @@ main.oca.hotel > .ho-dice { flex: 1 1 0; min-height: 96px; grid-template-columns
 .ho-stepper { flex: none; display: flex; flex-direction: column; gap: 10px; }
 .ho-stepper output { padding: 10px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 20px; font: 700 48px/1.15 Lora, serif; text-align: center; }
 .ho-step-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-main.oca.hotel .ho-step-row .btn { min-height: clamp(70px, 15vh, 120px); padding: 0; font-size: 26px; }
+main.oca.hotel .ho-step-row .btn { min-height: clamp(70px, 15vh, 120px); padding: 0; font-size: clamp(22px, 6.5vw, 26px); }
 .ho-mine { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .ho-facts, .ho-none { margin: 0; color: var(--cream); text-align: center; font-size: 17px; }
 .ho-none { padding: 24px 8px; font-size: 20px; }
@@ -1345,7 +1346,7 @@ main.oca.hotel > .ho-vig { flex: 1 1 0; min-height: 0; width: 100%; object-fit: 
 .ho-rule { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
 .ho-rule .btn { font-size: 29px; }
 .ho-two.ho-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-main.oca.hotel .ho-two.ho-tres .btn { min-height: 62px; padding-inline: 4px; font-size: 23px; }
+main.oca.hotel .ho-two.ho-tres .btn { min-height: 62px; padding-inline: 2px; font-size: clamp(20px, 5.8vw, 23px); }
 .ho-next i { white-space: nowrap; }
 .ho-next:not(.bad) i { font-size: 14px; }
 .ho-bribe { flex-grow: 1.7; }
@@ -1418,7 +1419,7 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel > .ho-dice + .ho-two + .ho-back { grid-row: 5; }
   main.oca.hotel > .ho-back { grid-column: 1 / -1; grid-row: 4; min-height: 48px; padding-block: 4px; }
   main.oca.hotel > .ho-dice + .ho-two.ho-tres { grid-template-columns: repeat(3, 1fr); }
-  main.oca.hotel .ho-two.ho-tres .btn { min-height: 0; font-size: 20px; }
+  main.oca.hotel .ho-two.ho-tres .btn { min-height: 0; padding-inline: 2px; font-size: 18px; }
   main.oca.hotel > .ho-crew { grid-column: 1 / -1; grid-row: 3; grid-template-columns: 1fr 1fr; }
   main.oca.hotel > .ho-vig + .ho-two.ho-bribe { grid-template-columns: 1fr 1fr; }
   main.oca.hotel > .ho-two.ho-crew + .ho-back { grid-column: 1 / -1; }

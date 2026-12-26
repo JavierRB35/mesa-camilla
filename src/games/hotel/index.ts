@@ -23,7 +23,7 @@ import { PROP_ART, propUrl, STAMP, vig, type Vig } from './dibujos';
 import { aVeces, awards, BLAMES, DARES, POSTCARD_ART, saca, STAY_ART, type Pila } from './gracias';
 import { SITES, type XY } from './mapa';
 import {
-  act, alive, bankPrice, BLAME, BRIBES, buildable, buildShare, canBuild, cheapShare, climb, CRASH, FINE, HELP, sellable, TAX, tens, topPurse, create, finale, halfPrice, HEAD_START, holds, invested, isOut, LATE, leaders, night, pending, NEWS, POSTCARDS, PRIZE, r10, RISE_FROM, RISE_FROM_QUICK, ROUTES, routeBonus, routeOf, rulings, season, shut, soleOf, SQUARES, STAYS, stop, STAR_NAMES, SUITCASE, TOWNS, townsOf,
+  act, alive, bankPrice, BLAME, BRIBES, buildable, buildShare, canBuild, cheapShare, climb, CRASH, FINE, HELP, sellable, TAX, tens, topPurse, create, finale, halfPrice, HEAD_START, holds, invested, isOut, LATE, leaders, night, pending, NEWS, POSTCARDS, PRIZE, r10, RISE_FROM, RISE_FROM_QUICK, ROUTES, routeBonus, routeOf, rulings, season, shut, soleOf, SQUARES, STAYS, stop, strides, STAR_NAMES, SUITCASE, TOWNS, townsOf,
   WEDDING_MAX, WEDDING_MIN, worth, type Act, type EventKind, type HState, type Offer, type Ruling, type Step,
 } from './rules';
 import { HotelMap, preloadMap, SNOW, SUN, type Look } from './tablero';
@@ -1241,6 +1241,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   /** Diálogo con flechas para poner una cantidad. */
   askAmount(title: string, text: string, o: { min: number; max: number; start: number; ok: string; back?: boolean; /** Otro botón que contesta cero. */ zero?: string; label: (v: number) => string }): Promise<number | null> {
     let v = Math.max(o.min, Math.min(o.max, o.start));
+    const [small, big] = strides(o.min, o.max);
     return this.app.dialog<number>((close) => {
       const out = h('output', { class: 'ho-count', 'aria-live': 'polite' }, o.label(v));
       const add = (d: number) => {
@@ -1254,7 +1255,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         { class: 'ho-ask' },
         h('h2', {}, title),
         h('p', {}, text),
-        h('div', { class: 'ho-steps' }, b(-100), b(-10), out, b(10), b(100)),
+        h('div', { class: 'ho-steps' }, b(-big), b(-small), out, b(small), b(big)),
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn big', 'data-autofocus': true, onclick: () => close(v) }, o.ok), o.zero ? h('button', { type: 'button', class: 'btn sec', onclick: () => close(0) }, o.zero) : '', o.back ? h('button', { type: 'button', class: 'btn sec', onclick: () => close(null) }, 'Volver') : ''),
       );
     });

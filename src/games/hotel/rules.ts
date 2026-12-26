@@ -449,6 +449,8 @@ const seasonNo = (s: Pick<HState, 'round'>): number => Math.floor((s.round - 1) 
 export const lastRound = (s: HState): boolean => s.laps > 0 && (s.lap.some((x) => x >= s.laps) || (!!s.plus && s.round >= s.laps * LAP_ROUNDS));
 /** El dinero que lleva encima, de diez en diez. */
 export const tens = (s: Pick<HState, 'cash'>, i: number): number => Math.floor(s.cash[i] / 10) * 10;
+/** De cuánto en cuánto se cambia una cantidad: con mucho dinero en juego, de cincuenta y de quinientos. */
+export const strides = (min: number, max: number): [number, number] => (max - min > 3000 ? [50, 500] : [10, 100]);
 /** Lo más que puede pagar otro jugador en una subasta de `i`. */
 export const topPurse = (s: HState, i: number): number => Math.max(0, ...alive(s).filter((j) => j !== i).map((j) => tens(s, j)));
 /** Pueblos que `i` puede sacar ahora a subasta: solo suyos, con alguien que llegue al precio del banco. */
