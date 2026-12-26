@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Level } from '../src/core/players';
-import { acceptsTrade, selfPlay } from '../src/games/hotel/ai';
-import { act, bestBid, create, halfPrice, invested, leaders, night, pending, SQUARES, starCost, TOWNS, worth, type Act, type HState } from '../src/games/hotel/rules';
+import { acceptsTrade, decide, outlook, selfPlay } from '../src/games/hotel/ai';
+import { DARES, BLAMES, POSTCARD_ART, STAY_ART, TODAS, awards, saca, type Pila } from '../src/games/hotel/gracias';
+import { PROP_ART, propUrl, vig } from '../src/games/hotel/dibujos';
+import { ASKS, HEAD_START, LAP_ROUNDS, LATE, ROUTES, routeBonus, act, bestBid, alive, climb, create, halfPrice, invested, leaders, NEWS, night, pending, POSTCARDS, PROPS, r10, RISE, RISE_FROM, rulings, shut, SQUARES, starCost, STAYS, stop, TOWNS, worth, type Act, type HState } from '../src/games/hotel/rules';
 
 const ok = (r: HState | string): HState => {
   if (typeof r === 'string') throw new Error(r);
@@ -259,5 +261,338 @@ describe('Pensión completa: partidas enteras', () => {
       if (leaders(s)[0] === (swap ? 1 : 0)) m++;
     }
     expect(m / N).toBeGreaterThan(0.6);
+  });
+});
+
+describe('Pensión completa: hasta que quede uno', () => {
+  const long = (n = 3, round = RISE_FROM): HState => ({ ...create(n, { laps: 0, partners: true, race: true }, 7), round });
+  /** El 0, sin blanca, duerme en Altea (Gran Hotel del 1). */
+  const broke = (s: HState): HState => {
+    const b = owned(s, ALTEA, 1, 4);
+    b.cash[0] = 10;
+    return landOn(b, sq(ALTEA));
+  };
+  it('antes de la recta final nadie cae: se friegan platos', () => {
+    const s = broke(long(3, RISE_FROM - 1));
+    expect(s.out).toEqual([0, 0, 0]);
+    expect(s.dishes[0]).toBe(1);
+  });
+  it('en la recta final las noches suben en cada ronda y la Salida no paga', () => {
+    const s = owned(long(), ALTEA, 1, 4);
+    // 320 × 1,2 (Gran Hotel) × 1,5 (verano) × 1,75 (primera ronda de la recta final).
+    expect(night(s, ALTEA)).toBe(1010);
+    expect(night({ ...s, round: RISE_FROM + 1 }, ALTEA)).toBeGreaterThan(night(s, ALTEA));
+    const r = landOn(long(), 5);
+    expect(r.lap[0]).toBe(1);
+    expect(r.cash[0]).toBe(2000);
+  });
+  it('quien no puede pagar cae, entrega lo que tiene y vuelve como inspector', () => {
+    const s = broke(owned(long(), COMBARRO, 0, 1));
+    expect(s.out).toEqual([1, 0, 0]);
+    expect(s.owner[COMBARRO]).toBe(-1);
+    expect(s.cash[0]).toBe(0);
+    expect(s.cash[1]).toBe(2000 + 170);
+    expect(s.log.at(-1)).toMatchObject({ t: 'out', seat: 0, place: 3 });
+    const mine = { ...s, turn: 0, phase: 'turn' as const };
+    expect(pending(mine)).toEqual([0]);
+    expect(act(mine, 0, { t: 'build', town: ALTEA })).toBeTypeOf('string');
+    expect(act(mine, 0, { t: 'rule', what: 'sube' })).toBeTypeOf('string');
+  });
+  /** El 0 ya es inspector y le toca; Altea es del 1. `stay`: lo que le va a pasar. */
+  const inspector = (stay: number, n = 3): HState => ({ ...broke(long(n)), turn: 0, phase: 'turn', stays: [stay] });
+  const FLY = STAYS.findIndex((x) => x.pct === 25 && !x.good);
+  const ROACH = STAYS.findIndex((x) => x.grave);
+  const NICE = STAYS.findIndex((x) => x.good && x.pct === 50);
+  it('el inspector tira, visita el hotel donde cae y decide el precio, que se queda puesto', () => {
+    const s = landOn(inspector(FLY), sq(ALTEA));
+    expect(s.phase).toBe('inspect');
+    expect(s.visit).toEqual({ town: ALTEA, stay: FLY });
+    expect(s.log.map((x) => x.t)).toEqual(['roll', 'stay']);
+    expect(rulings(s)).toEqual(['sube', 'baja']);
+    expect(act(s, 0, { t: 'rule', what: 'cierra' })).toBeTypeOf('string');
+    const before = night(s, ALTEA);
+    const up = ok(act(s, 0, { t: 'rule', what: 'sube' }));
+    expect(night(up, ALTEA)).toBe(r10(320 * 1.2 * 1.5 * (1 + RISE) * 1.25));
+    expect(night(ok(act(s, 0, { t: 'rule', what: 'baja' })), ALTEA)).toBeLessThan(before);
+    expect(up.turn).toBe(1);
+    // Quien duerme allí paga lo que ha dicho el inspector, y se cuenta cuánto costaba sin él.
+    const slept = landOn({ ...up, turn: 2 }, sq(ALTEA));
+    expect(slept.log.find((x) => x.t === 'pay')).toMatchObject({ due: night(up, ALTEA), plain: before, verdict: { by: 0, stay: FLY, pct: 25 } });
+    expect(slept.verdicts![ALTEA]).toMatchObject({ pct: 25 });
+    // Aunque le haya ido de maravilla, puede bajarlo: el criterio es suyo.
+    expect(ok(act(landOn(inspector(NICE), sq(ALTEA)), 0, { t: 'rule', what: 'baja' })).verdicts![ALTEA]!.pct).toBe(-50);
+  });
+  it('si donde cae no hay hotel abierto, sigue hasta el siguiente que tenga delante', () => {
+    const s = landOn(inspector(FLY), sq(ALTEA) - 1);
+    expect(s.log.map((x) => x.t)).toEqual(['roll', 'cruise', 'stay']);
+    expect([s.pos[0], s.visit!.town]).toEqual([sq(ALTEA), ALTEA]);
+    const none = landOn({ ...inspector(FLY), stars: Array(16).fill(0) }, sq(ALTEA));
+    expect(none.log.at(-1)!.t).toBe('idle');
+    expect([none.turn, none.phase]).toEqual([1, 'turn']);
+  });
+  it('si es grave puede cerrar: nadie paga hasta que acaba la ronda siguiente, y luego hay tregua', () => {
+    const s = landOn(inspector(ROACH), sq(ALTEA));
+    expect(rulings(s)).toContain('cierra');
+    const c = ok(act(s, 0, { t: 'rule', what: 'cierra' }));
+    expect([shut(c, ALTEA), night(c, ALTEA)]).toEqual([true, 0]);
+    const free = landOn({ ...c, turn: 2 }, sq(ALTEA));
+    expect(free.log.map((x) => x.t)).toEqual(['roll', 'shut', 'rise']);
+    expect(free.cash[2]).toBe(c.cash[2]);
+    expect(shut({ ...c, round: c.round + 1 }, ALTEA)).toBe(true);
+    const open = { ...c, round: c.round + 2 };
+    expect([shut(open, ALTEA), night(open, ALTEA) > 0]).toEqual([false, true]);
+    expect(rulings({ ...open, visit: s.visit })).not.toContain('cierra');
+    expect(rulings({ ...open, round: c.round + 4, visit: s.visit })).toContain('cierra');
+  });
+  it('el inspector no puja y en el puente no paga', () => {
+    let s = broke(long(3));
+    s = owned(s, ALTEA, 1, 1);
+    const a = ok(act({ ...s, turn: 2, phase: 'buy', town: COMBARRO }, 2, { t: 'buy', yes: false }));
+    expect(pending(a)).toEqual([1, 2]);
+    let e: HState = { ...s, turn: 2, phase: 'event', event: { kind: 'puente', from: 'square', options: [0, 1, 2, ALTEA] }, secret: [-1, -1, -1] };
+    for (const i of [0, 1, 2]) e = ok(act(e, i, { t: 'pick', town: ALTEA }));
+    expect(e.cash[0]).toBe(0);
+    expect(e.cash[2]).toBeLessThan(2000);
+    expect([e.turn, e.phase, pending(e)]).toEqual([0, 'turn', [0]]);
+  });
+  it('con dos, la primera caída acaba la partida', () => {
+    const s = broke(long(2));
+    expect(s.phase).toBe('over');
+    expect(leaders(s)).toEqual([1]);
+  });
+  it('se puede terminar antes: gana quien más tiene de los que siguen', () => {
+    const s = stop({ ...long(), cash: [0, 500, 900], out: [1, 0, 0] });
+    expect(s.phase).toBe('over');
+    expect(leaders(s)).toEqual([2]);
+  });
+  it('máquina contra máquina: siempre termina con uno en pie', () => {
+    let x = 5;
+    const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+    const lv: Level[] = ['paseo', 'tertulia', 'maestro'];
+    for (let n = 2; n <= 6; n++)
+      for (let k = 0; k < 30; k++) {
+        const { s } = selfPlay(create(n, { laps: 0, rise: k % 2 ? 7 : undefined, partners: true, race: k % 3 === 0 }, k * 31 + n), Array.from({ length: n }, (_, i) => lv[(i + k) % 3]), rnd);
+        expect(s.phase).toBe('over');
+        expect(alive(s)).toHaveLength(1);
+        expect(s.round).toBeLessThan(60);
+        expect([...s.out!].sort()).toEqual(Array.from({ length: n }, (_, i) => i));
+        s.out!.forEach((o, i) => o && expect([s.cash[i], s.owner.includes(i), s.half.includes(i)]).toEqual([0, false, false]));
+        expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+      }
+  });
+});
+
+describe('Pensión completa: situaciones de risa', () => {
+  const SIESTA = SQUARES.indexOf('Z');
+  const POSTAL = SQUARES.lastIndexOf('P');
+  it('quien se duerme acaba con algo en el coche, y se lo pega a quien pille en su casilla', () => {
+    const s = landOn(make(3, { folk: [0, 2] }), SIESTA);
+    expect(s.phase).toBe('prank');
+    // Elige una persona si la hay (aquí, la otra), nunca quien duerme.
+    expect(pending(s)).toEqual([2]);
+    expect(s.prank!.options).toHaveLength(3);
+    const prop = s.prank!.options[0];
+    expect(act(s, 2, { t: 'prank', prop: 99 })).toBeTypeOf('string');
+    const p = ok(act(s, 2, { t: 'prank', prop }));
+    expect(p.props).toEqual([prop, -1, -1]);
+    expect(p.turn).toBe(1);
+    const pos = [0, 0, sq(ALTEA)];
+    const hit = landOn({ ...p, turn: 0, pos }, sq(ALTEA));
+    expect(hit.log.find((x) => x.t === 'stick')).toMatchObject({ seat: 0, to: 2, prop });
+    expect(hit.props).toEqual([-1, -1, prop]);
+  });
+  const voting = (kind: 'culpa' | 'reto', cash = [500, 500, 500, 500]): HState => ({ ...make(4, { folk: [0, 1, 2, 3] }), cash, phase: 'event', event: { kind, from: 'square', options: [0, 1, 2, 3], ask: 0 }, secret: [-1, -1, -1, -1] });
+  const votes = (s: HState, v: number[]): HState => v.reduce((a, who, i) => ok(act(a, i, { t: 'vote', who })), s);
+  it('«¿Quién ha sido?»: el más señalado paga a quienes le señalan, sin quedarse en números rojos', () => {
+    expect(act(voting('culpa'), 0, { t: 'vote', who: 0 })).toBeTypeOf('string');
+    const r = votes(voting('culpa'), [3, 3, 3, 0]);
+    expect(r.cash).toEqual([550, 550, 550, 350]);
+    expect(r.blamed).toEqual([0, 0, 0, 1]);
+    const poor = votes(voting('culpa', [500, 500, 500, 70]), [3, 3, 3, 0]);
+    expect(poor.cash).toEqual([550, 520, 500, 0]);
+    // Un voto para cada uno: no ha sido nadie.
+    expect(votes(voting('culpa'), [1, 2, 3, 0]).cash).toEqual([500, 500, 500, 500]);
+  });
+  it('en el reto, el más votado se lleva el premio y si empatan lo reparten', () => {
+    expect(votes(voting('reto'), [1, 0, 1, 1]).cash).toEqual([500, 600, 500, 500]);
+    expect(votes(voting('reto'), [1, 0, 1, 0]).cash).toEqual([550, 550, 500, 500]);
+  });
+  it('los retos solo salen con tres personas o más', () => {
+    const E = SQUARES.indexOf('E');
+    const kinds = (folk: number[] | undefined) => {
+      const seen = new Set<string>();
+      for (let k = 1; k < 80; k++) {
+        let s = make(4, { folk });
+        s = landOn({ ...s, round: 1 }, E, { secret: Array(4).fill(-2) });
+        for (let q = 0; q < k % 40; q++) s = landOn({ ...make(4, { folk }), lastEvent: s.lastEvent }, E);
+        seen.add(s.log.find((x) => x.t === 'event')!.kind as string);
+        if (k > 12) break;
+      }
+      return seen;
+    };
+    expect(kinds([0, 1])).not.toContain('reto');
+    expect(kinds(undefined)).not.toContain('reto');
+  });
+  it('las postales que salpican a otro mueven dinero solo entre los dos', () => {
+    POSTCARDS.forEach((p, card) => {
+      if (!p.who) return;
+      const s = landOn({ ...make(3), deck: [card] }, POSTAL);
+      expect(s.cash.reduce((a, b) => a + b, 0)).toBe(6000);
+      expect(s.cash[0] - 2000).toBe(p.k * (p.who === 'todos' ? 2 : 1));
+      const x = s.log.find((q) => q.t === 'postal') as { other?: number };
+      expect(x.other === undefined).toBe(p.who === 'todos');
+      expect(p.text.includes('{otro}')).toBe(p.who === 'otro');
+      if (p.swap) expect(s.pos[x.other!]).toBe(POSTAL);
+    });
+  });
+  it('«Última hora» toca a todos los que siguen, sin dejar a nadie en números rojos', () => {
+    const E = SQUARES.indexOf('E');
+    NEWS.forEach((x, ask) => {
+      // Con dos, sin móviles y sin hoteles solo pueden salir el puente y la noticia: se quita el puente.
+      const base = { ...owned(owned(make(3, { race: false }), ALTEA, 1, 2), COMBARRO, 2), asks: { culpa: [], reto: [], noticia: [ask] }, cash: [2000, 5, 900] };
+      let r: HState | undefined;
+      for (let seed = 1; seed < 400 && !r; seed++) {
+        const pos = [E - 7 + (E < 7 ? 36 : 0), 0, 0];
+        const s = act({ ...structuredClone(base), pos, seed, lastEvent: 'puente' }, 0, { t: 'roll' });
+        if (typeof s !== 'string' && s.log.some((q) => q.t === 'news')) r = s;
+      }
+      const step = r!.log.find((q) => q.t === 'news') as { ask: number; paid: number[] };
+      expect(step.ask).toBe(ask);
+      expect(r!.cash.every((c) => c >= 0)).toBe(true);
+      const all = { cabeza: [1, 1, 1], pueblo: [0, 1, 1], estrella: [0, 2, 0], primero: null, ultimo: null }[x.per];
+      if (all) expect(step.paid).toEqual(all.map((q, i) => Math.max(q * x.k, -[2300, 5, 900][i]) || 0));
+      else expect(step.paid.filter((p) => p !== 0)).toHaveLength(1);
+      if (x.per === 'primero') expect(step.paid[0]).toBe(x.k);
+    });
+  });
+  it('hay un dibujo y un texto para cada cosa que puede salir', () => {
+    expect([BLAMES.length, DARES.length]).toEqual([ASKS.culpa, ASKS.reto]);
+    expect([PROP_ART.length, propUrl.length]).toEqual([PROPS, PROPS]);
+    expect([POSTCARD_ART.length, STAY_ART.length]).toEqual([POSTCARDS.length, STAYS.length]);
+    for (const k of [...POSTCARD_ART, ...STAY_ART]) expect(vig(k)).toMatch(/^data:image/);
+  });
+  it('ninguna frase se repite hasta gastar su montón', () => {
+    for (const k of Object.keys(TODAS) as Pila[]) {
+      const all = TODAS[k];
+      expect(new Set(all.map(() => saca(k))).size).toBe(all.length);
+    }
+  });
+  it('los premios del final son tres como mucho y no repiten persona', () => {
+    const s = { ...make(4), blamed: [2, 0, 0, 0], stage: [3, 0, 0, 0], dishes: [0, 2, 0, 0], naps: [0, 0, 4, 0], spent: [0, 0, 0, 900] };
+    const a = awards(s);
+    expect(a.map((x) => x.seat)).toEqual([0, 1, 2]);
+    expect(awards(make(3))).toEqual([]);
+  });
+  it('una partida larga guardada con la versión anterior sigue sin romperse', () => {
+    const { verdicts: _v, closed: _c, stays: _s, ...old } = create(3, { laps: 0, partners: true, race: true }, 7);
+    const s: HState = { ...old, round: RISE_FROM, out: [1, 0, 0], cash: [0, 900, 900] };
+    const r = landOn(owned(s, ALTEA, 1, 2), sq(ALTEA));
+    expect(r.phase).toBe('inspect');
+    expect(ok(act(r, 0, { t: 'rule', what: 'sube' })).turn).toBe(1);
+  });
+});
+
+describe('Pensión completa: rutas, dados y salida igualada', () => {
+  const plus = (n = 4, o = {}) => ({ ...make(n, { plus: true, ...o }), cash: Array(n).fill(2000) as number[], owner: Array(16).fill(-1) as number[] });
+  const [HONDARRIBIA, CUDILLERO] = [2, 1];
+  it('cada pueblo está en una ruta y solo en una', () => {
+    expect(ROUTES.flatMap((r) => r.towns).sort((a, b) => a - b)).toEqual(TOWNS.map((_, t) => t));
+  });
+  it('dos pueblos de la misma ruta suben sus noches un 25 %; la ruta entera, un 50 %', () => {
+    const one = owned({ ...plus(), round: 4 }, COMBARRO, 0, 4);
+    expect(night(one, COMBARRO)).toBe(240);
+    const two = owned(one, CUDILLERO, 0);
+    expect([night(two, COMBARRO), routeBonus(two, COMBARRO)]).toEqual([300, 25]);
+    const all = owned(two, HONDARRIBIA, 0);
+    expect([night(all, COMBARRO), routeBonus(all, HONDARRIBIA)]).toEqual([360, 50]);
+    // Lo de otro no suma, y en las partidas guardadas de antes no hay rutas.
+    expect(routeBonus(owned(one, CUDILLERO, 1), COMBARRO)).toBe(0);
+    expect(night({ ...all, plus: undefined }, COMBARRO)).toBe(240);
+  });
+  it('a medias, vale la ruta de cualquiera de los dos socios', () => {
+    const s = owned(owned(plus(5), COMBARRO, 1, 1, 0), CUDILLERO, 0);
+    expect(routeBonus(s, COMBARRO)).toBe(25);
+  });
+  it('al juntar o completar una ruta se cuenta, y solo entonces', () => {
+    const buy = (s: HState, t: number) => ok(act({ ...s, phase: 'buy', town: t }, 0, { t: 'buy', yes: true })).log.map((x) => (x.t === 'route' ? `ruta ${x.all}` : x.t));
+    const one = owned(plus(), COMBARRO, 0);
+    expect(buy(plus(), COMBARRO)).toEqual(['buy']);
+    expect(buy(one, CUDILLERO)).toEqual(['buy', 'ruta false']);
+    expect(buy(owned(one, CUDILLERO, 0), HONDARRIBIA)).toEqual(['buy', 'ruta true']);
+    // El tercero de una ruta de cuatro no cambia nada.
+    expect(buy(owned(owned(plus(), CONSUEGRA, 0), 13, 0), 14)).toEqual(['buy']);
+  });
+  it('se puede tirar un dado o dos', () => {
+    const r = ok(act(plus(), 0, { t: 'roll', n: 1 })).log[0] as { d: number[]; to: number };
+    expect(r.d).toHaveLength(1);
+    expect(r.to).toBe(r.d[0]);
+    expect((ok(act(plus(), 0, { t: 'roll', n: 2 })).log[0] as { d: number[] }).d).toHaveLength(2);
+    // En una partida de antes, siempre dos.
+    expect((ok(act(make(), 0, { t: 'roll', n: 1 })).log[0] as { d: number[] }).d).toHaveLength(2);
+  });
+  it('la máquina que sabe tira un dado para esquivar un Gran Hotel', () => {
+    const s = owned(owned(plus(), ALTEA, 1, 4), CONSUEGRA, 1, 4);
+    s.pos[0] = sq(ALTEA) - 7;
+    expect(outlook(s, 0, 1)).toBeGreaterThan(outlook(s, 0, 2));
+    expect(decide({ ...s, done: true }, 0, 'maestro', () => 0.5)).toEqual({ t: 'roll', n: 1 });
+  });
+  it('en lo suyo se puede hacer una obra, además de las del turno', () => {
+    const s = landOn(owned(plus(), ALTEA, 0, 2), sq(ALTEA));
+    expect([s.phase, pending(s)]).toEqual(['home', [0]]);
+    const yes = ok(act(s, 0, { t: 'home', yes: true }));
+    expect([yes.stars[ALTEA], yes.cash[0], yes.turn]).toEqual([3, 1810, 1]);
+    const no = ok(act(s, 0, { t: 'home', yes: false }));
+    expect([no.stars[ALTEA], no.cash[0], no.turn]).toEqual([2, 2000, 1]);
+    expect(landOn(owned(plus(), ALTEA, 0, 4), sq(ALTEA)).phase).toBe('turn');
+  });
+  it('dos obras por turno, en pueblos distintos', () => {
+    let s = owned(owned(plus(), ALTEA, 0), COMBARRO, 0);
+    s = ok(act(s, 0, { t: 'build', town: ALTEA }));
+    expect(act(s, 0, { t: 'build', town: ALTEA })).toMatch(/ya has hecho obra/);
+    s = ok(act(s, 0, { t: 'build', town: COMBARRO }));
+    expect(act(s, 0, { t: 'build', town: COMBARRO })).toMatch(/obras de este turno/);
+  });
+  it('quien tira más tarde empieza con más dinero, y con dos o tres hay pueblos de salida', () => {
+    expect(create(4, { laps: 3, partners: true, race: true, plus: true }, 3).cash).toEqual([0, 1, 2, 3].map((i) => 2000 + LATE * i));
+    for (const n of [2, 3, 4]) {
+      const s = create(n, { laps: 3, partners: true, race: true, plus: true }, 3);
+      for (let i = 0; i < n; i++) expect(s.owner.filter((o) => o === i)).toHaveLength(HEAD_START[n] ?? 0);
+    }
+  });
+  it('la corta avisa de la última ronda y no pasa de cinco por vuelta', () => {
+    const end = { ...plus(2), round: 3 * LAP_ROUNDS - 1, turn: 1 };
+    const s = landOn(end, SQUARES.indexOf('L'));
+    expect(s.log.map((x) => x.t)).toContain('last');
+    expect(landOn({ ...s, turn: 1 }, SQUARES.indexOf('L')).phase).toBe('over');
+    const lap = landOn({ ...plus(3), lap: [2, 1, 1], round: 9 }, 5);
+    expect(lap.log.at(-1)).toMatchObject({ t: 'last', seat: 0 });
+  });
+  it('en la larga, cada uno que cae sube las noches otro escalón', () => {
+    const s = { ...create(4, { laps: 0, partners: true, race: true, plus: true }, 3), round: RISE_FROM, out: [1, 0, 0, 0] };
+    expect(climb(s)).toBe(2 * RISE);
+  });
+  it('partidas enteras con las reglas nuevas, cortas y largas: terminan y cuadran', { timeout: 30_000 }, () => {
+    let x = 9;
+    const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+    const lv: Level[] = ['paseo', 'tertulia', 'maestro'];
+    for (const laps of [3, 0])
+      for (let n = 2; n <= 6; n++)
+        for (let k = 0; k < 15; k++) {
+          const { s } = selfPlay(create(n, { laps, partners: true, race: true, plus: true, folk: [0, 1, 2].slice(0, n) }, k * 17 + n), Array.from({ length: n }, (_, i) => lv[(i + k) % 3]), rnd);
+          expect(s.phase).toBe('over');
+          if (laps) expect(s.round).toBeLessThanOrEqual(laps * LAP_ROUNDS);
+          s.cash.forEach((c) => expect(c >= 0 && Number.isInteger(c)).toBe(true));
+          s.owner.forEach((o, t) => o < 0 && expect([s.half[t], s.stars[t]]).toEqual([-1, 0]));
+          expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+        }
+  });
+  // 400 partidas: en la máquina de GitHub rondan los 5 s que hay por defecto.
+  it('empezar en un asiento o en otro no decide la partida', { timeout: 30_000 }, () => {
+    let x = 21;
+    const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+    const wins = [0, 0, 0, 0];
+    const N = 400;
+    for (let k = 0; k < N; k++) wins[leaders(selfPlay(create(4, { laps: 3, partners: true, race: true, plus: true }, k), Array(4).fill('maestro'), rnd).s)[0]]++;
+    wins.forEach((w) => expect(w / N).toBeGreaterThan(0.17));
   });
 });

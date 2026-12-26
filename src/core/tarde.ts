@@ -72,6 +72,8 @@ export function tardeVariants(game: GameId, n: number, movil: boolean, house: Re
   const v: Record<string, string> = { ...defaultVariants(game), ...house };
   if ('parejas' in v) v.parejas = 'no';
   if ('equipos' in v) v.equipos = 'no';
+  // El Hotel hasta que quede uno se comería la tarde.
+  if (game === 'hotel') v.partida = 'vueltas';
   if (game === 'damas') v.modo = 'rey';
   if (game === 'domino') {
     v.modo = n <= 4 ? 'individual' : 'nueve';

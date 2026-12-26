@@ -421,7 +421,7 @@ function rulesScreen(app: App, d: Draft): Screen {
       h('button', { class: 'rule paper focusable', type: 'button', 'data-focus-key': `rule-${key}`, onclick: onClick }, h('span', { style: 'font-weight:700' }, label), h('span', { class: 'val' }, value), h('span', { class: 'help' }, help));
     // Solo donde cambia algo: en los demás juegos no hacía nada.
     if (m.quick !== false) rows.push(
-      row('dur', 'Duración', d.quick ? 'Partida rápida' : 'Partida completa', d.quick ? 'Unos 15 minutos.' : 'La de toda la vida.', () => {
+      row('dur', 'Duración', d.quick ? 'Partida rápida' : 'Partida completa', d.quick ? (m.quickHelp?.(d.variants) ?? 'Unos 15 minutos.') : 'La de toda la vida.', () => {
         play('click');
         d.quick = !d.quick;
         draw();

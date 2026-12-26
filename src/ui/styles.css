@@ -1008,24 +1008,57 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-over { pointer-events: none; }
 .ho-top-over { z-index: 6; }
 /* Los coches se ordenan entre ellos, sin salirse por encima de rótulos de elegir, recuadros ni fichas. */
-.ho-map { isolation: isolate; }
+.ho-map { isolation: isolate; transform-origin: 0 0; }
 .ho-cars { z-index: 1; }
 .ho-night { opacity: 0; visibility: hidden; }
 .ho-grow { position: absolute; }
-.ho-car { position: absolute; left: -52px; top: -56px; width: 104px; height: 84px; overflow: hidden; transform-origin: 52px 56px; }
-.ho-car img { position: absolute; left: 0; top: 0; width: 936px; height: 336px; max-width: none; }
+.ho-car { position: absolute; left: -52px; top: -56px; width: 104px; height: 84px; transform-origin: 52px 56px; }
+.ho-win { position: absolute; inset: 0; overflow: hidden; }
+.ho-car .ho-prop { position: absolute; left: 16px; top: -32px; width: 72px; height: 72px; }
+.ho-car .ho-prop.alto { left: 50px; top: -22px; width: 56px; height: 56px; }
+.ho-prop[hidden] { display: none; }
+.ho-tape { position: absolute; width: 190px; height: 74px; transform: translate(-50%, -50%); }
+.ho-gull { position: absolute; left: -75px; top: -44px; width: 150px; height: 88px; }
+.ho-win img { position: absolute; left: 0; top: 0; width: 936px; height: 336px; max-width: none; }
 .ho-tag { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 7px; padding: 0 11px 1px; background: var(--marfil); border: 3px solid var(--tinta); border-radius: 9px; box-shadow: 0 3px 0 #b48b57; white-space: nowrap; }
-.ho-tag::before { content: ''; position: absolute; left: -3px; right: -3px; bottom: -9px; height: 8px; border: 2px solid var(--tinta); border-top: 0; border-radius: 0 0 8px 8px; background: linear-gradient(90deg, var(--c) 50%, var(--c2) 50%); }
-.ho-tag.libre::before { display: none; }
+.ho-tag.libre s { display: none; }
+/* Con dueño: debajo, una cartela de su color con las estrellas. */
+.ho-tag s { position: absolute; left: 50%; top: 100%; min-width: 74px; height: 27px; padding: 0 9px; transform: translate(-50%, -1px); border: 3px solid var(--tinta); border-top: 0; border-radius: 0 0 11px 11px; background: linear-gradient(90deg, var(--c) 50%, var(--c2) 50%); color: #fff; font: 700 23px/22px var(--sans); letter-spacing: 1px; text-align: center; text-decoration: none; text-shadow: 2px 0 var(--tinta), -2px 0 var(--tinta), 0 2px var(--tinta), 0 -2px var(--tinta), 1.5px 1.5px var(--tinta), -1.5px -1.5px var(--tinta), 1.5px -1.5px var(--tinta), -1.5px 1.5px var(--tinta); }
+.ho-tag s:empty { height: 13px; }
+/* En temporada alta, el precio va en amarillo. */
+.ho-tag.alta i { margin-right: -5px; padding: 0 6px; border-radius: 7px; background: #ffd24a; color: var(--tinta); }
+.ho-tag.alta.on i { background: #fff; }
 .ho-tag b { font: 700 27px/32px var(--serif); }
 .ho-tag i { font: 700 23px/28px var(--sans); color: #8a4f00; }
-.ho-tag i:empty { display: none; }
+.ho-tag i:empty, .ho-tag em:empty { display: none; }
+.ho-tag em { padding: 0 6px; border-radius: 7px; background: #1f6b34; color: #fff; font: 700 23px/28px var(--sans); }
+.ho-tag em.mal { background: var(--cereza); }
+/* Rutas: el escudo del pueblo, apagado hasta que la ruta sube las noches. */
+.ho-shield { flex: none; width: 30px; height: 30px; margin-left: -4px; opacity: .55; text-decoration: none; }
+.ho-shield svg { display: block; width: 100%; height: 100%; }
+.ho-tag.ruta .ho-shield { opacity: 1; width: 34px; height: 34px; }
+.ho-tag.entera .ho-shield { padding: 2px; border-radius: 9px; background: var(--limon); box-shadow: 0 0 0 3px var(--tinta); }
+/* Antes de tirar, las casillas que se alcanzan: en amarillo, con un dado. */
+.ho-ahead span { position: absolute; left: -46px; top: -40px; width: 38px; height: 38px; border: 3px solid var(--tinta); border-radius: 50%; background: var(--limon); font: 700 26px/32px var(--sans); text-align: center; }
+.ho-ahead span.dos { background: #fff; }
 .ho-tag.on { background: var(--limon); }
 .picking .ho-tag { opacity: .45; }
 .ho-pick { position: absolute; pointer-events: auto; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; min-height: 72px; padding: 5px 14px; background: var(--limon); color: var(--tinta); border: 4px solid var(--tinta); border-radius: 14px; box-shadow: 0 5px 0 #a87c0a; white-space: nowrap; }
 .ho-pick b { font: 700 29px/32px var(--serif); }
 .ho-pick i { font: 700 25px/28px var(--sans); }
 .ho-pick:focus { transform: translate(-50%, -50%) scale(1.12); outline: 7px solid #fff; outline-offset: 3px; z-index: 9; }
+/* Aro de la casilla de llegada y flecha de quien juega. */
+.ho-ring { position: absolute; width: 104px; height: 82px; transform: translate(-50%, -50%); border: 9px solid var(--c); border-radius: 50%; box-shadow: 0 0 0 4px var(--tinta), inset 0 0 0 4px var(--tinta); }
+.ho-ring[hidden] { display: none; }
+.ho-here { position: absolute; left: 24px; top: -42px; width: 56px; height: 46px; visibility: hidden; }
+.ho-car.juega .ho-here { visibility: visible; }
+.ho-car.juega:has(.ho-prop:not([hidden])) .ho-here { top: -78px; }
+/* Junto a un rótulo, la flecha va debajo y apunta hacia arriba. */
+.ho-car.juega.abajo .ho-here { top: 84px; }
+.ho-plant { position: absolute; width: 72px; height: 84px; overflow: hidden; transform-origin: 50% 94%; }
+.ho-plant img { display: block; max-width: none; }
+.ho-die { position: absolute; left: 0; top: 0; width: 150px; height: 150px; }
+.ho-die img { position: absolute; inset: 0; width: 150px; height: 150px; }
 .ho-coin { position: absolute; left: -24px; top: -24px; width: 48px; height: 52px; }
 .ho-amount { position: absolute; z-index: 2; left: 0; top: 0; padding: 4px 26px 6px; background: var(--limon); color: var(--tinta); border: 5px solid var(--tinta); border-radius: 22px; font: 700 54px/1.1 var(--serif); white-space: nowrap; }
 .ho-amount.bad { background: #fff; color: var(--cereza); }
@@ -1043,6 +1076,11 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-chip .ho-rank.first { background: var(--tinta); color: var(--limon); }
 .ho-chip.on { background: var(--limon); box-shadow: 0 5px 0 #a87c0a, 0 0 0 5px var(--tinta); }
 .ho-chip.off p span { color: var(--cereza); text-decoration: line-through; }
+.ho-season p b.largo { font-size: 27px; }
+.ho-chip.out { background: #e9dcbd; box-shadow: none; }
+.ho-chip.out.on { background: var(--limon); box-shadow: 0 0 0 5px var(--tinta); }
+.ho-chip.out p b { font-size: 29px; }
+.ho-row.many .ho-chip.out p b { font-size: 26px; }
 .ho-chip.ho-season { flex: 0 0 156px; gap: 8px; padding: 0 9px; }
 .ho-chip.ho-season p span { font-size: 25px; line-height: 29px; }
 /* Con cinco o seis, lo justo para que quepan enteros nombres como «Doña Remedios». */
@@ -1064,6 +1102,8 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .panel.ho-sign .actions { grid-column: 3; margin: 0; display: flex; flex-wrap: nowrap; gap: 14px; }
 .panel.ho-sign .actions .btn { flex: 0 0 auto; min-height: 76px; padding: 8px 20px; font-size: 32px; }
 .panel.ho-sign:has(.actions .btn:nth-child(2)) .actions { grid-column: 1 / -1; justify-content: flex-end; }
+.panel.ho-sign .actions:has(.btn:nth-child(5)) { gap: 9px; }
+.panel.ho-sign .actions:has(.btn:nth-child(5)) .btn { padding: 8px 14px; font-size: 30px; }
 .ho-box { position: absolute; left: 905px; top: 545px; transform: translate(-50%, -50%); z-index: 8; min-width: 420px; max-width: 690px; padding: 20px 26px 24px; text-align: center; background: var(--marfil); border: 5px solid var(--tinta); border-radius: 22px; box-shadow: 0 9px 0 rgba(43, 33, 27, .4); }
 /* Con sobres: sobre el campo vacío de la izquierda, sin tapar ningún pueblo ni la carretera. */
 .ho-box.side { left: 266px; top: 636px; width: 340px; min-width: 0; max-width: none; padding: 12px 14px 14px; }
@@ -1076,9 +1116,42 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-box[hidden] { display: none; }
 .ho-box h3 { margin: 0 0 6px; font: 700 46px/1.1 var(--serif); color: var(--cereza); }
 .ho-box p { margin: 0; font-size: 33px; line-height: 1.18; }
+.ho-box .ho-tit { margin-bottom: 4px; font-size: 27px; font-weight: 700; color: #1f6b34; }
+.ho-vig { display: block; width: 390px; height: 225px; margin: 0 auto 12px; }
+.ho-box.side .ho-quest { font-size: 30px; }
+.ho-box.side .ho-vig { width: 260px; height: 150px; margin-bottom: 6px; }
+/* El libro de reclamaciones: una hoja algo torcida. */
+.ho-box.libro { background: #fffdf5; border-radius: 8px; padding: 18px 20px 20px; rotate: -3deg; }
+.ho-box.side.libro .ho-quest { margin: 6px 0 10px; font-size: 38px; color: var(--tinta); }
 .ho-box .ho-opts { margin-top: 6px; font: 700 34px/1.2 var(--serif); }
-.ho-post strong { display: block; margin-top: 8px; font: 700 44px/1.1 var(--serif); color: #1f6b34; }
-.ho-post strong.bad { color: var(--cereza); }
+/* La postal: foto a la izquierda; a la derecha, sello, matasellos y letra a mano. */
+.ho-box.postal { width: 900px; max-width: none; display: grid; grid-template-columns: 420px 1fr; gap: 0 26px; align-items: center; padding: 20px; background: #fffdf5; border-width: 4px; border-radius: 10px; rotate: -2deg; }
+.ho-box.postal .ho-vig { width: 420px; height: 242px; margin: 0; }
+.ho-write { position: relative; min-height: 262px; display: flex; flex-direction: column; justify-content: flex-end; padding-left: 24px; border-left: 3px solid #cdb98f; text-align: left; }
+.ho-stamp { display: block; width: 210px; height: 109px; margin: -4px -6px 4px auto; }
+.ho-box.postal .ho-write p { font: italic 700 34px/1.14 var(--serif); }
+.ho-write strong { display: block; margin-top: 8px; font: 700 38px/1.1 var(--serif); color: #1f6b34; }
+.ho-write strong.bad { color: var(--cereza); }
+/* La portada del periódico. */
+.ho-box.diario { width: 800px; max-width: none; padding: 16px 34px 26px; background: #f6efdd; border-width: 4px; border-radius: 4px; box-shadow: 9px 9px 0 -2px #ded2b4, 10px 10px 0 1px var(--tinta); rotate: 1.4deg; }
+.ho-box.diario .ho-mast { font: 700 62px/1.05 var(--serif); letter-spacing: -1px; }
+.ho-box.diario .ho-date { margin: 6px 0 14px; padding: 3px 0 4px; border-block: 3px solid var(--tinta); font-size: 26px; }
+.ho-box.diario h3 { font-size: 54px; line-height: 1.04; color: var(--tinta); text-wrap: balance; }
+.ho-box.diario .ho-sum { margin-top: 12px; font-weight: 700; color: var(--cereza); }
+/* Recuento final con barras. */
+.ho-box.cuenta { width: 1060px; max-width: none; }
+.ho-box.cuenta .ho-total span { flex: 0 0 290px; }
+.ho-box.cuenta .ho-total b { flex: 0 0 120px; text-align: right; }
+.ho-bar { flex: 1; display: flex; height: 40px; transform-origin: 0 50%; }
+.ho-bar u { display: block; height: 100%; border: 3px solid var(--tinta); }
+.ho-bar u:first-child { border-radius: 9px 0 0 9px; }
+.ho-bar u:last-child { margin-left: -3px; border-radius: 0 9px 9px 0; }
+u.plata { background: #ffd24a; }
+u.casas { background: #d0663a; }
+.ho-total.win u.plata { background: #fff3c4; }
+.ho-key { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 28px; }
+.ho-key u { width: 30px; height: 24px; border: 3px solid var(--tinta); border-radius: 6px; }
+.ho-key u + u, .ho-key u.casas { margin-left: 26px; }
 .ho-sea svg { width: 110px; height: 110px; }
 .ho-envs { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
 .ho-envs.cuatro { max-width: 410px; margin-inline: auto; }
