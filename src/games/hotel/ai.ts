@@ -1,6 +1,6 @@
 /** Los rivales del Hotel: cuentas y un poco de azar, en tres niveles (paseo, tertulia y maestro). */
 import type { Level } from '../../core/players';
-import { act, buildable, buildShare, alive, halfPrice, holds, invested, isOut, night, pending, r10, rulings, soleOf, STAYS, TOWNS, townsOf, SQUARES, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
+import { act, buildable, buildShare, alive, finale, halfPrice, holds, invested, isOut, LAP_ROUNDS, MAX_STARS, night, pending, PER_STAR, r10, ROUTES, routeOf, rulings, SALARY, soleOf, STAYS, TOWNS, townsOf, SQUARES, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
 
 /** Lo que puede doler la próxima noche: la media de lo que cobran los demás. */
 function threat(s: HState, i: number): number {
@@ -30,30 +30,95 @@ function wantBuild(s: HState, i: number, lvl: Level, rnd: () => number): number 
   return can.sort((a, b) => gain(b) - gain(a))[0];
 }
 
-/** De vez en cuando, propone comprar un pueblo a otro pagando bien. */
+/** Lo que sale ganando (o perdiendo) si para en una casilla, a ojo. */
+function landing(s: HState, i: number, q: number): number {
+  const at = SQUARES[q % SQUARES.length];
+  if (typeof at !== 'number') return at === 'I' ? -PER_STAR * townsOf(s, i).reduce((a, t) => a + s.stars[t], 0) : { S: 0, P: 15, E: 10, F: 50, B: 70, L: 100, Z: 0 }[at];
+  if (holds(s, at, i)) return s.stars[at] < MAX_STARS ? 40 : 10;
+  if (s.owner[at] >= 0) return -Math.min(night(s, at), s.cash[i] + 400);
+  // Libre: mejor si completa ruta.
+  return s.cash[i] >= TOWNS[at].price ? 0.3 * TOWNS[at].price + 60 * mates(s, i, at) : 0;
+}
+/** Pueblos de la misma ruta que ya tiene. */
+const mates = (s: HState, i: number, t: number): number => (s.plus ? ROUTES[routeOf[t]].towns.filter((x) => x !== t && holds(s, x, i)).length : 0);
+/** Lo que espera ganar tirando uno o dos dados: dos corren más hacia la Salida; con uno se esquiva o se busca un pueblo. */
+export function outlook(s: HState, i: number, n: 1 | 2): number {
+  const sum = Array.from({ length: n === 1 ? 6 : 11 }, (_, k) => (n === 1 ? [k + 1, 1 / 6] : [k + 2, (6 - Math.abs(k - 5)) / 36]));
+  const step = finale(s) ? 0 : SALARY / SQUARES.length;
+  return sum.reduce((a, [d, p]) => a + p * (landing(s, i, s.pos[i] + d) + d * step), 0);
+}
+function dice(s: HState, i: number, lvl: Level, rnd: () => number): Act {
+  if (!s.plus || isOut(s, i)) return { t: 'roll' };
+  if (lvl === 'paseo') return { t: 'roll', n: rnd() < 0.2 ? 1 : 2 };
+  const edge = outlook(s, i, 1) - outlook(s, i, 2);
+  return { t: 'roll', n: edge > (lvl === 'maestro' ? 0 : 25) ? 1 : 2 };
+}
+
+/** Lo que espera cobrar en cada ronda con todo lo suyo, si el pueblo `t` fuera de `who`: cada rival para en una casilla de las 36. */
+function income(s: HState, i: number, t: number, who: number): number {
+  const was = s.owner[t];
+  s.owner[t] = who;
+  const k = townsOf(s, i).reduce((a, x) => a + (SPOTS[x] * night(s, x)) / (s.half[x] >= 0 ? 2 : 1), 0);
+  s.owner[t] = was;
+  return (k * (alive(s).length - 1)) / SQUARES.length;
+}
+const SPOTS = TOWNS.map((_, t) => SQUARES.filter((q) => q === t).length);
+/** Rondas que quedan, a ojo. */
+const left = (s: HState): number => Math.max(1, (s.laps ? s.laps * LAP_ROUNDS : (s.rise ?? 13) + 6) - s.round);
+/** Lo que vale un pueblo para `i`: lo invertido y lo que cobrará de aquí al final, con lo que gana su ruta. */
+export function worthTo(s: HState, i: number, t: number): number {
+  if (!s.plus) return value(s, t);
+  const gain = income(s, i, t, i) - income(s, i, t, i === 0 ? 1 : 0);
+  return invested(s, t) + gain * left(s);
+}
+const EDGE: Record<Level, number> = { paseo: 0.95, tertulia: 1.05, maestro: 1.15 };
+
+/** De vez en cuando propone un trato: comprar un pueblo o cambiarlo por otro que al rival le haga ruta. */
 function wantTrade(s: HState, i: number, lvl: Level, rnd: () => number): Offer | null {
-  if (lvl === 'paseo' || s.done || s.offered || late(s) || rnd() > 0.12) return null;
+  if (lvl === 'paseo' || s.done || s.offered || rnd() > (s.plus ? 0.5 : 0.12) || (s.plus ? left(s) < 3 : late(s))) return null;
   const spare = s.cash[i] - reserve(s, i, lvl);
   const opts: Offer[] = [];
+  if (!s.plus) {
+    for (let j = 0; j < s.n; j++) {
+      if (j === i || isOut(s, j) || townsOf(s, j).length < 2) continue;
+      for (const t of soleOf(s, j)) {
+        const k = r10(invested(s, t) * 1.3);
+        if (k <= spare) opts.push({ from: i, to: j, give: null, get: t, cash: k });
+      }
+    }
+    return opts.length ? opts[Math.floor(rnd() * opts.length)] : null;
+  }
+  let best: Offer | null = null;
+  let top = 20;
   for (let j = 0; j < s.n; j++) {
-    if (j === i || isOut(s, j) || townsOf(s, j).length < 2) continue;
-    for (const t of soleOf(s, j)) {
-      const k = r10(invested(s, t) * 1.3);
-      if (k <= spare) opts.push({ from: i, to: j, give: null, get: t, cash: k });
+    if (j === i || isOut(s, j)) continue;
+    for (const get of soleOf(s, j)) {
+      // Solo pide lo que le hace ruta, y no insiste con lo que le acaban de negar.
+      if (!mates(s, i, get) || s.refused?.some(([a, t, r]) => a === i && t === get && s.round - r < 4)) continue;
+      for (const give of [null, ...soleOf(s, i).filter((t) => routeOf[t] !== routeOf[get])]) {
+        const lose = worthTo(s, j, get) * 1.18;
+        const cash = Math.ceil((lose - (give === null ? 0 : worthTo(s, j, give))) / 10) * 10;
+        if (cash > spare || -cash > s.cash[j] - 100) continue;
+        const gain = worthTo(s, i, get) - (give === null ? 0 : worthTo(s, i, give)) - cash;
+        if (gain > top) {
+          top = gain;
+          best = { from: i, to: j, give, get, cash };
+        }
+      }
     }
   }
-  return opts.length ? opts[Math.floor(rnd() * opts.length)] : null;
+  return best;
 }
 
 export function acceptsTrade(s: HState, i: number, o: Offer, lvl: Level): boolean {
-  const gets = (o.give !== null ? value(s, o.give) : 0) + Math.max(0, o.cash);
-  const loses = (o.get !== null ? value(s, o.get) : 0) + Math.max(0, -o.cash);
+  const gets = (o.give !== null ? worthTo(s, i, o.give) : 0) + Math.max(0, o.cash);
+  const loses = (o.get !== null ? worthTo(s, i, o.get) : 0) + Math.max(0, -o.cash);
   if (o.cash < 0 && s.cash[i] + o.cash < reserve(s, i, lvl)) return false;
-  return gets >= loses * (lvl === 'maestro' ? 1.15 : lvl === 'tertulia' ? 1.05 : 0.95);
+  return gets >= loses * EDGE[lvl];
 }
 
 function bid(s: HState, i: number, lvl: Level, rnd: () => number): number {
-  const p = TOWNS[s.town].price;
+  const p = TOWNS[s.town].price * (1 + 0.15 * (lvl === 'paseo' ? 0 : mates(s, i, s.town)));
   const want = lvl === 'maestro' ? p * (0.75 + rnd() * (late(s) ? 0.2 : 0.35)) : lvl === 'tertulia' ? p * (0.5 + rnd() * 0.55) : p * (0.2 + rnd() * 0.8);
   const k = Math.floor(Math.min(want, s.cash[i] - reserve(s, i, lvl) / 2) / 10) * 10;
   return k >= 20 ? k : 0;
@@ -98,12 +163,14 @@ export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act
         const o = wantTrade(s, i, lvl, rnd);
         if (o) return { t: 'offer', offer: o };
       }
-      return { t: 'roll' };
+      return dice(s, i, lvl, rnd);
     }
     case 'buy': {
       const left = s.cash[i] - TOWNS[s.town].price;
       return { t: 'buy', yes: lvl === 'paseo' ? left >= 60 && rnd() < 0.8 : left >= Math.min(60, reserve(s, i, lvl)) };
     }
+    case 'home':
+      return { t: 'home', yes: s.cash[i] - buildShare(s, s.town) >= reserve(s, i, lvl) * 0.7 };
     case 'auction':
       return { t: 'bid', k: bid(s, i, lvl, rnd) };
     case 'bus':

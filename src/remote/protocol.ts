@@ -559,6 +559,9 @@ export interface HotelTownInfo {
   /** Nombre y color del dueño; vacío si está en venta. */
   owner: string;
   color: string;
+  /** Ruta a la que pertenece (vacío si se juega sin rutas) y lo que sube ahora sus noches, en tanto por ciento. */
+  route: string;
+  bonus: number;
 }
 export interface HotelMine extends HotelTownInfo {
   /** Lo que me cuesta la siguiente estrella; 0 si no se puede hacer ahora. */
@@ -568,7 +571,7 @@ export interface HotelMine extends HotelTownInfo {
   /** A medias con otro jugador. */
   half: boolean;
 }
-export type HotelAsk = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank';
+export type HotelAsk = 'turn' | 'buy' | 'home' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank';
 
 export interface HotelPhoneView {
   game: 'hotel';
@@ -604,6 +607,11 @@ export interface HotelPhoneView {
   season: 'verano' | 'invierno';
   mine: HotelMine[];
   canOffer: boolean;
+  /** En tu turno: se puede tirar con un dado o con dos, y los pueblos que hay delante (a `n` casillas). */
+  choice: boolean;
+  ahead: { n: number; name: string; what: string; color: string; bad: boolean }[];
+  /** Lo que le hace a tu ruta el pueblo del que se habla; vacío si nada. */
+  note: string;
   rivals: { seat: number; name: string; color: string; cash: number; towns: { t: number; name: string; stars: number; value: number }[] }[];
   /** Pueblos propios que entran en un trato (los que no están a medias). */
   deal: { t: number; name: string; stars: number; value: number }[];

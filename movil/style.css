@@ -1312,6 +1312,16 @@ main.oca.hotel .ho-bad { background: #7c1d18; color: #fff; }
 main.oca.hotel > .ho-back { flex: none; }
 .ho-two { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ho-two .btn { min-height: 104px; border-radius: 22px; font-size: 25px; }
+/* Uno o dos dados, y lo que hay delante. */
+main.oca.hotel > .ho-dice { flex: 1 1 0; min-height: 96px; grid-template-columns: 1.35fr 1fr; }
+.ho-dice .btn { min-height: 0; border-radius: 26px; font-size: 32px; }
+.ho-aheads { flex: 0 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ho-next { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 4px 8px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-left: 9px solid var(--c); border-radius: 12px; }
+.ho-next b { grid-row: 1 / 3; width: 34px; height: 34px; border: 2px solid var(--ink); border-radius: 50%; background: #f7d046; font: 700 19px/30px var(--sans, sans-serif); text-align: center; }
+.ho-next.dos b { background: #fff; }
+.ho-next span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 18px/1.15 Lora, serif; }
+.ho-next i { font-size: 16px; font-style: normal; line-height: 1.15; }
+.ho-next.bad i { color: #8e1c24; font-weight: 700; }
 .ho-card, .ho-deal { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 14px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 20px; text-align: center; overflow: auto; }
 .ho-card h2 { margin: 0; font: 700 38px/1.1 Lora, serif; }
 .ho-card p { margin: 0; font-size: 20px; }
@@ -1368,6 +1378,11 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel > .ho-main { grid-column: 2; grid-row: 3 / 5; min-height: 0; }
   main.oca.hotel > .ho-grab { grid-column: 1 / -1; }
   main.oca.hotel > .ho-two { grid-column: 2; grid-row: 3 / 5; grid-template-columns: 1fr; }
+  main.oca.hotel > .ho-aheads { grid-column: 1; grid-row: 3 / 5; align-content: start; }
+  main.oca.hotel > .ho-dice { grid-column: 2; grid-row: 3; min-height: 0; grid-template-columns: 1.2fr 1fr; }
+  .ho-dice .btn { font-size: 26px; }
+  main.oca.hotel > .ho-dice + .ho-two { grid-row: 4; grid-template-columns: 1fr 1fr; }
+  main.oca.hotel > .ho-dice + .ho-two + .ho-back { grid-row: 5; }
   main.oca.hotel > .ho-back { grid-column: 1 / -1; grid-row: 4; min-height: 48px; padding-block: 4px; }
   /* Tu turno: tirar a la izquierda; obra, trato y hoteles a la derecha. */
   main.oca.hotel > .ho-main:has(+ .ho-two) { grid-column: 1; }

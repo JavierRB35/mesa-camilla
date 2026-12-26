@@ -46,7 +46,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
   const head = (title: string, sub = '', mine = true) => el('div', { class: `dom-status${mine && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), sub ? el('span', {}, sub) : null);
   const yesNo = (yes: string, y: () => void, no: string, n: () => void) => el('div', { class: 'ho-two' }, btn(yes, 'claim gold', y), btn(no, 'sec', n));
   const info = (t: HotelTownInfo & { price?: number }, extra = '') =>
-    el('div', { class: 'ho-card' }, el('h2', {}, t.name), el('p', {}, `${t.kind === 'p' ? 'Playa' : 'Interior'}, ${t.stars ? `${STARS[t.stars].toLowerCase()} de ${t.stars} estrella${t.stars > 1 ? 's' : ''}` : 'parcela sin hotel'}`), t.night ? el('p', {}, `Quien duerma allí paga ${money(t.night)}`) : null, extra ? el('strong', {}, extra) : null);
+    el('div', { class: 'ho-card' }, el('h2', {}, t.name), el('p', {}, `${t.kind === 'p' ? 'Playa' : 'Interior'}, ${t.stars ? `${STARS[t.stars].toLowerCase()} de ${t.stars} estrella${t.stars > 1 ? 's' : ''}` : 'parcela sin hotel'}`), t.route ? el('p', {}, t.route) : null, t.night ? el('p', {}, `Quien duerma allí paga ${money(t.night)}`) : null, extra ? el('strong', {}, extra) : null);
   const stepper = (min: number, max: number, label: (v: number) => string, big = 100) => {
     const b = (d: number) => btn(`${d > 0 ? '+' : '−'}${Math.abs(d)}`, 'sec', () => {
       amount = Math.max(min, Math.min(max, amount + d));
@@ -76,18 +76,23 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
           }
           const works = g.mine.some((m) => m.build > 0);
           parts.push(
-            head('¡Te toca!', works || g.canOffer ? 'Antes de tirar puedes hacer una obra o un trato.' : ''),
-            btn('Tirar los dados', 'claim gold ho-main', go({ t: 'roll' })),
+            head('¡Te toca!', works || g.canOffer ? (g.choice ? 'Antes de tirar puedes hacer obras o un trato.' : 'Antes de tirar puedes hacer una obra o un trato.') : ''),
+            ...(g.choice
+              ? [aheadList(c, g), el('div', { class: 'ho-two ho-dice' }, btn('Dos dados', 'claim gold ho-main', go({ t: 'roll', n: 2 })), btn('Un dado', 'claim gold ho-main uno', go({ t: 'roll', n: 1 })))]
+              : [btn('Tirar los dados', 'claim gold ho-main', go({ t: 'roll' }))]),
             el('div', { class: 'ho-two' }, btn('Obra', 'sec', open('obra'), !works), btn('Trato', 'sec', open('trato'), !g.canOffer)),
             btn('Tus hoteles', 'sec ho-back', open('hoteles')),
           );
         }
         break;
       case 'buy':
-        if (g.town) parts.push(head('¿Lo compras?', `Tienes ${money(g.cash)}`), info(g.town, `Cuesta ${g.town.price}`), yesNo(`Comprar por ${g.town.price}`, go({ t: 'buy', yes: true }), 'Que salga a subasta', go({ t: 'buy', yes: false })));
+        if (g.town) parts.push(head('¿Lo compras?', `Tienes ${money(g.cash)}`), info(g.town, g.note || `Cuesta ${g.town.price}`), yesNo(`Comprar por ${g.town.price}`, go({ t: 'buy', yes: true }), 'Que salga a subasta', go({ t: 'buy', yes: false })));
+        break;
+      case 'home':
+        if (g.town) parts.push(head('Estás en tu casa', `Tienes ${money(g.cash)}`), info(g.town, `Otra estrella: ${money(g.town.price)}`), yesNo('Hacer obra', go({ t: 'home', yes: true }), 'Descansar', go({ t: 'home', yes: false })));
         break;
       case 'auction':
-        if (g.town) parts.push(head(`Puja por ${g.town.name}`, `La parcela vale ${g.town.price}. Nadie ve lo que ofreces.`), stepper(0, ten(g.cash), (v) => (v ? money(v) : 'Paso')), btn(amount ? 'Cerrar el sobre' : 'Pasar', 'claim gold ho-main', go({ t: 'bid', k: amount })));
+        if (g.town) parts.push(head(`Puja por ${g.town.name}`, `La parcela vale ${g.town.price}. ${g.note ? `${g.note}.` : 'Nadie ve lo que ofreces.'}`), stepper(0, ten(g.cash), (v) => (v ? money(v) : 'Paso')), btn(amount ? 'Cerrar el sobre' : 'Pasar', 'claim gold ho-main', go({ t: 'bid', k: amount })));
         break;
       case 'bus':
         parts.push(head('¿Adónde te lleva el autobús?'), towns(g, c, can, (t) => go({ t: 'bus', town: t })));
@@ -137,6 +142,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
           parts.push(
             head(`${o.from} te propone un trato`, `Tienes ${money(g.cash)}`),
             el('div', { class: 'ho-deal' }, el('div', {}, el('span', {}, 'Te da'), el('strong', {}, sum(o.give, o.cash))), el('div', {}, el('span', {}, 'Le das'), el('strong', {}, sum(o.get, -o.cash)))),
+            ...(g.note ? [el('p', { class: 'ho-news' }, `${g.note}.`)] : []),
             yesNo('Hecho', go({ t: 'answer', yes: true }), 'Ni hablar', go({ t: 'answer', yes: false })),
           );
         }
@@ -177,7 +183,12 @@ function hotels(g: HotelPhoneView, c: GameCtx): HTMLElement {
   );
 }
 function row(c: GameCtx, m: HotelMine): HTMLElement {
-  return c.el('div', { class: 'ho-row', style: `--seat:${c.seat.color}` }, c.el('div', {}, c.el('strong', {}, m.name), c.el('span', {}, `${m.stars ? '★'.repeat(m.stars) : 'Parcela'}${m.half ? ', a medias' : ''}`)), c.el('b', {}, `${money(m.night)} la noche`));
+  return c.el('div', { class: 'ho-row', style: `--seat:${c.seat.color}` }, c.el('div', {}, c.el('strong', {}, m.name), c.el('span', {}, `${m.stars ? '★'.repeat(m.stars) : 'Parcela'}${m.half ? ', a medias' : ''}${m.route ? `. ${m.route.replace('Ruta de', 'De')}${m.bonus ? `, +${m.bonus} %` : ''}` : ''}`)), c.el('b', {}, `${money(m.night)} la noche`));
+}
+
+/** Los pueblos que tienes delante: del 1 al 6 se llega con un dado. */
+function aheadList(c: GameCtx, g: HotelPhoneView): HTMLElement {
+  return c.el('div', { class: 'ho-aheads' }, ...g.ahead.map((a) => c.el('div', { class: `ho-next${a.n > 6 ? ' dos' : ''}${a.bad ? ' bad' : ''}`, style: `--c:${a.color || '#c9b48a'}` }, c.el('b', {}, String(a.n)), c.el('span', {}, a.name), c.el('i', {}, a.what))));
 }
 
 function townBtn(c: GameCtx, name: string, sub: string, right: string, can: boolean, on: () => void, color = ''): HTMLElement {

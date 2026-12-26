@@ -11,6 +11,7 @@ import { tokenSvg } from '../../ui/shapes';
 import { GULL, propUrl, TAPE } from './dibujos';
 import { CELL_FRAMES, SITES, SPRITES, TRACK, type XY } from './mapa';
 import { NC, SQUARES, TOWNS } from './rules';
+import { Ahead, shield } from './rutas';
 
 const FILES = import.meta.glob<string>('./arte/*.webp', { eager: true, query: '?url', import: 'default' });
 export const art = (name: string): string => FILES[`./arte/${name}.webp`];
@@ -31,6 +32,8 @@ export interface Look {
   /** Lo que ha cambiado el precio el inspector en cada pueblo (en tanto por ciento) y si lo ha cerrado; solo en la larga. */
   fame?: number[];
   shut?: boolean[];
+  /** Lo que sube la ruta en cada pueblo (en tanto por ciento); no está en partidas de antes de las rutas. */
+  route?: number[];
 }
 
 /** Los rótulos de elegir son más altos: Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
@@ -145,6 +148,8 @@ function rim(g: CanvasRenderingContext2D, t: number, L: Look, night: boolean): v
 export const stateOf = (L: Pick<Look, 'owner' | 'stars'>, t: number): string => (L.owner[t] < 0 ? 's' : String(L.stars[t]));
 
 export class HotelMap {
+  /** Números de las casillas que se alcanzan al tirar. */
+  ahead = new Ahead();
   el: HTMLElement;
   private day = h('canvas', { class: 'ho-layer', width: W, height: H, role: 'img', 'aria-label': 'Mapa de España con dieciséis pueblos' });
   private night = h('canvas', { class: 'ho-layer ho-night', width: W, height: H, 'aria-hidden': 'true' });
@@ -186,6 +191,17 @@ export class HotelMap {
     this.el = h('div', { class: 'ho-map' }, this.day, this.night, this.grow, layer, this.labels, this.overlay);
   }
 
+  /** Pone el escudo de su ruta a cada pueblo y enciende los que ya suben las noches. */
+  private routes(L: Look): void {
+    if (!L.route) return;
+    if (!this.ahead.el.parentElement) this.day.after(this.ahead.el);
+    this.tags.forEach(({ el }, t) => {
+      if (!el.querySelector('.ho-shield')) el.prepend(shield(t));
+      el.classList.toggle('ruta', L.route![t] > 0);
+      el.classList.toggle('entera', L.route![t] >= 50);
+    });
+  }
+
   // ---------- Lo quieto ----------
 
   private async paint(c: HTMLCanvasElement, L: Look, night: boolean): Promise<void> {
@@ -220,6 +236,7 @@ export class HotelMap {
 
   /** Pone el mapa como dice `L`. La copia de noche solo se pinta cuando va a hacer falta. */
   sync(L: Look): Promise<void> {
+    this.routes(L);
     TOWNS.forEach((_, t) => {
       this.tag(t, L);
       this.tape(t, L);

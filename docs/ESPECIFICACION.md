@@ -144,10 +144,13 @@ Javi pidió el 16-12-2026 añadir **sopas de letras con varias dificultades, gen
 
 Aprobado por Javi el 23-12-2026: las dos partidas, primero la corta y después la larga, hasta que quede uno. Se elige en la regla «Cómo acaba» (`partida`): «Por vueltas» (por defecto) o «Hasta que quede uno».
 
-- **Reglas** (`src/games/hotel/rules.ts`): 16 pueblos de playa y de interior en 36 casillas, de 2 a 6 jugadores, 2.000 pesetas al empezar. En tu turno puedes hacer una obra (una estrella, 60 % de la parcela) o un trato, y luego tiras. Pueblo libre: se compra o sale a subasta en sobre cerrado. Pueblo ajeno: se paga la noche (10, 25, 50, 80 o 120 % de la parcela según estrellas, y la mitad más en temporada alta). La temporada cambia cada tres rondas y trae un suceso para todos: maleta perdida (solo con móviles), puente de mayo, boda, ola de calor, «Última hora», «¿Quién ha sido?» o un reto en la mesa.
+- **Reglas** (`src/games/hotel/rules.ts`): 16 pueblos de playa y de interior en 36 casillas, de 2 a 6 jugadores, 2.000 pesetas al empezar. En tu turno puedes hacer hasta dos obras, en pueblos distintos (una estrella cada una, 60 % de la parcela), y un trato, y luego tiras. **Tiras dos dados o uno**, como prefieras: el mapa y el móvil numeran las casillas que tienes delante. Quien para en su propio pueblo puede añadir una estrella más, aunque ya haya hecho sus obras (fase `home`). Pueblo libre: se compra o sale a subasta en sobre cerrado. Pueblo ajeno: se paga la noche (10, 25, 50, 80 o 120 % de la parcela según estrellas, y la mitad más en temporada alta). La temporada cambia cada tres rondas y trae un suceso para todos: maleta perdida (solo con móviles), puente de mayo, boda, ola de calor, «Última hora», «¿Quién ha sido?» o un reto en la mesa.
+- **Rutas** (`ROUTES`): cada pueblo es de una ruta: Norte (Combarro, Cudillero, Hondarribia), Sierra (Aínsa, Albarracín, Cazorla, Ronda), Mediterráneo (Cadaqués, Altea, Nerja), Islas (Sóller, Haría) y Castillos (Consuegra, Trujillo, Pedraza, Sanabria). Con dos pueblos de una ruta, dormir en ellos cuesta un 25 % más; con la ruta entera, un 50 %. Cuenta también el pueblo que se tiene a medias, para quien lo dirige. Al comprar, pujar o cambiar se dice cómo queda la ruta de cada uno. Propuesta nuestra, sin confirmar por Javi.
+- **Salida igualada:** el segundo empieza con 200 más, el tercero con 400, y así. Con dos jugadores se empieza con dos pueblos cada uno y con tres, con uno, para que haya hoteles que visitar desde el principio.
+- **Partidas guardadas** antes de estas reglas: siguen con las suyas (falta el campo `plus`).
 - **Partida corta, sin eliminados:** si no llega el dinero, el banco recompra solo y a mitad de precio (primero las mitades, luego las estrellas más baratas y al final las parcelas); si aun así falta, se friegan platos y se perdona el resto. El último cobra 200 de más al pasar por la Salida.
-- **Final de la corta:** cuando alguien completa las vueltas (3; en variantes, 2 o 4) se termina la ronda. Gana quien suma más entre dinero, parcelas y estrellas.
-- **Partida larga, recta final:** hasta la ronda 12 se juega como la corta y no cae nadie. Desde la 13 (la 7 en partida rápida) la Salida deja de pagar, las noches suben tres cuartos de su precio en cada ronda (×1,75, ×2,5, ×3,25…) y quien no puede pagar se arruina: sus pueblos vuelven a estar en venta, sin estrellas. Gana el último en pie. Si solo quedan máquinas, la partida termina sola; y desde el menú se puede «Terminar y contar».
+- **Final de la corta:** cuando alguien completa las vueltas (3; en variantes, 2 o 4) se avisa y se termina la ronda. Como mucho hay cinco rondas por vuelta, para que tirar un solo dado no la alargue. Gana quien suma más entre dinero, parcelas y estrellas.
+- **Partida larga, recta final:** hasta la ronda 12 se juega como la corta y no cae nadie. Desde la 13 (la 7 en partida rápida) la Salida deja de pagar, las noches suben tres cuartos de su precio en cada ronda (×1,75, ×2,5, ×3,25…), y otros tres cuartos por cada jugador caído, para que quien se arruina espere menos; quien no puede pagar se arruina: sus pueblos vuelven a estar en venta, sin estrellas. Gana el último en pie. Si solo quedan máquinas, la partida termina sola; y desde el menú se puede «Terminar y contar».
 - **El inspector** (lo pidió Javi el 24-12-2026): el coche de quien se arruina se transforma en el del inspector, negro y con lupa, con la franja de su color y su figura. Sigue teniendo turno: tira los dados y visita el hotel donde cae; si ahí no hay ninguno abierto, sigue hasta el siguiente que tenga delante. Le pasa algo al azar (32 sucesos, de la mosca en la sopa al servicio exquisito) y decide él, no el suceso: subir o bajar el precio (25, 50 o 75 %, según lo gordo que sea) o, solo si es grave, cerrar. El precio se queda hasta la inspección siguiente de ese hotel. Cerrado, no paga nadie hasta que acaba la ronda siguiente; al abrir vuelve a su precio y no se puede cerrar otra vez en dos rondas. En los puentes también elige destino, sin pagar.
 - **Situaciones de risa** (textos en `gracias.ts`, viñetas en `dibujos.ts`):
   - *Siesta:* otro elige qué ponerle en el coche a quien duerme (flamenco, jamón, vaca…). Se le pega a quien pille en la misma casilla.
@@ -161,11 +164,11 @@ Aprobado por Javi el 23-12-2026: las dos partidas, primero la corta y después l
 
 | Jugadores | Mediana (y de cada 10, 8 entre) | Del primer arruinado al final | Inspecciones por partida |
 | --- | --- | --- | --- |
-| 2 | 20 min (16–28) | acaba ahí | 0 |
-| 3 | 32 min (26–43) | 7 min | 5 |
-| 4 | 43 min (35–56) | 13 min | 11 |
-| 5 | 56 min (46–70) | 21 min | 21 |
-| 6 | 68 min (56–85) | 29 min | 32 |
+| 2 | 19 min (14–28) | acaba ahí | 0 |
+| 3 | 29 min (23–39) | 6 min | 4 |
+| 4 | 40 min (32–51) | 12 min | 9 |
+| 5 | 49 min (40–61) | 16 min | 16 |
+| 6 | 60 min (49–79) | 23 min | 27 |
 
 - **En La tarde de juegos** siempre se juega la corta.
 - **Socios:** desde 5 jugadores, quien duerme en un hotel ajeno puede proponer comprar la mitad.
