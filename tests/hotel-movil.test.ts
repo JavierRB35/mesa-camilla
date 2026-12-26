@@ -24,3 +24,27 @@ describe('Pensión completa: la maleta perdida en los móviles', () => {
     expect(view(start, true).onCommand(0, cmd).msg).toContain('Un momento');
   });
 });
+
+describe('Pensión completa: el móvil no destripa el final', () => {
+  const before: HState = { ...create(2, { laps: 0, partners: true, race: true }, 7), round: 14, turn: 0, cash: [10, 900] };
+  before.owner[3] = 0;
+  const after: HState = { ...structuredClone(before), phase: 'over', out: [1, 0], cash: [0, 910] };
+  after.owner[3] = -1;
+  const see = (o: object) =>
+    (Object.create(HotelView.prototype, Object.getOwnPropertyDescriptors({
+      alive: true, busy: true, flowing: false, state: after, shown: null, told: false, titulo: '', lastText: 'El banco le recompra Hondarribia.', news: [], gone: [0, 0], cash: [10, 900],
+      cfg: { seats: ['Mar', 'Javi'].map((name, identity) => ({ kind: 'persona', name, identity })) }, name: (i: number) => ['Mar', 'Javi'][i], seat: (i: number) => ({ kind: 'persona', identity: i }), ...o,
+    })) as HotelView).viewFor(0);
+  it('mientras la tele cuenta la última jugada, ni ganador ni pueblos perdidos', () => {
+    const v = see({ shown: before });
+    expect([v.over, v.result, v.title]).toEqual([false, '', 'Mira la tele']);
+    expect(v.mine.map((x) => x.t)).toEqual([3]);
+    // Ya sin jugada que contar, pero antes de que la tele lo diga.
+    expect(see({}).result).toBe('');
+  });
+  it('cuando la tele dice quién gana, el móvil también', () => {
+    const v = see({ told: true, gone: [1, 0] });
+    expect([v.over, v.result, v.title]).toEqual([true, 'Gana Javi', 'Fin de la partida']);
+    expect(v.news).toBe('Has quedado en el puesto 2.');
+  });
+});
