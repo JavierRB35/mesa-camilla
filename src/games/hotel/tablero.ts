@@ -204,7 +204,7 @@ export class HotelMap {
       prop.hidden = true;
       // La tira de rumbos va recortada en su ventana; lo del techo, fuera, para que asome.
       const here = new Image();
-      here.src = HERE(IDENTITIES[id].color);
+      here.src = HERE(IDENTITIES[id].color, false);
       here.className = 'ho-here';
       here.alt = '';
       const el = h('div', { class: 'ho-car' }, h('div', { class: 'ho-win' }, strip), prop, here);
@@ -437,6 +437,11 @@ export class HotelMap {
     Object.assign(c, { x, y, k });
     c.el.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
     c.el.style.zIndex = String(Math.round(y));
+    const below = BELOW.includes(cell);
+    if (below !== c.el.classList.contains('abajo')) {
+      c.el.classList.toggle('abajo', below);
+      c.here.src = HERE(IDENTITIES[this.ids[i]].color, below);
+    }
     c.strip.style.transform = `translate(${-(cell % 9) * CAR_W}px, ${-Math.floor(cell / 9) * CAR_H}px)`;
   }
 
@@ -720,7 +725,9 @@ export class HotelMap {
 const face = (n: number): string => (FACES[n] ??= svgUrl(dieSvg(n, DIE)));
 const FACES: Record<number, string> = {};
 /** Flecha sobre el coche de quien juega. */
-const HERE = (c: string): string => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 46" width="56" height="46"><path d="M6 6H50L28 40Z" fill="${c}" stroke="#fff" stroke-width="11" stroke-linejoin="round"/><path d="M6 6H50L28 40Z" fill="${c}" stroke="#2b211b" stroke-width="5" stroke-linejoin="round"/></svg>`);
+/** Casillas pegadas al rótulo de un pueblo (Cudillero, Hondarribia, Albarracín y Cazorla): encima, la flecha taparía el nombre o el precio. */
+const BELOW = [0, 1, 4, 5, 6, 18, 21, 22];
+const HERE = (c: string, below: boolean): string => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 46" width="56" height="46"><g${below ? ' transform="rotate(180 28 23)"' : ''}><path d="M6 6H50L28 40Z" fill="${c}" stroke="#fff" stroke-width="11" stroke-linejoin="round"/><path d="M6 6H50L28 40Z" fill="${c}" stroke="#2b211b" stroke-width="5" stroke-linejoin="round"/></g></svg>`);
 const COIN = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 52" width="48" height="52"><circle cx="24" cy="28" r="21" fill="#9a6a14"/><circle cx="24" cy="23" r="21" fill="#f7d046" stroke="#2b211b" stroke-width="3"/><circle cx="24" cy="23" r="14.5" fill="none" stroke="#c48a1b" stroke-width="2.5"/><path d="M19.5 32V14.5h7a4.5 4.5 0 0 1 0 9h-7" fill="none" stroke="#8a5a10" stroke-width="3.6"/></svg>');
 
 export const SUN = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="24" fill="#f7d046" stroke="#2b211b" stroke-width="5"/>${Array.from({ length: 8 }, (_, i) => `<path d="M50 6v13" stroke="#f07f23" stroke-width="9" stroke-linecap="round" transform="rotate(${i * 45} 50 50)"/>`).join('')}</svg>`;

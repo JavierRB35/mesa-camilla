@@ -1053,6 +1053,8 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-here { position: absolute; left: 24px; top: -42px; width: 56px; height: 46px; visibility: hidden; }
 .ho-car.juega .ho-here { visibility: visible; }
 .ho-car.juega:has(.ho-prop:not([hidden])) .ho-here { top: -78px; }
+/* Junto a un rótulo, la flecha va debajo y apunta hacia arriba. */
+.ho-car.juega.abajo .ho-here { top: 84px; }
 .ho-plant { position: absolute; width: 72px; height: 84px; overflow: hidden; transform-origin: 50% 94%; }
 .ho-plant img { display: block; max-width: none; }
 .ho-die { position: absolute; left: 0; top: 0; width: 150px; height: 150px; }
