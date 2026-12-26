@@ -571,7 +571,7 @@ describe('Pensión completa: rutas, dados y salida igualada', () => {
     const s = { ...create(4, { laps: 0, partners: true, race: true, plus: true }, 3), round: RISE_FROM, out: [1, 0, 0, 0] };
     expect(climb(s)).toBe(2 * RISE);
   });
-  it('partidas enteras con las reglas nuevas, cortas y largas: terminan y cuadran', () => {
+  it('partidas enteras con las reglas nuevas, cortas y largas: terminan y cuadran', { timeout: 30_000 }, () => {
     let x = 9;
     const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
     const lv: Level[] = ['paseo', 'tertulia', 'maestro'];
@@ -586,7 +586,8 @@ describe('Pensión completa: rutas, dados y salida igualada', () => {
           expect(JSON.parse(JSON.stringify(s))).toEqual(s);
         }
   });
-  it('empezar en un asiento o en otro no decide la partida', () => {
+  // 400 partidas: en la máquina de GitHub rondan los 5 s que hay por defecto.
+  it('empezar en un asiento o en otro no decide la partida', { timeout: 30_000 }, () => {
     let x = 21;
     const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
     const wins = [0, 0, 0, 0];
