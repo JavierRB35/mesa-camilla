@@ -98,11 +98,11 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Acertar da 10 puntos más 5 por baza; fallar resta 5 por cada baza de diferencia.',
   ] },
   hotel: { title: 'Pensión completa', steps: [
-    'Antes de tirar puedes hacer una obra (una estrella más en uno de tus hoteles) o proponer un trato.',
-    'Tira los dos dados. En un pueblo libre, lo compras o sale a subasta con sobres cerrados.',
-    'En el pueblo de otro pagas la noche: más cara cuantas más estrellas y en temporada. En el tuyo descansas gratis.',
+    'Si quieres, haz dos obras en pueblos distintos o un trato. Luego tira dos dados o uno: con uno vas más despacio, pero eliges mejor dónde caes.',
+    'Un pueblo libre se compra o sale a subasta. En el de otro pagas la noche, más cara con estrellas y en temporada. En el tuyo puedes hacer otra obra.',
+    'Los escudos marcan cinco rutas: con dos pueblos de la misma, sus noches cuestan un 25 % más; con la ruta entera, un 50 % más.',
     'Si no te llega, el banco te recompra estrellas y parcelas a mitad de precio. Nadie queda eliminado.',
-    'Cuando alguien completa las vueltas y acaba la ronda, gana quien sume más entre dinero, parcelas y estrellas. Eso marca el puesto (1.º, 2.º…) de cada uno.',
+    'Cuando alguien completa las vueltas y acaba la ronda, gana quien sume más entre dinero, parcelas y estrellas. Eso marca el puesto.',
   ] },
   siete: { title: 'Siete y media', steps: [
     'Del as al siete, cada carta vale lo que marca; la sota, el caballo y el rey, medio punto.',
@@ -162,10 +162,10 @@ const BRISCA: GameGuide = { title: 'Brisca', steps: [
 ] };
 
 const HOTEL_LONG: GameGuide = { title: 'Pensión completa, hasta que quede uno', steps: [
-  'Antes de tirar puedes hacer una obra o un trato. En un pueblo libre, lo compras o sale a subasta; en el de otro, pagas la noche.',
-  'Al principio nadie cae: si no te llega, el banco te recompra lo que tengas a mitad de precio y friegas platos.',
-  'En la ronda 13 (la 7 si es rápida) empieza la recta final: la Salida ya no paga y las noches suben en cada ronda.',
-  'Desde entonces, quien no pueda pagar cae y se hace inspector: tira, le pasa algo en el hotel donde cae y sube el precio, lo baja o, si es grave, lo cierra.',
+  'Si quieres, haz dos obras o un trato. Luego tira dos dados o uno. Compras, pujas, pagas la noche del otro o, en tu casa, haces otra obra.',
+  'Los escudos marcan cinco rutas: con dos pueblos de la misma, sus noches cuestan un 25 % más; con la ruta entera, un 50 % más.',
+  'Al principio nadie cae. En la ronda 13 (la 7 si es rápida) la Salida deja de pagar y las noches suben cada ronda y con cada uno que cae.',
+  'Quien no pueda pagar se hace inspector: tira, le pasa algo en el hotel donde cae y sube el precio, lo baja o, si es grave, lo cierra.',
   'Gana quien se queda solo. En el menú podéis terminar antes y contar: gana quien más tenga.',
 ] };
 

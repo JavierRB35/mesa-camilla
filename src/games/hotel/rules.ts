@@ -40,6 +40,26 @@ export const TOWNS: Town[] = [
 ];
 export const NT = TOWNS.length;
 
+/**
+ * Rutas: con dos pueblos de la misma, sus noches cuestan una cuarta parte más; con la ruta entera, la
+ * mitad más. Dan un motivo para elegir qué se compra, para pujar y para hacer tratos.
+ */
+export interface Route {
+  name: string;
+  towns: number[];
+}
+export const ROUTES: Route[] = [
+  { name: 'Ruta del Norte', towns: [0, 1, 2] },
+  { name: 'Ruta de la Sierra', towns: [3, 6, 9, 11] },
+  { name: 'Ruta del Mediterráneo', towns: [4, 7, 10] },
+  { name: 'Ruta de las Islas', towns: [5, 12] },
+  { name: 'Ruta de los Castillos', towns: [8, 13, 14, 15] },
+];
+export const ROUTE_SOME = 25;
+export const ROUTE_ALL = 50;
+/** Ruta de cada pueblo (número de `ROUTES`). */
+export const routeOf = TOWNS.map((_, t) => ROUTES.findIndex((r) => r.towns.includes(t)));
+
 /** S salida, P postal, E suceso, I tasa turística, F feria, B autobús, L lotería, Z siesta; un número, un pueblo. */
 export type Square = number | 'S' | 'P' | 'E' | 'I' | 'F' | 'B' | 'L' | 'Z';
 export const SQUARES: Square[] = ['S', 0, 0, 'P', 1, 1, 'E', 2, 'I', 3, 3, 'F', 4, 4, 5, 'P', 6, 6, 'E', 7, 7, 'B', 8, 9, 'L', 10, 10, 'Z', 11, 12, 'P', 13, 'E', 14, 15, 15];
@@ -191,7 +211,7 @@ export const NEWS: { text: string; k: number; per: 'cabeza' | 'pueblo' | 'estrel
 ];
 /** Lo que decide el inspector. */
 export type Ruling = 'sube' | 'baja' | 'cierra';
-export type Phase = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'event' | 'inspect' | 'prank' | 'over';
+export type Phase = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'event' | 'inspect' | 'prank' | 'home' | 'over';
 
 export interface Offer {
   from: number;
@@ -206,7 +226,7 @@ export interface Offer {
 
 /** Un paso de lo que acaba de pasar. `c`: el dinero de cada uno justo después. */
 export type Step = { c: number[] } & (
-  | { t: 'roll'; seat: number; d: [number, number]; from: number; to: number }
+  | { t: 'roll'; seat: number; d: number[]; from: number; to: number }
   | { t: 'salary'; seat: number; k: number; help: boolean; lap: number }
   | { t: 'gain' | 'lose'; seat: number; k: number; why: 'I' | 'F' | 'L' }
   | { t: 'postal'; seat: number; card: number; k: number; other?: number }
@@ -229,6 +249,8 @@ export type Step = { c: number[] } & (
   | { t: 'season'; season: 0 | 1 }
   | { t: 'rise'; pct: number; first: boolean }
   | { t: 'out'; seat: number; k: number; place: number }
+  | { t: 'route'; seat: number; route: number; all: boolean }
+  | { t: 'last'; seat: number }
   | { t: 'cruise'; seat: number; from: number; to: number }
   | { t: 'stay'; seat: number; town: number; stay: number }
   | { t: 'verdict'; seat: number; town: number; stay: number; what: Ruling; pct: number }
@@ -266,6 +288,8 @@ export interface HState {
   blamed?: number[];
   stage?: number[];
   spent?: number[];
+  /** Reglas de la 1.38: rutas, uno o dos dados, obra al parar en lo propio y salida igualada. No está en partidas guardadas de antes. */
+  plus?: true;
   /** Se juega con sociedades (desde cinco jugadores). */
   partners: boolean;
   /** Hay móviles: puede salir «Maleta perdida», que es de rapidez. */
@@ -283,7 +307,11 @@ export interface HState {
   /** En este turno ya se ha hecho una obra o un trato; ya se ha propuesto uno (aunque dijeran que no). */
   done: boolean;
   offered: boolean;
+  /** Pueblo de la primera obra de este turno (-1: ninguna): la segunda tiene que ser en otro. */
+  works?: number;
   offer: Offer | null;
+  /** Tratos que han dicho que no: quién lo pidió, qué pueblo y en qué ronda. Las máquinas no insisten. */
+  refused?: [number, number, number][];
   /** Pueblo en juego (comprar, subasta, sociedad). */
   town: number;
   /** Sociedad: responde quien duerme (0) o el dueño (1). */
@@ -306,7 +334,8 @@ export interface HState {
 }
 
 export type Act =
-  | { t: 'roll' }
+  | { t: 'roll'; n?: 1 | 2 }
+  | { t: 'home'; yes: boolean }
   | { t: 'build'; town: number }
   | { t: 'offer'; offer: Offer }
   | { t: 'answer'; yes: boolean }
@@ -329,15 +358,23 @@ export const inSeason = (s: Pick<HState, 'round'>, t: number): boolean => TOWNS[
 export const hot = (s: Pick<HState, 'round' | 'heat' | 'stars'>, t: number): boolean => s.round <= s.heat && s.stars[t] >= POOL_STARS;
 /** ¿Ha empezado la recta final de la partida larga? */
 export const finale = (s: Pick<HState, 'round' | 'rise'>): boolean => !!s.rise && s.round >= s.rise;
-/** Lo que han subido ya las noches en la recta final. */
-export const climb = (s: Pick<HState, 'round' | 'rise'>): number => (finale(s) ? RISE * (s.round - (s.rise as number) + 1) : 0);
+/** Lo que han subido ya las noches en la recta final: un escalón por ronda y otro por cada uno que ha caído. */
+export const climb = (s: Pick<HState, 'round' | 'rise'> & Partial<Pick<HState, 'plus' | 'out'>>): number => (finale(s) ? RISE * (s.round - (s.rise as number) + 1) + (s.plus && s.out ? RISE * s.out.filter((x) => x).length : 0) : 0);
 export const isOut = (s: Pick<HState, 'out'>, i: number): boolean => !!s.out?.[i];
 /** Quienes siguen en pie (en la corta, todos). */
 export const alive = (s: Pick<HState, 'out' | 'cash'>): number[] => s.cash.map((_, i) => i).filter((i) => !isOut(s, i));
+/** Lo que sube las noches de un pueblo la ruta de su dueño (o de su socio, si tiene más), en tanto por ciento. */
+export function routeBonus(s: Partial<Pick<HState, 'plus' | 'owner' | 'half'>>, t: number): number {
+  if (!s.plus || !s.owner || !s.half || s.owner[t] < 0) return 0;
+  const all = ROUTES[routeOf[t]].towns;
+  const { owner, half } = s;
+  const n = Math.max(...[owner[t], half[t]].filter((i) => i >= 0).map((i) => all.filter((x) => owner[x] === i || half[x] === i).length));
+  return n === all.length ? ROUTE_ALL : n > 1 ? ROUTE_SOME : 0;
+}
 /** Lo que cuesta dormir hoy en un pueblo. */
-export function night(s: Pick<HState, 'round' | 'heat' | 'stars' | 'rise' | 'verdicts' | 'closed'>, t: number, stars = s.stars[t], pct = s.verdicts?.[t]?.pct ?? 0): number {
+export function night(s: Pick<HState, 'round' | 'heat' | 'stars' | 'rise' | 'verdicts' | 'closed'> & Partial<Pick<HState, 'plus' | 'owner' | 'half'>>, t: number, stars = s.stars[t], pct = s.verdicts?.[t]?.pct ?? 0): number {
   if (shut(s, t)) return 0;
-  return r10(TOWNS[t].price * NIGHT[stars] * (inSeason(s, t) ? 1.5 : 1) * (1 + climb(s)) * (1 + pct / 100)) * (s.round <= s.heat && stars >= POOL_STARS ? 2 : 1);
+  return r10(TOWNS[t].price * NIGHT[stars] * (inSeason(s, t) ? 1.5 : 1) * (1 + climb(s)) * (1 + routeBonus(s, t) / 100) * (1 + pct / 100)) * (s.round <= s.heat && stars >= POOL_STARS ? 2 : 1);
 }
 /** ¿Lo ha cerrado un inspector? Mientras tanto, allí no paga nadie. */
 export const shut = (s: Pick<HState, 'round' | 'closed'>, t: number): boolean => s.round <= (s.closed?.[t] ?? 0);
@@ -359,7 +396,7 @@ export const leaders = (s: HState): number[] => {
 /** Lo que pone cada socio por una obra (o el dueño entero). */
 export const buildShare = (s: HState, t: number): number => starCost(t) / (s.half[t] >= 0 ? 2 : 1);
 export function canBuild(s: HState, i: number, t: number): boolean {
-  if (!holds(s, t, i) || s.stars[t] >= MAX_STARS) return false;
+  if (!holds(s, t, i) || s.stars[t] >= MAX_STARS || (s.phase === 'turn' && s.works === t)) return false;
   const k = buildShare(s, t);
   const other = s.half[t] < 0 ? -1 : s.owner[t] === i ? s.half[t] : s.owner[t];
   return s.cash[i] >= k && (other < 0 || s.cash[other] >= k);
@@ -384,14 +421,34 @@ export interface HOpts {
   race: boolean;
   /** Asientos de personas, si se juega con retos en la mesa. */
   folk?: number[];
+  /** Con las reglas de la 1.38 (las partidas nuevas). */
+  plus?: boolean;
+}
+
+/** La corta acaba, como mucho, en esta ronda por cada vuelta: con un dado se puede ir muy despacio. */
+export const LAP_ROUNDS = 5;
+/**
+ * Quien tira más tarde encuentra menos parcelas libres: empieza con esto de más por cada puesto. Medido con
+ * partidas simuladas: sin ello, con cuatro el primero ganaba 36 de cada 100 y el último, 15; con ello, 27 y 23.
+ */
+export const LATE = 200;
+/** Pueblos de salida para cada uno cuando son pocos, para que haya noches desde la primera ronda. */
+export const HEAD_START: Record<number, number> = { 2: 2, 3: 1 };
+function deal(owner: number[], n: number, rng: Rng): void {
+  const k = HEAD_START[n] ?? 0;
+  const bag = rng.shuffle(TOWNS.map((_, t) => t));
+  for (let i = 0; i < n * k; i++) owner[bag[i]] = i % n;
 }
 
 export function create(n: number, o: HOpts, seed: number): HState {
   const rng = new Rng(seed);
   const deck = rng.shuffle(POSTCARDS.map((_, i) => i));
   const z = (v: number) => Array.from({ length: n }, () => v);
+  const owner: number[] = Array(NT).fill(-1);
+  if (o.plus) deal(owner, n, rng);
   return {
     n,
+    ...(o.plus ? { plus: true as const } : {}),
     laps: o.laps,
     ...(o.laps ? {} : { rise: o.rise ?? RISE_FROM, out: z(0), verdicts: Array(NT).fill(null), closed: Array(NT).fill(0), stays: [] }),
     ...(o.folk ? { folk: o.folk } : {}),
@@ -400,10 +457,10 @@ export function create(n: number, o: HOpts, seed: number): HState {
     phase: 'turn',
     turn: 0,
     round: 1,
-    cash: z(START_CASH),
+    cash: z(START_CASH).map((c, i) => (o.plus ? c + LATE * i : c)),
     pos: z(0),
     lap: z(0),
-    owner: Array(NT).fill(-1),
+    owner,
     half: Array(NT).fill(-1),
     stars: Array(NT).fill(0),
     done: false,
@@ -432,6 +489,7 @@ export function pending(s: HState): number[] {
     case 'buy':
     case 'bus':
     case 'inspect':
+    case 'home':
       return [s.turn];
     case 'prank':
       return s.prank ? [s.prank.by] : [];
@@ -639,11 +697,13 @@ function inspect(s: HState, i: number, rng: Rng): void {
 
 function endTurn(s: HState, rng: Rng): void {
   s.done = false;
+  if (s.plus) s.works = -1;
   s.offered = false;
   s.offer = null;
   s.town = -1;
   s.ask = 0;
-  if (s.laps ? s.turn === s.n - 1 && s.lap.some((x) => x >= s.laps) : alive(s).length < 2) {
+  const last = s.lap.some((x) => x >= s.laps) || (!!s.plus && s.round >= s.laps * LAP_ROUNDS);
+  if (s.laps ? s.turn === s.n - 1 && last : alive(s).length < 2) {
     s.phase = 'over';
     s.turn = 0;
     return;
@@ -654,6 +714,7 @@ function endTurn(s: HState, rng: Rng): void {
   const was = season(s);
   s.round++;
   const now = season(s);
+  if (s.plus && s.laps && s.round === s.laps * LAP_ROUNDS) add(s, { t: 'last', seat: -1 });
   if (now !== was) add(s, { t: 'season', season: now });
   if (finale(s)) add(s, { t: 'rise', pct: Math.round(climb(s) * 100), first: s.round === s.rise });
   if (now !== was) {
@@ -710,6 +771,23 @@ function nap(s: HState, i: number, rng: Rng): void {
   add(s, { t: 'nap', seat: i, by });
 }
 
+/** Si con el pueblo `t` alguien junta ruta, se cuenta: `was` es quién tenía cada pueblo antes. */
+function tellRoute(s: HState, seat: number, t: number, was: Pick<HState, 'plus' | 'owner' | 'half'>): void {
+  const k = routeBonus(s, t);
+  // La misma ruta con uno más no cambia nada hasta tenerla entera.
+  const before = Math.max(0, ...ROUTES[routeOf[t]].towns.filter((x) => holds(was, x, seat)).map((x) => routeBonus(was, x)));
+  if (k > before) add(s, { t: 'route', seat, route: routeOf[t], all: k === ROUTE_ALL });
+}
+
+/** Una estrella más: la paga el dueño, o a medias con su socio. */
+function construct(s: HState, seat: number, t: number): void {
+  const k = buildShare(s, t);
+  s.cash[s.owner[t]] -= k;
+  if (s.half[t] >= 0) s.cash[s.half[t]] -= k;
+  s.stars[t]++;
+  add(s, { t: 'build', seat, town: t, stars: s.stars[t], k: starCost(t) });
+}
+
 /** Lo que pasa al parar en un pueblo. */
 function visit(s: HState, t: number, rng: Rng): void {
   const i = s.turn;
@@ -720,6 +798,11 @@ function visit(s: HState, t: number, rng: Rng): void {
     return;
   }
   if (holds(s, t, i)) {
+    // En casa se puede hacer una obra al momento, sin gastar la del turno.
+    if (s.plus && canBuild(s, i, t)) {
+      s.phase = 'home';
+      return;
+    }
     add(s, { t: 'rest', seat: i, town: t });
     endTurn(s, rng);
     return;
@@ -800,6 +883,7 @@ function settle(s: HState, rng: Rng): void {
       s.owner[s.town] = w;
     }
     add(s, { t: 'bids', town: s.town, bids: [...s.secret], winner: w, k });
+    if (w >= 0) tellRoute(s, w, s.town, { ...s, owner: s.owner.map((o, t) => (t === s.town ? -1 : o)) });
     s.secret = s.secret.map(() => -2);
     endTurn(s, rng);
     return;
@@ -880,9 +964,9 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
   switch (a.t) {
     case 'roll': {
       if (s.phase !== 'turn') return 'Ahora no se tira.';
-      const d: [number, number] = [rng.die(), rng.die()];
+      const d = a.n === 1 && s.plus ? [rng.die()] : [rng.die(), rng.die()];
       const from = s.pos[seat];
-      const to = (from + d[0] + d[1]) % NC;
+      const to = (from + d.reduce((x, y) => x + y, 0)) % NC;
       // Quién va último se mira antes de mover: así la ayuda no depende de la propia paga.
       const w = s.cash.map((_, i) => worth(s, i));
       const last = !isOut(s, seat) && w[seat] === Math.min(...alive(s).map((i) => w[i])) && w.some((x) => x > w[seat]);
@@ -895,24 +979,36 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
           s.cash[seat] += k;
           add(s, { t: 'salary', seat, k, help: last, lap: s.lap[seat] });
         }
+        // El primero que completa las vueltas: cuando acabe la ronda, se cuenta.
+        if (s.plus && s.laps && s.lap[seat] === s.laps && s.lap.filter((x) => x >= s.laps).length === 1 && s.round < s.laps * LAP_ROUNDS) add(s, { t: 'last', seat });
       }
       land(s, rng);
       break;
     }
     case 'build': {
       if (s.phase !== 'turn') return 'Las obras se hacen antes de tirar.';
-      if (s.done) return 'Solo una obra o un trato por turno.';
+      if (s.done) return s.plus ? 'Ya has hecho las obras de este turno.' : 'Solo una obra o un trato por turno.';
       const t = a.town;
+      if (s.works === t) return 'En este pueblo ya has hecho obra en este turno.';
       if (isOut(s, seat)) return 'Los inspectores no hacen obras.';
       if (!holds(s, t, seat)) return 'Ese pueblo no es tuyo.';
       if (s.stars[t] >= MAX_STARS) return 'Ya es un Gran Hotel.';
       if (!canBuild(s, seat, t)) return s.cash[seat] < buildShare(s, t) ? 'No te llega para esa obra.' : 'A tu socio no le llega para su mitad.';
-      const k = buildShare(s, t);
-      s.cash[s.owner[t]] -= k;
-      if (s.half[t] >= 0) s.cash[s.half[t]] -= k;
-      s.stars[t]++;
-      s.done = true;
-      add(s, { t: 'build', seat, town: t, stars: s.stars[t], k: starCost(t) });
+      construct(s, seat, t);
+      // Dos obras por turno, en pueblos distintos: el dinero no se queda parado.
+      if (!s.plus || (s.works ?? -1) >= 0) s.done = true;
+      else s.works = t;
+      break;
+    }
+    case 'home': {
+      if (s.phase !== 'home') return 'Ahora no hay ninguna obra que hacer.';
+      const t = s.town;
+      if (!a.yes) add(s, { t: 'rest', seat, town: t });
+      else {
+        if (!canBuild(s, seat, t)) return 'No te llega para esa obra.';
+        construct(s, seat, t);
+      }
+      endTurn(s, rng);
       break;
     }
     case 'offer': {
@@ -939,7 +1035,10 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
         s.cash[o.to] += o.cash;
         s.done = true;
       }
+      else if (s.plus && o.get !== null) s.refused = [...(s.refused ?? []).filter(([, , r]) => s.round - r < 6), [o.from, o.get, s.round]];
       add(s, { t: 'trade', offer: o, ok });
+      if (ok && o.get !== null) tellRoute(s, o.from, o.get, s0);
+      if (ok && o.give !== null) tellRoute(s, o.to, o.give, s0);
       s.offer = null;
       s.phase = 'turn';
       break;
@@ -954,6 +1053,7 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
       s.cash[seat] -= TOWNS[t].price;
       s.owner[t] = seat;
       add(s, { t: 'buy', seat, town: t, k: TOWNS[t].price });
+      tellRoute(s, seat, t, s0);
       endTurn(s, rng);
       break;
     }
@@ -991,6 +1091,7 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
       s.cash[seat] += k;
       s.half[t] = s.turn;
       add(s, { t: 'half', seat: s.turn, owner: seat, town: t, k, ok: true });
+      tellRoute(s, s.turn, t, s0);
       endTurn(s, rng);
       break;
     }
