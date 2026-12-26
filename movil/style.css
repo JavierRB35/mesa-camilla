@@ -1355,6 +1355,20 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
 .ho-row strong { display: block; font: 700 22px/1.2 Lora, serif; }
 .ho-row span { font-size: 17px; }
 .ho-row b { font-size: 19px; white-space: nowrap; }
+/* Foto del hotel en su peana: arena sobre el mar o prado sobre el campo. */
+.ho-photo { flex: none; width: 92px; height: 66px; margin: -4px 0 -4px -6px; object-fit: contain; border-radius: 10px; background: radial-gradient(ellipse 46% 42% at 50% 60%, #f4dfa8 96%, #d9bb7c 100%, #2fa3c8 101%); }
+.ho-photo.interior { background: radial-gradient(ellipse 46% 42% at 50% 60%, #b9c877 96%, #94a65a 100%, #ead08e 101%); }
+.ho-row > div { flex: 1; min-width: 0; }
+/* Con pocos pueblos, fichas altas con la foto grande. */
+.ho-list.anchas .ho-row { flex: 1 1 0; min-height: 84px; max-height: 190px; display: grid; grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; text-align: left; }
+.ho-list.anchas .ho-row > div { align-self: end; }
+.ho-list.anchas .ho-row b { align-self: start; font-size: 21px; }
+.ho-list.anchas .ho-photo { grid-row: 1 / 3; width: calc(100% + 6px); height: 100%; min-height: 0; margin: 0 0 0 -6px; object-fit: scale-down; }
+.ho-list.anchas .ho-row strong { font-size: 25px; }
+.ho-empty { flex: 0 1 230px; min-height: 0; width: 100%; object-fit: contain; }
+.ho-card.foto { gap: 6px; overflow: hidden; }
+.ho-card.foto > * { flex: none; }
+.ho-card.foto .ho-photo { flex: 1 1 0; min-height: 60px; width: 100%; max-height: 270px; margin: 0; }
 .btn.ho-town { --c: var(--seat); flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; background: var(--paper); border-left: 14px solid var(--c); padding: 8px 12px; }
 .ho-town span { min-width: 0; }
 .ho-town strong { display: block; font: 700 22px/1.15 Lora, serif; }
@@ -1404,6 +1418,16 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel .ho-step-row .btn { min-height: 54px; }
   .ho-two .btn { min-height: 0; }
   .ho-list { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+  .ho-list.anchas { grid-auto-rows: minmax(74px, 1fr); align-content: stretch; }
+  .ho-list.anchas .ho-row { min-height: 74px; max-height: none; padding-block: 5px; gap: 0 12px; }
+  .ho-list.anchas .ho-row strong { font-size: 21px; line-height: 1.05; }
+  .ho-list.anchas .ho-row b { font-size: 18px; }
+  .ho-list.anchas .ho-photo { object-fit: contain; }
+  .ho-card.foto { display: grid; grid-template-columns: 46% minmax(0, 1fr); align-content: center; gap: 5px 14px; }
+  .ho-card.foto .ho-photo { grid-row: 1 / 9; height: 100%; min-height: 150px; }
+  .ho-card.foto h2 { font-size: 28px; }
+  .ho-card.foto p { font-size: 17px; }
+  .ho-card.foto strong { font-size: 22px; }
   .ho-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(48px, 1fr); }
   .ho-grid.pocos { grid-template-columns: 1fr 1fr; }
 }
