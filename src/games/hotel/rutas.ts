@@ -8,7 +8,7 @@ import { TRACK } from './mapa';
 import { NC, ROUTES, routeOf } from './rules';
 
 const draw = (body: string, bg: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 4H36V22Q36 33 20 38Q4 33 4 22Z" fill="${bg}" stroke="#2B211B" stroke-width="3.5" stroke-linejoin="round"/>${body}</svg>`;
-/** Escudo de cada ruta, en el orden de `ROUTES`: hórreo, montañas, vela, palmera y torre. */
+/** Escudo de cada ruta, en el orden de `ROUTES`: hórreo, montes, vela, palmera y torre. */
 export const SHIELDS: string[] = [
   draw('<path d="M9 17L20 9L31 17Z" fill="#fff"/><path d="M11 18H29V24H11Z" fill="#fff"/><path d="M13 24V31M27 24V31" stroke="#fff" stroke-width="3.4"/>', '#2A7F8E'),
   draw('<path d="M7 29L16 13L21 21L25 16L33 29Z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>', '#5C7A3A'),
@@ -20,7 +20,7 @@ export const SHIELDS: string[] = [
 /** El escudo de un pueblo, para su rótulo. */
 export const shield = (t: number): HTMLElement => h('u', { class: 'ho-shield', title: ROUTES[routeOf[t]].name, html: SHIELDS[routeOf[t]] });
 
-/** Casillas con el rótulo de un pueblo a su izquierda o encima (Albarracín y Cazorla): lo que se aparta su número. */
+/** Casillas con el rótulo de un pueblo a su izquierda o encima (La Pobla de Vallbona y Cazorla): lo que se aparta su número. */
 const APART: Record<number, [number, number]> = { 17: [54, 0], 21: [54, 46] };
 /** Números de las casillas de delante: del 1 al 6 en amarillo (con un dado) y hasta el 12 en blanco (con dos). */
 export class Ahead {

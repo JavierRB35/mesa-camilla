@@ -577,7 +577,7 @@ export interface HotelMine extends HotelTownInfo {
   /** A medias con otro jugador. */
   half: boolean;
 }
-export type HotelAsk = 'turn' | 'buy' | 'home' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank' | 'hacienda' | 'bribe';
+export type HotelAsk = 'turn' | 'buy' | 'home' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank' | 'hacienda' | 'bribe' | 'nights' | 'sell';
 
 export interface HotelPhoneView {
   game: 'hotel';
@@ -633,6 +633,10 @@ export interface HotelPhoneView {
   offer: { from: string; give: string; get: string; cash: number } | null;
   /** Precio más bajo y más alto en la boda. */
   range: [number, number];
+  /** Lo que se juega en el suceso: pesetas de la maleta o por señalar, y noches del puente. */
+  stake: number;
+  /** La mejor puja por tu pueblo, a falta de que digas si lo vendes. */
+  best: { from: string; k: number } | null;
   last: string;
   result: string;
 }

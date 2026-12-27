@@ -1,24 +1,24 @@
 /** Los rivales del Hotel: cuentas y un poco de azar, en tres niveles (paseo, tertulia y maestro). */
 import type { Level } from '../../core/players';
-import { act, alive, bankPrice, BRIBES, buildable, buildShare, canBuild, cheapShare, tens, topPurse, sellable, finale, halfPrice, holds, invested, isOut, LAP_ROUNDS, MAX_STARS, night, pending, PER_STAR, r10, ROUTES, routeOf, rulings, SALARY, soleOf, STAYS, TOWNS, townsOf, SQUARES, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
+import { act, alive, bankPrice, bill, bribes, buildable, buildShare, canBuild, cheapShare, tens, topPurse, sellable, finale, halfPrice, holds, invested, isOut, LAP_ROUNDS, MAX_STARS, pending, PER_STAR, r10, ROUTES, routeOf, rulings, SALARY, scale, soleOf, STAYS, TOWNS, townsOf, SQUARES, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
 
 /** Lo que puede doler la próxima noche: la media de lo que cobran los demás. */
 function threat(s: HState, i: number): number {
-  const bills = SQUARES.map((q) => (typeof q === 'number' && s.owner[q] >= 0 && !holds(s, q, i) ? night(s, q) : 0));
+  const bills = SQUARES.map((q) => (typeof q === 'number' && s.owner[q] >= 0 && !holds(s, q, i) ? bill(s, q) : 0));
   return bills.reduce((a, b) => a + b, 0) / SQUARES.length;
 }
 /** Dinero que conviene no gastar. */
 export function reserve(s: HState, i: number, lvl: Level): number {
   if (lvl === 'paseo') return 60;
   const t = threat(s, i);
-  return lvl === 'maestro' ? Math.min(500, 60 + t * 4) : Math.min(350, 100 + t * 2);
+  return lvl === 'maestro' ? Math.min(500 * scale(s), 60 + t * 4) : Math.min(350 * scale(s), 100 + t * 2);
 }
 /** ¿Queda poco? Al final cuenta el patrimonio: las parcelas valen lo que cuestan. */
 const late = (s: HState): boolean => s.laps > 0 && Math.max(...s.lap) >= s.laps - 1;
 
 /** Lo que vale para uno tener un pueblo: lo invertido y algo más por lo que dará. */
 function value(s: HState, t: number): number {
-  return invested(s, t) + (late(s) ? 0 : night(s, t) * 0.8);
+  return invested(s, t) + (late(s) ? 0 : bill(s, t) * 0.8);
 }
 
 /** Con becarios solo cuando no llega para una cuadrilla como es debido (a paseo, cuando le da por ahí). */
@@ -30,16 +30,16 @@ function wantBuild(s: HState, i: number, lvl: Level, rnd: () => number): Act | n
   if (!can.length) return null;
   const go = (t: number): Act => ({ t: 'build', town: t, ...(thrifty(s, i, t, keep, lvl, rnd) ? { cheap: true } : {}) });
   if (lvl === 'paseo') return rnd() < 0.5 ? go(can[Math.floor(rnd() * can.length)]) : null;
-  const gain = (t: number) => (night(s, t, s.stars[t] + 1) - night(s, t)) / (s.half[t] >= 0 ? 2 : 1) * SQUARES.filter((q) => q === t).length / buildShare(s, t);
+  const gain = (t: number) => (bill(s, t, s.stars[t] + 1) - bill(s, t)) / (s.half[t] >= 0 ? 2 : 1) * SQUARES.filter((q) => q === t).length / buildShare(s, t);
   return go(can.sort((a, b) => gain(b) - gain(a))[0]);
 }
 
 /** Lo que sale ganando (o perdiendo) si para en una casilla, a ojo. */
 function landing(s: HState, i: number, q: number): number {
   const at = SQUARES[q % SQUARES.length];
-  if (typeof at !== 'number') return at === 'I' ? -PER_STAR * townsOf(s, i).reduce((a, t) => a + s.stars[t], 0) : { S: 0, P: 15, E: 10, F: 50, B: 70, L: 100, Z: 0 }[at];
+  if (typeof at !== 'number') return at === 'I' ? -PER_STAR * scale(s) * townsOf(s, i).reduce((a, t) => a + s.stars[t], 0) : { S: 0, P: 15, E: 10, F: 50, B: 70, L: 100, Z: 0 }[at] * scale(s);
   if (holds(s, at, i)) return s.stars[at] < MAX_STARS ? 40 : 10;
-  if (s.owner[at] >= 0) return -Math.min(night(s, at), s.cash[i] + 400);
+  if (s.owner[at] >= 0) return -Math.min(bill(s, at), s.cash[i] + 400 * scale(s));
   // Libre: mejor si completa ruta.
   return s.cash[i] >= TOWNS[at].price ? 0.3 * TOWNS[at].price + 60 * mates(s, i, at) : 0;
 }
@@ -48,7 +48,7 @@ const mates = (s: HState, i: number, t: number): number => (s.plus ? ROUTES[rout
 /** Lo que espera ganar tirando uno o dos dados: dos corren más hacia la Salida; con uno se esquiva o se busca un pueblo. */
 export function outlook(s: HState, i: number, n: 1 | 2): number {
   const sum = Array.from({ length: n === 1 ? 6 : 11 }, (_, k) => (n === 1 ? [k + 1, 1 / 6] : [k + 2, (6 - Math.abs(k - 5)) / 36]));
-  const step = finale(s) ? 0 : SALARY / SQUARES.length;
+  const step = finale(s) ? 0 : (SALARY * scale(s)) / SQUARES.length;
   return sum.reduce((a, [d, p]) => a + p * (landing(s, i, s.pos[i] + d) + d * step), 0);
 }
 function dice(s: HState, i: number, lvl: Level, rnd: () => number): Act {
@@ -62,7 +62,7 @@ function dice(s: HState, i: number, lvl: Level, rnd: () => number): Act {
 function income(s: HState, i: number, t: number, who: number): number {
   const was = s.owner[t];
   s.owner[t] = who;
-  const k = townsOf(s, i).reduce((a, x) => a + (SPOTS[x] * night(s, x)) / (s.half[x] >= 0 ? 2 : 1), 0);
+  const k = townsOf(s, i).reduce((a, x) => a + (SPOTS[x] * bill(s, x)) / (s.half[x] >= 0 ? 2 : 1), 0);
   s.owner[t] = was;
   return (k * (alive(s).length - 1)) / SQUARES.length;
 }
@@ -121,6 +121,14 @@ export function acceptsTrade(s: HState, i: number, o: Offer, lvl: Level): boolea
   return gets >= loses * EDGE[lvl];
 }
 
+/** Lo que quiere por un pueblo suyo: algo más de lo que le vale, o algo menos si anda sin blanca. */
+const asks = (s: HState, i: number, t: number): number => worthTo(s, i, t) * (s.cash[i] < reserve(s, i, 'tertulia') * 0.5 && townsOf(s, i).length > 2 ? 0.85 : 1.05);
+/** ¿Le vale la mejor puja? A paseo se lo piensa menos. */
+function sells(s: HState, i: number, lvl: Level, rnd: () => number): boolean {
+  const k = s.best?.k ?? 0;
+  return lvl === 'paseo' ? k >= invested(s, s.town) * (0.6 + rnd() * 0.6) : k >= asks(s, i, s.town);
+}
+
 /** Saca a subasta un pueblo que a otro le vale bastante más que a él, o el menos útil si anda sin blanca. */
 function wantAuction(s: HState, i: number, lvl: Level, rnd: () => number): Act | null {
   if (lvl === 'paseo' ? rnd() > 0.03 : rnd() > 0.35) return null;
@@ -131,13 +139,13 @@ function wantAuction(s: HState, i: number, lvl: Level, rnd: () => number): Act |
     return { t: 'auction', town: t, k: bankPrice(s, t) };
   }
   const rivals = alive(s).filter((j) => j !== i);
-  const broke = s.cash[i] < reserve(s, i, lvl) * 0.5 && townsOf(s, i).length > 2;
   let best: Act | null = null;
   let top = 40;
   for (const t of can) {
-    const mine = worthTo(s, i, t) * (broke ? 0.85 : 1.05);
-    const k = Math.max(bankPrice(s, t), Math.ceil(mine / 10) * 10);
-    const gain = Math.max(...rivals.map((j) => Math.min(tens(s, j) - reserve(s, j, 'tertulia') / 2, worthTo(s, j, t)))) - k;
+    // Sale por algo menos de lo que quiere, para animar las pujas: luego decide.
+    const mine = asks(s, i, t);
+    const k = Math.max(bankPrice(s, t), Math.ceil((mine * 0.8) / 10) * 10);
+    const gain = Math.max(...rivals.map((j) => Math.min(tens(s, j) - reserve(s, j, 'tertulia') / 2, worthTo(s, j, t)))) - Math.max(k, mine);
     if (k <= topPurse(s, i) && gain > top) {
       top = gain;
       best = { t: 'auction', town: t, k };
@@ -163,10 +171,10 @@ function declare(s: HState, i: number, lvl: Level, rnd: () => number): number {
 /** La mordida: más cuanto más hotel hay en juego y peor pinta tiene la inspección. */
 function bribe(s: HState, i: number, lvl: Level, rnd: () => number): number {
   const v = s.visit;
-  const can = BRIBES.filter((k) => k <= s.cash[i] - reserve(s, i, lvl) * 0.5);
+  const can = bribes(s).filter((k) => k <= s.cash[i] - reserve(s, i, lvl) * 0.5);
   if (!v || !can.length || rnd() < (lvl === 'paseo' ? 0.5 : 0.25)) return 0;
   if (lvl === 'paseo') return can[Math.floor(rnd() * can.length)];
-  const want = night(s, v.town) * (STAYS[v.stay].good ? 0.2 : rulings(s).includes('cierra') ? 0.6 : 0.35);
+  const want = bill(s, v.town) * (STAYS[v.stay].good ? 0.2 : rulings(s).includes('cierra') ? 0.6 : 0.35);
   return can.filter((k) => k <= want).pop() ?? 0;
 }
 
@@ -184,7 +192,7 @@ function busStop(s: HState, i: number, lvl: Level, rnd: () => number): number {
   if (lvl === 'paseo' && free.length) return free[Math.floor(rnd() * free.length)];
   if (free.length) return free.sort((a, b) => TOWNS[b].price - TOWNS[a].price)[0];
   const mine = all.find((t) => holds(s, t, i));
-  return mine ?? all.sort((a, b) => (s.owner[a] < 0 ? 0 : night(s, a)) - (s.owner[b] < 0 ? 0 : night(s, b)))[0];
+  return mine ?? all.sort((a, b) => (s.owner[a] < 0 ? 0 : bill(s, a)) - (s.owner[b] < 0 ? 0 : bill(s, b)))[0];
 }
 
 /** La sentencia: suele hacer caso a lo que le ha pasado; el que sabe va contra quien más tiene y perdona al más pobre. */
@@ -193,7 +201,7 @@ function ruling(s: HState, lvl: Level, rnd: () => number): Act {
   const v = s.visit;
   const good = !!v && !!STAYS[v.stay].good;
   // Quien cobra suele cumplir. Suele.
-  if (v?.bite && rnd() < (v.bite >= 100 ? 0.8 : 0.6)) return { t: 'rule', what: 'sube' };
+  if (v?.bite && rnd() < (v.bite >= 100 * scale(s) ? 0.8 : 0.6)) return { t: 'rule', what: 'sube' };
   let down = !good;
   if (v && lvl !== 'paseo' && rnd() < (lvl === 'maestro' ? 0.7 : 0.3)) {
     const rank = alive(s).sort((a, b) => worth(s, b) - worth(s, a));
@@ -232,6 +240,10 @@ export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act
       const cheap = !!s.raw && thrifty(s, i, s.town, keep, lvl, rnd);
       return { t: 'home', yes: s.cash[i] - (cheap ? cheapShare(s, s.town) : buildShare(s, s.town)) >= keep, ...(cheap ? { cheap } : {}) };
     }
+    case 'nights':
+      return { t: 'nights' };
+    case 'sell':
+      return { t: 'sell', yes: sells(s, i, lvl, rnd) };
     case 'bribe':
       return { t: 'bribe', k: bribe(s, i, lvl, rnd) };
     case 'auction':
@@ -258,11 +270,11 @@ export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act
         const o = ev.options;
         const mine = o.filter((t) => holds(s, t, i));
         if (lvl !== 'paseo' && mine.length && rnd() < 0.7) return { t: 'pick', town: mine[Math.floor(rnd() * mine.length)] };
-        const cheap = lvl === 'maestro' ? [...o].sort((a, b) => night(s, a) - night(s, b)).slice(0, 2) : o;
+        const cheap = lvl === 'maestro' ? [...o].sort((a, b) => bill(s, a) - bill(s, b)).slice(0, 2) : o;
         return { t: 'pick', town: cheap[Math.floor(rnd() * cheap.length)] };
       }
       if (ev?.kind === 'hacienda') return { t: 'declare', k: declare(s, i, lvl, rnd) };
-      if (ev?.kind === 'boda') return { t: 'price', k: WEDDING_MIN + (2 + Math.floor(rnd() * (lvl === 'maestro' ? 10 : 18))) * 10 };
+      if (ev?.kind === 'boda') return { t: 'price', k: (WEDDING_MIN + (2 + Math.floor(rnd() * (lvl === 'maestro' ? 10 : 18))) * 10) * scale(s) };
       return { t: 'grab' };
     }
     default:

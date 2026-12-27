@@ -82,6 +82,7 @@ const PILES = {
   subsidio: ['Que no se diga que aquí no hay corazón', 'Y que no se lo gaste todo en gambas', 'A cambio, sale en la foto dando las gracias', 'Los demás ya preguntan quién paga esto', 'El mercado se regula solo. Con una ayudita', 'Es una inversión: alguien tiene que pagar las noches', 'Ha rellenado catorce impresos por triplicado'],
   vende: ['Todo tiene un precio', 'Los sentimientos no cotizan', 'Con vistas, con goteras y con vecinos', 'Dice que es por estrategia. Ya', 'Se aceptan jamones'],
   nadie: ['El mercado ha hablado. Y se ha reído', 'Ni regalado', 'Que lo vuelva a intentar cuando cambie el tiempo', 'Se ha oído un grillo'],
+  novende: ['Le tiene cariño. Al hotel, no al dinero', 'Quería saber cuánto le ofrecíais', 'Se lo ha pensado mejor, que tiene vistas', 'Por ese precio, ni el felpudo'],
   becarios: ['Al becario le pagaban con experiencia', 'El plano estaba al revés', 'Era su primer día. Y el último', 'Faltaba un pilar, pero ponía “opcional”', 'El encargado estaba tomando café', 'Lo han apuntado en el currículum igual'],
   sobre: ['Es para un café. Con finca', 'Aquí nadie ha visto nada', 'Lo llama “gastos de representación”', 'Qué frío hace, y qué bien abriga', 'Sin factura, que mancha'],
   tacano: ['Confía en la justicia. Qué cosas', 'Dice que él es de principios', 'Ni un café le ha puesto'],
