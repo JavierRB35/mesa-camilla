@@ -10,7 +10,7 @@ type Dibujo = (m: Malla, lado: number, noche: boolean) => void;
 type Anillo = readonly [x: number, z: number, rx: number, rz: number, y: number];
 
 /** Peñasco a facetas: cada vuelta, un poco mellada, y siempre igual. */
-function penasco(m: Malla, vueltas: readonly Anillo[], c: readonly Color[], n = 11): void {
+export function penasco(m: Malla, vueltas: readonly Anillo[], c: readonly Color[], n = 11): void {
   const p = ([x, z, rx, rz, y]: Anillo, j: number, f: number): V => {
     const k = j % n;
     const a = (k / n) * Math.PI * 2;
@@ -34,7 +34,7 @@ function pisos(m: Malla, lado: number, x: number, z: number, a: number, f: numbe
   }
 }
 /** Casas blancas subiendo por un cerro, por la parte que se ve. */
-function pueblo(m: Malla, lado: number, x: number, z: number, r0: number, r1: number, y0: number, y1: number, filas: number, n: number, c: Color, tejado: Color): void {
+export function pueblo(m: Malla, lado: number, x: number, z: number, r0: number, r1: number, y0: number, y1: number, filas: number, n: number, c: Color, tejado: Color): void {
   for (let f = 0; f < filas; f++) {
     const t = f / Math.max(1, filas - 1);
     const r = r0 + (r1 - r0) * t;

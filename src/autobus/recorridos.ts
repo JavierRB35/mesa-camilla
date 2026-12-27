@@ -217,6 +217,53 @@ export const RECORRIDOS: readonly Recorrido[] = [
     fondo: { alto: 1.25, color: '#9aa6b8' },
   },
   {
+    clave: 'cuenca',
+    titulo: 'De Madrid a Cuenca',
+    autovia: 'Autovía A-3',
+    sale: 'secano',
+    lugares: [
+      { nombre: 'Chinchón', puntos: 40, casas: 'cal', via: ['M-404', 'naranja'], hitos: [['chinchon', -1, 0.36]], parada: 0.6, dice: 'La plaza de Chinchón también es plaza de toros. Usted, por si acaso, no pare en medio.' },
+      { nombre: 'Tarancón', puntos: 36, casas: 'mancha', via: ['A-3', 'azul'], dice: 'Tarancón. Media España ha parado aquí camino de la playa.', cerca: [['Colmenar', 'pueblo'], ['Villarejo', 'pueblo']] },
+      { nombre: 'Uclés', puntos: 38, casas: 'mancha', via: ['A-40', 'azul'], hitos: [['ucles', -1, 0.36]], parada: 0.6, dice: 'Al monasterio de Uclés lo llaman el Escorial de La Mancha. Al otro no le llaman nada.', cerca: [['Saelices', 'pueblo'], ['Belinchón', 'pueblo']] },
+      { nombre: 'Huete', puntos: 36, casas: 'piedra', via: ['CM-310', 'naranja'], dice: 'En Huete unos son de San Juan y otros de Santa Quiteria. No pregunte.', cerca: [['Buendía', 'pueblo'], ['Carrascosa', 'pueblo']] },
+    ],
+    entre: [{ paisaje: 'vina', luego: 'olivar', zonas: [ATASCO] }, { paisaje: 'castilla', luego: 'mancha', zonas: [VACAS] }, { paisaje: 'mancha', luego: 'girasol', zonas: [ATASCO, VACAS] }, { paisaje: 'girasol', luego: 'pinar', zonas: [VACAS] }],
+    // Hoz del Huécar arriba: la ciudad, y las casas asomadas, a la izquierda.
+    destino: { nombre: 'Cuenca', puntos: 62, casas: 'color', via: ['A-40', 'azul'], hitos: [['colgadas', -1, 0.24], ['catedralcuenca', -1, 0.66]], dice: '', cerca: [['Priego', 'pueblo'], ['Villar', 'pueblo']] },
+    fondo: { alto: 1, color: '#b3a48c' },
+  },
+  {
+    clave: 'cordoba',
+    titulo: 'De Madrid a Córdoba',
+    // Hacia el sur y luego a poniente: Montoro y Córdoba quedan al otro lado del río, a la derecha.
+    gpsIzquierda: true,
+    sale: 'secano',
+    lugares: [
+      { nombre: 'Aranjuez', puntos: 38, casas: 'color', paisaje: 'huerta', via: ['A-4', 'azul'], hitos: [['aranjuez', 1, 0.36]], parada: 0.62, dice: 'Aranjuez: palacio, jardines y fresas. El rey venía en primavera; nosotros, cuando toca.' },
+      { nombre: 'Valdepeñas', puntos: 36, casas: 'mancha', paisaje: 'vina', via: ['A-4', 'azul'], hitos: [['bombo', 1, 0.95]], dice: 'Valdepeñas, tierra de vino. El conductor, agua.', cerca: [['Almagro', 'pueblo'], ['Manzanares', 'pueblo']] },
+      { nombre: 'Andújar', puntos: 38, casas: 'cal', via: ['A-4', 'azul'], hitos: [['andujar', -1, 0.36]], parada: 0.62, dice: 'El puente de Andújar es romano. Lo han arreglado algo desde entonces.', cerca: [['Linares', 'pueblo'], ['Úbeda', 'pueblo']] },
+      { nombre: 'Montoro', puntos: 38, casas: 'cal', via: ['A-4', 'azul'], hitos: [['montoro', 1, 0.34]], parada: 0.62, dice: 'Montoro, encima del Guadalquivir. Aceite por todas partes: frene con cariño.', cerca: [['Marmolejo', 'pueblo'], ['Cardeña', 'vacas']] },
+    ],
+    entre: [{ paisaje: 'huerta', luego: 'mancha', autovia: 'Autovía A-4', zonas: [ATASCO] }, { paisaje: 'vina', luego: 'dehesa', zonas: [VACAS], hitos: [['organos', 1, 0.86]], tunel: 'Túnel de Despeñaperros' }, { paisaje: 'olivar', zonas: [ATASCO] }, { paisaje: 'olivar', luego: 'girasol', zonas: [VACAS, ATASCO] }],
+    destino: { nombre: 'Córdoba', puntos: 64, casas: 'cal', via: ['A-4', 'azul'], hitos: [['mezquita', 1, 0.24], ['calahorra', 1, 0.56]], dice: '', cerca: [['Bujalance', 'pueblo'], ['Adamuz', 'pueblo']] },
+    fondo: { alto: 0.9, color: '#a7a08c' },
+  },
+  {
+    clave: 'santiago',
+    titulo: 'De León a Santiago',
+    // El Camino: de la meseta a los montes de Galicia, con nieve en O Cebreiro.
+    sale: 'castilla',
+    lugares: [
+      { nombre: 'Astorga', puntos: 34, casas: 'piedra', via: ['N-VI', 'rojo'], hitos: [['astorga', -1, 0.66]], parada: 0.46, dice: 'Ese palacio es de Gaudí. Lo encargó un obispo, y se nota que no regateó.' },
+      { nombre: 'Ponferrada', puntos: 34, casas: 'color', via: ['N-VI', 'rojo'], hitos: [['ponferrada', -1, 0.6]], parada: 0.46, dice: 'Ponferrada: castillo de templarios. El aparcamiento es cosa nuestra.', cerca: [['La Bañeza', 'pueblo'], ['Bembibre', 'pueblo']] },
+      { nombre: 'O Cebreiro', zona: 'puerto', via: ['N-VI', 'rojo'], hitos: [['cebreiro', -1, 0.72]], parada: 0.5, dice: 'O Cebreiro. Las casas con sombrero de paja son pallozas.', cerca: [['Cacabelos', 'pueblo'], ['Toreno', 'pueblo']] },
+      { nombre: 'Portomarín', puntos: 34, casas: 'piedra', paisaje: 'verde', via: ['LU-633', 'naranja'], hitos: [['portomarin', -1, 0.84]], parada: 0.46, dice: 'Esta iglesia la mudaron piedra a piedra para que no la tapara el embalse.' },
+    ],
+    entre: [{ paisaje: 'castilla', luego: 'vina', autovia: 'Autovía A-6', zonas: [ATASCO] }, { paisaje: 'vina', luego: 'verde', zonas: [VACAS] }, { paisaje: 'verde', sin: 0 }, { paisaje: 'verde', zonas: [VACAS, ATASCO], hitos: [['peregrinos', 1, 0.94]] }],
+    destino: { nombre: 'Santiago', puntos: 54, casas: 'piedra', paisaje: 'verde', via: ['N-547', 'rojo'], hitos: [['santiago', -1, 0.46]], dice: '', cerca: [['Lalín', 'vacas'], ['Ordes', 'pueblo']] },
+    fondo: { alto: 1.4, color: '#8fa7a4' },
+  },
+  {
     clave: 'teide',
     titulo: 'Con turistas al Teide',
     // Se sube con la cumbre a la izquierda y el valle, y las nubes, a la derecha.

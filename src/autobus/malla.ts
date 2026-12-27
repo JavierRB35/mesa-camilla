@@ -329,6 +329,8 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
     const n1 = ruta.nieve(i);
     const mar = ruta.mar(i);
     const tunel = zona === 'tunel';
+    // Fuera del puerto el monte del túnel no lleva nieve: roca y matorral.
+    const cima = ruta.monte && i >= ruta.monte[0] && i <= ruta.monte[1] ? NIEVE : hex(i % 2 ? '#8a9160' : '#96996a');
     const pueblo = zona === 'pueblo';
     const ciudad = zona === 'ciudad';
     const pasos = ciudad ? ruta.calle.filter((x) => x.que === 'semaforo' || x.que === 'paso') : [];
@@ -382,8 +384,8 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
         };
         for (let j = 0; j < FALDA.length - 1; j += j ? 1 : 3) {
           const [a, b, d, e] = [alto(i, j ? j : 0), alto(i, j ? j + 1 : 3), alto(i + 1, j ? j + 1 : 3), alto(i + 1, j ? j : 0)];
-          if (lado > 0) m.cuad(a, b, d, e, NIEVE);
-          else m.cuad(b, a, e, d, NIEVE);
+          if (lado > 0) m.cuad(a, b, d, e, cima);
+          else m.cuad(b, a, e, d, cima);
         }
         if (i === aqui.desde) {
           // La boca: arco de piedra y, alrededor, la pared del monte.
@@ -391,13 +393,13 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
           const l = (q: readonly [number, number], z: number): V => [q[0] * lado, q[1], z];
           const cuatro = (a: V, b: V, d: V, e: V, col: Color, luz?: number) => (lado > 0 ? m.cuad(a, b, d, e, col, luz) : m.cuad(b, a, e, d, col, luz));
           for (let j = 0; j < 4; j++) cuatro(l(HUECO[j], 0.4), l(BOCA[j], 0.4), l(BOCA[j + 1], 0.4), l(HUECO[j + 1], 0.4), PIEDRA, 0.98 + 0.08 * (j % 2));
-          // Roca abajo y nieve en lo alto.
+          // Roca abajo y, en lo alto, nieve o matorral.
           const pared = (j: number, y0: number, y1: number, luz: number) => {
             const [p0, p1] = [cumbre(j, lado), cumbre(j + 1, lado)];
             const nevado = (y: number, arriba: number) => arriba - Math.max(0, Math.min(arriba - y, 3 + 3 * ruido(j, lado * 91)));
             const [h0, h1] = [nevado(y0, p0[1]), nevado(y1, p1[1])];
             cuatro(l([p0[0], y0], 0), l([p1[0], y1], 0), l([p1[0], h1], 0), l([p0[0], h0], 0), ROCA[j % 2], luz);
-            cuatro(l([p0[0], h0], 0), l([p1[0], h1], 0), l(p1, 0), l(p0, 0), NIEVE, luz + 0.06);
+            cuatro(l([p0[0], h0], 0), l([p1[0], h1], 0), l(p1, 0), l(p0, 0), cima, luz + 0.06);
           };
           for (let j = 0; j < 3; j++) pared(j, BOCA[4 - j][1], BOCA[3 - j][1], 0.92);
           for (let j = 3; j < 6; j++) pared(j, -45, -45, 0.88 + 0.06 * (j % 2));

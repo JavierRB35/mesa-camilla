@@ -4,6 +4,7 @@
  */
 import { AZUL, CAL, cara, CIPRES, type Color, FACHADAS, FIESTA, hex, LUZ, Malla, MAR, mezcla, NEGRO, NIEVE, OLIVO, PALMA, PASTO, PIEDRA, POSTE, PUERTAS, RAYA, ROCA, TEJA, TRONCO, type V } from './formas';
 import { COSTA, HUECO_COSTA } from './costa';
+import { ESCAPADAS, HUECO_ESCAPADAS } from './escapadas';
 import { AGUA, almenado, arcos, ARENISCA, campanario, casita, castillo, cerro, cuatroAguas, DORADO, GRANITO, hueco, LADRILLO, LAVA, molino, MONTE_BAJO, PIZARRA, torre } from './piezas';
 import type { Casas } from './recorridos';
 import { ROTONDAS } from './rotondas';
@@ -27,6 +28,7 @@ const DIBUJOS = {
   ...SITIOS,
   ...COSTA,
   ...TIERRAS,
+  ...ESCAPADAS,
   ...ROTONDAS,
   iglesia,
   /** Castellón: el Fadrí, ocho lados y solo en la plaza. */
@@ -432,6 +434,7 @@ export const HUECO_HITO: Record<Hito, number> = {
   ...HUECO_SITIO,
   ...HUECO_COSTA,
   ...HUECO_TIERRAS,
+  ...HUECO_ESCAPADAS,
   cibeles: 0, espanya: 0, puertadelmar: 0, luceros: 0,
 };
 

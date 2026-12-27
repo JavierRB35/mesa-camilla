@@ -150,7 +150,7 @@ export class Ruta {
   readonly clima: Clima;
   readonly recorrido: Recorrido;
   /** Primer punto y último de la montaña, si la hay. */
-  private monte: readonly [number, number] | null = null;
+  monte: readonly [number, number] | null = null;
   private costas: Tramo[] = [];
   private ciudades: Tramo[] = [];
   private autovias: Tramo[] = [];
@@ -219,7 +219,7 @@ export class Ruta {
       const e = entre[j];
       if (l.zona === 'puerto') {
         const m0 = i;
-        para(l, pon('puerto', 70, l.nombre, e.paisaje, { via: l.via }));
+        para(l, pon('puerto', 70, l.nombre, e.paisaje, { via: l.via, hitos: enPuntos(l.hitos, 70) }));
         if (tunel) pon('tunel', tunel, 'Túnel', e.paisaje);
         pon('puerto', MONTE - 70, '', e.paisaje);
         this.monte = [m0, i];
