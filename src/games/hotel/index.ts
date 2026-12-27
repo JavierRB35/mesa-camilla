@@ -1909,9 +1909,9 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       const at = (s.pos[seat] + n) % SQUARES.length;
       const t = hostOf(s, at);
       if (t < 0) return [];
-      const by = typeof SQUARES[at] === 'number' ? '' : `, por ${placeOf(at)}`;
+      const by = typeof SQUARES[at] === 'number' ? '' : `, ${placeOf(at).replace(/^\S+ /, '')}`;
       const o = s.owner[t];
-      return [{ n, name: `${this.town(t)}${by}`, what: o < 0 ? `libre, ${ptas(TOWNS[t].price)}` : holds(s, t, seat) ? 'tuyo' : shut(s, t) ? 'cerrado' : ptas(night(s, t)), color: o < 0 ? '' : IDENTITIES[this.seat(o).identity].color, bad: o >= 0 && !holds(s, t, seat) && !shut(s, t) }];
+      return [{ n, name: this.town(t), what: o < 0 ? `libre, ${ptas(TOWNS[t].price)}` : `${holds(s, t, seat) ? 'tuyo' : shut(s, t) ? 'cerrado' : by ? money(night(s, t)) : ptas(night(s, t))}${by}`, color: o < 0 ? '' : IDENTITIES[this.seat(o).identity].color, bad: o >= 0 && !holds(s, t, seat) && !shut(s, t) }];
     });
   }
 

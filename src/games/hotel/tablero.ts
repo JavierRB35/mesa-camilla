@@ -47,7 +47,7 @@ const TAG_OFF: Record<number, XY> = { 7: [0, -26], 10: [-40, 0] };
 /** Los rótulos de elegir son más altos: Albarracín se aparta de Pedraza; Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
 const PICK_OFF: Record<number, XY> = { 6: [0, 14], 8: [0, -4], 9: [-78, 14] };
 /** Los rótulos de las casillas de sucesos que quedarían encima de otro. */
-const SPOT_OFF: Record<number, XY> = { 6: [-14, -30], 8: [10, 36], 11: [20, -20], 15: [40, 0], 18: [-30, 0], 27: [-40, 0], 32: [-30, 0] };
+const SPOT_OFF: Record<number, XY> = { 3: [-50, 0], 6: [20, -30], 8: [10, 36], 11: [20, -20], 15: [40, 0], 18: [-30, 0], 27: [-40, 0], 32: [-30, 0] };
 
 /**
  * Alfombras de las entradas: dónde empieza cada una (el borde de su casilla que da al campo libre) y hacia
@@ -55,7 +55,7 @@ const SPOT_OFF: Record<number, XY> = { 6: [-14, -30], 8: [10, 36], 11: [20, -20]
  */
 const RUGS: Record<number, [number, number, number]> = {
   3: [677, 316, 3], 6: [946, 330, 5], 8: [1120, 354, 14], 11: [1398, 396, 12], 15: [1417, 502, -19],
-  18: [1291, 648, -90], 24: [759, 790, 180], 27: [447, 780, 88], 30: [499, 541, 104], 32: [502, 434, 37],
+  18: [1291, 648, -90], 24: [759, 860, 0], 27: [447, 780, 88], 30: [499, 541, 104], 32: [502, 434, 37],
 };
 
 /** De atrás hacia delante: lo de abajo tapa a lo de arriba. */
@@ -207,7 +207,7 @@ export class HotelMap {
       const cost = h('i', {});
       const stars = h('s', {});
       const fame = h('em', {});
-      const mode = h('q', { hidden: true });
+      const mode = h('q', { hidden: true, ...(t === 9 ? { style: 'left:78%' } : {}) });
       const el = h('div', { class: 'ho-tag', style: `left:${SITES[t].label[0] + (TAG_OFF[t]?.[0] ?? 0)}px;top:${SITES[t].label[1] + (TAG_OFF[t]?.[1] ?? 0)}px` }, mode, name, cost, fame, stars);
       this.tags.push({ el, name, cost, stars, fame, mode, key: '' });
       this.labels.append(el);
@@ -360,7 +360,7 @@ export class HotelMap {
     const who = [L.owner[t], L.half[t]].filter((i) => i >= 0);
     g.stars.replaceChildren(...who.map((i) => h('u', { html: tokenSvg(L.ids[i], 34) })), stars ? h('span', {}, stars) : '');
     g.el.classList.toggle('alta', mine && now.high);
-    // La moda, encima del rótulo: se ve de lejos qué pueblo cobra el doble y cuál la mitad.
+    // La moda, encima del rótulo (en Cazorla, a la derecha: Consuegra tiene ahí sus estrellas): se ve de lejos qué pueblo cobra el doble y cuál la mitad.
     g.mode.hidden = !trend;
     g.mode.className = trend;
     if (trend) g.mode.replaceChildren(h('u', { html: trend === 'sube' ? STAR : RAIN }), trend === 'sube' ? 'De moda' : 'En desgracia');
