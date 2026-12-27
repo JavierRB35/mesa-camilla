@@ -57,6 +57,12 @@ export const DARES: string[] = [
 
 type Pile = readonly string[];
 const PILES = {
+  /** La moda: por qué se llena un pueblo y por qué se vacía otro («{p}»), de playa o de interior. */
+  moda: ['Una actriz veranea en {p}', 'En {p} sirven la tortilla del año', 'Una abuela de {p} es famosa en todo el mundo', 'Dicen que el agua de {p} quita las arrugas', 'Han visto a un futbolista en calcetines por {p}', 'La cobertura de {p} es malísima, y a la gente le encanta', 'Todo el mundo se hace la misma foto en {p}'],
+  desgraciaMar: ['Plaga de medusas en {p}', 'Las gaviotas mandan en {p}', 'En {p} hay que reservar sitio para la toalla', 'El karaoke de {p} no cierra nunca', 'Una croqueta en {p} cuesta como una cena'],
+  desgraciaMonte: ['Obras con martillo neumático en {p}', 'El gallo de {p} canta a las tres', 'En {p} solo queda sopa', 'La tuna acampa en {p}'],
+  mantiene: ['El mármol no se frota solo', 'El jardinero cobra por hoja', 'La piscina se ha bebido medio pantano', 'Hasta las toallas llevan abogado', 'El de la lámpara de araña viene de Viena'],
+  puerta: ['Con alfombra y todo', 'El felpudo pone «Bienvenido». Y el precio', 'Ha puesto hasta un botones', 'Por aquí se entra y se paga'],
   /** Quejas y piropos de los huéspedes, según lo que hay construido. */
   noche0: ['Vistas magníficas: no había paredes.', 'Muy ventilado. Demasiado.', 'La ducha era la lluvia.', 'Dormí junto a un saco de cemento. Encantador.', 'El desayuno lo trajeron las hormigas.', 'Mil estrellas. Todas arriba.'],
   noche1: ['El colchón y yo ya nos tuteamos.', 'La llave abría las cuatro habitaciones.', 'El váter hacía eco.', 'Pedí wifi y me trajeron una revista.', 'La almohada era una idea.', 'Baño compartido. Y cepillo.', 'La toalla venía ya mojada.'],

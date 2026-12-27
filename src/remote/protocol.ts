@@ -591,6 +591,10 @@ export interface HotelTownInfo {
   name: string;
   /** Playa o interior. */
   kind: 'p' | 'i';
+  /** «Sencillo», «Con encanto» o «De lujo»; vacío en partidas de antes. */
+  rank: string;
+  /** De moda («sube», cobra el doble), en desgracia («baja», la mitad) o nada. */
+  trend: string;
   stars: number;
   /** Lo que cuesta dormir hoy. */
   night: number;
@@ -614,8 +618,10 @@ export interface HotelMine extends HotelTownInfo {
   next: number;
   /** A medias con otro jugador. */
   half: boolean;
+  /** Entradas que tiene puestas. */
+  doors: number;
 }
-export type HotelAsk = 'turn' | 'buy' | 'home' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank' | 'hacienda' | 'bribe' | 'nights' | 'sell';
+export type HotelAsk = 'turn' | 'buy' | 'home' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank' | 'hacienda' | 'bribe' | 'nights' | 'sell' | 'door';
 
 export interface HotelPhoneView {
   game: 'hotel';
@@ -668,6 +674,8 @@ export interface HotelPhoneView {
   /** Pueblo del que se habla (comprar, subasta, sociedad) y su precio. */
   town: (HotelTownInfo & { price: number; cheap: number }) | null;
   options: HotelTownInfo[];
+  /** Al pasar por la Salida: entradas que puede poner. `where`: entre qué pueblos está la casilla; `k`: lo que cuesta; `night`: lo que cobrará por noche. */
+  doors: { at: number; town: number; name: string; place: string; where: string; k: number; night: number }[];
   offer: { from: string; give: string; get: string; cash: number } | null;
   /** Precio más bajo y más alto en la boda. */
   range: [number, number];

@@ -44,18 +44,18 @@ describe('Pensión completa: precios', () => {
   it('la noche es la de la tabla aprobada, también en temporada', () => {
     const winter = { round: 4, heat: -1, stars: [] as number[] };
     const summer = { round: 1, heat: -1, stars: [] as number[] };
-    expect([0, 1, 2, 3, 4].map((k) => night(winter, COMBARRO, k))).toEqual([20, 50, 90, 140, 220]);
-    expect([0, 1, 2, 3, 4].map((k) => night(winter, BENIDORM, k))).toEqual([50, 130, 250, 400, 600]);
-    expect([0, 1, 2, 3, 4].map((k) => night(summer, BENIDORM, k))).toEqual([80, 190, 380, 600, 900]);
+    expect([0, 1, 2, 3, 4].map((k) => night(winter, COMBARRO, k))).toEqual([20, 50, 100, 160, 240]);
+    expect([0, 1, 2, 3, 4].map((k) => night(winter, BENIDORM, k))).toEqual([50, 120, 240, 380, 580]);
+    expect([0, 1, 2, 3, 4].map((k) => night(summer, BENIDORM, k))).toEqual([70, 180, 360, 580, 860]);
     expect(night(winter, CONSUEGRA, 4)).toBeGreaterThan(night(summer, CONSUEGRA, 4));
-    expect(starCost(BENIDORM)).toBe(300);
-    expect(starCost(COMBARRO)).toBe(110);
+    expect(starCost(BENIDORM)).toBe(290);
+    expect(starCost(COMBARRO)).toBe(120);
   });
   it('con ola de calor, solo los hoteles con piscina cobran el doble', () => {
     const s = { round: 1, heat: 2, stars: [] as number[] };
-    expect(night(s, BENIDORM, 2)).toBe(380);
-    expect(night(s, BENIDORM, 3)).toBe(1200);
-    expect(night({ ...s, round: 3 }, BENIDORM, 3)).toBe(600);
+    expect(night(s, BENIDORM, 2)).toBe(360);
+    expect(night(s, BENIDORM, 3)).toBe(1160);
+    expect(night({ ...s, round: 3 }, BENIDORM, 3)).toBe(580);
   });
 });
 
@@ -65,7 +65,7 @@ describe('Pensión completa: el turno', () => {
     expect(s.phase).toBe('buy');
     const b = ok(act(s, 0, { t: 'buy', yes: true }));
     expect(b.owner[BENIDORM]).toBe(0);
-    expect(b.cash[0]).toBe(2000 - 500);
+    expect(b.cash[0]).toBe(2000 - 480);
     expect(b.turn).toBe(1);
     let a = ok(act(s, 0, { t: 'buy', yes: false }));
     expect(pending(a)).toEqual([0, 1, 2]);
@@ -87,8 +87,8 @@ describe('Pensión completa: el turno', () => {
   });
   it('en el de otro se paga la noche; en el suyo se descansa', () => {
     const s = landOn(owned(make(), BENIDORM, 1, 4), sq(BENIDORM));
-    expect(s.cash).toEqual([1100, 2900, 2000]);
-    expect(s.earned[1]).toBe(900);
+    expect(s.cash).toEqual([1140, 2860, 2000]);
+    expect(s.earned[1]).toBe(860);
     const m = landOn(owned(make(), BENIDORM, 0, 4), sq(BENIDORM));
     expect(m.cash[0]).toBe(2000);
     expect(m.turn).toBe(1);
@@ -97,9 +97,9 @@ describe('Pensión completa: el turno', () => {
     const base = owned(owned(make(), BENIDORM, 1, 4), COMBARRO, 0, 1);
     base.cash[0] = 10;
     const s = landOn(base, sq(BENIDORM));
-    // 10 + 55 de la estrella + 90 de la parcela.
+    // 10 + 60 de la estrella + 100 de la parcela.
     expect(s.cash[0]).toBe(0);
-    expect(s.cash[1]).toBe(2155);
+    expect(s.cash[1]).toBe(2170);
     expect(s.owner[COMBARRO]).toBe(-1);
     expect(s.dishes[0]).toBe(1);
     expect(s.log.map((x) => x.t)).toEqual(['roll', 'sell', 'sell', 'pay', 'dishes']);
@@ -118,7 +118,7 @@ describe('Pensión completa: el turno', () => {
     let s = owned(make(), BENIDORM, 0, 3);
     s = ok(act(s, 0, { t: 'build', town: BENIDORM }));
     expect(s.stars[BENIDORM]).toBe(4);
-    expect(s.cash[0]).toBe(1700);
+    expect(s.cash[0]).toBe(1710);
     expect(act(s, 0, { t: 'build', town: BENIDORM })).toMatch(/Solo una/);
     s.done = false;
     expect(act(s, 0, { t: 'build', town: BENIDORM })).toMatch(/Gran Hotel/);
@@ -176,15 +176,15 @@ describe('Pensión completa: tratos y sociedades', () => {
     expect(pending(s)).toEqual([1]);
     s = ok(act(s, 1, { t: 'half', yes: true }));
     expect(s.half[BENIDORM]).toBe(0);
-    expect(s.cash[0]).toBe(2000 - 380 - 550);
-    expect(worth(s, 0)).toBe(s.cash[0] + 550);
+    expect(s.cash[0]).toBe(2000 - 360 - 530);
+    expect(worth(s, 0)).toBe(s.cash[0] + 530);
     expect(s.turn).toBe(1);
     // Otro duerme: mitad para cada uno. Y la obra, a medias.
     const c = [...s.cash];
     const t2 = landOn({ ...s, turn: 2 }, sq(BENIDORM));
-    expect([t2.cash[0] - c[0], t2.cash[1] - c[1]]).toEqual([190, 190]);
+    expect([t2.cash[0] - c[0], t2.cash[1] - c[1]]).toEqual([180, 180]);
     const b = ok(act({ ...s, turn: 0 }, 0, { t: 'build', town: BENIDORM }));
-    expect([c[0] - b.cash[0], c[1] - b.cash[1]]).toEqual([150, 150]);
+    expect([c[0] - b.cash[0], c[1] - b.cash[1]]).toEqual([145, 145]);
     expect(halfPrice(b, BENIDORM)).toBe(invested(b, BENIDORM) / 2);
   });
   it('con cuatro no hay sociedades', () => {
@@ -209,7 +209,7 @@ describe('Pensión completa: sucesos', () => {
     s = ok(act(s, 1, { t: 'pick', town: 7 }));
     s = ok(act(s, 2, { t: 'pick', town: 0 }));
     s = ok(act(s, 3, { t: 'pick', town: 7 }));
-    expect(s.cash).toEqual([1810, 1810, 2000, 2380]);
+    expect(s.cash).toEqual([1820, 1820, 2000, 2360]);
   });
   it('la boda es del dueño más barato; si empatan, a repartir', () => {
     const base = owned(owned(make(), BENIDORM, 0), COMBARRO, 1);
@@ -279,8 +279,8 @@ describe('Pensión completa: hasta que quede uno', () => {
   });
   it('en la recta final las noches suben en cada ronda y la Salida no paga', () => {
     const s = owned(long(), BENIDORM, 1, 4);
-    // 500 × 1,2 (Gran Hotel) × 1,5 (verano) × 1,75 (primera ronda de la recta final).
-    expect(night(s, BENIDORM)).toBe(1580);
+    // 480 × 1,2 (Gran Hotel) × 1,5 (verano) × 1,75 (primera ronda de la recta final).
+    expect(night(s, BENIDORM)).toBe(1510);
     expect(night({ ...s, round: RISE_FROM + 1 }, BENIDORM)).toBeGreaterThan(night(s, BENIDORM));
     const r = landOn(long(), 5);
     expect(r.lap[0]).toBe(1);
@@ -291,7 +291,7 @@ describe('Pensión completa: hasta que quede uno', () => {
     expect(s.out).toEqual([1, 0, 0]);
     expect(s.owner[COMBARRO]).toBe(-1);
     expect(s.cash[0]).toBe(0);
-    expect(s.cash[1]).toBe(2000 + 155);
+    expect(s.cash[1]).toBe(2000 + 170);
     expect(s.log.at(-1)).toMatchObject({ t: 'out', seat: 0, place: 3 });
     const mine = { ...s, turn: 0, phase: 'turn' as const };
     expect(pending(mine)).toEqual([0]);
@@ -312,7 +312,7 @@ describe('Pensión completa: hasta que quede uno', () => {
     expect(act(s, 0, { t: 'rule', what: 'cierra' })).toBeTypeOf('string');
     const before = night(s, BENIDORM);
     const up = ok(act(s, 0, { t: 'rule', what: 'sube' }));
-    expect(night(up, BENIDORM)).toBe(r10(500 * 1.2 * 1.5 * (1 + RISE) * 1.25));
+    expect(night(up, BENIDORM)).toBe(r10(480 * 1.2 * 1.5 * (1 + RISE) * 1.25));
     expect(night(ok(act(s, 0, { t: 'rule', what: 'baja' })), BENIDORM)).toBeLessThan(before);
     expect(up.turn).toBe(1);
     // Quien duerme allí paga lo que ha dicho el inspector, y se cuenta cuánto costaba sin él.
@@ -500,14 +500,14 @@ describe('Pensión completa: rutas, dados y salida igualada', () => {
   });
   it('dos pueblos de la misma ruta suben sus noches un 25 %; la ruta entera, un 50 %', () => {
     const one = owned({ ...plus(), round: 4 }, COMBARRO, 0, 4);
-    expect(night(one, COMBARRO)).toBe(220);
+    expect(night(one, COMBARRO)).toBe(240);
     const two = owned(one, CUDILLERO, 0);
-    expect([night(two, COMBARRO), routeBonus(two, COMBARRO)]).toEqual([270, 25]);
+    expect([night(two, COMBARRO), routeBonus(two, COMBARRO)]).toEqual([300, 25]);
     const all = owned(two, HONDARRIBIA, 0);
-    expect([night(all, COMBARRO), routeBonus(all, HONDARRIBIA)]).toEqual([320, 50]);
+    expect([night(all, COMBARRO), routeBonus(all, HONDARRIBIA)]).toEqual([360, 50]);
     // Lo de otro no suma, y en las partidas guardadas de antes no hay rutas.
     expect(routeBonus(owned(one, CUDILLERO, 1), COMBARRO)).toBe(0);
-    expect(night({ ...all, plus: undefined }, COMBARRO)).toBe(220);
+    expect(night({ ...all, plus: undefined }, COMBARRO)).toBe(240);
   });
   it('a medias, vale la ruta de cualquiera de los dos socios', () => {
     const s = owned(owned(plus(5), COMBARRO, 1, 1, 0), CUDILLERO, 0);
@@ -540,7 +540,7 @@ describe('Pensión completa: rutas, dados y salida igualada', () => {
     const s = landOn(owned(plus(), BENIDORM, 0, 2), sq(BENIDORM));
     expect([s.phase, pending(s)]).toEqual(['home', [0]]);
     const yes = ok(act(s, 0, { t: 'home', yes: true }));
-    expect([yes.stars[BENIDORM], yes.cash[0], yes.turn]).toEqual([3, 1700, 1]);
+    expect([yes.stars[BENIDORM], yes.cash[0], yes.turn]).toEqual([3, 1710, 1]);
     const no = ok(act(s, 0, { t: 'home', yes: false }));
     expect([no.stars[BENIDORM], no.cash[0], no.turn]).toEqual([2, 2000, 1]);
     expect(landOn(owned(plus(), BENIDORM, 0, 4), sq(BENIDORM)).phase).toBe('turn');
@@ -637,9 +637,9 @@ describe('Pensión completa: capitalismo descarnado', () => {
   });
   it('límites: ni por debajo del banco, ni a medias, ni tras una obra, ni en la última ronda de la corta', () => {
     const s = owned(raw(5, { partners: true }), BENIDORM, 0, 1);
-    expect(bankPrice(s, BENIDORM)).toBe(400);
+    expect(bankPrice(s, BENIDORM)).toBe(390);
     const go = (x: HState, k = 450) => act(x, 0, { t: 'auction', town: BENIDORM, k });
-    expect(go(s, 390)).toContain('El banco');
+    expect(go(s, 380)).toContain('El banco');
     expect(go(s, 455)).toContain('diez en diez');
     expect(go(s, 1010)).toContain('Nadie lleva');
     expect(go(owned(s, BENIDORM, 0, 1, 2))).toContain('a medias');
@@ -655,13 +655,13 @@ describe('Pensión completa: capitalismo descarnado', () => {
   });
   it('los becarios cobran la mitad y con un uno o un dos se cae la obra', () => {
     const s = owned(raw(), BENIDORM, 0, 1);
-    expect([buildShare(s, BENIDORM), cheapShare(s, BENIDORM)]).toEqual([300, 150]);
+    expect([buildShare(s, BENIDORM), cheapShare(s, BENIDORM)]).toEqual([290, 145]);
     const seen = new Map<number, number>();
     for (let seed = 1; seed < 60; seed++) {
       const r = ok(act({ ...s, seed }, 0, { t: 'build', town: BENIDORM, cheap: true }));
       const x = r.log[0];
       if (x.t !== 'build' && x.t !== 'crash') throw new Error(x.t);
-      expect(r.cash[0]).toBe(850);
+      expect(r.cash[0]).toBe(855);
       expect(r.works).toBe(BENIDORM);
       expect([x.t, r.stars[BENIDORM]]).toEqual((x.die ?? 0) <= 2 ? ['crash', 1] : ['build', 2]);
       seen.set(x.die ?? 0, 1);
@@ -779,15 +779,15 @@ describe('Pensión completa: noches con dado', () => {
     for (const i of [0, 1, 2]) s = ok(act(s, i, { t: 'pick', town: i === 2 ? 0 : BENIDORM }));
     expect(s.cash).toEqual([20000 - 3 * each, 20000 - 3 * each, 20000 + 6 * each]);
   });
-  it('unos pueblos son mucho más caros que otros, y más según la época del año', () => {
+  it('sin entradas (partidas guardadas), unos pueblos son mucho más caros que otros, y más según la época del año', () => {
     const by = [...TOWNS].sort((a, b) => a.price - b.price);
-    expect([by[0].name, by.at(-1)!.name, by.at(-2)!.name]).toEqual(['La Pobla de Vallbona', 'Marbella', 'Benidorm']);
-    const [marbella, pobla] = [10, 6];
+    expect([by[0].name, by.at(-1)!.name, by.at(-2)!.name]).toEqual(['Aínsa', 'Marbella', 'Benidorm']);
+    const [marbella, ainsa] = [10, 3];
     const summer = { round: 1, heat: -1, stars: [] as number[], perNight: true as const };
     const winter = { ...summer, round: 4 };
     expect(night(summer, marbella, 4)).toBeGreaterThan(night(winter, marbella, 4) * 2);
-    expect(night(winter, pobla, 4)).toBeGreaterThan(night(summer, pobla, 4) * 2);
-    expect(night(summer, marbella, 4)).toBeGreaterThan(night(summer, pobla, 4) * 10);
+    expect(night(winter, ainsa, 4)).toBeGreaterThan(night(summer, ainsa, 4) * 2);
+    expect(night(summer, marbella, 4)).toBeGreaterThan(night(summer, ainsa, 4) * 5);
   });
   it('hay el triple de dinero fuera de las noches; las partidas de antes siguen igual', () => {
     const cash = (o: object) => create(3, { laps: 3, partners: true, race: true, plus: true, ...o }, 3).cash;
@@ -796,7 +796,7 @@ describe('Pensión completa: noches con dado', () => {
     expect(landOn(nights(), 5).cash[0]).toBe(20000 + 900);
     expect(landOn(owned(nights(), BENIDORM, 0, 3), SQUARES.indexOf('I')).cash[0]).toBe(20000 - 180);
     const old = landOn(owned(make(), BENIDORM, 1, 2), sq(BENIDORM));
-    expect(old.log.at(-1)).toMatchObject({ t: 'pay', k: 380 });
+    expect(old.log.at(-1)).toMatchObject({ t: 'pay', k: 360 });
     expect(old.log.at(-1)).not.toHaveProperty('nights');
   });
 });

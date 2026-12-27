@@ -7,6 +7,8 @@
  * «Capitalismo descarnado» (`raw`): cada uno subasta sus pueblos cuando quiere, hay obras con becarios que
  * a veces se caen, Hacienda pregunta cuánto llevas y al inspector se le puede ofrecer una mordida.
  * Quien cae en el pueblo de otro tira un dado: son las noches que se queda, y las paga una a una (`perNight`).
+ * Al pasar por la Salida se compran entradas en las casillas de sucesos: allí también se duerme (`gates`).
+ * Para que nadie tenga la partida ganada por acabar el hotel más caro: la moda y el mantenimiento (`vogue`).
  * Para reírse: bromas a quien se duerme la siesta, votaciones para todos y postales que meten a otro.
  *
  * Todo son funciones puras: `act` recibe el estado, quién juega y qué hace, y devuelve otro estado
@@ -16,35 +18,37 @@
 import { Rng } from '../../core/rng';
 
 export type Kind = 'p' | 'i';
+/** Categoría del pueblo: sencillo, con encanto o de lujo. */
+export type Rank = 0 | 1 | 2;
+export const RANKS = ['Sencillo', 'Con encanto', 'De lujo'];
 export interface Town {
   name: string;
   price: number;
   /** Playa (temporada alta en verano) o interior (en invierno). */
   kind: Kind;
+  rank: Rank;
 }
 
-/** De lo más exclusivo (Marbella, Benidorm) a lo más barato (La Pobla de Vallbona): todo lo demás sale del precio de la parcela. */
+/** Tres categorías; dentro de cada una, los precios se parecen. */
 export const TOWNS: Town[] = [
-  { name: 'Combarro', price: 180, kind: 'p' },
-  { name: 'Cudillero', price: 200, kind: 'p' },
-  { name: 'Hondarribia', price: 260, kind: 'p' },
-  { name: 'Aínsa', price: 160, kind: 'i' },
-  { name: 'Cadaqués', price: 440, kind: 'p' },
-  { name: 'Sóller', price: 400, kind: 'p' },
-  { name: 'La Pobla de Vallbona', price: 100, kind: 'i' },
-  { name: 'Benidorm', price: 500, kind: 'p' },
-  { name: 'Consuegra', price: 140, kind: 'i' },
-  { name: 'Cazorla', price: 200, kind: 'i' },
-  { name: 'Marbella', price: 600, kind: 'p' },
-  { name: 'Ronda', price: 300, kind: 'i' },
-  { name: 'Haría', price: 340, kind: 'p' },
-  { name: 'Trujillo', price: 220, kind: 'i' },
-  { name: 'Pedraza', price: 240, kind: 'i' },
-  { name: 'Sanabria', price: 180, kind: 'i' },
+  { name: 'Combarro', price: 200, kind: 'p', rank: 0 },
+  { name: 'Cudillero', price: 200, kind: 'p', rank: 0 },
+  { name: 'Hondarribia', price: 320, kind: 'p', rank: 1 },
+  { name: 'Aínsa', price: 180, kind: 'i', rank: 0 },
+  { name: 'Cadaqués', price: 460, kind: 'p', rank: 2 },
+  { name: 'Sóller', price: 440, kind: 'p', rank: 2 },
+  { name: 'Albarracín', price: 300, kind: 'i', rank: 1 },
+  { name: 'Benidorm', price: 480, kind: 'p', rank: 2 },
+  { name: 'Consuegra', price: 180, kind: 'i', rank: 0 },
+  { name: 'Cazorla', price: 280, kind: 'i', rank: 1 },
+  { name: 'Marbella', price: 500, kind: 'p', rank: 2 },
+  { name: 'Ronda', price: 440, kind: 'i', rank: 2 },
+  { name: 'Haría', price: 320, kind: 'p', rank: 1 },
+  { name: 'Trujillo', price: 280, kind: 'i', rank: 1 },
+  { name: 'Pedraza', price: 300, kind: 'i', rank: 1 },
+  { name: 'Sanabria', price: 180, kind: 'i', rank: 0 },
 ];
 export const NT = TOWNS.length;
-/** El nombre para sitios estrechos: a La Pobla de Vallbona se le llama La Pobla. */
-export const brief = (name: string): string => name.replace(/^La Pobla de .*/, 'La Pobla');
 
 /**
  * Rutas: con dos pueblos de la misma, sus noches cuestan un 25 % más; con la ruta entera, un
@@ -71,10 +75,40 @@ export type Square = number | 'S' | 'P' | 'E' | 'I' | 'F' | 'B' | 'L' | 'Z';
 export const SQUARES: Square[] = ['S', 0, 0, 'P', 1, 1, 'E', 2, 'I', 3, 3, 'F', 4, 4, 5, 'P', 6, 6, 'E', 7, 7, 'B', 8, 9, 'L', 10, 10, 'Z', 11, 12, 'P', 13, 'E', 14, 15, 15];
 export const NC = SQUARES.length;
 
+/**
+ * Entradas: en cada casilla de sucesos (menos el autobús, que se lleva el coche a otro sitio) cabe una, de
+ * cualquiera de los dos pueblos de antes o los dos de después. Así cada una la quieren varios.
+ */
+export const DOORS: Record<number, number[]> = Object.fromEntries(
+  SQUARES.flatMap((q, at) => {
+    if (typeof q === 'number' || q === 'S' || q === 'B') return [];
+    const side = (dir: 1 | -1): number[] => {
+      const out: number[] = [];
+      for (let k = 1; out.length < 2; k++) {
+        const t = SQUARES[(at + dir * k + NC) % NC];
+        if (typeof t === 'number' && !out.includes(t)) out.push(t);
+      }
+      return out;
+    };
+    return [[at, [...side(-1).reverse(), ...side(1)]]];
+  }),
+);
+export const DOOR_SQUARES = Object.keys(DOORS).map(Number);
+/** Cómo se llama cada casilla de sucesos, con su artículo; y entre qué pueblos está, que hay varias iguales. */
+export const PLACES: Record<Exclude<Square, number>, string> = { S: 'la Salida', P: 'la postal', E: 'el suceso', I: 'la tasa', F: 'la feria', B: 'el autobús', L: 'la lotería', Z: 'la siesta' };
+export const placeOf = (at: number): string => PLACES[SQUARES[at] as Exclude<Square, number>] ?? '';
+export const between = (at: number): string => `entre ${TOWNS[DOORS[at][1]].name} y ${TOWNS[DOORS[at][2]].name}`;
+/** Entradas que puede tener un pueblo, y lo que cuesta cada una (en parte de la parcela). */
+export const MAX_DOORS = 2;
+const DOOR = 0.5;
+
 export const START_CASH = 2000;
 export const SALARY = 300;
 /** Lo que cobra de más por la Salida quien va último, para que no se escape nadie. */
 export const HELP = 200;
+/** Lo mismo cuando se juega con entradas: se paga más a menudo y los hoteles terminados cobran más. Medido con partidas simuladas. */
+export const START_DOORS = 8000;
+export const SALARY_DOORS = 1200;
 export const MAX_STARS = 4;
 /** Desde estas estrellas el hotel tiene piscina (ola de calor). */
 export const POOL_STARS = 3;
@@ -154,7 +188,11 @@ export const WEDDING_MIN = 50;
 export const WEDDING_MAX = 400;
 export const PER_STAR = 20;
 export const STAR_NAMES = ['Parcela', 'Pensión', 'Hostal', 'Hotel', 'Gran Hotel'];
+/** Lo que vale la noche, en parte de la parcela, según las estrellas. En partidas guardadas de antes de las entradas. */
 const NIGHT = [0.1, 0.25, 0.5, 0.8, 1.2];
+/** Ahora las primeras estrellas dan poco y la última pega el salto; con el hotel terminado, el lujo se paga. */
+const SHAPE = [0.07, 0.17, 0.3, 0.5, 1];
+const FULL: Record<Rank, number> = { 0: 1.3, 1: 1.65, 2: 2 };
 /**
  * Con el dado de las noches se paga de media tres veces y media lo de antes: los precios no se tocan y hay el
  * triple de dinero en todo lo que no son pueblos ni obras (lo eligió Javi). Medido con partidas simuladas.
@@ -235,7 +273,7 @@ export const NEWS: { text: string; k: number; per: 'cabeza' | 'pueblo' | 'estrel
 ];
 /** Lo que decide el inspector. */
 export type Ruling = 'sube' | 'baja' | 'cierra';
-export type Phase = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'event' | 'inspect' | 'prank' | 'home' | 'bribe' | 'nights' | 'sell' | 'over';
+export type Phase = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'event' | 'inspect' | 'prank' | 'home' | 'bribe' | 'nights' | 'sell' | 'door' | 'over';
 
 export interface Offer {
   from: number;
@@ -262,7 +300,9 @@ export type Step = { c: number[] } & (
   | { t: 'postal'; seat: number; card: number; k: number; other?: number }
   | { t: 'rest'; seat: number; town: number | null }
   /** Ha caído en el pueblo de otro y va a tirar el dado de las noches; `k`: lo que cuesta cada una. */
-  | { t: 'arrive'; seat: number; town: number; k: number }
+  | { t: 'arrive'; seat: number; town: number; k: number; door?: number }
+  /** Pone una entrada de su pueblo en la casilla `at`. */
+  | { t: 'door'; seat: number; town: number; at: number; k: number }
   /** `nights`: cuántas noches y a cuánto cada una; `rolled`, si han salido en el dado (en el puente, no). */
   | { t: 'pay'; seat: number; town: number; k: number; due: number; to: [number, number][]; verdict?: Verdict; plain?: number; nights?: number; each?: number; rolled?: true }
   | { t: 'shut'; seat: number; town: number }
@@ -289,6 +329,10 @@ export type Step = { c: number[] } & (
   | { t: 'wedding'; offers: number[]; winners: number[]; k: number }
   | { t: 'heat' }
   | { t: 'season'; season: 0 | 1 }
+  /** La moda de la temporada (-1: ninguno). */
+  | { t: 'vogue'; up: number; down: number }
+  /** Mantenimiento de sus hoteles de lujo terminados: lo que paga y lo que debía. */
+  | { t: 'upkeep'; seat: number; k: number; due: number; towns: number[] }
   | { t: 'rise'; pct: number; first: boolean }
   | { t: 'out'; seat: number; k: number; place: number }
   | { t: 'route'; seat: number; route: number; all: boolean }
@@ -334,6 +378,10 @@ export interface HState {
   plus?: true;
   /** Se tira un dado para saber cuántas noches se queda uno, y se paga por noche. No está en partidas guardadas de antes. */
   perNight?: true;
+  /** Entradas: de qué pueblo es la de cada casilla (-1: ninguna). Con ellas van los precios por categorías. No está en partidas guardadas de antes. */
+  gates?: number[];
+  /** Qué pueblo está de moda y cuál en desgracia esta temporada (-1: ninguno). Va con las entradas. */
+  vogue?: { up: number; down: number };
   /** Reglas de «capitalismo descarnado», de la 1.39. No está en partidas guardadas de antes. */
   raw?: true;
   /** Subasta de un pueblo con dueño (en las del banco, nada), y en qué temporada se quedó sin vender cada pueblo (nadie pujó o su dueño dijo que no). */
@@ -391,6 +439,8 @@ export interface HState {
 export type Act =
   | { t: 'roll'; n?: 1 | 2 }
   | { t: 'nights' }
+  /** Compra una entrada en la casilla `at` para `town`; con `at` a -1, ninguna. */
+  | { t: 'door'; at: number; town: number }
   | { t: 'home'; yes: boolean; cheap?: boolean }
   | { t: 'build'; town: number; cheap?: boolean }
   | { t: 'auction'; town: number; k: number }
@@ -431,21 +481,39 @@ export function routeBonus(s: Partial<Pick<HState, 'plus' | 'owner' | 'half'>>, 
   const n = Math.max(...[owner[t], half[t]].filter((i) => i >= 0).map((i) => all.filter((x) => owner[x] === i || half[x] === i).length));
   return n === all.length ? ROUTE_ALL : n > 1 ? ROUTE_SOME : 0;
 }
-/** Lo que cambia el precio con la época del año: en temporada alta, más del doble que en baja (`perNight`); en partidas de antes, un 50 % más. */
-export const HIGH = 1.75;
-export const LOW = 0.75;
-const tide = (s: Pick<HState, 'round'> & { perNight?: boolean }, t: number): number => (s.perNight ? (inSeason(s, t) ? HIGH : LOW) : inSeason(s, t) ? 1.5 : 1);
+/** Lo que cambia el precio con la época del año: un 20 % más en temporada alta y un 20 % menos en baja. En partidas de antes, otra cuenta. */
+export const HIGH = 1.2;
+export const LOW = 0.8;
+/** La moda: por cuánto cobra el pueblo que se pone de moda y el que cae en desgracia, hasta la temporada siguiente. */
+export const TREND_UP = 2;
+export const TREND_DOWN = 0.5;
+/** De cada cien veces, las que la moda va contra quien más cobra; las demás, a suertes. */
+const TREND_BIAS = 0.8;
+export const trendOf = (s: Pick<Partial<HState>, 'vogue'>, t: number): number => (!s.vogue ? 1 : s.vogue.up === t ? TREND_UP : s.vogue.down === t ? TREND_DOWN : 1);
+const tide = (s: Pick<HState, 'round'> & Pick<Partial<HState>, 'perNight' | 'gates'>, t: number): number => {
+  const high = inSeason(s, t);
+  return s.gates ? (high ? HIGH : LOW) : s.perNight ? (high ? 1.75 : 0.75) : high ? 1.5 : 1;
+};
+const rate = (s: Pick<Partial<HState>, 'gates'>, t: number, stars: number): number => (s.gates ? FULL[TOWNS[t].rank] * SHAPE[stars] : NIGHT[stars]);
 /** Lo que cuesta hoy una noche en un pueblo. */
-export function night(s: Pick<HState, 'round' | 'heat' | 'stars' | 'rise' | 'verdicts' | 'closed'> & Partial<Pick<HState, 'plus' | 'owner' | 'half' | 'perNight'>>, t: number, stars = s.stars[t], pct = s.verdicts?.[t]?.pct ?? 0): number {
+export function night(s: Pick<HState, 'round' | 'heat' | 'stars' | 'rise' | 'verdicts' | 'closed'> & Partial<Pick<HState, 'plus' | 'owner' | 'half' | 'perNight' | 'gates' | 'vogue'>>, t: number, stars = s.stars[t], pct = s.verdicts?.[t]?.pct ?? 0): number {
   if (shut(s, t)) return 0;
-  return r10(TOWNS[t].price * NIGHT[stars] * tide(s, t) * (1 + climb(s)) * (1 + routeBonus(s, t) / 100) * (1 + pct / 100)) * (s.round <= s.heat && stars >= POOL_STARS ? 2 : 1);
+  return r10(TOWNS[t].price * rate(s, t, stars) * tide(s, t) * trendOf(s, t) * (1 + climb(s)) * (1 + routeBonus(s, t) / 100) * (1 + pct / 100)) * (s.round <= s.heat && stars >= POOL_STARS ? 2 : 1);
 }
 /** Lo que se paga de media por caer en un pueblo. */
 export const bill = (s: Parameters<typeof night>[0] & Pick<HState, 'perNight'>, t: number, stars?: number): number => night(s, t, stars) * (s.perNight ? MEAN_NIGHTS : 1);
 /** ¿Lo ha cerrado un inspector? Mientras tanto, allí no paga nadie. */
 export const shut = (s: Pick<HState, 'round' | 'closed'>, t: number): boolean => s.round <= (s.closed?.[t] ?? 0);
-/** Lo pagado por la parcela y sus estrellas. */
-export const invested = (s: Pick<HState, 'stars'>, t: number): number => TOWNS[t].price + s.stars[t] * starCost(t);
+/** Lo que cuesta una entrada de un pueblo, y las que tiene puestas (números de casilla). */
+export const doorCost = (t: number): number => r10(TOWNS[t].price * DOOR);
+export const doorsOf = (s: Pick<HState, 'gates'>, t: number): number[] => DOOR_SQUARES.filter((at) => s.gates?.[at] === t);
+/** Pueblo en el que se duerme al caer en una casilla: el suyo o, si es de sucesos, el de la entrada (-1: ninguno). */
+export const hostOf = (s: Pick<HState, 'gates'>, at: number): number => {
+  const q = SQUARES[at];
+  return typeof q === 'number' ? q : (s.gates?.[at] ?? -1);
+};
+/** Lo pagado por la parcela, sus estrellas y sus entradas. */
+export const invested = (s: Pick<HState, 'stars' | 'gates'>, t: number): number => TOWNS[t].price + s.stars[t] * starCost(t) + doorsOf(s, t).length * doorCost(t);
 export const holds = (s: Pick<HState, 'owner' | 'half'>, t: number, i: number): boolean => s.owner[t] === i || s.half[t] === i;
 export const townsOf = (s: Pick<HState, 'owner' | 'half'>, i: number): number[] => TOWNS.map((_, t) => t).filter((t) => holds(s, t, i));
 /** Pueblos solo suyos: los únicos que entran en tratos. */
@@ -473,8 +541,19 @@ export function canBuild(s: HState, i: number, t: number, cheap = false): boolea
 /** Pueblos donde puede hacer obra; si solo le llega para becarios, también cuentan. */
 export const buildable = (s: HState, i: number): number[] => TOWNS.map((_, t) => t).filter((t) => canBuild(s, i, t) || canBuild(s, i, t, true));
 
+/** Las entradas que `i` puede poner ahora: hace falta un hotel, sitio y dinero (a medias, lo ponen los dos). */
+export function doorsFor(s: HState, i: number): { at: number; town: number }[] {
+  if (!s.gates || isOut(s, i)) return [];
+  const ok = townsOf(s, i).filter((t) => {
+    const other = s.half[t] < 0 ? -1 : s.owner[t] === i ? s.half[t] : s.owner[t];
+    return s.stars[t] > 0 && doorsOf(s, t).length < MAX_DOORS && s.cash[i] >= doorShare(s, t) && (other < 0 || s.cash[other] >= doorShare(s, t));
+  });
+  return DOOR_SQUARES.filter((at) => s.gates![at] < 0).flatMap((at) => DOORS[at].filter((t) => ok.includes(t)).map((town) => ({ at, town })));
+}
+export const doorShare = (s: Pick<HState, 'half'>, t: number): number => doorCost(t) / (s.half[t] >= 0 ? 2 : 1);
+
 /** Lo que daría el banco por un pueblo con sus estrellas: de ahí no baja el precio de salida. */
-export const bankPrice = (s: Pick<HState, 'stars'>, t: number): number => Math.ceil(invested(s, t) / 20) * 10;
+export const bankPrice = (s: Pick<HState, 'stars' | 'gates'>, t: number): number => Math.ceil(invested(s, t) / 20) * 10;
 /** Temporadas que han pasado: un pueblo sin vender no vuelve a subasta hasta la siguiente. */
 const seasonNo = (s: Pick<HState, 'round'>): number => Math.floor((s.round - 1) / SEASON_ROUNDS);
 /** La corta: ¿es la última ronda? */
@@ -490,6 +569,9 @@ export function sellable(s: HState, i: number): number[] {
   if (!s.raw || s.phase !== 'turn' || s.done || (s.works ?? -1) >= 0 || isOut(s, i) || lastRound(s)) return [];
   return soleOf(s, i).filter((t) => (s.unsold?.[t] ?? -1) !== seasonNo(s) && bankPrice(s, t) <= topPurse(s, i));
 }
+/** Los hoteles de lujo terminados de `i`, y lo que paga por ellos al pasar por la Salida: una noche normal de cada uno (a medias, la mitad). */
+export const grand = (s: Pick<HState, 'owner' | 'half' | 'stars'>, i: number): number[] => townsOf(s, i).filter((t) => TOWNS[t].rank === 2 && s.stars[t] === MAX_STARS);
+export const upkeep = (s: Pick<HState, 'owner' | 'half' | 'stars' | 'vogue'>, i: number): number => (s.vogue ? grand(s, i).reduce((a, t) => a + (TOWNS[t].price * FULL[2]) / (s.half[t] >= 0 ? 2 : 1), 0) : 0);
 export const halfPrice = (s: HState, t: number): number => invested(s, t) / 2;
 
 /** Lo que puede decidir el inspector donde está. */
@@ -515,6 +597,8 @@ export interface HOpts {
   raw?: boolean;
   /** Con un dado para las noches que se queda quien cae en el pueblo de otro. */
   perNight?: boolean;
+  /** Con entradas en las casillas de sucesos y precios por categorías. */
+  doors?: boolean;
 }
 
 /** La corta acaba, como mucho, en esta ronda por cada vuelta: con un dado se puede ir muy despacio. */
@@ -525,7 +609,7 @@ export const LAP_ROUNDS = 5;
  */
 export const LATE = 200;
 /** Con el dado de las noches, tener hoteles antes pesa más: también se iguala más. Medido con partidas simuladas. */
-export const lateOf = (s: { perNight?: boolean }): number => (s.perNight ? 1000 : LATE);
+export const lateOf = (s: { perNight?: boolean; gates?: number[]; doors?: boolean }): number => (s.gates || s.doors ? 1500 : s.perNight ? 1000 : LATE);
 /** Pueblos de salida para cada uno cuando son pocos, para que haya noches desde la primera ronda. */
 export const HEAD_START: Record<number, number> = { 2: 2, 3: 1 };
 function deal(owner: number[], n: number, rng: Rng): void {
@@ -545,6 +629,7 @@ export function create(n: number, o: HOpts, seed: number): HState {
     ...(o.plus ? { plus: true as const } : {}),
     ...(o.raw ? { raw: true as const } : {}),
     ...(o.perNight ? { perNight: true as const } : {}),
+    ...(o.doors ? { gates: Array(NC).fill(-1), vogue: { up: -1, down: -1 } } : {}),
     laps: o.laps,
     ...(o.laps ? {} : { rise: o.rise ?? RISE_FROM, out: z(0), verdicts: Array(NT).fill(null), closed: Array(NT).fill(0), stays: [] }),
     ...(o.folk ? { folk: o.folk } : {}),
@@ -553,7 +638,7 @@ export function create(n: number, o: HOpts, seed: number): HState {
     phase: 'turn',
     turn: 0,
     round: 1,
-    cash: z(START_CASH * scale(o)).map((c, i) => (o.plus ? c + lateOf(o) * i : c)),
+    cash: z(o.doors ? START_DOORS : START_CASH * scale(o)).map((c, i) => (o.plus ? c + lateOf(o) * i : c)),
     pos: z(0),
     lap: z(0),
     owner,
@@ -588,6 +673,7 @@ export function pending(s: HState): number[] {
     case 'home':
     case 'nights':
     case 'sell':
+    case 'door':
       return [s.turn];
     case 'prank':
       return s.prank ? [s.prank.by] : [];
@@ -634,8 +720,10 @@ function raise(s: HState, i: number, k: number): void {
       add(s, { t: 'sell', seat: i, town: star, what: 'star', k: got });
       continue;
     }
+    // Con la parcela se van sus entradas.
     const lot = own.sort((a, b) => TOWNS[a].price - TOWNS[b].price)[0];
-    const got = TOWNS[lot].price / 2;
+    const got = r10(invested(s, lot) / 2);
+    doorsOf(s, lot).forEach((at) => (s.gates![at] = -1));
     s.owner[lot] = -1;
     if (s.verdicts) s.verdicts[lot] = null;
     if (s.closed) s.closed[lot] = 0;
@@ -662,6 +750,37 @@ function forgive(s: HState, i: number, k: number): void {
   }
   s.dishes[i]++;
   add(s, { t: 'dishes', seat: i, k });
+}
+
+/**
+ * Cambia la temporada y cambia la moda: un hotel de los que no son de lujo cobra el doble y uno de lujo, la
+ * mitad. Casi siempre cae en desgracia el que más cobra y se pone de moda uno de quien va último.
+ */
+function trend(s: HState, rng: Rng): void {
+  s.vogue = { up: -1, down: -1 };
+  const open = TOWNS.map((_, t) => t).filter((t) => s.owner[t] >= 0 && s.stars[t] > 0 && !shut(s, t));
+  const any = (all: number[]): number => (all.length ? all[rng.int(all.length)] : -1);
+  const all = alive(s);
+  const total = all.map((i) => worth(s, i));
+  const [top, low] = [all[total.indexOf(Math.max(...total))], all[total.indexOf(Math.min(...total))]];
+  const lux = open.filter((t) => TOWNS[t].rank === 2);
+  const rest = open.filter((t) => TOWNS[t].rank < 2);
+  const against = rng.float() < TREND_BIAS;
+  const poor = rest.filter((t) => holds(s, t, low));
+  const others = rest.filter((t) => !holds(s, t, top));
+  const down = against && lux.length ? lux.sort((a, b) => night(s, b) - night(s, a))[0] : any(lux);
+  const up = any(against ? (poor.length ? poor : others.length ? others : rest) : rest);
+  s.vogue = { up, down };
+  if (up >= 0 || down >= 0) add(s, { t: 'vogue', up, down });
+}
+/** Al pasar por la Salida, los hoteles de lujo terminados cuestan dinero: si no cae nadie, su dueño pierde. */
+function maintain(s: HState, i: number): void {
+  const due = upkeep(s, i);
+  if (!due) return;
+  const towns = grand(s, i);
+  const k = charge(s, i, due);
+  add(s, { t: 'upkeep', seat: i, k, due, towns });
+  forgive(s, i, due - k);
 }
 
 /** Paga lo que duerme en un pueblo de otro (a medias si es una sociedad): `nights` noches si se paga por noche. */
@@ -765,7 +884,8 @@ function closeEvent(s: HState, rng: Rng): void {
   const from = s.event?.from;
   s.event = null;
   s.secret = Array.from({ length: s.n }, () => -2);
-  if (from === 'square' || alive(s).length < 2) endTurn(s, rng);
+  if (from === 'square') checkIn(s, rng);
+  else if (alive(s).length < 2) endTurn(s, rng);
   else begin(s);
 }
 
@@ -780,8 +900,12 @@ function begin(s: HState): void {
  */
 function inspect(s: HState, i: number, rng: Rng): void {
   const from = s.pos[i];
-  const open = (q: Square) => typeof q === 'number' && s.owner[q] >= 0 && s.stars[q] > 0 && !shut(s, q);
-  const k = SQUARES.findIndex((_, d) => open(SQUARES[(from + d) % NC]));
+  // Por una entrada también se llega al hotel.
+  const open = (at: number) => {
+    const t = hostOf(s, at);
+    return t >= 0 && s.owner[t] >= 0 && s.stars[t] > 0 && !shut(s, t);
+  };
+  const k = SQUARES.findIndex((_, d) => open((from + d) % NC));
   if (k < 0) {
     add(s, { t: 'idle', seat: i });
     endTurn(s, rng);
@@ -795,7 +919,7 @@ function inspect(s: HState, i: number, rng: Rng): void {
   if (!s.stays?.length) s.stays = rng.shuffle(STAYS.map((_, n) => n));
   s.verdicts ??= Array(NT).fill(null);
   s.closed ??= Array(NT).fill(0);
-  s.visit = { town: SQUARES[to] as number, stay: s.stays.pop() as number };
+  s.visit = { town: hostOf(s, to), stay: s.stays.pop() as number };
   // Antes de que decida, el dueño puede ofrecerle algo por debajo de la mesa.
   s.phase = s.raw && s.cash[s.owner[s.visit.town]] >= bribes(s)[1] ? 'bribe' : 'inspect';
   add(s, { t: 'stay', seat: i, ...s.visit });
@@ -821,6 +945,7 @@ function endTurn(s: HState, rng: Rng): void {
   const now = season(s);
   if (s.plus && s.laps && s.round === s.laps * LAP_ROUNDS) add(s, { t: 'last', seat: -1 });
   if (now !== was) add(s, { t: 'season', season: now });
+  if (now !== was && s.vogue) trend(s, rng);
   if (finale(s)) add(s, { t: 'rise', pct: Math.round(climb(s) * 100), first: s.round === s.rise });
   if (now !== was) {
     startEvent(s, 'season', rng);
@@ -920,14 +1045,33 @@ function visit(s: HState, t: number, rng: Rng): void {
     endTurn(s, rng);
     return;
   }
+  lodge(s, t, rng);
+}
+
+/** Duerme en el pueblo de otro. `door`: ha entrado por la entrada de esa casilla. */
+function lodge(s: HState, t: number, rng: Rng, door = -1): void {
   if (s.perNight && !shut(s, t)) {
     // Antes de pagar, un dado: las noches que se queda.
     s.phase = 'nights';
-    add(s, { t: 'arrive', seat: i, town: t, k: night(s, t) });
+    add(s, { t: 'arrive', seat: s.turn, town: t, k: night(s, t), ...(door >= 0 ? { door } : {}) });
     return;
   }
-  sleep(s, i, t);
+  sleep(s, s.turn, t);
   afterSleep(s, t, rng);
+}
+
+/** Ya ha pasado el suceso de la casilla: si hay una entrada de otro, se queda a dormir. */
+function checkIn(s: HState, rng: Rng): void {
+  const i = s.turn;
+  // Una postal puede haberle cambiado el coche de sitio: donde esté ahora.
+  const at = s.pos[i];
+  const t = typeof SQUARES[at] === 'number' ? -1 : hostOf(s, at);
+  if (alive(s).length < 2 || isOut(s, i) || t < 0 || s.owner[t] < 0 || holds(s, t, i)) {
+    endTurn(s, rng);
+    return;
+  }
+  s.town = t;
+  lodge(s, t, rng, at);
 }
 
 /** Ya ha pagado: si puede, propone ir a medias; si no, acaba el turno. */
@@ -986,7 +1130,7 @@ function land(s: HState, rng: Rng): void {
     add(s, { t: 'lose', seat: i, k, why: 'I' });
     forgive(s, i, k - paid);
   }
-  endTurn(s, rng);
+  checkIn(s, rng);
 }
 
 /** El mejor sobre; si empatan, el primero en jugar a partir de quien paró en el pueblo. */
@@ -1137,12 +1281,18 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
       if (to < from && !isOut(s, seat)) {
         s.lap[seat]++;
         if (!finale(s)) {
-          const k = (SALARY + (last ? HELP : 0)) * scale(s);
+          const k = (s.gates ? SALARY_DOORS : SALARY * scale(s)) + (last ? HELP * scale(s) : 0);
           s.cash[seat] += k;
           add(s, { t: 'salary', seat, k, help: last, lap: s.lap[seat] });
+          maintain(s, seat);
         }
         // El primero que completa las vueltas: cuando acabe la ronda, se cuenta.
         if (s.plus && s.laps && s.lap[seat] === s.laps && s.lap.filter((x) => x >= s.laps).length === 1 && s.round < s.laps * LAP_ROUNDS) add(s, { t: 'last', seat });
+        // Al pasar por la Salida se puede poner una entrada; luego sigue la jugada donde ha caído.
+        if (!lastRound(s) && doorsFor(s, seat).length) {
+          s.phase = 'door';
+          break;
+        }
       }
       land(s, rng);
       break;
@@ -1173,6 +1323,20 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
         construct(s, seat, t, cheap, rng);
       }
       endTurn(s, rng);
+      break;
+    }
+    case 'door': {
+      if (s.phase !== 'door') return 'Las entradas se compran al pasar por la Salida.';
+      if (a.at >= 0) {
+        const t = a.town;
+        if (!s.gates || !doorsFor(s, seat).some((x) => x.at === a.at && x.town === t)) return 'Ahí no puedes poner esa entrada.';
+        const k = doorShare(s, t);
+        s.cash[s.owner[t]] -= k;
+        if (s.half[t] >= 0) s.cash[s.half[t]] -= k;
+        s.gates[a.at] = t;
+        add(s, { t: 'door', seat, town: t, at: a.at, k: doorCost(t) });
+      }
+      land(s, rng);
       break;
     }
     case 'nights': {
@@ -1355,7 +1519,7 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
       (s.props ??= s.cash.map(() => -1))[s.turn] = a.prop;
       s.prank = null;
       add(s, { t: 'prank', seat: s.turn, by: seat, prop: a.prop });
-      endTurn(s, rng);
+      checkIn(s, rng);
       break;
     }
     case 'vote': {

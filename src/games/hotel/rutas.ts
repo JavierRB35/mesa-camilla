@@ -20,7 +20,7 @@ export const SHIELDS: string[] = [
 /** El escudo de un pueblo, para su rótulo. */
 export const shield = (t: number): HTMLElement => h('u', { class: 'ho-shield', title: ROUTES[routeOf[t]].name, html: SHIELDS[routeOf[t]] });
 
-/** Casillas con el rótulo de un pueblo a su izquierda o encima (La Pobla de Vallbona y Cazorla): lo que se aparta su número. */
+/** Casillas con el rótulo de un pueblo a su izquierda o encima (Albarracín y Cazorla): lo que se aparta su número. */
 const APART: Record<number, [number, number]> = { 17: [54, 0], 21: [54, 46] };
 /** Números de las casillas de delante: del 1 al 6 en amarillo (con un dado) y hasta el 12 en blanco (con dos). */
 export class Ahead {

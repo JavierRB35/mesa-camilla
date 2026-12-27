@@ -10,7 +10,7 @@ import { ready, svgUrl } from '../../ui/bake';
 import { dieSvg, tokenSvg } from '../../ui/shapes';
 import { GULL, propUrl, TAPE } from './dibujos';
 import { CELL_FRAMES, SITES, SPRITES, TRACK, type XY } from './mapa';
-import { brief, NC, SQUARES, TOWNS } from './rules';
+import { NC, PLACES, SQUARES, TOWNS } from './rules';
 import { Ahead, shield } from './rutas';
 
 const FILES = import.meta.glob<string>('./arte/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -36,12 +36,27 @@ export interface Look {
   shut?: boolean[];
   /** Lo que sube la ruta en cada pueblo (en tanto por ciento); no está en partidas de antes de las rutas. */
   route?: number[];
+  /** De qué pueblo es la entrada de cada casilla (-1: ninguna); no está en partidas de antes de las entradas. */
+  gates?: number[];
+  /** El pueblo de moda y el que ha caído en desgracia (-1: ninguno). */
+  vogue?: { up: number; down: number };
 }
 
-/** Benidorm sube: con las estrellas debajo, el letrero de los dados se las taparía. La Pobla de Vallbona ocupa dos líneas. Marbella se aparta: el letrero le taparía el precio. */
-const TAG_OFF: Record<number, XY> = { 6: [0, 10], 7: [0, -26], 10: [-40, 0] };
-/** Los rótulos de elegir son más altos: La Pobla se aparta de Pedraza; Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
-const PICK_OFF: Record<number, XY> = { 6: [0, 14], 8: [0, -22], 9: [-78, 14] };
+/** Benidorm sube: con las estrellas debajo, el letrero de los dados se las taparía. Marbella se aparta: el letrero le taparía el precio. */
+const TAG_OFF: Record<number, XY> = { 7: [0, -26], 10: [-40, 0] };
+/** Los rótulos de elegir son más altos: Albarracín se aparta de Pedraza; Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
+const PICK_OFF: Record<number, XY> = { 6: [0, 14], 8: [0, -4], 9: [-78, 14] };
+/** Los rótulos de las casillas de sucesos que quedarían encima de otro. */
+const SPOT_OFF: Record<number, XY> = { 6: [-14, -30], 8: [10, 36], 11: [20, -20], 15: [40, 0], 18: [-30, 0], 27: [-40, 0], 32: [-30, 0] };
+
+/**
+ * Alfombras de las entradas: dónde empieza cada una (el borde de su casilla que da al campo libre) y hacia
+ * dónde se desenrolla, en grados (0, hacia abajo; 90, hacia la izquierda).
+ */
+const RUGS: Record<number, [number, number, number]> = {
+  3: [677, 316, 3], 6: [946, 330, 5], 8: [1120, 354, 14], 11: [1398, 396, 12], 15: [1417, 502, -19],
+  18: [1291, 648, -90], 24: [759, 790, 180], 27: [447, 780, 88], 30: [499, 541, 104], 32: [502, 434, 37],
+};
 
 /** De atrás hacia delante: lo de abajo tapa a lo de arriba. */
 const ORDER = TOWNS.map((_, t) => t).sort((a, b) => SITES[a].c[1] - SITES[b].c[1]);
@@ -78,8 +93,10 @@ function trace(g: CanvasRenderingContext2D, pts: XY[], back = false): void {
 }
 
 function frames(g: CanvasRenderingContext2D, L: Look, night: boolean): void {
-  SQUARES.forEach((q, i) => {
-    if (typeof q !== 'number' || L.owner[q] < 0) return;
+  SQUARES.forEach((x, i) => {
+    // También las de sucesos que tienen una entrada.
+    const q = typeof x === 'number' ? x : (L.gates?.[i] ?? -1);
+    if (q < 0 || L.owner[q] < 0) return;
     const f = CELL_FRAMES[i];
     const paint = (who: number, half: 0 | 1 | 2) => {
       g.save();
@@ -164,8 +181,10 @@ export class HotelMap {
   private cars: { el: HTMLElement; strip: HTMLImageElement; prop: HTMLImageElement; here: HTMLImageElement; x: number; y: number; k: number }[] = [];
   private tapes: (HTMLImageElement | null)[] = TOWNS.map(() => null);
   private grow = h('div', { class: 'ho-over' });
+  private floor = h('div', { class: 'ho-over' });
+  private rugs = new Map<number, { el: HTMLElement; key: string }>();
   overlay = h('div', { class: 'ho-over ho-top-over' });
-  private tags: { el: HTMLElement; name: HTMLElement; cost: HTMLElement; stars: HTMLElement; fame: HTMLElement; key: string }[] = [];
+  private tags: { el: HTMLElement; name: HTMLElement; cost: HTMLElement; stars: HTMLElement; fame: HTMLElement; mode: HTMLElement; key: string }[] = [];
   private painted = '';
   private paintedNight = '';
   private job = 0;
@@ -184,14 +203,13 @@ export class HotelMap {
 
   constructor(private ids: number[]) {
     TOWNS.forEach((town, t) => {
-      // Los nombres muy largos (La Pobla de Vallbona) van en dos líneas.
-      const long = town.name.length > 14;
-      const name = h('b', {}, long ? town.name.replace(' de ', '\nde ') : town.name);
+      const name = h('b', {}, town.name);
       const cost = h('i', {});
       const stars = h('s', {});
       const fame = h('em', {});
-      const el = h('div', { class: `ho-tag${long ? ' doble' : ''}`, style: `left:${SITES[t].label[0] + (TAG_OFF[t]?.[0] ?? 0)}px;top:${SITES[t].label[1] + (TAG_OFF[t]?.[1] ?? 0)}px` }, name, cost, fame, stars);
-      this.tags.push({ el, name, cost, stars, fame, key: '' });
+      const mode = h('q', { hidden: true });
+      const el = h('div', { class: 'ho-tag', style: `left:${SITES[t].label[0] + (TAG_OFF[t]?.[0] ?? 0)}px;top:${SITES[t].label[1] + (TAG_OFF[t]?.[1] ?? 0)}px` }, mode, name, cost, fame, stars);
+      this.tags.push({ el, name, cost, stars, fame, mode, key: '' });
       this.labels.append(el);
     });
     const layer = h('div', { class: 'ho-over ho-cars' });
@@ -213,7 +231,7 @@ export class HotelMap {
       layer.append(el);
       this.cars.push({ el, strip, prop, here, x: 0, y: 0, k: 1 });
     });
-    this.el = h('div', { class: 'ho-map' }, this.day, this.night, this.ring, this.grow, layer, this.labels, this.overlay);
+    this.el = h('div', { class: 'ho-map' }, this.day, this.night, this.floor, this.ring, this.grow, layer, this.labels, this.overlay);
   }
 
   /** Pone el escudo de su ruta a cada pueblo y enciende los que ya suben las noches. */
@@ -234,7 +252,7 @@ export class HotelMap {
     return `${t}-${stateOf(L, t)}-${n}${this.winter && TOWNS[t].kind === 'i' ? 'i' : ''}`;
   }
   private keyOf(L: Look): string {
-    return JSON.stringify([L.owner, L.half, L.stars, this.winter]);
+    return JSON.stringify([L.owner, L.half, L.stars, L.gates, this.winter]);
   }
 
   private async paint(c: HTMLCanvasElement, L: Look, night: boolean): Promise<void> {
@@ -274,6 +292,7 @@ export class HotelMap {
       this.tag(t, L);
       this.tape(t, L);
     });
+    this.carpets(L);
     const key = this.keyOf(L);
     const news = this.owners ? TOWNS.map((_, t) => t).filter((t) => L.owner[t] >= 0 && L.owner[t] !== this.owners![t]) : [];
     this.owners = [...L.owner];
@@ -332,7 +351,8 @@ export class HotelMap {
     const text = mine ? (L.shut?.[t] ? '' : miles(now.k)) : `${TOWNS[t].price}`;
     const stars = mine ? '★'.repeat(L.stars[t]) : '';
     const note = fame ? `${fame > 0 ? '+' : '−'}${Math.abs(fame)} %` : '';
-    const key = `${L.owner[t]}|${L.half[t]}|${text}|${stars}|${now.high}|${note}`;
+    const trend = L.vogue?.up === t ? 'sube' : L.vogue?.down === t ? 'baja' : '';
+    const key = `${L.owner[t]}|${L.half[t]}|${text}|${stars}|${now.high}|${note}|${trend}`;
     if (g.key === key) return;
     g.key = key;
     setText(g.cost, text);
@@ -340,6 +360,10 @@ export class HotelMap {
     const who = [L.owner[t], L.half[t]].filter((i) => i >= 0);
     g.stars.replaceChildren(...who.map((i) => h('u', { html: tokenSvg(L.ids[i], 34) })), stars ? h('span', {}, stars) : '');
     g.el.classList.toggle('alta', mine && now.high);
+    // La moda, encima del rótulo: se ve de lejos qué pueblo cobra el doble y cuál la mitad.
+    g.mode.hidden = !trend;
+    g.mode.className = trend;
+    if (trend) g.mode.replaceChildren(h('u', { html: trend === 'sube' ? STAR : RAIN }), trend === 'sube' ? 'De moda' : 'En desgracia');
     setText(g.fame, note);
     g.fame.classList.toggle('mal', fame < 0);
     g.el.classList.toggle('libre', L.owner[t] < 0);
@@ -371,6 +395,39 @@ export class HotelMap {
     const el = this.tapes[t];
     if (el && ms > 0)
       await el.animate([{ transform: 'translate(-50%, -50%) scale(2.4) rotate(-14deg)', opacity: 0 }, { transform: 'translate(-50%, -50%) scale(.92) rotate(3deg)', opacity: 1, offset: 0.7 }, { transform: 'translate(-50%, -50%)', opacity: 1 }], { duration: ms, easing: 'ease-in' }).finished.catch(() => undefined);
+  }
+
+  /** Una alfombra en cada casilla con entrada, con el color y la figura del dueño (de los dos, si van a medias). */
+  private carpets(L: Look): void {
+    for (const [k, [x, y, turn]] of Object.entries(RUGS)) {
+      const at = Number(k);
+      const t = L.gates?.[at] ?? -1;
+      const who = t < 0 ? [] : [L.owner[t], L.half[t]].filter((i) => i >= 0);
+      const key = who.join();
+      const old = this.rugs.get(at);
+      if ((old?.key ?? '') === key) continue;
+      old?.el.remove();
+      this.rugs.delete(at);
+      if (!who.length) continue;
+      const el = h('div', { class: `ho-rug${who.length > 1 ? ' dos' : ''}`, style: `left:${x}px;top:${y}px;--turn:${turn}deg;--c:${IDENTITIES[L.ids[who[0]]].color};--c2:${IDENTITIES[L.ids[who[who.length - 1]]].color}` }, h('div', {}, ...who.map((i) => h('u', { html: tokenSvg(L.ids[i], 46) }))));
+      this.floor.append(el);
+      this.rugs.set(at, { el, key });
+    }
+  }
+  /** Se desenrolla la alfombra de una entrada recién puesta. */
+  async unroll(at: number, L: Look, ms: number): Promise<void> {
+    void this.sync(L);
+    const rug = this.rugs.get(at)?.el.firstElementChild;
+    if (rug && ms > 0) await rug.animate([{ transform: 'scaleY(.05)', opacity: 0.4 }, { transform: 'scaleY(1.15)', opacity: 1, offset: 0.75 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: 'ease-out' }).finished.catch(() => undefined);
+  }
+  /** Alguien ha entrado por esta casilla: la alfombra da un bote. */
+  knock(at: number): void {
+    const ms = this.ms(700);
+    if (ms > 0) this.rugs.get(at)?.el.firstElementChild?.animate([{ transform: 'none' }, { transform: 'scale(1.35)' }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' });
+  }
+  /** Centro de una casilla. */
+  square(at: number): XY {
+    return [TRACK[at * PER][0], TRACK[at * PER][1]];
   }
 
   // ---------- La noche ----------
@@ -703,14 +760,19 @@ export class HotelMap {
 
   // ---------- Elegir un pueblo con el mando o el ratón ----------
 
-  /** Rótulos que se pueden pulsar. Las flechas saltan de uno a otro por el mapa. `from`: el que empieza marcado. */
-  pick(options: { town: number; note: string }[], done: (t: number) => void, from = -1): () => void {
+  /** Rótulos que se pueden pulsar: pueblos o casillas de sucesos (`at`). Las flechas saltan de uno a otro por el mapa. `from`: el que empieza marcado. */
+  pick(options: { town: number; note: string; at?: number }[], done: (t: number) => void, from = -1): () => void {
     const first = Math.max(0, options.findIndex((o) => o.town === from));
     this.labels.classList.add('picking');
-    const btns = options.map(({ town, note }, i) =>
-      h('button', { type: 'button', class: 'ho-pick focusable', style: `left:${Math.max(200, Math.min(1720, SITES[town].label[0] + (PICK_OFF[town]?.[0] ?? 0)))}px;top:${Math.min(980, SITES[town].label[1] + (PICK_OFF[town]?.[1] ?? 0))}px`, 'data-autofocus': i === first ? true : undefined, onclick: () => done(town) }, h('b', {}, brief(TOWNS[town].name)), h('i', {}, note)),
+    const spot = (at: number): XY => {
+      const [x, y] = this.square(at);
+      const [dx, dy] = SPOT_OFF[at] ?? [0, 0];
+      return [x + dx, y + dy];
+    };
+    const btns = options.map(({ town, note, at }, i) =>
+      h('button', { type: 'button', class: 'ho-pick focusable', style: `left:${at !== undefined ? spot(at)[0] : Math.max(200, Math.min(1720, SITES[town].label[0] + (PICK_OFF[town]?.[0] ?? 0)))}px;top:${at !== undefined ? spot(at)[1] : Math.min(980, SITES[town].label[1] + (PICK_OFF[town]?.[1] ?? 0))}px`, 'data-autofocus': i === first ? true : undefined, onclick: () => done(at ?? town) }, h('b', {}, at !== undefined ? title(at) : TOWNS[town].name), h('i', {}, note)),
     );
-    options.forEach(({ town }) => (this.tags[town].el.style.visibility = 'hidden'));
+    options.forEach(({ town, at }) => at === undefined && (this.tags[town].el.style.visibility = 'hidden'));
     this.overlay.append(...btns);
     setTimeout(() => btns[first]?.isConnected && btns[first].focus({ preventScroll: true }), 0);
     return () => {
@@ -726,13 +788,20 @@ export class HotelMap {
   }
 }
 
+/** «Postal», «Feria»…: el nombre de una casilla, sin artículo. */
+const title = (at: number): string => PLACES[SQUARES[at] as keyof typeof PLACES].replace(/^\S+ /, '').replace(/^./, (c) => c.toUpperCase());
+
 const face = (n: number): string => (FACES[n] ??= svgUrl(dieSvg(n, DIE)));
 const FACES: Record<number, string> = {};
 /** Flecha sobre el coche de quien juega. */
-/** Casillas pegadas al rótulo de un pueblo (Cudillero, Hondarribia, La Pobla de Vallbona y Cazorla): encima, la flecha taparía el nombre o el precio. */
+/** Casillas pegadas al rótulo de un pueblo (Cudillero, Hondarribia, Albarracín y Cazorla): encima, la flecha taparía el nombre o el precio. */
 const BELOW = [0, 1, 4, 5, 6, 18, 21, 22];
 const HERE = (c: string, below: boolean): string => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 46" width="56" height="46"><g${below ? ' transform="rotate(180 28 23)"' : ''}><path d="M6 6H50L28 40Z" fill="${c}" stroke="#fff" stroke-width="11" stroke-linejoin="round"/><path d="M6 6H50L28 40Z" fill="${c}" stroke="#2b211b" stroke-width="5" stroke-linejoin="round"/></g></svg>`);
 export const COIN = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 52" width="48" height="52"><circle cx="24" cy="28" r="21" fill="#9a6a14"/><circle cx="24" cy="23" r="21" fill="#f7d046" stroke="#2b211b" stroke-width="3"/><circle cx="24" cy="23" r="14.5" fill="none" stroke="#c48a1b" stroke-width="2.5"/><path d="M19.5 32V14.5h7a4.5 4.5 0 0 1 0 9h-7" fill="none" stroke="#8a5a10" stroke-width="3.6"/></svg>');
+
+/** De moda y en desgracia: una estrella y un nubarrón. */
+export const STAR = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3L25.4 14.2L37.6 15.8L28.7 24.3L30.9 36.5L20 30.6L9.1 36.5L11.3 24.3L2.4 15.8L14.6 14.2Z" fill="#ffd24a" stroke="#2b211b" stroke-width="3" stroke-linejoin="round"/></svg>';
+export const RAIN = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 30L9 37M21 30L18 37M30 30L27 37" stroke="#8fc3e0" stroke-width="4" stroke-linecap="round"/><path d="M11 27A8 8 0 0 1 11 11A10 10 0 0 1 29 10A8.500 8.500 0 0 1 30 27Z" fill="#fff" stroke="#2b211b" stroke-width="3" stroke-linejoin="round"/></svg>';
 
 export const SUN = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="24" fill="#f7d046" stroke="#2b211b" stroke-width="5"/>${Array.from({ length: 8 }, (_, i) => `<path d="M50 6v13" stroke="#f07f23" stroke-width="9" stroke-linecap="round" transform="rotate(${i * 45} 50 50)"/>`).join('')}</svg>`;
 export const SNOW = `<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#2f73b8" stroke-width="8" stroke-linecap="round">${[0, 60, 120].map((a) => `<g transform="rotate(${a} 50 50)"><path d="M50 8v84M38 18l12 12 12-12M38 82l12-12 12 12" fill="none"/></g>`).join('')}</g></svg>`;
