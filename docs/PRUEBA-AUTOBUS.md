@@ -12,6 +12,10 @@ Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús i
 - **La ruta se inventa en cada partida** (`src/autobus/ruta.ts`): qué tramos salen y en qué orden (campo, pueblo, vacas, puerto nevado, túnel, costa y atasco), las paradas, lo que se cruza (vacas, obras, atascos) y la hora (día, tarde, nublado o noche).
 - **Los choques son de dibujos animados** (`src/autobus/trafico.ts`). Nunca acaban la partida: quitan velocidad y ánimo. La vaca se queda pegada a la luneta hecha una alfombra, sale volando y mira mal desde la cuneta; los coches saltan y se apartan; las vallas y las maletas vuelan. «Por los pelos» sale solo al pasar rozando sin tocar.
 
+### Los que miran
+
+Quien no conduce ve cuatro botones en su móvil: vacas, obras, atasco y liar al GPS. Lo que pone cae del cielo unos 130 metros por delante, nunca en una parada ni en un túnel, y el golpe sale con su nombre. Liado, el GPS se inventa las indicaciones durante 8 segundos. Después hay que recargar: de 9 a 18 segundos si mira uno solo, y más cuantos más miran, para que a quien conduce le caiga siempre más o menos lo mismo.
+
 ### Ayuda
 
 Se cambia en la primera pantalla y también en la pausa, y se recuerda.

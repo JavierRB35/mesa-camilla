@@ -10,7 +10,7 @@ import '@fontsource/lora/700.css';
 import './volante.css';
 import { VOLANTE } from '../src/autobus/dibujo';
 import { aprende, arriba, centrar, esAdelante, GESTO, inclinado, leer, VUELTO, type Postura, type Vec } from '../src/autobus/inclinacion';
-import type { Envio, Estado } from '../src/autobus/volante';
+import type { Envio, Estado, Faena } from '../src/autobus/volante';
 
 const app = document.getElementById('app')!;
 const RUTA = '/v1/volante';
@@ -63,7 +63,7 @@ async function manda(): Promise<void> {
   volando++;
   const corta = new AbortController();
   const reloj = setTimeout(() => corta.abort(), 1500);
-  const envio: Envio = { i: id, n: ++n, ...mando, g: Math.round(mando.g * 1000) / 1000, a: Math.round(mando.a * 1000) / 1000, r: Math.round(rtt * 10) / 10, ...(nombre && { q: nombre }) };
+  const envio: Envio = { i: id, n: ++n, ...mando, g: Math.round(mando.g * 1000) / 1000, a: Math.round(mando.a * 1000) / 1000, r: Math.round(rtt * 10) / 10, ...(nombre && { q: nombre }), ...(pide && { o: pide.o, k: pide.k }) };
   try {
     const r = await fetch(RUTA, { method: 'POST', body: JSON.stringify(envio), cache: 'no-store', signal: corta.signal });
     if (r.ok) {
@@ -85,6 +85,8 @@ setInterval(() => {
     if (hace > (mando.e === 'listo' ? 350 : 1000) && !volando) void manda();
   } else if (hace >= CADA_MS && (volando === 0 || (volando === 1 && hace > TARDA_MS))) void manda();
 }, 8);
+/** Lo que se ha pedido poner, hasta que la tele conteste. */
+let pide: { o: Faena; k: number } | null = null;
 const sinTele = () => performance.now() - bien > 1500;
 
 // ---------- Conducir ----------
@@ -130,15 +132,82 @@ function preparado(f: Forma): void {
   sala();
 }
 
+// ---------- Fastidiar a quien conduce ----------
+const DIBUJO: Record<Faena, string> = {
+  vacas: '<path d="M14 20L6 8L22 14ZM50 20L58 8L42 14Z" fill="#f3e9d2"/><ellipse cx="32" cy="30" rx="19" ry="21" fill="#fbf7ee"/><path d="M14 20q9 -7 13 3q-4 12 -13 8z" fill="#34302f"/><ellipse cx="32" cy="43" rx="14" ry="10" fill="#eeb0a4"/><g fill="#34302f"><circle cx="24" cy="28" r="3"/><circle cx="40" cy="28" r="3"/><circle cx="27" cy="43" r="2.4"/><circle cx="37" cy="43" r="2.4"/></g>',
+  obras: '<path d="M12 12V58M52 12V58" stroke="#34302f" stroke-width="5"/><rect x="4" y="16" width="56" height="13" fill="#fff"/><rect x="4" y="36" width="56" height="13" fill="#fff"/><g fill="#d9322e"><path d="M4 16h12l-6 13H4zM26 16h12l-6 13H20zM48 16h12v4l-4 9H42zM4 36h12l-6 13H4zM26 36h12l-6 13H20zM48 36h12v4l-4 9H42z"/></g>',
+  atasco: '<g fill="#f7d046"><path d="M3 42l5 -12h16l5 12v10H3z"/></g><g fill="#7ec8e3"><path d="M35 42l5 -12h16l5 12v10H35z"/></g><path d="M19 22l5 -11h16l5 11v9H19z" fill="#ff8a6b"/><g fill="#34302f"><circle cx="9" cy="53" r="4"/><circle cx="23" cy="53" r="4"/><circle cx="41" cy="53" r="4"/><circle cx="55" cy="53" r="4"/></g>',
+  gps: '<path d="M32 60V34Q32 22 20 22H14" fill="none" stroke="#7ddc8a" stroke-width="9"/><path d="M18 8V36L2 22Z" fill="#7ddc8a"/><path d="M44 12q0 -8 8 -8t8 8q0 6 -8 9v6" fill="none" stroke="#f7d046" stroke-width="5"/><circle cx="52" cy="35" r="3.4" fill="#f7d046"/>',
+};
+const FAENA_ES: Record<Faena, string> = { vacas: 'Vacas', obras: 'Obras', atasco: 'Atasco', gps: 'Liar al GPS' };
+let veces = Date.now();
+
+/** Los mandos de quien mira: cuatro faenas y una recarga para todas. */
+function faenas(): { vista: HTMLElement; pinta(): void } {
+  const titulo = el('h1', '');
+  const pie = el('p', '');
+  let lista = 0;
+  let total = 1;
+  let nota = '';
+  let borra = 0;
+  const barra = el('i');
+  const botones = (Object.keys(FAENA_ES) as Faena[]).map((x) => {
+    const b = boton('', 'faena', () => {
+      if (pide || performance.now() < lista) return;
+      pide = { o: x, k: ++veces };
+      navigator.vibrate?.(30);
+      void manda();
+    });
+    b.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true">${DIBUJO[x]}</svg>`;
+    b.append(el('span', '', FAENA_ES[x]));
+    return b;
+  });
+  return {
+    vista: el('div', 'conduce faenas', el('div', 'cabeza', titulo, pie, el('div', 'recarga', barra)), ...botones),
+    pinta: () => {
+      const t = performance.now();
+      const r = tele?.o?.[id];
+      if (pide && r && r.k >= pide.k) {
+        pide = null;
+        total = Math.max(1, r.s);
+        lista = t + r.s * 1000;
+        nota = r.s ? '' : 'Ahora no cabe. Prueba en un momento.';
+        borra = t + 2500;
+      }
+      if (t > borra) nota = '';
+      const falta = Math.max(0, lista - t) / 1000;
+      const di = (e: HTMLElement, x: string) => e.textContent !== x && (e.textContent = x);
+      di(titulo, sinTele() ? 'No llego a la tele' : `Conduce ${tele?.n ?? ''}`);
+      di(pie, nota || (falta ? `Recargando… ${Math.ceil(falta)}` : '¡Pónselo difícil!'));
+      barra.style.transform = `scaleX(${(1 - falta / total).toFixed(3)})`;
+      const quietos = !!pide || falta > 0;
+      for (const b of botones) if (b.disabled !== quietos) b.disabled = quietos;
+    },
+  };
+}
+
 const mio = () => tele?.id === id && (tele.f === 'turno' || tele.f === 'pausa');
 
 function sala(): void {
   limpia();
   mando.e = 'listo';
   mando.g = mando.a = 0;
+  pide = null;
   let antes = '';
+  let mandos: ReturnType<typeof faenas> | null = null;
   const pinta = () => {
     const f = tele?.f;
+    // Mientras conduce otro, se le pueden poner cosas delante.
+    if (f === 'marcha' && tele!.id !== id) {
+      const nuevo = `faenas ${tele!.v}`;
+      if (antes !== nuevo) {
+        antes = nuevo;
+        pide = null;
+        mandos = faenas();
+        app.replaceChildren(mandos.vista);
+      }
+      return mandos!.pinta();
+    }
     const toca = mio();
     const puntos = tele?.p[id];
     const titulo = sinTele()

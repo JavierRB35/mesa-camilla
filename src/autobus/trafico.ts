@@ -6,7 +6,7 @@
  */
 import { azar } from './azar';
 import { ANCHO, type Autobus, CARRIL } from './fisica';
-import { type Ruta, type Suceso, TOPES } from './ruta';
+import { PASO, type Ruta, type Suceso, TOPES } from './ruta';
 
 export interface Cosa {
   tipo: 'coche' | 'tractor' | 'vaca' | 'valla';
@@ -57,10 +57,18 @@ const TOQUE = 3;
 export const PEGADA = 1.7;
 export const ALFOMBRA = 0.8;
 
+/** Lo que pueden poner los que miran. */
+export type Trasto = Suceso['que'];
+/** Metros por delante del autobús a los que caen, como poco. */
+const CAE = 130;
+
 export class Trafico {
   cosas: Cosa[] = [];
   /** Qué hay delante, para avisar. */
   delante: Cosa['tipo'] | null = null;
+  /** Quién puso lo último con lo que se ha tropezado, o nada si ya estaba en la ruta. */
+  culpable = '';
+  private autores = new Map<number, string>();
   private lances: Lance[] = [];
   private rnd: () => number;
   private puestos = 0;
@@ -75,6 +83,29 @@ export class Trafico {
   /** Lo que ha pasado desde la última vez. */
   novedades(): Lance[] {
     return this.lances.splice(0);
+  }
+
+  /** Un jugador pone algo delante del autobús. Si no hay sitio, no lo pone. */
+  mete(que: Trasto, b: Autobus, quien: string): boolean {
+    const { ruta } = this;
+    const fin = ruta.paradas[ruta.destino].i * PASO - 60;
+    for (let s = b.s + CAE; s < Math.min(fin, b.s + VISTA - 60); s += 10) {
+      const z = ruta.zonaEn(s);
+      if (z === 'tunel' || ruta.zonaEn(s + 30) === 'tunel' || ruta.zonaEn(s - 40) === 'tunel') continue;
+      // Ni encima de una parada ni de otra cosa: que siempre se pueda pasar.
+      if (ruta.paradas.some((p) => p.i * PASO > s - 60 && p.i * PASO < s + 45) || this.cosas.some((c) => c.v >= 0 && c.golpe === undefined && c.s > s - 60 && c.s < s + 60)) continue;
+      const de = 1000 + this.autores.size;
+      this.autores.set(de, quien);
+      const hay = this.cosas.length;
+      this.suceso({ que, s, lado: this.rnd() < 0.5 ? 1 : -1, n: 3 }, de);
+      // Cae del cielo, cada cosa un poco después que la anterior.
+      this.cosas.slice(hay).forEach((c, j) => {
+        c.y = 9 + j * 2.5;
+        c.vy = 0;
+      });
+      return true;
+    }
+    return false;
   }
 
   avanza(b: Autobus, dt: number): void {
@@ -189,7 +220,7 @@ export class Trafico {
         if (c.golpe! < PEGADA + ALFOMBRA) return;
         c.plana = 'enfadada';
         c.v = 0;
-        this.lances.push('despega');
+        this.cuenta('despega', c);
       }
       return;
     }
@@ -220,7 +251,7 @@ export class Trafico {
         if (Math.abs(ds) < largo) c.hueco = Math.min(c.hueco ?? 9, Math.abs(dx) - ancho);
         else if (ds < 0 && c.hueco !== undefined) {
           // Ha pasado rozando sin tocar: eso sí es por los pelos.
-          if (c.hueco < 0.6 && rapido > 10 && c.golpe === undefined) this.lances.push('pelos');
+          if (c.hueco < 0.6 && rapido > 10 && c.golpe === undefined) this.cuenta('pelos', c);
           c.hueco = undefined;
         }
         continue;
@@ -228,12 +259,12 @@ export class Trafico {
       const lado = dx < 0 ? -1 : 1;
       if (c.tipo === 'valla') {
         if (c.golpe !== undefined) continue;
-        this.lances.push('valla');
+        this.cuenta('valla', c);
         this.lanza(c, b.v * 0.9 + 3, -lado * 4, 7);
         b.v *= 0.72;
       } else if (c.tipo === 'vaca') {
         if (b.v > TOQUE) {
-          this.lances.push('vaca');
+          this.cuenta('vaca', c);
           c.plana = 'pegada';
           c.golpe = 0;
           c.v = 0;
@@ -242,7 +273,7 @@ export class Trafico {
         } else if (ds > largo - 1.5) this.frena(b, c, largo, 0);
         else c.x = b.x - lado * ancho;
       } else if (c.v < 0) {
-        this.lances.push('frente');
+        this.cuenta('frente', c);
         c.aparta = c.x < 0 ? -7 : 7;
         this.lanza(c, 2, Math.sign(c.aparta) * 3, 5);
         b.v *= 0.2;
@@ -250,7 +281,7 @@ export class Trafico {
         // Por detrás: si va deprisa lo manda de un salto hacia delante.
         const antes = c.v;
         if (rapido > TOQUE && (c.golpe ?? 9) > 0.8) {
-          this.lances.push('coche');
+          this.cuenta('coche', c);
           if (c.tipo === 'coche') {
             // Se queda en el arcén, pensando en el parte.
             this.lanza(c, antes + rapido * 0.7, 1, 3.5);
@@ -263,12 +294,16 @@ export class Trafico {
       } else {
         b.x = c.x + lado * ancho;
         if ((c.golpe ?? 9) > 1 && b.v > 4) {
-          this.lances.push('lado');
+          this.cuenta('lado', c);
           b.v *= 0.9;
         }
         c.golpe = 0;
       }
     }
+  }
+  private cuenta(x: Lance, c: Cosa): void {
+    this.lances.push(x);
+    this.culpable = this.autores.get(c.de) ?? '';
   }
   private frena(b: Autobus, c: Cosa, largo: number, v: number): void {
     b.s = Math.min(b.s, c.s - largo);

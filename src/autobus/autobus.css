@@ -2,7 +2,7 @@
 .autobus canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
 .autobus:focus { outline: none; }
 .autobus .panel { position: absolute; left: 96px; top: 54px; bottom: 54px; width: 900px; padding: 40px 52px; display: flex; flex-direction: column; gap: 24px; }
-.autobus .panel.sala { width: 1120px; gap: 20px; padding: 34px 48px; }
+.autobus .panel.sala { width: 1380px; gap: 20px; padding: 34px 48px; }
 .autobus .panel .ayuda { margin: 0; font-size: 38px; font-weight: 700; color: #173f34; }
 .autobus .panel .qr p { margin: 0 0 12px; }
 .autobus .panel h1 { font-size: 64px; }
@@ -29,12 +29,13 @@
 .autobus .cuadro .pedal { font-size: 48px; font-weight: 700; text-align: right; }
 .autobus .cuadro[data-pisa="gas"] .pedal { color: #8fe89b; }
 .autobus .cuadro[data-pisa="freno"] .pedal { color: #ff9c8b; }
-.autobus .aviso { position: absolute; left: 810px; top: 274px; transform: translateX(-50%); font-size: 48px; font-weight: 700; padding: 18px 40px; border-radius: 18px; background: var(--limon); color: var(--tinta); white-space: nowrap; }
+.autobus .aviso { position: absolute; left: 810px; top: 274px; transform: translateX(-50%); font-size: 48px; font-weight: 700; padding: 18px 40px; border-radius: 18px; background: var(--limon); color: var(--tinta); white-space: pre; text-align: center; }
 .autobus [hidden] { display: none; }
 .autobus .cartel { position: absolute; left: 520px; top: 54px; font-size: 52px; font-weight: 700; padding: 14px 40px; border-radius: 14px; background: #fff; color: #1d1b1c; box-shadow: inset 0 0 0 6px #1d1b1c; white-space: nowrap; transition: opacity 0.4s, transform 0.4s; }
 .autobus .cartel[data-fuera] { opacity: 0; transform: translateY(-40px); }
 .autobus .encima { position: absolute; inset: 0; pointer-events: none; }
 .autobus .gps { position: absolute; right: 96px; top: 54px; width: 620px; padding: 20px 28px; border-radius: 28px; background: rgba(23, 45, 36, .9); color: #f4f7ee; box-shadow: inset 0 0 0 5px #7ddc8a; display: grid; grid-template-columns: 150px 1fr; gap: 6px 26px; align-items: center; }
+.autobus .gps[data-liado="si"] { box-shadow: inset 0 0 0 5px #ff6a55; }
 .autobus .gps svg { width: 150px; height: 150px; display: block; }
 .autobus .gps .lejos { font-size: 76px; font-weight: 700; line-height: 1; }
 .autobus .gps .sitio { font-size: 44px; font-weight: 700; line-height: 1.15; }

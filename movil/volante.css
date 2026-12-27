@@ -60,6 +60,18 @@ input {
 .conduce.sala button { justify-self: start; }
 .conduce.sala.toca { background: #1f7a43; }
 
+/* Mientras conduce otro: cuatro faenas bien grandes. */
+.conduce.faenas { grid-template: auto minmax(0, 1fr) / repeat(4, minmax(0, 1fr)); }
+.conduce.faenas .cabeza { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: baseline; }
+.conduce.faenas h1 { font-size: 30px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conduce.faenas p { font-size: 22px; font-weight: 700; color: var(--oro); }
+.conduce.faenas .recarga { grid-column: 1 / -1; height: 12px; border-radius: 6px; overflow: hidden; background: rgba(255, 255, 255, .18); }
+.conduce.faenas .recarga i { display: block; height: 100%; background: var(--oro); transform-origin: left; }
+.conduce.faenas button { flex-direction: column; gap: 10px; min-height: 0; padding: 10px; font-size: 24px; background: #6b4630; box-shadow: 0 6px 0 #3c2618; }
+.conduce.faenas button svg { flex: 0 1 110px; min-height: 0; width: 100%; }
+.conduce.faenas button:active { transform: translateY(4px); box-shadow: 0 2px 0 #3c2618; }
+.conduce.faenas button:disabled { opacity: .45; }
+
 /* Con los dedos: la zona de girar a la izquierda y los pedales a la derecha; de pie, uno encima de otro. */
 .conduce.dedo { grid-template: auto minmax(0, 1fr) / minmax(0, 1.4fr) minmax(0, 1fr); }
 .conduce.dedo .linea { text-align: left; align-self: center; }
@@ -71,6 +83,8 @@ input {
 .pedal.gas { background: #2f7a4d; }
 .pedal.on { transform: scale(.97); box-shadow: inset 0 0 0 5px var(--oro); }
 @media (orientation: portrait) {
+  .conduce.faenas { grid-template: auto minmax(0, 1fr) minmax(0, 1fr) / 1fr 1fr; }
+  .conduce.faenas .cabeza { grid-template-columns: 1fr; }
   .conduce.aprende { grid-template: minmax(0, 1fr) auto auto / 1fr; text-align: center; }
   .conduce.aprende .gesto { grid-row: auto; }
   .conduce.sala { grid-template: minmax(0, 1fr) auto auto / 1fr; text-align: center; }

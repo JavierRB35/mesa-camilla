@@ -13,13 +13,13 @@ import { focusFirst } from '../ui/nav';
 import { Carretera } from './carretera';
 import { FLECHA_GPS, VOLANTE } from './dibujo';
 import { type Ayuda, AYUDAS, enCampo, nuevoAutobus, paso } from './fisica';
-import { DISGUSTO, distancia, frase, nombre, protesta, reloj, ROTULO } from './gps';
+import { DISGUSTO, distancia, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO } from './gps';
 import { Linea, PLAZAS } from './linea';
 import { Medidas } from './medidas';
 import { PASO, Ruta, TOPES, type Tramo } from './ruta';
 import { Trafico } from './trafico';
 import { Vista } from './vista';
-import { abrirVolante, type Envio, type Estado } from './volante';
+import { abrirVolante, type Envio, type Estado, type Faena } from './volante';
 
 /** Sin noticias del móvil durante este tiempo, el autobús frena solo. */
 const PERDIDO_MS = 700;
@@ -83,6 +83,12 @@ export function autobusScreen(app: App): Screen {
   let fase: Estado['f'] = 'espera';
   /** Última vez de conducir que ya no vale: hay que volver a tocar el móvil para arrancar. */
   let gastada = -1;
+  /** Lo que han hecho los que miran en este turno: última atendida de cada uno y cuándo pueden otra vez. */
+  let faenas: Estado['o'] = {};
+  const listas = new Map<string, number>();
+  /** Hasta cuándo anda liado el GPS, y por culpa de quién. */
+  let lio = 0;
+  let lioDe = '';
   const teclas = new Set<string>();
   const quien = (): Jugador | undefined => jugadores.get(orden[toca]);
   const conFlechas = () => orden[toca] === FLECHAS;
@@ -90,7 +96,7 @@ export function autobusScreen(app: App): Screen {
   const avisa = () => {
     const p: Record<string, number> = {};
     for (const j of jugadores.values()) if (j.hecho) p[j.id] = j.hecho.puntos;
-    cuenta?.({ f: fase, v: turno, id: fase === 'espera' ? '' : (orden[toca] ?? ''), n: quien()?.nombre ?? '', p, g: golpes });
+    cuenta?.({ f: fase, v: turno, id: fase === 'espera' ? '' : (orden[toca] ?? ''), n: quien()?.nombre ?? '', p, g: golpes, o: faenas });
   };
 
   // ---------- Encima de la carretera ----------
@@ -152,7 +158,7 @@ export function autobusScreen(app: App): Screen {
     const l = [...jugadores.values()].filter((j) => j.id !== FLECHAS);
     const texto = l.map((j) => `${j.nombre}${j.envio?.e === 'listo' ? ' ✓' : ''}`).join(' · ');
     setText(lista, texto);
-    setText(estado, l.length ? `${l.length === 1 ? 'Un móvil dentro' : `${l.length} móviles dentro`}. Pueden entrar más.` : 'Esperando a los móviles…');
+    setText(estado, l.length ? `${l.length === 1 ? 'Un móvil dentro' : `${l.length} móviles dentro`}. ${l.length < MAX_JUGADORES ? 'Pueden entrar más.' : 'Ya no caben más.'}` : 'Esperando a los móviles…');
     if (empezar.disabled !== !l.length) {
       empezar.disabled = !l.length;
       if (l.length) empezar.focus();
@@ -172,7 +178,7 @@ export function autobusScreen(app: App): Screen {
     panel.replaceChildren(
       h('h1', {}, 'El autobús de línea'),
       codigo,
-      h('p', { class: 'reglas' }, 'Recoge gente, déjala donde pide y llega al destino en dos minutos. Por turnos: gana quien más pasajeros lleve. Contentos valen doble.'),
+      h('p', { class: 'reglas' }, 'Por turnos de dos minutos: recoge gente, déjala donde pide y llega al destino. Gana quien más lleve, y contentos valen doble. Los que miran le ponen vacas, obras y atascos.'),
       ajuste.que,
       lista,
       h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => ronda([FLECHAS]), { cls: 'sec' }), ajuste.b),
@@ -290,6 +296,9 @@ export function autobusScreen(app: App): Screen {
     vista.nueva(ruta.clima);
     medidas = new Medidas();
     visitado = -1;
+    faenas = {};
+    listas.clear();
+    lio = 0;
     quita = quitaPremio = quitaRotulo = 0;
     premio = '';
   }
@@ -319,6 +328,29 @@ export function autobusScreen(app: App): Screen {
     j.hecho = { puntos: linea.puntos, entregados: linea.entregados, contentos: linea.contentos };
     fase = 'turno';
     siguiente(j);
+  }
+
+  const di = (dice: string, como: 'jugada' | 'fuerte' = 'jugada') => {
+    setText(gpsDice, dice);
+    speak(dice, como);
+  };
+  /** Alguien que mira pone algo delante, o lía al GPS. Cada envío lo repite hasta que se le contesta. */
+  function hace(j: Jugador, x: Faena, k: number): void {
+    if (fase !== 'marcha' || linea.fin || (faenas[j.id]?.k ?? -1) >= k) return;
+    const t = performance.now();
+    let s = 0;
+    if (t >= (listas.get(j.id) ?? 0) && (x === 'gps' ? !lio && !linea.puertas : trafico.mete(x, bus, j.nombre))) {
+      s = recarga(x, [...jugadores.values()].filter((o) => o.id !== orden[toca] && o.envio?.e === 'listo').length);
+      listas.set(j.id, t + s * 1000);
+      if (x === 'gps') {
+        lio = antes + 8000;
+        lioDe = j.nombre;
+        rotulos = 0;
+        di(liado(frases++));
+      } else di(faena(x, j.nombre, frases++));
+    }
+    faenas = { ...faenas, [j.id]: { k, s } };
+    avisa();
   }
 
   let rotulos = 0;
@@ -354,7 +386,12 @@ export function autobusScreen(app: App): Screen {
     }
     // La flecha ensena hacia dónde va la carretera un poco más allá.
     const giro = linea.arrimando ? 55 : Math.max(-75, Math.min(75, (carretera.en(bus.s + 55).rumbo - carretera.en(bus.s).rumbo) * 95));
-    flecha.style.transform = `rotate(${giro.toFixed(0)}deg)`;
+    if (lio && t > lio) {
+      lio = 0;
+      di(perdon(lioDe));
+      rotulos = 0;
+    }
+    flecha.style.transform = `rotate(${(lio ? 180 + Math.sin(t / 260) * 100 : giro).toFixed(0)}deg)`;
 
     for (const x of trafico.novedades()) {
       vista.golpe(x, bus);
@@ -368,7 +405,7 @@ export function autobusScreen(app: App): Screen {
         avisa();
       }
       if (ROTULO[x]) {
-        rotulo = ROTULO[x];
+        rotulo = trafico.culpable && x !== 'pelos' ? `${ROTULO[x]}\nCosa de ${trafico.culpable}` : ROTULO[x];
         quitaRotulo = t + 1900;
         rotulos = 0;
       }
@@ -376,17 +413,14 @@ export function autobusScreen(app: App): Screen {
       const dice = t > calla ? protesta(x, frases++, linea.aBordo.length > 0) : '';
       if (dice) {
         calla = t + 3000;
-        setText(gpsDice, dice);
-        speak(dice, 'jugada');
+        di(dice);
       }
     }
     for (const x of linea.noticias()) {
       const dice = frase(x, frases++, ruta);
       if (x.que === 'puertas') play('door');
-      if (dice) {
-        setText(gpsDice, dice);
-        speak(dice, x.que === 'fin' || x.que === 'queda' ? 'fuerte' : 'jugada');
-      }
+      // Liado, no acierta ni una parada.
+      if (dice && !(lio && x.que === 'cerca')) di(dice, x.que === 'fin' || x.que === 'queda' ? 'fuerte' : 'jugada');
       if (x.que === 'arranca' && x.bajan) {
         premio = x.bajan === 1 ? '¡Uno entregado!' : `¡${x.bajan} entregados!`;
         quitaPremio = t + 2200;
@@ -405,7 +439,7 @@ export function autobusScreen(app: App): Screen {
       ritmo = t;
       setText(kmh, String(Math.round(bus.v * 3.6)));
       setText(hora, reloj(linea.tiempo));
-      setText(gpsLejos, linea.puertas ? 'Parada' : distancia(linea.distancia(bus)));
+      setText(gpsLejos, linea.puertas ? 'Parada' : lio ? '¿?' : distancia(linea.distancia(bus)));
       animo.style.transform = `scaleX(${linea.animo.toFixed(2)})`;
     }
     if (t - rotulos > 250) {
@@ -417,7 +451,8 @@ export function autobusScreen(app: App): Screen {
 
   function rotula(t: number, t0: Tramo, perdido: boolean): void {
     const p = linea.sigue;
-    setText(gpsNombre, nombre(ruta, p));
+    gps.dataset.liado = lio ? 'si' : 'no';
+    setText(gpsNombre, lio ? 'Recalculando…' : nombre(ruta, p));
     const [bajan, suben] = [linea.bajan(), linea.suben()];
     setText(gpsGente, p === ruta.destino ? 'Bajan todos' : `Bajan ${bajan} · Suben ${suben}`);
     setText(meta, p === ruta.destino ? 'para llegar' : `Destino a ${distancia(linea.distancia(bus, ruta.destino))}`);
@@ -486,7 +521,10 @@ export function autobusScreen(app: App): Screen {
       if (antesEra !== e.e) pintaLista();
       return;
     }
-    if (j.id !== orden[toca]) return;
+    if (j.id !== orden[toca]) {
+      if (e.o && e.k) hace(j, e.o, e.k);
+      return;
+    }
     if (e.e === 'marcha') {
       if ((fase === 'turno' || fase === 'pausa') && e.c !== gastada) arranca();
       if (fase === 'marcha') medidas.llega(j.visto, e.r, puente);

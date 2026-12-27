@@ -2,6 +2,7 @@
 import type { Suceso } from './linea';
 import type { Ruta } from './ruta';
 import type { Lance } from './trafico';
+import type { Faena } from './volante';
 
 const NUM = ['ninguno', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'];
 const mayus = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -75,5 +76,23 @@ export function protesta(x: Lance, n: number, gente = false): string {
   return l.length ? l[n % l.length] : '';
 }
 export const ROTULO: Record<Lance, string> = { vaca: '¡Vaca aplastada!', coche: '¡Golpe por detrás!', frente: '¡Choque de frente!', lado: '¡Has rascado un coche!', valla: '¡Valla por los aires!', pelos: '¡Por los pelos!', despega: '' };
+/** Lo que tarda un móvil en recargar después de cada faena, en segundos, si solo mira uno. */
+const RECARGA: Record<Faena, number> = { vacas: 9, obras: 9, atasco: 14, gps: 18 };
+/** Cuantos más miran, más espera cada uno: a quien conduce le llega siempre más o menos lo mismo. */
+export const recarga = (x: Faena, miran: number): number => Math.round(RECARGA[x] * (1 + (Math.max(1, miran) - 1) * 0.55));
+
+const HECHA: Record<Faena, readonly string[]> = {
+  vacas: ['suelta unas vacas', 'ha abierto la cancela de las vacas'],
+  obras: ['pone obras', 'levanta la calle, que para eso paga'],
+  atasco: ['saca el tractor a pasear', 'monta un atasco'],
+  gps: ['', ''],
+};
+/** Anuncio de lo que acaba de poner otro jugador. Lo del GPS no se avisa. */
+export const faena = (x: Faena, quien: string, n: number): string => (x === 'gps' ? '' : `${quien} ${HECHA[x][n % 2]}.`);
+/** Lo que dice el GPS cuando lo lían, y al recuperarse. */
+const LIADO = ['Dé la vuelta en cuanto pueda. O antes.', 'Gire a la izquierda, atraviese el olivar y siga hasta el mar.', 'Ha llegado a Cuenca.', 'En la próxima rotonda, tome la séptima salida.'];
+export const liado = (n: number): string => LIADO[n % LIADO.length];
+export const perdon = (quien: string): string => `Ya estoy bien. Me había liado ${quien}.`;
+
 /** Ánimo que quita cada golpe a los de dentro. */
 export const DISGUSTO: Record<Lance, number> = { vaca: 0.24, coche: 0.28, frente: 0.35, lado: 0.07, valla: 0.05, pelos: 0, despega: 0 };

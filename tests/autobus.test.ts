@@ -3,7 +3,7 @@ import { azar } from '../src/autobus/azar';
 import { Carretera, PASO, RADIO } from '../src/autobus/carretera';
 import { type Ayuda, AYUDAS, type Autobus, CARRIL, enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
 import { aprende, arriba, centrar, esAdelante, leer, type Vec } from '../src/autobus/inclinacion';
-import { distancia, DISGUSTO, frase, protesta, reloj } from '../src/autobus/gps';
+import { distancia, DISGUSTO, faena, frase, protesta, recarga, reloj } from '../src/autobus/gps';
 import { Linea, PLAZAS, SEGUNDOS } from '../src/autobus/linea';
 import { Medidas } from '../src/autobus/medidas';
 import { Ruta, TOPES } from '../src/autobus/ruta';
@@ -328,8 +328,10 @@ describe('choques', () => {
 });
 
 /** Conduce un turno entero, con el volante 150 ms tarde. `prudente` esquiva y frena; si no, embiste. */
-const turno = (n: number, gas: number, o: { ayuda?: Ayuda; para?: (p: number) => boolean; prudente?: boolean; loco?: number } = {}) => {
-  const { ayuda = 'poca', para = () => true, prudente = true, loco = 0 } = o;
+const turno = (n: number, gas: number, o: { ayuda?: Ayuda; para?: (p: number) => boolean; prudente?: boolean; loco?: number; ponen?: number } = {}) => {
+  const { ayuda = 'poca', para = () => true, prudente = true, loco = 0, ponen = 0 } = o;
+  const rnd = azar(n + 77);
+  let puestos = 0;
   const ruta = new Ruta(n);
   const [c, b, t, l] = [new Carretera(ruta), nuevoAutobus(), new Trafico(ruta), new Linea(ruta, ayuda === 'mucha')];
   const cola: number[] = Array(9).fill(0);
@@ -337,6 +339,7 @@ const turno = (n: number, gas: number, o: { ayuda?: Ayuda; para?: (p: number) =>
   const golpes: Lance[] = [];
   let [dentro, quieto, peor] = [0, 0, 0];
   for (let i = 0; !l.fin && i < 60 * 200; i++) {
+    if (ponen && i % Math.round(ponen * 60) === 0 && t.mete((['vacas', 'obras', 'atasco'] as const)[Math.floor(rnd() * 3)], b, 'Mar')) puestos++;
     t.avanza(b, 1 / 60);
     const k = Math.max(...[0, 15, 30, 45].map((d) => Math.abs(c.en(b.s + d).k)));
     let x = CARRIL;
@@ -365,7 +368,7 @@ const turno = (n: number, gas: number, o: { ayuda?: Ayuda; para?: (p: number) =>
     quieto = b.v < 0.2 && !l.puertas ? quieto + 1 / 60 : 0;
     peor = Math.max(peor, quieto);
   }
-  return { l, que, golpes, dentro, peor };
+  return { l, que, golpes, dentro, peor, puestos };
 };
 const media = (l: number[]) => l.reduce((a, x) => a + x, 0) / l.length;
 
@@ -395,6 +398,55 @@ describe('la línea', () => {
     const bruto = PRUEBA.map((n) => turno(n, 1, { prudente: false }));
     expect(media(bruto.map((r) => r.golpes.length))).toBeGreaterThan(media(bien.map((r) => r.golpes.length)));
     expect(media(bruto.map((r) => r.l.contentos / r.l.entregados))).toBeLessThan(media(bien.map((r) => r.l.contentos / Math.max(1, r.l.entregados))));
+  });
+  it('aunque los demás pongan de todo sin parar, se puede seguir y se lleva a gente', () => {
+    const r = PRUEBA.map((n) => turno(n, 1, { ponen: 4 }));
+    expect(media(r.map((x) => x.puestos))).toBeGreaterThan(5);
+    for (const x of r) expect(x.peor).toBeLessThan(9);
+    expect(media(r.map((x) => x.l.entregados))).toBeGreaterThan(6);
+    expect(media(r.map((x) => x.l.entregados))).toBeLessThan(media(bien.map((x) => x.l.entregados)));
+    for (const n of PRUEBA) expect(turno(n, 1, { ponen: 4, prudente: false }).peor).toBeLessThan(6);
+  });
+  it('lo que ponen cae delante, lejos de paradas y túneles, y se sabe de quién es', () => {
+    for (const n of PRUEBA) {
+      const r = new Ruta(n);
+      const t = new Trafico(r);
+      const b = { ...nuevoAutobus(), v: 20 };
+      const hay = r.sucesos.length;
+      while (b.s < 1500) {
+        t.avanza(b, 1 / 60);
+        const antes = t.cosas.length;
+        if (t.mete('vacas', b, 'Mar')) {
+          const [c] = t.cosas.slice(antes);
+          expect(c.s - b.s).toBeGreaterThan(120);
+          expect(c.y).toBeGreaterThan(5);
+          expect(r.zonaEn(c.s)).not.toBe('tunel');
+          for (const p of r.paradas) expect(Math.abs(p.i * PASO - c.s)).toBeGreaterThan(40);
+        }
+        b.s += 25;
+        t.novedades();
+      }
+      // La ruta de los demás turnos no cambia.
+      expect(r.sucesos).toHaveLength(hay);
+    }
+    const r = new Ruta(3);
+    r.sucesos.length = 0;
+    const t = new Trafico(r);
+    const b = { ...nuevoAutobus(), v: 20 };
+    expect(t.mete('obras', b, 'Mar')).toBe(true);
+    const lances: Lance[] = [];
+    for (let i = 0; i < 60 * 15; i++) {
+      t.avanza(b, 1 / 60);
+      paso(b, { giro: 0, pedal: 0.3 }, 0, 1 / 60);
+      lances.push(...t.novedades());
+    }
+    expect([lances[0], t.culpable]).toEqual(['valla', 'Mar']);
+  });
+  it('cuantos más miran, más tarda cada uno en recargar', () => {
+    expect(recarga('vacas', 1)).toBe(9);
+    expect(recarga('vacas', 7)).toBeGreaterThan(30);
+    expect(faena('vacas', 'Mar', 0)).toBe('Mar suelta unas vacas.');
+    expect(faena('gps', 'Mar', 0)).toBe('');
   });
   it('con mucha ayuda también se juega', () => {
     const l = PRUEBA.slice(0, 8).map((n) => turno(n, 1, { ayuda: 'mucha' }).l);
@@ -438,7 +490,8 @@ describe('envíos y medidas', () => {
   const bien = { i: 'a1', n: 3, e: 'marcha', c: 1, m: 'inclina', g: 0.5, a: -1, r: 12 };
   it('solo acepta envíos bien formados', () => {
     expect(esEnvio(bien)).toBe(true);
-    for (const mal of [null, 5, {}, { ...bien, g: 2 }, { ...bien, g: null }, { ...bien, n: 1.5 }, { ...bien, e: 'x' }, { ...bien, i: 'x'.repeat(41) }]) expect(esEnvio(mal)).toBe(false);
+    expect(esEnvio({ ...bien, e: 'listo', o: 'vacas', k: 3 })).toBe(true);
+    for (const mal of [null, 5, {}, { ...bien, g: 2 }, { ...bien, g: null }, { ...bien, n: 1.5 }, { ...bien, e: 'x' }, { ...bien, i: 'x'.repeat(41) }, { ...bien, o: 'bomba', k: 1 }, { ...bien, o: 'vacas' }]) expect(esEnvio(mal)).toBe(false);
   });
   it('resume fluidez y retraso', () => {
     const m = new Medidas();
