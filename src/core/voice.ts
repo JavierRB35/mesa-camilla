@@ -9,6 +9,7 @@
  */
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { duck } from './audio';
+import { paraLaVoz } from './cifras';
 
 interface VozPlugin {
   decir(o: { texto: string; volumen: number }): Promise<{ ok: boolean }>;
@@ -68,7 +69,7 @@ function dropWaiting(): void {
 
 export function speak(text: string, kind: VoiceKind = 'fuerte'): void {
   if (level === 'no' || !text) return;
-  const clean = text.replace(/[«»"]/g, '').replace(/\s+/g, ' ').trim();
+  const clean = paraLaVoz(text.replace(/[«»"]/g, '').replace(/\s+/g, ' ').trim());
   if (!clean) return;
   const now = Date.now();
   if (kind !== 'fuerte') {

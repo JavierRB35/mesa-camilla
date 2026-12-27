@@ -159,7 +159,7 @@ Aprobado por Javi el 23-12-2026: las dos partidas, primero la corta y después l
   - *Mordida* (solo en la larga): antes de que decida el inspector, el dueño puede ofrecerle 50, 100, 200 o 500 pesetas. El inspector se las queda y hace lo que quiera; las máquinas suelen cumplir (ocho de cada diez veces con 100 o más, seis con 50).
   - Las 200 pesetas de ayuda al último se llaman *subsidio* y vienen con comentario.
   - Premios de broma propios: Contable Creativo, Mano Larga y Ladrillo de Plata.
-- **Todo el dinero, en pesetas** (lo pidió Javi el 26-12-2026): «pesetas» en las frases y el narrador, «ptas.» en botones y rótulos con sitio. Los rótulos pequeños del mapa llevan solo el número.
+- **Todo el dinero, en pesetas** (lo pidió Javi el 26-12-2026): «pesetas» en las frases y el narrador, «ptas.» en botones y rótulos con sitio. Los rótulos pequeños del mapa llevan solo el número. La voz recibe las cantidades escritas en femenino, «quinientas veinte pesetas» (`src/core/cifras.ts`), porque el motor lee la cifra suelta en masculino.
 - **Situaciones de risa** (textos en `gracias.ts`, viñetas en `dibujos.ts`):
   - *Siesta:* otro elige qué ponerle en el coche a quien duerme (flamenco, jamón, vaca…). Se le pega a quien pille en la misma casilla.
   - *¿Quién ha sido?* (desde tres en juego): todos señalan en secreto; el más señalado, con dos votos o más, paga 50 a cada uno que le señaló. Nunca más de lo que lleva encima: por una broma nadie vende ni se arruina.
