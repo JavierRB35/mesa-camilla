@@ -20,6 +20,7 @@ android {
     defaultConfig {
         applicationId "app.mesacamilla.tv"
         minSdkVersion rootProject.ext.minSdkVersion
+        applicationIdSuffix ".trazo"
         versionCode appVersionCode
         versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
