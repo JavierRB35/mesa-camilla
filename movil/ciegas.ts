@@ -8,6 +8,9 @@ import { sendRetry, type GameCtx } from './ctx';
 
 const cap = (t: string | null): string => (t ? t.charAt(0).toUpperCase() + t.slice(1) : '');
 
+/** Con el lápiz loco se mira la tele: un toque en los botones justo después de un trazo es un dedo que se ha salido del papel. */
+const SIN_QUERER_MS = 600;
+
 /** Distancia mínima entre dos puntos (de 1000): menos no se nota y llena la wifi. */
 const PASO = 9;
 
@@ -21,8 +24,11 @@ interface Pad {
   enviando: boolean;
   /** El dedo está en el papel. */
   dedo: boolean;
+  /** Cuándo se levantó por última vez. */
+  suelto: number;
   vivo: boolean;
   activo: boolean;
+  loco: boolean;
   /** Cada cuánto se manda lo dibujado sin levantar el dedo. */
   cada: number;
   timer: ReturnType<typeof setTimeout> | null;
@@ -50,9 +56,9 @@ function pintaTiempo(): void {
   b.classList.toggle('prisa', s <= 5);
 }
 
-function papel(c: GameCtx, g: CiegasPhoneView, cada: number): Pad {
+function papel(c: GameCtx, g: CiegasPhoneView, loco: boolean): Pad {
   const el = c.el('div', { class: 'cg-mpad', role: 'img', 'aria-label': 'Papel para dibujar con el dedo' }, c.el('span', {}, 'Dibuja aquí con el dedo'));
-  const p: Pad = { key: g.key, el, n: g.trazos, cola: [], enviando: false, dedo: false, vivo: true, activo: true, cada, timer: null };
+  const p: Pad = { key: g.key, el, n: g.trazos, cola: [], enviando: false, dedo: false, suelto: -SIN_QUERER_MS, vivo: true, activo: true, loco, cada: loco ? 90 : 700, timer: null };
   if (g.trazos) el.classList.add('usado');
   let caja: DOMRect | null = null;
   let lado = 1;
@@ -82,6 +88,7 @@ function papel(c: GameCtx, g: CiegasPhoneView, cada: number): Pad {
   const sube = () => {
     if (!p.dedo) return;
     p.dedo = false;
+    p.suelto = performance.now();
     void manda(p);
     listos();
   };
@@ -158,6 +165,8 @@ async function manda(p: Pad): Promise<void> {
   }
 }
 
+const sinQuerer = (): boolean => !!pad?.loco && (pad.dedo || performance.now() - pad.suelto < SIN_QUERER_MS);
+
 /** «Otro objeto» solo vale con el papel en blanco, y borrar, con algo dibujado. */
 function listos(): void {
   const usado = !!pad?.el.classList.contains('usado');
@@ -201,7 +210,9 @@ export function renderCiegas(g: CiegasPhoneView, c: GameCtx): void {
   };
   const nombre = (r: { seat: number; name: string; color: string }, on: boolean) => {
     const b = el('button', { type: 'button', class: `cg-mnom${on ? ' on' : ''}`, style: `--c:${r.color}`, 'aria-pressed': on ? 'true' : 'false', disabled: !can }, el('i'), el('span', {}, r.name));
-    b.addEventListener('click', () => void act(c, { t: 'marca', key: g.key, quien: r.seat }));
+    b.addEventListener('click', () => {
+      if (!sinQuerer()) void act(c, { t: 'marca', key: g.key, quien: r.seat });
+    });
     return b;
   };
   const parts: HTMLElement[] = [];
@@ -253,12 +264,14 @@ export function renderCiegas(g: CiegasPhoneView, c: GameCtx): void {
   parts.push(el('div', { class: `dom-status${mine && !c.paused ? ' mine' : ''}` }, el('strong', {}, title), sub ? el('span', {}, sub) : null));
 
   if (dibujo) {
-    if (!pad) pad = papel(c, g, g.fase === 'loco' ? 90 : 700);
+    if (!pad) pad = papel(c, g, g.fase === 'loco');
     // Papel nuevo si la tele lo tiene vacío (se ha borrado).
     pad.activo = !c.paused && !g.cerrando;
     pad.el.classList.toggle('quieto', !pad.activo);
     const borrar = el('button', { type: 'button', class: g.fase === 'loco' ? 'cg-mnom cg-mborra' : 'btn sec cg-mborra', disabled: true }, 'Borrar todo');
-    borrar.addEventListener('click', () => void borra(c, g.key));
+    borrar.addEventListener('click', () => {
+      if (!sinQuerer()) void borra(c, g.key);
+    });
     parts.push(el('div', { class: `cg-mhoja${g.fase === 'loco' ? ' cuadrada' : ''}` }, pad.el));
     if (g.fase === 'loco') parts.push(el('div', { class: 'cg-mnoms' }, ...g.rivales.map((r) => nombre(r, false)), borrar));
     else

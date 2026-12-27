@@ -408,7 +408,7 @@ class CiegasView extends GameView<CState> implements RemoteGame {
       case 'ensena': {
         const g = this.papel.prepara(d!.trazos, this.color(d!.autor));
         // A velocidad de mano: ni un garabato eterno ni un dibujo que sale de golpe.
-        const ms = Math.min(16000, Math.max(6000, (g.total / 330) * 1000));
+        const ms = Math.min(16000, Math.max(9000, (g.total / 330) * 1000));
         this.say(`Esto lo ha dibujado ${this.name(d!.autor)}. ¿Qué es?`);
         let va = -1;
         this.corre(ms + EXTRA_MS, 40, (t) => {
@@ -560,7 +560,7 @@ class CiegasView extends GameView<CState> implements RemoteGame {
     await this.finish({
       winner: nada ? 'Empate' : w.map((i) => this.name(i)).join(' y '),
       identity: w.length === 1 ? this.seat(w[0]).identity : -1,
-      motto: nada ? 'Ni una se ha entendido' : 'Arte con los ojos cerrados',
+      motto: nada ? 'Ni uno se ha entendido' : 'Arte con los ojos cerrados',
       facts: [order.map((i) => `${this.name(i)} ${p[i]}`).join(' · '), ...(mal.length > 2 ? [`El más desastroso: empate entre ${mal.length} dibujos.`] : mal.length ? [`El más desastroso: ${lista(mal)}.`] : []), `En la galería, ${candidatos(s).length} dibujos.`],
       winners: nada ? [] : w,
       last: soleLast(p),
