@@ -38,11 +38,11 @@ const HOW_RAW = [
 const HOW_BRIBE = '• Antes de que el inspector decida, el dueño le puede ofrecer dinero. Lo coge y luego hace lo que quiera.';
 /** Las de «corrupción inmobiliaria», en la suya. */
 const HOW_DIRTY = [
-  `• El concejal: una vez por temporada, en vez de obras o trato, le das un sobre (menos de la mitad de lo que cuesta la obra) y te regala una estrella. Con un ${BUSTED} en el dado sales en el periódico: ni estrella ni sobre, y multa.`,
-  `• El soplo: a uno le dicen dónde se va a construir algo grande. En su turno puede comprar ese pueblo desde lejos. Con la temporada siguiente se sabe: si era verdad, gana ${SCOOP_STARS} estrellas; si no, nada.`,
-  `• Aeropuerto sin aviones: todos ponéis dinero y uno se lo queda en secreto. Si acertáis quién, devuelve el doble.`,
-  `• Tarjeta opaca: una vez por partida, una estancia que paga la empresa. Con un ${BUSTED} te pillan y pagas el triple.`,
-  '• Y además, dos de estos sucesos: el cuñado, la Ley de Costas y la amnistía fiscal.',
+  `• El concejal: una vez por temporada le das un sobre y te regala una estrella. Con un ${BUSTED} en el dado sales en el periódico: ni estrella ni sobre, y multa.`,
+  `• El soplo: a uno le dicen dónde harán algo grande, y puede comprar ese pueblo desde lejos. Si es verdad, el pueblo gana ${SCOOP_STARS} estrellas.`,
+  '• Aeropuerto sin aviones: todos ponéis dinero y uno se lo queda en secreto. Si acertáis quién, devuelve el doble.',
+  `• Tarjeta opaca: una vez por partida, la empresa te paga una estancia. Con un ${BUSTED} te pillan y pagas el triple.`,
+  '• Y dos de estos sucesos: el cuñado, la Ley de Costas y la amnistía fiscal.',
 ].join('\n');
 
 /** En partidas guardadas de antes se paga una sola noche, sin dado. */
@@ -100,7 +100,7 @@ const events = (x: number): Record<EventKind, { title: string; phones: string; r
 });
 const EVENT_ART: Record<EventKind, Vig> = { maleta: 'maleta', puente: 'atasco', boda: 'boda', ola: 'ola', culpa: 'culpa', reto: 'reto', noticia: 'noticia', hacienda: 'hacienda', aeropuerto: 'aeropuerto', testaferro: 'cunado', costas: 'costas', amnistia: 'amnistia' };
 const pic = (k: Vig): HTMLElement => h('img', { class: 'ho-vig', src: vig(k), alt: '' });
-const lower = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
+const lower = (t: string): string => t.replace(/^([¿¡]?)(.)/, (_, a: string, b: string) => a + b.toLowerCase());
 /** La postal, con el nombre de a quién salpica. */
 const cardText = (card: number, other: string): string => POSTCARDS[card].text.replace('{otro}', other);
 
@@ -270,7 +270,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   // ---------- Dibujo ----------
 
   lookOf(s: HState): Look {
-    return { owner: [...s.owner], half: [...s.half], stars: [...s.stars], ids: this.cfg.seats.map((x) => x.identity), fame: s.verdicts?.map((v) => v?.pct ?? 0), ...(s.gates ? { gates: [...s.gates], vogue: { ...(s.vogue ?? { up: -1, down: -1 }) } } : {}), shut: TOWNS.map((_, t) => shut(s, t)), ...(s.plus ? { route: TOWNS.map((_, t) => routeBonus(s, t)) } : {}) };
+    return { owner: [...s.owner], half: [...s.half], stars: [...s.stars], ids: this.cfg.seats.map((x) => x.identity), fame: s.verdicts?.map((v) => v?.pct ?? 0), ...(s.gates ? { gates: [...s.gates], vogue: { ...(s.vogue ?? { up: -1, down: -1 }) } } : {}), shut: TOWNS.map((_, t) => shut(s, t)), front: s.dirty?.front && s.round <= s.dirty.front.until ? s.dirty.front.town : -1, ...(s.plus ? { route: TOWNS.map((_, t) => routeBonus(s, t)) } : {}) };
   }
 
   render(): void {
@@ -393,7 +393,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     return { ...events(scale(this.s))[kind], title: this.eventTitle(kind) };
   }
   /** Un suceso que es cosa de uno solo: su pueblo, lo que se juega y cómo se cuenta. */
-  private deal(): { seat: number; town: number; k: number; how: string; ask: string; yes: string; no: string } | null {
+  private deal(): { seat: number; town: number; k: number; how: string; you: string; ask: string; yes: string; no: string } | null {
     const s = this.s;
     const e = s.event;
     if (e?.kind !== 'testaferro' && e?.kind !== 'costas') return null;
@@ -402,10 +402,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const [w, t] = [this.name(seat), this.town(town)];
     if (e.kind === 'testaferro') {
       const k = frontSaves(s, town);
-      return { seat, town, k, how: `${w} puede poner ${t} a nombre de su cuñado y ahorrarse ${pesetas(k)} en impuestos. Con ${KEEPS} o menos en el dado, el cuñado se queda con lo que cobre hasta que acabe la próxima ronda.`, ask: `¿Pones ${t} a nombre de tu cuñado?`, yes: `Sí, y me ahorro ${pesetas(k)}`, no: 'No me fío de él' };
+      return { seat, town, k, how: `${w} puede poner ${t} a nombre de su cuñado y ahorrarse ${pesetas(k)} en impuestos. Con ${KEEPS} o menos en el dado, el cuñado se queda con lo que cobre hasta que acabe la próxima ronda.`, you: `Te ahorras ${pesetas(k)} en impuestos. Pero con ${KEEPS} o menos en el dado, tu cuñado se queda con lo que cobre el pueblo hasta que acabe la próxima ronda.`, ask: `¿Pones ${t} a nombre de tu cuñado?`, yes: `Sí, y me ahorro ${pesetas(k)}`, no: 'No me fío de él' };
     }
     const k = Math.min(coastBribe(town), s.cash[seat]);
-    return { seat, town, k, how: `El hotel de ${t}, de ${w}, está demasiado cerca del agua. O derriba una estrella, o pasa un sobre de ${pesetas(k)}. Con ${COAST} o menos en el dado, cogen el sobre y derriban igual.`, ask: `Tu hotel de ${t} está demasiado cerca del agua`, yes: `Pasar un sobre de ${pesetas(k)}`, no: 'Derribar una estrella' };
+    return { seat, town, k, how: `El hotel de ${t}, de ${w}, está demasiado cerca del agua. O derriba una estrella, o pasa un sobre de ${pesetas(k)}. Con ${COAST} o menos en el dado, cogen el sobre y derriban igual.`, you: `Derriba una estrella o pasa un sobre. Con ${COAST} o menos en el dado, cogen el sobre y derriban igual.`, ask: `Tu hotel de ${t} está demasiado cerca del agua`, yes: `Pasar un sobre de ${pesetas(k)}`, no: 'Derribar una estrella' };
   }
   /** La pregunta de «¿Quién ha sido?», la del aeropuerto o el reto que toca; vacío si es otro suceso. */
   private question(): string {
@@ -868,7 +868,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         // Con móviles, el soplo es secreto: la tele no dice a quién ni de qué pueblo.
         const w = this.name(x.seat);
         const what = `${proyecto(x.town)} junto a ${this.town(x.town)}`;
-        const text = this.phones ? 'Van a construir algo grande junto a un pueblo en venta. Quien lo sabe lo tiene en su móvil.' : `Van a construir ${what}. En su turno puede comprar el pueblo desde lejos.`;
+        const text = this.phones ? 'Van a construir algo grande junto a un pueblo en venta. Quien lo sabe lo tiene en su móvil.' : `Dicen que harán ${what}. Si es verdad, el pueblo ganará ${SCOOP_STARS} estrellas. En su turno puede comprarlo desde lejos.`;
         this.sfx('bell');
         this.popBox(pic('concejal'), h('h3', {}, this.phones ? 'Alguien tiene un soplo' : `Un soplo para ${w}`), h('p', {}, text));
         this.box.classList.add('visita');
@@ -1219,7 +1219,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     if (!this.alive) return;
     this.sfx(x.caught ? 'slam' : 'swish');
     const back = Math.max(...x.paid);
-    const sum = x.caught ? `Devuelve el dinero y pone otro tanto: ${pesetas(back)} para cada uno.` : `Nadie ha caído en la cuenta. Se queda con ${pesetas(x.k)}.`;
+    const sum = x.caught ? `Devuelve el dinero y pone otro tanto: ${pesetas(back)} para cada uno.` : `${hit.length ? `${lista(hit.map((i) => this.name(i)))} ${hit.length > 1 ? 'han acertado, pero no basta' : 'ha acertado, pero no basta'}.` : 'Nadie ha caído en la cuenta.'} Se queda con ${pesetas(x.k)}.`;
     this.popBox(pic('aeropuerto'), h('h3', {}, x.caught ? `¡Pillado! Ha sido ${w}` : `Ha sido ${w}`), h('p', {}, sum));
     this.say(`${x.caught ? `¡Habéis acertado! Ha sido ${w}.` : `Ha sido ${w}, y se va de rositas.`} ${sum}`, saca(x.caught ? 'devuelve' : 'yate'));
     this.short(x.caught ? `Han pillado a ${w}.` : `${w} se queda el dinero.`);
@@ -1256,6 +1256,8 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     await this.showDice([x.die], true);
     this.sfx(x.kept ? 'nope' : 'bell');
     if (x.kept) {
+      this.look.front = x.town;
+      void this.map.sync(this.withRoutes());
       this.popBox(pic('cunado'), h('h3', {}, 'El cuñado se cree el dueño'), h('p', {}, `Hasta que acabe la próxima ronda, lo que cobre ${t} es para él.`));
       this.box.classList.add('visita');
     }
@@ -1407,6 +1409,15 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   private face(i: number, what: string): HTMLElement {
     return h('div', { class: 'ho-face' }, h('i', { html: tokenSvg(this.seat(i).identity, 130) }), h('b', {}, this.name(i)), h('span', {}, what));
   }
+  /** El cuñado, en el sitio de quien cobra. */
+  private inLaw(): HTMLElement {
+    return h('div', { class: 'ho-face' }, h('i', {}, pic('cunado')), h('b', {}, 'El cuñado'), h('span', {}, 'se lo queda'));
+  }
+  /** ¿Se lo ha quedado un cuñado, esta ronda? */
+  private kept(t: number): boolean {
+    const f = this.s.dirty?.front;
+    return f?.town === t && this.round <= f.until;
+  }
   /** El cartel grande, con el marco del color del dueño y sin tapar el pueblo: arriba si está abajo, y abajo si está arriba. */
   private payStyle(t: number, owner: number): void {
     this.box.classList.add('pago');
@@ -1448,7 +1459,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const own = this.owners(t);
     const kids = [
       h('h3', {}, `${this.town(t)} es de ${lista(own.map((i) => this.name(i)))}`),
-      h('div', { class: `ho-from-to${own.length > 1 ? ' dos' : ''}` }, this.face(seat, 'duerme aquí'), h('div', { class: 'ho-lane noches' }, h('em', {}, 'Cada noche'), h('strong', {}, money(k)), h('span', {}, 'pesetas')), h('div', { class: 'ho-owners' }, ...own.map((i) => this.face(i, own.length > 1 ? 'a medias' : 'cobra')))),
+      h('div', { class: `ho-from-to${own.length > 1 ? ' dos' : ''}` }, this.face(seat, 'duerme aquí'), h('div', { class: 'ho-lane noches' }, h('em', {}, 'Cada noche'), h('strong', {}, money(k)), h('span', {}, 'pesetas')), h('div', { class: 'ho-owners' }, ...(this.kept(t) ? [this.inLaw()] : own.map((i) => this.face(i, own.length > 1 ? 'a medias' : 'cobra'))))),
       h('p', { class: 'ho-foot' }, `${door >= 0 ? `Entra por ${placeOf(door)}. ` : ''}El dado dice cuántas noches se queda.`),
     ];
     if (pop) this.popBox(...kids);
@@ -1460,8 +1471,8 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   private payCard(x: Extract<Step, { t: 'pay' }>, owners: string, foot: string): (n: number, ms: number) => Promise<void> {
     const lane = h('div', { class: `ho-lane${x.nights ? ' noches' : ''}` }, x.nights ? h('em', {}, `${x.nights === 1 ? '1 noche' : `${x.nights} noches`} a ${money(x.each ?? 0)}`) : '', h('strong', { class: x.k >= 10000 ? 'largo' : '' }, money(x.k)), h('span', {}, 'pesetas'), h('i', { class: 'ho-arrow' }));
     this.popBox(
-      h('h3', {}, x.kept ? `${this.town(x.town)}, en manos del cuñado` : `${this.town(x.town)} es de ${owners}`),
-      h('div', { class: `ho-from-to${x.to.length > 1 ? ' dos' : ''}` }, this.face(x.seat, x.free ? 'paga la empresa' : 'paga'), lane, h('div', { class: 'ho-owners' }, ...x.to.map(([i, k]) => this.face(i, x.to.length > 1 ? `cobra ${money(k)}` : 'cobra')), ...(x.kept ? this.owners(x.town).slice(0, 1).map((i) => this.face(i, 'no cobra')) : []))),
+      h('h3', {}, x.kept ? `${this.town(x.town)}, del cuñado` : `${this.town(x.town)} es de ${owners}`),
+      h('div', { class: `ho-from-to${x.to.length > 1 ? ' dos' : ''}` }, this.face(x.seat, x.free ? 'paga la empresa' : 'paga'), lane, h('div', { class: 'ho-owners' }, ...x.to.map(([i, k]) => this.face(i, x.to.length > 1 ? `cobra ${money(k)}` : 'cobra')), ...(x.kept ? [this.inLaw()] : []))),
       // Con dos socios el cartel ya es alto: la frase solo se dice.
       foot && x.to.length < 2 ? h('p', { class: 'ho-foot' }, foot) : '',
     );
@@ -1761,9 +1772,15 @@ export class HotelView extends GameView<HState> implements RemoteGame {
           if (t !== null) a = { t: 'pick', town: t };
         } else if (this.deal()) {
           const d = this.deal()!;
-          const yes = await this.app.choose<boolean>(`${name}: ${lower(d.ask)}`, [{ value: true, label: d.yes }, { value: false, label: d.no }], { text: d.how });
+          const yes = await this.app.choose<boolean>(`${name}: ${lower(d.ask)}`, [{ value: true, label: d.yes }, { value: false, label: d.no }], { text: d.you });
           if (yes !== null) a = { t: 'deal', yes };
         } else if (s.event?.kind === 'culpa' || s.event?.kind === 'reto' || s.event?.kind === 'aeropuerto') {
+          // El aeropuerto enseña un secreto nada más abrirse: antes, un aviso para que los demás no miren.
+          if (s.event.kind === 'aeropuerto' && (await this.app.choose<boolean>(`${name}, coge el mando`, [{ value: true, label: 'Ya no mira nadie' }], { text: 'Los demás, no miréis la tele. Ahora sabrás si el dinero lo tienes tú.' })) === null) {
+            quit = true;
+            break;
+          }
+          if (!this.alive || this.s.rev !== s.rev) break;
           const mine = s.dirty?.pot?.seat === i;
           const who = await this.app.choose<number>(s.event.kind === 'aeropuerto' ? `${name}, ¿quién se lo ha quedado?` : s.event.kind === 'culpa' ? `${name}: ${lower(this.question())}` : `${name}, ¿quién lo ha hecho mejor?`, s.event.options.filter((j) => j !== i).map((j) => ({ value: j, label: this.name(j), icon: tokenSvg(this.seat(j).identity, 64) })), { text: s.event.kind === 'aeropuerto' ? `Los demás no miréis. ${mine ? `Has sido tú: tienes ${pesetas(s.dirty!.pot!.k)}. Señala a otro y disimula.` : 'Tú no has sido. Señala a quien te parezca sospechoso.'}` : s.event.kind === 'culpa' ? 'Los demás no miréis.' : this.question() });
           if (who !== null) a = { t: 'vote', who };

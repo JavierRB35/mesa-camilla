@@ -145,7 +145,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
           }
           parts.push(
             head('¿Para qué pueblo es el sobre?', `Tienes ${ptas(g.cash)}`),
-            el('div', { class: 'ho-list' }, ...g.mine.filter((x) => x.grease > 0).map((x) => townBtn(c, x.name, `${'★'.repeat(x.stars + 1)}  noche: ${money(x.night)} → ${money(x.next)}`, `Sobre ${ptas(x.grease)}`, can, () => {
+            el('div', { class: 'ho-list ho-doors' }, ...g.mine.filter((x) => x.grease > 0).map((x) => townBtn(c, x.name, `${'★'.repeat(x.stars + 1)}  noche: ${money(x.night)} → ${money(x.next)}`, ptas(x.grease), can, () => {
               c.buzz(12);
               chosen = x.t;
               c.rerender();
@@ -168,7 +168,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
           const sale = g.mine.some((m) => m.sale > 0);
           const grease = g.mine.some((m) => m.grease > 0);
           parts.push(
-            head('¡Te toca!', works || g.canOffer ? (g.choice ? sale ? 'Antes de tirar: obras, trato o subasta.' : 'Antes de tirar puedes hacer obras o un trato.' : 'Antes de tirar puedes hacer una obra o un trato.') : ''),
+            head('¡Te toca!', works || g.canOffer ? (g.choice ? sale ? g.dirty ? 'Antes de tirar: obras, trato o negocios.' : 'Antes de tirar: obras, trato o subasta.' : 'Antes de tirar puedes hacer obras o un trato.' : 'Antes de tirar puedes hacer una obra o un trato.') : ''),
             ...(g.choice
               ? [aheadList(c, g), el('div', { class: 'ho-two ho-dice' }, btn('Dos dados', 'claim gold ho-main', go({ t: 'roll', n: 2 })), btn('Un dado', 'claim gold ho-main uno', go({ t: 'roll', n: 1 })))]
               : [btn('Tirar los dados', 'claim gold ho-main', go({ t: 'roll' }))]),
@@ -328,7 +328,7 @@ function hotels(g: HotelPhoneView, c: GameCtx): HTMLElement {
   return el(
     'div',
     { class: 'ho-mine' },
-    g.tip && !g.over ? el('p', { class: 'ho-news ho-soplo' }, `Soplo secreto: harán ${g.tip.plan} junto a ${g.tip.town}. ${g.tip.gone ? 'El pueblo ya tiene dueño.' : `En tu turno puedes comprarlo por ${ptas(g.tip.price)}`}`) : null,
+    g.tip && !g.over ? el('p', { class: 'ho-news ho-soplo' }, `Soplo secreto: harán ${g.tip.plan} junto a ${g.tip.town}. ${g.tip.gone ? 'El pueblo ya tiene dueño.' : `Si es verdad, ganará dos estrellas. En tu turno, tuyo por ${ptas(g.tip.price)}`}`) : null,
     g.news && !g.over ? el('p', { class: 'ho-news' }, g.news) : null,
     el('p', { class: 'ho-facts' }, `Patrimonio: ${ptas(g.worth)} ${when} ${sea}.`),
     el('div', { class: `ho-list${g.mine.length < 4 ? ' anchas' : ''}` }, ...(g.mine.length ? g.mine.map((m) => photo(row(c, m), c, m)) : [el('img', { class: 'ho-empty', src: vig('playa'), alt: '' }), el('p', { class: 'ho-none' }, 'Todavía no tienes ningún pueblo. Cae en uno libre y cómpralo.')])),
