@@ -131,7 +131,9 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   /** El pago cuyo dado ya ha rodado. */
   private thrown: Step | null = null;
   /** Lo que se está explicando, y en qué móviles se ha pulsado ya «Entendido». */
-  private lesson: { title: string; text: string; ok: Set<number>; done: boolean } | null = null;
+  private lesson: { title: string; text: string; ok: Set<number>; done: boolean; at: number } | null = null;
+  /** Cuándo se quitó la última explicación. */
+  private taughtAt = -1e9;
   private lastRound = 0;
   private asked = '';
   /** Orden en que ha caído cada uno, según lo que se está enseñando (va por detrás del estado). */
@@ -193,6 +195,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     });
     this.top.append(this.seasonChip);
     this.board.append(this.map.el, this.top, this.map.veil, this.box);
+    this.el.addEventListener('keydown', (e) => this.lateOk(e), true);
     if (table.cfg.variants.movil === 'si') this.phones = new PhoneTable(this as never);
     this.map.park(this.state.pos, this.gone, this.state.props);
     this.met = this.gone.some(Boolean);
@@ -2432,7 +2435,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     await this.wait(Math.min(2600, talking()));
     if (!this.alive) return true;
     const { title, text } = leccion(k, this.s, c);
-    const now = { title, text, ok: new Set<number>(), done: false };
+    const now = { title, text, ok: new Set<number>(), done: false, at: performance.now() };
     this.lesson = now;
     this.standardActions([]);
     this.map.spotlight(spots);
@@ -2450,8 +2453,11 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.box.classList.toggle('ancha', k === 'casillas');
     this.clear(spots);
     ok.focus({ preventScroll: true });
+    // En los móviles se queda lo último que ha pasado, no la explicación ya leída.
+    const last = this.lastText;
     this.say(`${title}. ${text}`);
     this.short(title);
+    this.lastText = last;
     // La voz marca el ritmo; callada, lo que se tarda en leer.
     let left = Math.max(talking() + 700, 1800 + text.length * 48 + (k === 'casillas' ? 5000 : 0));
     while (!now.done && this.alive && (k === 'meta' || left > 0)) {
@@ -2459,6 +2465,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       left -= 100;
     }
     this.lesson = null;
+    this.taughtAt = performance.now();
     if (!this.alive) return true;
     this.map.spotlight([]);
     this.showBox();
@@ -2473,12 +2480,25 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const hh = this.box.offsetHeight / 2 + 14;
     // Cuánto taparía de lo señalado, y del letrero de abajo a la derecha.
     const hides = ([x, y]: XY) => [...spots.map((o) => ({ ...o, k: 3 })), { x: 1105, y: 860, w: 720, h: 165, k: 1 }].reduce((a, o) => a + o.k * Math.max(0, Math.min(x + w, o.x + o.w) - Math.max(x - w, o.x)) * Math.max(0, Math.min(y + hh, o.y + o.h) - Math.max(y - hh, o.y)), 0);
+    // De muchas cosas a la vez, solo se señalan las que quedan enteras a la vista.
     const at = ([[905, 545], [905, 440], [700, 700], [1180, 480], [560, 620], [1290, 600], [560, 420]] as XY[]).map(([x, y]): XY => [Math.max(96 + w, Math.min(1824 - w, x)), Math.max(150 + hh, Math.min(1026 - hh, y))]).reduce((a, b) => (hides(b) < hides(a) ? b : a));
     this.box.style.left = `${Math.round(at[0])}px`;
     this.box.style.top = `${Math.round(at[1])}px`;
+    if (spots.length < 10) return;
+    const seen = spots.filter((o) => Math.min(at[0] + w, o.x + o.w) <= Math.max(at[0] - w, o.x) || Math.min(at[1] + hh, o.y + o.h) <= Math.max(at[1] - hh, o.y));
+    if (seen.length < spots.length) this.map.spotlight(seen);
   }
-  private closeLesson(l: { done: boolean }): void {
-    if (l.done) return;
+  /** Un OK que iba para el cartel recién quitado no contesta a lo siguiente ni abre la pausa. Mover el foco lo anula. */
+  private lateOk(e: KeyboardEvent): void {
+    if (e.key.startsWith('Arrow')) this.taughtAt = -1e9;
+    else if (e.key === 'Enter' && performance.now() - this.taughtAt < ((e.target as HTMLElement).textContent === 'Menú' ? 3000 : 600)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }
+  private closeLesson(l: { done: boolean; at: number }): void {
+    // Recién salido no se quita: sería el segundo toque del cartel anterior.
+    if (l.done || performance.now() - l.at < 500) return;
     l.done = true;
     this.sfx('click');
     void stopVoice();
@@ -2486,14 +2506,14 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   /** «Entendido» en un móvil: la explicación se quita cuando lo han pulsado todos los que tienen el suyo. */
   private understood(seat: number): void {
     const l = this.lesson;
-    if (!l) return;
+    if (!l || performance.now() - l.at < 500) return;
     l.ok.add(seat);
     if (this.cfg.seats.every((_, i) => this.isMachine(i) || l.ok.has(i) || this.phones?.status(i) !== 'Con su móvil')) this.closeLesson(l);
     else this.phones?.hub.publish();
   }
   /** «Ya sé jugar»: no se explica nada más, ni en esta partida ni en la próxima. */
-  private stopLessons(l: { done: boolean }): void {
-    if (l.done) return;
+  private stopLessons(l: { done: boolean; at: number }): void {
+    if (l.done || performance.now() - l.at < 500) return;
     delete this.s.lessons;
     this.cfg.variants.explica = 'no';
     this.app.saveTable(this.table);

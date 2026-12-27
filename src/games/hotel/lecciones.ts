@@ -53,7 +53,7 @@ export function leccion(k: Clave, s: HState, c: Caso = {}): Leccion {
     case 'rotulos':
       return { title: 'Los rótulos', text: 'Si el pueblo está libre, su rótulo dice cuánto cuesta comprarlo. Si tiene dueño, cuánto se paga por dormir allí una noche, y debajo lleva la ficha de su dueño.' };
     case 'casillas':
-      return { title: 'Los dibujos de las casillas', text: 'Cada pueblo tiene su dibujo, y el marco es del color de su dueño. Las demás son estas ocho, y os las explico cuando caigáis en ellas.' };
+      return { title: 'Los dibujos de las casillas', text: 'Cada pueblo tiene su dibujo, y el marco es del color de su dueño. Hay otros ocho dibujos, y os los explico cuando caigáis en ellos.' };
     case 'turno':
       return { title: 'Tu turno', text: `Antes de tirar puedes hacer obras en tus pueblos${s.raw ? ', un trato o una subasta' : ' o un trato'}. Luego eliges si tiras con un dado o con dos.` };
     case 'libre':
