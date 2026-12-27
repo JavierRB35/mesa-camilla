@@ -60,6 +60,9 @@ input {
 .conduce.sala button { justify-self: start; }
 .conduce.sala.toca { background: #1f7a43; }
 
+/* Un choque, donde no se puede vibrar. */
+.golpe { position: fixed; inset: 0; z-index: 9; background: #ff4a36; opacity: .85; pointer-events: none; transition: opacity .5s; }
+
 /* Mientras conduce otro: cuatro faenas bien grandes. */
 .conduce.faenas { grid-template: auto minmax(0, 1fr) / repeat(4, minmax(0, 1fr)); }
 .conduce.faenas .cabeza { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: baseline; }

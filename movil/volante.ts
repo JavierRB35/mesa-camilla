@@ -240,6 +240,15 @@ function sala(): void {
   deja = () => clearInterval(t);
 }
 
+/** Se ha chocado: vibra más rato cuanto más fuerte. Safari no deja vibrar: allí se enciende la pantalla. */
+function nota(ms: number): void {
+  if (navigator.vibrate) return void navigator.vibrate(ms > 200 ? [ms, 50, ms / 2] : ms);
+  const d = el('div', 'golpe');
+  document.body.append(d);
+  requestAnimationFrame(() => requestAnimationFrame(() => (d.style.opacity = '0')));
+  setTimeout(() => d.remove(), ms + 500);
+}
+
 async function arranca(): Promise<void> {
   if (!mio()) return;
   const { v } = tele!;
@@ -253,7 +262,7 @@ async function arranca(): Promise<void> {
   // La tele manda: si para el turno o le toca a otro, se suelta el volante.
   const t = setInterval(() => {
     if (!tele) return;
-    if (tele.g > g) navigator.vibrate?.([70, 40, 110]);
+    if (tele.g > g) nota(tele.d);
     g = tele.g;
     if (tele.v === v && tele.f === 'marcha') visto = true;
     else if (tele.v !== v || visto) sala();

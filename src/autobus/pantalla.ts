@@ -13,7 +13,7 @@ import { focusFirst } from '../ui/nav';
 import { Carretera } from './carretera';
 import { FLECHA_GPS, VOLANTE } from './dibujo';
 import { type Ayuda, AYUDAS, enCampo, nuevoAutobus, paso } from './fisica';
-import { DISGUSTO, distancia, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO } from './gps';
+import { DISGUSTO, distancia, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
 import { Linea, PLAZAS } from './linea';
 import { Medidas } from './medidas';
 import { PASO, Ruta, TOPES, type Tramo } from './ruta';
@@ -65,6 +65,7 @@ export function autobusScreen(app: App): Screen {
   let trafico = new Trafico(ruta);
   let linea = new Linea(ruta);
   let golpes = 0;
+  let vibra = 0;
   let ayuda: Ayuda = AYUDAS.find((a) => a === localStorage.getItem(AYUDA)) ?? 'poca';
   vista.nueva(ruta.clima);
   let cerrar: (() => void) | null = null;
@@ -96,7 +97,7 @@ export function autobusScreen(app: App): Screen {
   const avisa = () => {
     const p: Record<string, number> = {};
     for (const j of jugadores.values()) if (j.hecho) p[j.id] = j.hecho.puntos;
-    cuenta?.({ f: fase, v: turno, id: fase === 'espera' ? '' : (orden[toca] ?? ''), n: quien()?.nombre ?? '', p, g: golpes, o: faenas });
+    cuenta?.({ f: fase, v: turno, id: fase === 'espera' ? '' : (orden[toca] ?? ''), n: quien()?.nombre ?? '', p, g: golpes, d: vibra, o: faenas });
   };
 
   // ---------- Encima de la carretera ----------
@@ -402,6 +403,7 @@ export function autobusScreen(app: App): Screen {
         play(x === 'vaca' ? 'thud' : x === 'valla' ? 'clonc' : x === 'lado' ? 'zas' : 'slam');
         if (x === 'coche' || x === 'frente') play('glass');
         golpes++;
+        vibra = VIBRA[x];
         avisa();
       }
       if (ROTULO[x]) {

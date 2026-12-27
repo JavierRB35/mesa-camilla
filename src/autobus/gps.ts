@@ -76,6 +76,9 @@ export function protesta(x: Lance, n: number, gente = false): string {
   return l.length ? l[n % l.length] : '';
 }
 export const ROTULO: Record<Lance, string> = { vaca: '¡Vaca aplastada!', coche: '¡Golpe por detrás!', frente: '¡Choque de frente!', lado: '¡Has rascado un coche!', valla: '¡Valla por los aires!', pelos: '¡Por los pelos!', despega: '' };
+/** Lo que vibra el móvil con cada golpe, en ms. El navegador deja elegir cuánto dura, no con qué fuerza. */
+export const VIBRA: Record<Lance, number> = { pelos: 0, despega: 0, lado: 60, valla: 100, vaca: 180, coche: 260, frente: 480 };
+
 /** Lo que tarda un móvil en recargar después de cada faena, en segundos, si solo mira uno. */
 const RECARGA: Record<Faena, number> = { vacas: 9, obras: 9, atasco: 14, gps: 18 };
 /** Cuantos más miran, más espera cada uno: a quien conduce le llega siempre más o menos lo mismo. */

@@ -53,7 +53,7 @@ El certificado se crea en la tele la primera vez (`Certificado.java`), vale para
 - **Dibujo** (`src/autobus/vista.ts`): WebGL sin texturas. Empieza a 1920 × 1080 y, si la tele no llega, baja a 1600, 1280 y 960 de ancho. Al parar no dibuja nada.
 - **Conducción** (`src/autobus/fisica.ts`): de feria. Sin tocar los pedales va de paseo (45 km/h). A fondo (108 km/h) no se pueden tomar las curvas más cerradas: hay que levantar el pie.
 - **Línea** (`src/autobus/linea.ts`) y **GPS** (`src/autobus/gps.ts`): pasajeros, tiempo, puntos y frases.
-- **Turnos**: la tele contesta a cada envío del móvil con quién conduce y los puntos. Así cada móvil sabe si le toca, si hay pausa o si se ha dado un golpe (vibra).
+- **Turnos**: la tele contesta a cada envío del móvil con quién conduce y los puntos. Así cada móvil sabe si le toca, si hay pausa o si se ha dado un golpe: vibra más rato cuanto más fuerte (en iPhone, que no deja vibrar a las páginas, la pantalla da un destello rojo).
 - **Equilibrio**: `tests/autobus.test.ts` conduce turnos enteros por decenas de rutas. Parando en todas y a fondo se suele llegar con algunos segundos; de paseo no da tiempo.
 
 La aplicación normal no cambia: todo esto solo entra al compilar con `MESA_PRUEBA=autobus`.

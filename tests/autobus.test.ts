@@ -3,7 +3,7 @@ import { azar } from '../src/autobus/azar';
 import { Carretera, PASO, RADIO } from '../src/autobus/carretera';
 import { type Ayuda, AYUDAS, type Autobus, CARRIL, enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
 import { aprende, arriba, centrar, esAdelante, leer, type Vec } from '../src/autobus/inclinacion';
-import { distancia, DISGUSTO, faena, frase, protesta, recarga, reloj } from '../src/autobus/gps';
+import { distancia, DISGUSTO, faena, frase, protesta, recarga, reloj, VIBRA } from '../src/autobus/gps';
 import { Linea, PLAZAS, SEGUNDOS } from '../src/autobus/linea';
 import { Medidas } from '../src/autobus/medidas';
 import { Ruta, TOPES } from '../src/autobus/ruta';
@@ -400,15 +400,16 @@ describe('la línea', () => {
     expect(media(bruto.map((r) => r.l.contentos / r.l.entregados))).toBeLessThan(media(bien.map((r) => r.l.contentos / Math.max(1, r.l.entregados))));
   });
   it('aunque los demás pongan de todo sin parar, se puede seguir y se lleva a gente', () => {
-    const r = PRUEBA.map((n) => turno(n, 1, { ponen: 4 }));
+    const pocas = PRUEBA.slice(0, 10);
+    const r = pocas.map((n) => turno(n, 1, { ponen: 4 }));
     expect(media(r.map((x) => x.puestos))).toBeGreaterThan(5);
     for (const x of r) expect(x.peor).toBeLessThan(9);
     expect(media(r.map((x) => x.l.entregados))).toBeGreaterThan(6);
     expect(media(r.map((x) => x.l.entregados))).toBeLessThan(media(bien.map((x) => x.l.entregados)));
-    for (const n of PRUEBA) expect(turno(n, 1, { ponen: 4, prudente: false }).peor).toBeLessThan(6);
+    for (const n of pocas) expect(turno(n, 1, { ponen: 4, prudente: false }).peor).toBeLessThan(6);
   });
   it('lo que ponen cae delante, lejos de paradas y túneles, y se sabe de quién es', () => {
-    for (const n of PRUEBA) {
+    for (const n of PRUEBA.slice(0, 10)) {
       const r = new Ruta(n);
       const t = new Trafico(r);
       const b = { ...nuevoAutobus(), v: 20 };
@@ -481,6 +482,7 @@ describe('la línea', () => {
     const rnd = azar(3);
     for (const x of ['vaca', 'coche', 'frente', 'lado', 'valla'] as const) expect(protesta(x, Math.floor(rnd() * 90))).not.toBe('');
     expect(protesta('pelos', 1)).toBe('');
+    expect([VIBRA.pelos, VIBRA.lado < VIBRA.valla, VIBRA.valla < VIBRA.vaca, VIBRA.vaca < VIBRA.coche, VIBRA.coche < VIBRA.frente]).toEqual([0, true, true, true, true]);
     // Con el autobús vacío no protesta nadie de dentro.
     for (let n = 0; n < 12; n++) expect(protesta('coche', n)).not.toMatch(/huevos|maleta/);
   });

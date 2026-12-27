@@ -39,6 +39,8 @@ export interface Estado {
   p: Record<string, number>;
   /** Golpes que se ha dado el autobús: el móvil de quien conduce vibra con cada uno. */
   g: number;
+  /** Lo que dura la vibración del último, en ms: más cuanto más fuerte. */
+  d: number;
   /** Última faena atendida de cada móvil y segundos que tarda en recargar (0: no cabía). */
   o: Record<string, { k: number; s: number }>;
 }
