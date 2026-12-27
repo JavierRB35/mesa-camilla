@@ -217,15 +217,28 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   }
   pauseExtras(): PanelButton[] {
     const end: PanelButton[] = this.s.out && this.s.phase !== 'over' ? [{ label: 'Terminar y contar', key: 'contar', onClick: () => void this.askStop() }] : [];
-    const raw: PanelButton[] = this.s.raw ? [{ label: 'Capitalismo descarnado', key: 'crudo', onClick: () => void this.app.notice('Capitalismo descarnado', [HOW_RAW, ...(this.s.rise ? [HOW_BRIBE] : [])].join('\n'), 'Entendido') }] : [];
-    const doors: PanelButton[] = this.s.gates ? [{ label: 'Entradas, moda y lujo', key: 'entradas', onClick: () => void this.app.notice('Entradas, moda y lujo', HOW_DOORS, 'Entendido') }] : [];
-    const dirty: PanelButton[] = this.s.dirty ? [{ label: 'Corrupción inmobiliaria', key: 'sucio', onClick: () => void this.app.notice('Corrupción inmobiliaria', HOW_DIRTY, 'Entendido') }] : [];
-    return [...super.pauseExtras(), ...end, { label: 'Cómo jugar', key: 'como', onClick: () => void this.app.notice('Pensión completa · Cómo jugar', this.how(), 'Entendido') }, ...doors, ...raw, ...dirty];
+    const more = this.sheets();
+    const rules: PanelButton[] = more.length > 1 ? [{ label: 'Más reglas', key: 'reglas', onClick: () => this.askRules() }] : more.map(({ title, text }) => ({ label: title, key: 'reglas', onClick: () => this.app.notice(title, text, 'Entendido') }));
+    return [...super.pauseExtras(), ...end, { label: 'Cómo jugar', key: 'como', onClick: () => void this.app.notice('Pensión completa · Cómo jugar', this.how(), 'Entendido') }, ...rules];
+  }
+  /** Las reglas que no caben en «Cómo jugar», cada tema en su hoja. */
+  private sheets(): { title: string; text: string }[] {
+    const s = this.s;
+    return [
+      ...(s.gates ? [{ title: 'Entradas, moda y lujo', text: HOW_DOORS }] : []),
+      ...(s.raw ? [{ title: 'Capitalismo descarnado', text: [HOW_RAW, ...(s.rise ? [HOW_BRIBE] : [])].join('\n') }] : []),
+      ...(s.dirty ? [{ title: 'Corrupción inmobiliaria', text: HOW_DIRTY }] : []),
+    ];
+  }
+  private async askRules(): Promise<void> {
+    const all = this.sheets();
+    const k = await this.app.choose<number>('Más reglas', all.map(({ title }, value) => ({ value, label: title })), { cancel: 'Volver' });
+    if (k !== null) await this.app.notice(all[k].title, all[k].text, 'Entendido');
   }
   private how(): string {
     const now = this.s.rise ? howLong(this.s.rise) : HOW;
     const how = this.s.perNight ? now : now.replace(DADO, 'En el de otro pagas la noche.');
-    return this.s.raw ? `${how.replace(', o un trato.', ', un trato o subastar un pueblo tuyo.')}\n• ${this.s.gates ? 'Entradas, moda, becarios, Hacienda y demás: en el menú.' : 'Becarios, Hacienda y demás: en el menú, «Capitalismo descarnado».'}` : this.s.gates ? `${how}\n• Entradas, moda y mantenimiento: en el menú.` : how;
+    return this.s.raw ? `${how.replace(', o un trato.', ', un trato o subastar un pueblo tuyo.')}\n• ${this.s.gates ? 'Entradas, moda, becarios, Hacienda y demás: en el menú, «Más reglas».' : 'Becarios, Hacienda y demás: en el menú, «Capitalismo descarnado».'}` : this.s.gates ? `${how}\n• Entradas, moda y mantenimiento: en el menú.` : how;
   }
   /** La partida larga se puede dejar en cualquier momento: gana quien más tenga. */
   private async askStop(): Promise<void> {

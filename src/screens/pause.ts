@@ -32,7 +32,8 @@ export async function openPause<S>(app: App, view: GameView<S>, extras: PanelBut
     return;
   }
   if (choice.startsWith('x:')) {
-    extras.find((e) => `x:${e.key}` === choice)?.onClick();
+    // Si abre otra ventana y lo dice (devuelve una promesa), la partida no sigue hasta que se cierre.
+    await (extras.find((e) => `x:${e.key}` === choice)?.onClick() as void | Promise<void>);
     return;
   }
   if (choice === 'guardar') {

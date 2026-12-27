@@ -1347,9 +1347,10 @@ main.oca.hotel > .ho-vig { flex: 1 1 0; min-height: 0; width: 100%; object-fit: 
 .ho-rule .btn { font-size: 29px; }
 .ho-two.ho-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 main.oca.hotel .ho-two.ho-tres .btn { min-height: 62px; padding-inline: 2px; font-size: clamp(20px, 5.8vw, 23px); }
-/* Con el concejal son cuatro: dos y dos. */
-main.oca.hotel .ho-two.ho-tres.cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
-main.oca.hotel .ho-two.ho-tres.cuatro .btn { min-height: 54px; }
+main.oca.hotel > .ho-main:has(+ .ho-back) { flex-grow: .7; }
+.ho-negocios .btn.ho-town { flex: 0 1 150px; }
+.ho-negocios .ho-town strong { font-size: 27px; }
+.ho-negocios .ho-town small { font-size: 20px; }
 main.oca.hotel .ho-pie .btn { min-height: 58px; font-size: 21px; line-height: 1.1; }
 /* El soplo, a la vista mientras dure. */
 .ho-soplo { background: #f7d046; }
@@ -1404,6 +1405,7 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   .ho-card.foto { flex-grow: 1.5; padding: 10px; }
   .ho-card.foto h2 { font-size: 30px; }
   .ho-card.foto .ho-photo { min-height: 48px; }
+  .ho-card.foto:has(+ .ho-main + .ho-back) .ho-photo { display: none; }
   .ho-card.foto p { font-size: 17px; line-height: 1.2; }
   .ho-card.foto strong { font-size: 24px; }
 }
@@ -1444,8 +1446,9 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel > .ho-back { grid-column: 1 / -1; grid-row: 4; min-height: 48px; padding-block: 4px; }
   main.oca.hotel > .ho-dice + .ho-two.ho-tres { grid-template-columns: repeat(3, 1fr); }
   main.oca.hotel .ho-two.ho-tres .btn { min-height: 0; padding-inline: 2px; font-size: 18px; }
-  main.oca.hotel > .ho-dice + .ho-two.ho-tres.cuatro { gap: 6px 8px; }
-  main.oca.hotel .ho-two.ho-tres.cuatro .btn { min-height: 38px; padding-block: 2px; }
+  main.oca.hotel > .ho-card + .ho-main:has(+ .ho-back) { grid-row: 3; }
+  main.oca.hotel > .ho-card + .ho-main + .ho-back { grid-column: 2; }
+  .ho-negocios { grid-auto-rows: 1fr; align-content: stretch; }
   main.oca.hotel > .ho-two + .ho-pie { grid-column: 2; grid-row: 5; grid-template-columns: 1fr 1fr; }
   main.oca.hotel .ho-pie .btn { min-height: 44px; padding-block: 2px; font-size: 17px; }
   main.oca.hotel > .ho-crew { grid-column: 1 / -1; grid-row: 3; grid-template-columns: 1fr 1fr; }
