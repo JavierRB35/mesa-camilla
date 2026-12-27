@@ -353,10 +353,21 @@ describe('ruta', () => {
     expect(lados.mediterraneo).toMatchObject({ bajo: 1, fadri: 1, penyiscola: 1, acueducto: -1, sagrada: -1 });
     expect(lados.mancha).toMatchObject({ serranos: -1, molinos: 1, consuegra: -1, toledo: -1 });
     expect(lados.pajares).toMatchObject({ bajo: -1, oviedo: -1, elogio: -1 });
-    expect(lados.segovia).toMatchObject({ bajo: -1, granja: 1 });
-    expect(lados.andalucia).toMatchObject({ bajo: -1, enamorados: -1, osuna: -1, giralda: -1 });
-    expect(lados.ademuz).toMatchObject({ iglesia: -1, chalets: 1, acueducto: 1, ladera: -1, mudejar: 1 });
+    expect(lados.segovia).toMatchObject({ bajo: -1, alcala: -1, metropolis: -1, faro: 1, granja: 1, alcazar: -1 });
+    expect(lados.andalucia).toMatchObject({ bajo: -1, enamorados: -1, osuna: -1, alhambra: -1, albaicin: 1, plazaespana: 1, torreoro: -1, giralda: 1 });
+    expect(lados.ademuz).toMatchObject({ artes: -1, micalet: -1, serranos: -1, pobla: -1, chalets: 1, acueducto: 1, ladera: -1, mudejar: 1 });
     expect(lados.teide).toMatchObject({ bajo: 1, margarita: -1, caseta: -1, teleferico: 1, roques: 1 });
+  });
+  it('la tierra cambia por el camino, igual por los dos lados de un cruce', () => {
+    for (const n of PRUEBA) {
+      const r = new Ruta(n, 'ademuz');
+      expect(new Set(Array.from({ length: 540 }, (_, i) => r.paisaje(i))).size).toBeGreaterThanOrEqual(6);
+      r.cruces.forEach((q, k) => {
+        const otra = r.rodeo(k);
+        for (let i = 0; i < q.i + ABRE; i++) expect(otra.paisaje(i)).toBe(r.paisaje(i));
+        for (let i = q.i + ABRE + 1; i < 560; i++) expect(otra.paisaje(i + q.puntos)).toBe(r.paisaje(i));
+      });
+    }
   });
   it('la Costa Dorada y la laguna de los flamencos salen siempre', () => {
     for (const n of PRUEBA) {
@@ -409,7 +420,7 @@ describe('ruta', () => {
 describe('choques', () => {
   const escena = (o: Partial<Cosa>, bus: Partial<Autobus> = {}) => {
     const b = { ...nuevoAutobus(), v: 20, ...bus };
-    const r = new Ruta(3, 'segovia');
+    const r = new Ruta(3, 'pajares');
     r.sucesos.length = 0;
     const t = new Trafico(r);
     t.cosas.push({ tipo: 'coche', s: b.s + 9, x: CARRIL, v: 0, largo: 4.2, ancho: 1.7, color: 0, de: -1, ...o });
@@ -886,7 +897,7 @@ describe('envíos y medidas', () => {
 });
 
 describe('la ciudad', () => {
-  const CON = ['mediterraneo', 'andalucia', 'mancha', 'ademuz'];
+  const CON = ['mediterraneo', 'andalucia', 'mancha', 'ademuz', 'segovia'];
   const calle = (b: Autobus, t: Trafico, seg: number, pedal = 0) => {
     const van: Lance[] = [];
     for (let i = 0; i < seg * 60; i++) {
@@ -907,7 +918,7 @@ describe('la ciudad', () => {
     t.calle.pon({ i: 27, que: tipo ? 'semaforo' : 'paso', tipo, n: 3, lado: 1 }, r);
     return { b, t };
   };
-  it('cuatro rutas pasan por una capital, con su carril bus, semáforos, un paso de cebra y alguien en doble fila', () => {
+  it('cinco rutas pasan por una capital, con su carril bus, semáforos, un paso de cebra y alguien en doble fila', () => {
     for (const cual of CON)
       for (const n of PRUEBA) {
         const r = new Ruta(n, cual);
@@ -916,7 +927,7 @@ describe('la ciudad', () => {
         expect(r.ensanche(t.hasta)).toBe(0);
         const que = r.calle.map((x) => x.que);
         expect(que).toContain('semaforo');
-        expect(que.filter((q) => q === 'paso')).toHaveLength(1);
+        expect(que.filter((q) => q === 'paso')).toHaveLength(r.tramos.filter((x) => x.zona === 'ciudad').length);
         for (const x of r.calle) {
           expect(r.tramo(x.i).zona).toBe('ciudad');
           if (x.que !== 'bici') for (const p of r.paradas) expect(Math.abs(p.i - x.i)).toBeGreaterThan(9);
@@ -974,7 +985,7 @@ describe('la ciudad', () => {
   });
   it('los coches también paran en rojo, y la calle nunca se queda atascada', () => {
     for (const cual of CON) for (const n of PRUEBA.slice(0, 8)) expect(turno(n, 1, { cual }).peor).toBeLessThan(7);
-  });
+  }, 15000);
   it('en Barcelona y en Sevilla se llega a la marquesina, al otro lado del carril bus', () => {
     for (const cual of ['mediterraneo', 'andalucia']) {
       const van = PRUEBA.slice(0, 12).map((n) => turno(n, 1, { cual }));
@@ -991,7 +1002,7 @@ describe('la autovía y los baches', () => {
         const r = new Ruta(n, clave);
         const vias = r.tramos.filter((t) => t.zona === 'autovia');
         expect(vias).toHaveLength(CON.includes(clave) ? 1 : 0);
-        expect(new Linea(r).tiempo).toBe(SEGUNDOS + vias.length * 10);
+        expect(new Linea(r).tiempo).toBe(SEGUNDOS + vias.length * 10 + (clave === 'andalucia' ? 10 : 0));
         for (const t of vias) {
           for (const p of [...r.paradas, ...r.cruces]) expect(p.i < t.desde || p.i >= t.hasta).toBe(true);
           expect([r.autovia(t.desde), r.autovia(t.desde + 20), r.autovia(t.hasta)]).toEqual([0, 1, 0]);

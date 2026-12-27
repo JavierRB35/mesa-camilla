@@ -10,7 +10,7 @@ import { flamencos, nube, planta, SAL, SALADA, type Sitio, TIERRA } from './plan
 import type { Recorrido } from './recorridos';
 import { banderita } from './piezas';
 import { type Clima, CORRE, OTRO_SENTIDO, PASO, type Tramo } from './ruta';
-import { bloque, cebra, FACHADA, letrasBus, RAYA_BUS, ROJIZO, semaforo, senalPaso, VERDE_BICI } from './urbe';
+import { bloque, cebra, FACHADA, jardin, letrasBus, RAYA_BUS, ROJIZO, semaforo, senalPaso, VERDE_BICI } from './urbe';
 
 /** Una vaca mirando hacia −z. Con `come`, la cabeza en la hierba. */
 export function vaca(m: Malla, pelo: number, come = false): void {
@@ -197,6 +197,9 @@ function portico(m: Malla): void {
 }
 
 /** Los monumentos de un tramo; en un pueblo sin nada propio, su iglesia. */
+const CESPED = [hex('#86ad58'), hex('#7fa653')];
+/** Puntos sin edificios antes del sitio de cada monumento, en la ciudad. */
+const DESPEJA = 7;
 const hitosDe = (t: Tramo): NonNullable<Tramo['hitos']> => t.hitos ?? (t.zona === 'pueblo' && t.hasta - t.desde >= 24 ? [['iglesia', -1, Math.round((t.hasta - t.desde) * 0.6)]] : []);
 /** En qué punto del pueblo está la casa del letrero, de qué lado, y cuál es. */
 export function guinoEn(t: Tramo): { k: number; lado: 1 | -1; donde: 'cartel' | 'casa' | 'chalet'; texto: string } | null {
@@ -317,6 +320,7 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
     const p = c.punto(i);
     const aqui = ruta.tramo(i);
     const { zona } = aqui;
+    const paisaje = ruta.paisaje(i);
     const n1 = ruta.nieve(i);
     const mar = ruta.mar(i);
     const tunel = zona === 'tunel';
@@ -384,13 +388,13 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
       }
     }
     for (const lado of tunel ? [] : [-1, 1]) {
-      const tierra = TIERRA[aqui.paisaje];
-      const cultivo = zona === 'vacas' ? PASTO[(i >> 3) % 2] : tierra[Math.floor(ruido(Math.floor(i / 20), 11 * lado + 3) * tierra.length)];
+      const tierra = TIERRA[paisaje];
+      const cultivo = ciudad ? CESPED[(i >> 2) % 2] : zona === 'vacas' ? PASTO[(i >> 3) % 2] : tierra[Math.floor(ruido(Math.floor(i / 20), 11 * lado + 3) * tierra.length)];
       const campo = mezcla(cultivo, ruido(i >> 1, lado * 79) < 0.22 ? ROCA[i % 2] : NIEVE, n1);
       const surco = 0.95 + 0.08 * (i % 2);
       const orilla = bocacalle ? ASFALTO[0] : pueblo || ciudad ? ACERA[(i >> 1) % 2] : mezcla(mezcla(CUNETA[i % 2], cultivo, 0.45), NIEVE, n1);
       const playa = lado === bajo ? mar : 0;
-      const [agua, arena] = aqui.paisaje === 'laguna' ? [SALADA, SAL] : [MAR, ARENA];
+      const [agua, arena] = paisaje === 'laguna' ? [SALADA, SAL] : [MAR, ARENA];
       const nubes = lado === bajo ? ruta.volcan(i) : 0;
       const tono = [mezcla(mezcla(campo, agua[(i >> 1) % 2], playa), NIEVE, Math.min(1, nubes * 1.6)), mezcla(mezcla(cultivo, NIEVE, n1), arena[i % 2], playa), mezcla(orilla, arena[i % 2], playa), pueblo ? ACERA[1] : mezcla(ARCEN, NIEVE, n1), RAYA, ASFALTO[(i >> 1) % 2]];
       // Detrás de los edificios sigue el campo: solo se ve al entrar y por las bocacalles.
@@ -494,9 +498,18 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
       m.marco = null;
       const k0 = i - aqui.desde;
       const puestos = hitosDe(aqui);
+      const cerca = (lado: number, antes: number) => puestos.some(([que, l, donde]) => l === lado && k0 - donde <= HUECO_HITO[que] + 1 && donde - k0 <= HUECO_HITO[que] + antes);
+      for (const lado of [-1, 1]) {
+        if (bocacalle || cerca(lado, 1) || !(aqui.parque === lado || cerca(lado, DESPEJA))) continue;
+        m.marco = aqui0;
+        jardin(m, lado, i, ruido(i, lado * 63));
+        m.marco = null;
+      }
       for (const lado of [-1, 1]) {
         if (k0 % 3 !== 1 || k0 < 7 || i > aqui.hasta - 4 || pasos.some((x) => x.que === 'semaforo' && Math.abs(x.i - i) < 3)) continue;
-        if (puestos.some(([que, l, donde]) => l === lado && Math.abs(donde - k0) <= HUECO_HITO[que] + 1)) continue;
+        if (aqui.parque === lado) continue;
+        // Unas casas menos antes de cada monumento: que se lo vea venir.
+        if (cerca(lado, DESPEJA)) continue;
         m.marco = aqui0;
         bloque(m, lado, lado > 0 ? FACHADA.derecha : FACHADA.izquierda, 12.1, ruido(i, lado * 57), ruido(i, lado * 59), noche, aqui.casas);
         m.marco = null;
@@ -627,11 +640,12 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
     const sitioDe = (lado: number): Sitio => ({
       i,
       // En la autovía van más lejos: con menos filas se ve lo mismo.
-      cabe: Math.min(via > 0.5 && aqui.paisaje === 'naranjos' ? 28 : 1e9, cabeEn(i, lado) - 2, p.k * lado > 0 ? 0.7 / Math.abs(p.k) : 1e9) - aparta(lado),
+      cabe: Math.min(via > 0.5 && paisaje === 'naranjos' ? 28 : 1e9, cabeEn(i, lado) - 2, p.k * lado > 0 ? 0.7 / Math.abs(p.k) : 1e9) - aparta(lado),
       azar: (h0) => ruido(i, h0 * lado),
       en: (d) => apoya(i, lado, d + aparta(lado)),
+      sigue: (d) => apoya(i + 1, lado, d + aparta(lado)),
     });
-    if (mar > 0.5 && aqui.paisaje === 'laguna') flamencos(m, sitioDe(bajo));
+    if (mar > 0.5 && paisaje === 'laguna') flamencos(m, sitioDe(bajo));
     else if (mar > 0.5 && zona === 'costa' && !ocupa(bajo) && !tapado(bajo)) {
       const q = ruido(i, 83);
       // Palmeras junto a la carretera y sombrillas en la arena.
@@ -688,7 +702,7 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
       if (ocupa(lado) || tapado(lado)) continue;
       // El puente se apoya en los campos.
       if (via && Math.abs(i - aqui.desde - ((aqui.hasta - aqui.desde) >> 1)) < 3) continue;
-      planta(m, aqui.paisaje, sitioDe(lado));
+      planta(m, paisaje, sitioDe(lado));
     }
   }
   if (suelto) m.poda(suelto, ojosDe(i0 + TROZO - 1));

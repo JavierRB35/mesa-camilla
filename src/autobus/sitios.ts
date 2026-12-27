@@ -182,7 +182,11 @@ export const SITIOS = {
   },
   /** El Faro de Moncloa. */
   faro(m, l, noche) {
-    const x = l * 21;
+    // A escala menor: entero, no cabría en la pantalla.
+    const antes = m.marco;
+    const e = ([a, b, c]: V): V => [l * 24 + (a - l * 24) * 0.62, b * 0.62, c * 0.62];
+    m.marco = (q) => (antes ? antes(e(q)) : e(q));
+    const x = l * 24;
     const c = hex('#c3c8cc');
     torre(m, x, 0, 1.9, 1.8, -1, 34, c, 10);
     hueco(m, x - 0.4, x + 0.4, 0, 28, 1.95, hex('#3f4a52'));
@@ -196,12 +200,13 @@ export const SITIOS = {
     torre(m, x, 0, 8.4, 2, 34, 34.8, c, 16);
     m.caja(x - 0.5, x + 0.5, 34, 40, -0.5, 0.5, c);
     m.caja(x - 0.2, x + 0.2, 40, 46, -0.2, 0.2, FIESTA[0]);
+    m.marco = antes;
   },
   /** Las Cuatro Torres, a lo lejos. */
   torres(m, l, noche) {
     const z = -150;
     const v = [hex('#6f8596'), hex('#4d5f6d'), hex('#7d8f9b'), hex('#5b6f86')];
-    const base = l * 150;
+    const base = l * 105;
     // Cada una con lo suyo: la que se estrecha arriba, la del marco, la de tres gajos y la de cristal.
     torre(m, base - 42, z, 8.5, 6.4, -5, 84, v[0], 12);
     m.caja(base - 17, base - 3, -5, 92, z - 8, z + 8, v[1]);
@@ -557,5 +562,5 @@ export const SITIOS = {
 
 /** Puntos de carretera a cada lado en los que no caben casas ni árboles. */
 export const HUECO_SITIO: Record<keyof typeof SITIOS, number> = {
-  artes: 7, micalet: 0, alcala: 5, metropolis: 5, faro: 2, torres: 0, alcazar: 4, alhambra: 14, albaicin: 7, plazaespana: 10, torreoro: 9, pobla: 4, lliria: 4, chelva: 4, torico: 4,
+  artes: 7, micalet: 4, alcala: 5, metropolis: 5, faro: 2, torres: 0, alcazar: 4, alhambra: 14, albaicin: 7, plazaespana: 10, torreoro: 9, pobla: 4, lliria: 4, chelva: 4, torico: 4,
 };

@@ -14,7 +14,7 @@ export const PASO = 4;
 
 export type Zona = 'campo' | 'pueblo' | 'vacas' | 'puerto' | 'tunel' | 'costa' | 'atasco' | 'ciudad' | 'autovia';
 /** Lo que se cultiva o crece a los lados. */
-export type Paisaje = 'olivar' | 'naranjos' | 'mancha' | 'castilla' | 'verde' | 'pinar' | 'vina' | 'secano' | 'manzanos' | 'esparragos' | 'platanera' | 'lava' | 'laguna';
+export type Paisaje = 'olivar' | 'naranjos' | 'mancha' | 'castilla' | 'verde' | 'pinar' | 'vina' | 'secano' | 'manzanos' | 'esparragos' | 'platanera' | 'lava' | 'laguna' | 'huerta' | 'vega' | 'girasol' | 'dehesa' | 'valsain' | 'bancal' | 'paramo';
 export type Clima = 'dia' | 'tarde' | 'gris' | 'noche';
 
 export interface Tramo {
@@ -26,8 +26,13 @@ export interface Tramo {
   /** Letrero al entrar, o nada. */
   letrero: string;
   paisaje: Paisaje;
+  /** Lo que se cultiva a partir del punto `cambia`. */
+  luego?: Paisaje;
+  cambia?: number;
   casas?: Casas;
   via?: Via;
+  /** Ciudad: lado que da a un parque o a un río, sin edificios. */
+  parque?: 1 | -1;
   /** Monumentos: qué, en qué lado y en qué punto, contando desde el principio del tramo. */
   hitos?: readonly (readonly [Hito, 1 | -1, number])[];
   guino?: Guino;
@@ -166,16 +171,16 @@ export class Ruta {
     const suma = (l: readonly number[]) => l.reduce((a, b) => a + b, 0);
     let sobra = hasta - AUTOVIA * [rec, ...entre].filter((x) => x.autovia).length - salida - suma(largos) - suma(huecos);
     const caben = entre.flatMap((e, j) => (e.zonas?.length ? [j] : []));
-    const extra = sobra >= 40 && caben.length ? { j: uno(caben), puntos: Math.min(sobra, 55 + Math.floor(r() * 20)) } : null;
+    const extra = sobra >= 32 && caben.length ? { j: uno(caben), puntos: Math.min(sobra, 55 + Math.floor(r() * 20)) } : null;
     if (extra) sobra -= extra.puntos;
     // Lo suelto, a los tramos sin cruce si los hay; si no, a todos.
     const reciben = entre.flatMap((e, j) => (e.sin ? [j] : []));
     const van = reciben.length ? reciben : entre.flatMap((e, j) => (e.sin === 0 ? [] : [j]));
     van.forEach((j, k) => (huecos[j] += Math.floor(sobra / van.length) + (k < sobra % van.length ? 1 : 0)));
 
-    if (rec.ciudad) pon('ciudad', rec.ciudad.puntos!, rec.titulo, rec.sale, { casas: rec.ciudad.casas, hitos: enPuntos(rec.ciudad.hitos, rec.ciudad.puntos!) });
+    if (rec.ciudad) pon('ciudad', rec.ciudad.puntos!, rec.titulo, rec.sale, { casas: rec.ciudad.casas, parque: rec.ciudad.parque, hitos: enPuntos(rec.ciudad.hitos, rec.ciudad.puntos!) });
     pon('campo', salida - i, rec.ciudad ? '' : rec.titulo, rec.sale);
-    if (rec.autovia) pon('autovia', AUTOVIA, rec.autovia, rec.sale);
+    if (rec.autovia) pon('autovia', AUTOVIA, rec.autovia, rec.sale, { hitos: enPuntos(rec.vistas, AUTOVIA) });
     lugares.forEach((l, j) => {
       const e = entre[j];
       if (l.zona === 'puerto') {
@@ -196,7 +201,7 @@ export class Ruta {
       if (antes) zona();
       if (e.fijo) pon(e.fijo[0], huecos[j], e.fijo[1], e.fijo[2] ?? e.paisaje);
       else if (huecos[j]) {
-        const t = pon('campo', huecos[j], '', e.paisaje, { hitos: enPuntos(e.hitos, huecos[j]) });
+        const t = pon('campo', huecos[j], '', e.paisaje, { hitos: enPuntos(e.hitos, huecos[j]), luego: e.luego, cambia: e.luego && i + (e.sin === undefined ? ANTES + 2 : huecos[j] >> 1) });
         if (e.sin === undefined) {
           this.abren.push(t);
           const [otro, que] = uno((lugares[j + 1] ?? rec.destino).cerca!);
@@ -206,10 +211,12 @@ export class Ruta {
       }
       if (!antes) zona();
     });
+    const { luego, paisaje } = entre[entre.length - 1];
+    const campo = fin.paisaje ?? luego ?? paisaje;
     const ultimo = fin.puntos ?? 20 + COLA;
-    pon(fin.zona ?? 'pueblo', ultimo, fin.nombre, fin.paisaje ?? entre[entre.length - 1].paisaje, { casas: fin.casas, via: fin.via, hitos: enPuntos(fin.hitos, ultimo) });
+    pon(fin.zona ?? 'pueblo', ultimo, fin.nombre, campo, { casas: fin.casas, via: fin.via, hitos: enPuntos(fin.hitos, ultimo) });
     this.paradas.push({ i: this.largo + 20, nombre: fin.nombre, esperan: 0, dice: '' });
-    pon('campo', 1e9, '', fin.paisaje ?? entre[entre.length - 1].paisaje);
+    pon('campo', 1e9, '', campo);
     this.costas = this.tramos.filter((t) => t.zona === 'costa');
     this.ciudades = this.tramos.filter((t) => t.zona === 'ciudad');
     this.autovias = this.tramos.filter((t) => t.zona === 'autovia');
@@ -228,8 +235,8 @@ export class Ruta {
     const tramos: Tramo[] = [];
     for (const t of this.tramos) {
       if (t.desde <= j && j < t.hasta) {
-        tramos.push({ ...t, hasta: j, hitos: undefined }, { zona: q.zona, n: 0, desde: j, hasta: j + k, letrero: q.otro, paisaje: t.paisaje, casas: this.tramos.find((x) => x.casas && x.desde > j)?.casas }, { ...t, desde: j + k, hasta: t.hasta + k, letrero: '', hitos: t.hitos?.map(([h, l, p]) => [h, l, p - (j - t.desde)] as const) });
-      } else tramos.push({ ...t, desde: lejos(t.desde), hasta: lejos(t.hasta) });
+        tramos.push({ ...t, hasta: j, hitos: undefined }, { zona: q.zona, n: 0, desde: j, hasta: j + k, letrero: q.otro, paisaje: t.luego ?? t.paisaje, casas: this.tramos.find((x) => x.casas && x.desde > j)?.casas }, { ...t, desde: j + k, hasta: t.hasta + k, letrero: '', paisaje: t.luego ?? t.paisaje, luego: undefined, hitos: t.hitos?.map(([h, l, p]) => [h, l, p - (j - t.desde)] as const) });
+      } else tramos.push({ ...t, desde: lejos(t.desde), hasta: lejos(t.hasta), cambia: t.cambia && lejos(t.cambia) });
     }
     tramos.forEach((t, m) => (t.n = m));
     const medio = j + Math.round(k * 0.55);
@@ -339,6 +346,11 @@ export class Ruta {
 
   tramo(i: number): Tramo {
     return this.tramos.find((t) => i < t.hasta) ?? this.tramos[this.tramos.length - 1];
+  }
+  /** Lo que se ve crecer en el punto `i`. */
+  paisaje(i: number): Paisaje {
+    const t = this.tramo(i);
+    return t.luego && i >= t.cambia! ? t.luego : t.paisaje;
   }
   zonaEn(s: number): Zona {
     return this.tramo(Math.floor(s / PASO)).zona;

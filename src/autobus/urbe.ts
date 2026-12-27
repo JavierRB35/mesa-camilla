@@ -1,5 +1,6 @@
 /** Lo que se dibuja solo en la ciudad: bloques de pisos, semáforos, la pintura del suelo, furgonetas y bicis. */
 import { AZUL, CAL, cara, type Color, FACHADAS, FIESTA, hex, LUZ, Malla, mezcla, NEGRO, POSTE, RAYA, TRONCO, type V } from './formas';
+import { cuatroAguas, PIZARRA } from './piezas';
 import type { Casas } from './recorridos';
 
 /** Suelo del carril bus y del carril bici. */
@@ -11,19 +12,29 @@ export const RAYA_BUS = 4.3;
 
 const TOLDOS = [FIESTA[0], FIESTA[2], FIESTA[3], FIESTA[1], hex('#8a5fb0')];
 const GRIS = hex('#8f959c');
+/** Madrid: ladrillo, piedra clara y revoco. */
+const MADRID = [hex('#c98a6a'), hex('#e6dcc8'), hex('#dcc9a4'), hex('#b9745a'), hex('#d8cfc0')];
 
 /** Bloque de pisos con tienda abajo. `q` y `q2` lo hacen distinto de los demás. */
 export function bloque(m: Malla, lado: number, d: number, largo: number, q: number, q2: number, noche: boolean, casas: Casas = 'color'): void {
   const pisos = casas === 'cal' ? 2 + Math.floor(q * 3) : 3 + Math.floor(q * 4);
   const alto = 4 + pisos * 3.1;
   const [z0, z1] = [-largo / 2, largo / 2];
-  const pared: Color = casas === 'cal' ? (q2 < 0.6 ? CAL : hex('#f0d9a4')) : [...FACHADAS, hex('#d8a48a'), hex('#c9c2b4')][Math.floor(q2 * (FACHADAS.length + 2))];
-  const remate = casas === 'cal' ? hex('#e3b04b') : mezcla(pared, TRONCO, 0.3);
+  const pared: Color = casas === 'madrid' ? MADRID[Math.floor(q2 * MADRID.length)] : casas === 'cal' ? (q2 < 0.6 ? CAL : hex('#f0d9a4')) : [...FACHADAS, hex('#d8a48a'), hex('#c9c2b4')][Math.floor(q2 * (FACHADAS.length + 2))];
+  const remate = casas === 'cal' ? hex('#e3b04b') : casas === 'madrid' ? hex('#efe8da') : mezcla(pared, TRONCO, 0.3);
   const [x0, x1] = lado > 0 ? [d, d + 10] : [-d - 10, -d];
   cara(m, lado, d, -0.6, alto, z0, z1, pared);
   m.cuad([x0, -0.6, z1], [x1, -0.6, z1], [x1, alto, z1], [x0, alto, z1], pared);
   m.cuad([x1, -0.6, z0], [x0, -0.6, z0], [x0, alto, z0], [x1, alto, z0], pared);
   cara(m, lado, d - 0.12, alto - 0.6, alto, z0, z1, remate);
+  // Mansarda de pizarra, y en alguna esquina una cúpula.
+  if (casas === 'madrid') {
+    const [a, b] = [lado * d, lado * (d + 1.8)];
+    const [p, r] = lado > 0 ? [z0, z1] : [z1, z0];
+    m.cuad([a, alto, p], [a, alto, r], [b, alto + 3, r], [b, alto + 3, p], PIZARRA);
+    m.tri([Math.min(a, b), alto, z1], [Math.max(a, b), alto, z1], [b, alto + 3, z1], PIZARRA);
+    if (q < 0.4) cuatroAguas(m, Math.min(a, lado * (d + 5)), Math.max(a, lado * (d + 5)), alto + 0.1, z1 - 5, z1, 6, PIZARRA);
+  }
   // La tienda: escaparate y toldo inclinado.
   const escaparate = noche ? LUZ : hex('#5a7180');
   cara(m, lado, d - 0.05, 0.4, 2.8, z0 + 0.9, z1 - 3, escaparate, noche ? 1 : 0.9);
@@ -147,4 +158,26 @@ export function ciclista(color: number): Malla {
   m.caja(-0.16, 0.16, 1.52, 1.86, -0.1, 0.22, PIEL);
   m.caja(-0.19, 0.19, 1.76, 1.98, -0.14, 0.26, POSTE);
   return m;
+}
+
+/** Parque o cauce ajardinado al otro lado de la calle: césped, paseo, árboles y, al fondo, la ciudad. */
+export function jardin(m: Malla, lado: number, k: number, q: number): void {
+  const x = (d: number) => lado * d;
+  if (k % 3 === 0) {
+    const pino = q < 0.45;
+    const d = 11 + q * 16;
+    m.caja(x(d) - 0.2, x(d) + 0.2, -0.6, pino ? 4.4 : 2.4, -0.2, 0.2, TRONCO);
+    if (pino) m.copa(x(d), 5, 0, 2.7, 0.7, 1.5, hex('#4f7f45'), 7);
+    else m.copa(x(d), 3.7, 0, 1.7, 1.5, 2.3, hex(q < 0.75 ? '#5f9a4a' : '#7a9f4a'), 6);
+  }
+  // Casas altas, lejos: una cada tres puntos y solo con las caras que se ven.
+  if (k % 3 === 1) edificioLejos(m, lado, 62 + ((q * 7) % 1) * 14, 9 + ((q * 13) % 1) * 9, q);
+}
+/** Bloque lejano, sin ventanas. */
+export function edificioLejos(m: Malla, lado: number, d: number, alto: number, q: number): void {
+  const c = mezcla([...FACHADAS, hex('#c9a48a')][Math.floor(q * (FACHADAS.length + 1))], hex('#a9b4c0'), 0.35);
+  const [x0, x1] = lado > 0 ? [d, d + 11] : [-d - 11, -d];
+  cara(m, lado, d, -4, alto, -6, 6, c);
+  m.cuad([x0, -4, 6], [x1, -4, 6], [x1, alto, 6], [x0, alto, 6], c);
+  cara(m, lado, d - 0.05, alto - 1, alto, -6, 6, hex('#b0705a'));
 }

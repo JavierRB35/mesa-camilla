@@ -450,6 +450,7 @@ const PAREDES: Record<Casas, readonly Color[]> = {
   mancha: [CAL, hex('#fbf7ec'), CAL],
   piedra: [GRANITO, hex('#c4b08c'), hex('#b3a084'), hex('#c9bda6')],
   color: FACHADAS,
+  madrid: FACHADAS,
   canaria: [hex('#f3e3b8'), hex('#e9b48a'), CAL, hex('#cfe0cf'), hex('#e6c06a')],
 };
 /** Casa de pueblo pegada a la acera. `q` la hace distinta de las demás. */

@@ -5,12 +5,15 @@
  */
 import { azar } from './azar';
 import { type Autobus, enCampo } from './fisica';
-import { CORRE, PASO, type Ruta } from './ruta';
+import { CORRE, PASO, type Ruta, type Zona } from './ruta';
 
 export const SEGUNDOS = 120;
-/** Lo que se da de más si la ruta lleva autovía: es algo más larga. */
-const AUTOVIA = 10;
-export const segundos = (ruta: Ruta): number => SEGUNDOS + (ruta.tramos.some((t) => t.zona === 'autovia') ? AUTOVIA : 0);
+/** Lo que se da de más si la ruta lleva autovía, que la hace algo más larga, y si cruza dos ciudades. */
+const DE_MAS = 10;
+export const segundos = (ruta: Ruta): number => {
+  const hay = (zona: Zona, n: number) => (ruta.tramos.filter((t) => t.zona === zona).length >= n ? DE_MAS : 0);
+  return SEGUNDOS + hay('autovia', 1) + hay('ciudad', 2);
+};
 export const PLAZAS = 12;
 /** Lo que tarda uno en subir o bajar. */
 const PUERTA = 0.25;

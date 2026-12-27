@@ -4,7 +4,7 @@ Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús i
 
 ## Cómo se juega
 
-- Cada uno entra con su móvil y su nombre (hasta 8). Se conduce **por turnos de dos minutos** (diez segundos más si la ruta lleva autovía), todos por la misma ruta y con la misma gente esperando.
+- Cada uno entra con su móvil y su nombre (hasta 8). Se conduce **por turnos de dos minutos** (diez segundos más si la ruta lleva autovía, y otros diez de Granada a Sevilla, que cruza dos ciudades), todos por la misma ruta y con la misma gente esperando.
 - El GPS dice en voz alta cuál es la siguiente parada, quién baja y quién sube. Hay cuatro paradas y un destino, y 12 plazas.
 - Para recoger gente se frena junto a la marquesina. Con el gas se cierran las puertas antes de tiempo. Si te pasas por poco, sigue frenando: ya parado, el autobús vuelve marcha atrás hasta la parada. A más de 25 metros, la parada se pierde.
 - **Un punto por pasajero entregado y otro si baja contento.** Los golpes, los sustos a los peatones, las curvas deprisa, los frenazos y el campo quitan ánimo. Quien se queda sin su parada baja en la siguiente, y no baja contento.
@@ -30,13 +30,17 @@ En los pueblos hay banderines de fiesta, con alguna bandera de España entre med
 
 **Cada cosa, en su lado.** El agua, los montes, los castillos y los monumentos quedan a la izquierda o a la derecha según se va de verdad por esa carretera. De Valencia a Barcelona, el Mediterráneo, Peñíscola y Castellón van a la derecha y el acueducto de Tarragona a la izquierda. A la derecha también, los molinos de Criptana, La Granja, el acueducto de Chelva y Teruel. Al Teide se sube con la cumbre a la izquierda y las nubes a la derecha. El lado se dice en `recorridos.ts`: `bajo` es el del agua y los barrancos. En las rutas de Barcelona, Segovia y el Teide, el GPS va arriba a la izquierda para no tapar lo de la derecha. Entre Tarragona y Roda de Berà se va siempre junto al mar, y antes de Sierra de Yeguas se pasa siempre por la laguna de los flamencos. Sin confirmar en un mapa: por qué lado se rodean Almansa y el arco de Berà. La navaja de Albacete, los barriles de Mollina, el hórreo, los espárragos y la banda de Llíria son dibujos nuestros, sin sitio exacto.
 
+**La tierra cambia por el camino** (`src/autobus/plantas.ts`; en `recorridos.ts`, `paisaje` y `luego`). De Madrid a Segovia: encinas, granito y reses, luego los pinos de tronco naranja de Valsaín y al final el cereal. De Granada a Sevilla: choperas y secaderos de la Vega, olivar, viña, la laguna, espárragos, girasoles de la campiña y naranjos. De Valencia a Teruel: barracas, chimeneas de ladrillo y hortalizas, naranjos, bancales con almendros, pinar, manzanos y la arcilla roja con sabinas y ovejas. Las estaciones van mezcladas a propósito: almendros en flor y girasoles a la vez.
+
+**Monumentos de las ciudades** (`src/autobus/sitios.ts`), dibujados mirando fotos, sin meter ninguna foto. Se sale de Madrid por la Puerta de Alcalá, el edificio Metrópolis, el Faro de Moncloa y las Cuatro Torres; de Granada, con la Alhambra a la izquierda y el Albaicín a la derecha; de Valencia, por la Alameda, con el jardín del Turia, la Ciudad de las Artes, el Miguelete y las torres de Serranos a la izquierda. A Sevilla se entra por la plaza de España, la Torre del Oro y la Giralda, y en Segovia el Alcázar y la catedral quedan tras el acueducto. En los pueblos, las iglesias de La Pobla, Llíria y Chelva y el Torico de Teruel.
+
 Al Teide suben turistas: se marean antes en las curvas y piden fotos en los miradores. Pasando despacio, se alegran; deprisa, sale movida.
 
 **Carteles personales**: están todos en `src/autobus/guinos.ts`. Con la lista vacía desaparecen. El del chalet va a la izquierda, sin nada delante, para que se vea entero desde unos 95 metros, y se repite arriba de la pantalla mientras se pasa. Un poco antes está la parada.
 
 ### La ciudad
 
-A Barcelona y a Sevilla se entra por el centro, y de Valencia se sale por el centro, camino de Toledo o de Teruel (`src/autobus/calle.ts`, `trafico.ts` y `urbe.ts`):
+A Barcelona y a Sevilla se entra por el centro, y de Valencia, Madrid y Granada se sale por el centro (`src/autobus/calle.ts`, `trafico.ts` y `urbe.ts`):
 
 - El **carril bus** es el rojo y va libre, al lado de una fila de coches que avanza a paso de tortuga. Libre del todo no: hay furgonetas en doble fila y alguna bici que se ha colado.
 - Hay semáforos y un paso de cebra sin semáforo. Los demás coches los respetan. Saltarse uno en rojo cuesta un punto y sale en la factura.
