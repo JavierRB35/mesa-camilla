@@ -602,7 +602,8 @@ describe('la línea', () => {
     expect(media(r.map((x) => x.l.entregados))).toBeGreaterThan(4);
     expect(media(r.map((x) => x.l.entregados))).toBeLessThan(media(bien.map((x) => x.l.entregados)));
     for (const n of pocas) expect(turno(n, 1, { ponen: 4, prudente: false }).peor).toBeLessThan(6);
-  });
+    // Son 34 turnos enteros: en el servidor de pruebas, más lento, no caben en los 5 s de siempre.
+  }, 30_000);
   it('lo que ponen cae delante, lejos de paradas y túneles, y se sabe de quién es', () => {
     for (const n of PRUEBA.slice(0, 10)) {
       const r = new Ruta(n);
