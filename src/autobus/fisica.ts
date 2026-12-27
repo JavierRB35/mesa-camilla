@@ -23,6 +23,8 @@ export interface Autobus {
   frente: number;
   /** Está pisado el freno (se encienden las luces). Soltar el acelerador no es frenar. */
   frena: boolean;
+  /** Metros por segundo hacia atrás, solo para volver a una parada que se ha pasado. */
+  atras: number;
 }
 
 /** Medio ancho del asfalto y tope del campo a cada lado. */
@@ -45,7 +47,7 @@ const EMPUJE = 0.16;
 const AYUDA = 0.035;
 const AYUDA_MAX = 0.045;
 
-export const nuevoAutobus = (): Autobus => ({ s: 40, x: CARRIL, h: 0, v: 0, giro: 0, lado: 0, frente: 0, frena: false });
+export const nuevoAutobus = (): Autobus => ({ s: 40, x: CARRIL, h: 0, v: 0, giro: 0, lado: 0, frente: 0, frena: false, atras: 0 });
 
 export const enCampo = (b: Autobus): boolean => Math.abs(b.x) > MEDIA - ANCHO / 2;
 

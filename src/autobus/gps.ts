@@ -15,6 +15,18 @@ function gente(bajan: number, suben: number): string {
   return b && s ? `${b} y ${s}` : b || s;
 }
 
+const LADO = { '-1': 'la izquierda', '1': 'la derecha' };
+export const lado = (l: 1 | -1): string => LADO[l === 1 ? '1' : '-1'];
+/** Lo que dice el GPS antes de un cruce. `l` es el lado que recomienda: puede que mienta. */
+export const cruce = (l: 1 | -1, sitio: string, cambia: boolean): string => `${cambia ? 'Rectifico: por' : 'En el cruce, por'} ${lado(l)}, hacia ${sitio}.`;
+const RODEO = ['Era por el otro lado. Ya que estamos, vean', 'Recalculando. Damos un rodeo por', 'Ese no era. Turismo gratis por'];
+/** Lo que dice al ver por dónde se ha ido. `quien` lo había liado, si alguien lo hizo. */
+export function elegido(bien: boolean, otro: string, quien: string, n: number): string {
+  if (bien) return quien ? `No ha picado. ${quien} me había pedido que mintiera.` : '';
+  return quien ? `Yo no quería: me ha liado ${quien}. Rodeo por ${otro}.` : `${RODEO[n % RODEO.length]} ${otro}.`;
+}
+export const DE_VUELTA = 'Ya estamos otra vez en la ruta.';
+
 const PASADA = [
   'Se ha pasado la parada. Los de dentro ya me están escribiendo una reseña.',
   'Esa era la parada. Yo lo dije, que conste.',
@@ -39,6 +51,8 @@ export function frase(x: Suceso, n: number, ruta: Ruta): string {
       return x.suben ? de(SALE) : '';
     case 'pasada':
       return x.bajaban ? de(PASADA) : de(LIBRE);
+    case 'autoestop':
+      return x.suben === 1 ? 'Sube uno que iba a dedo. Al menos el rodeo sirve de algo.' : `Suben ${NUM[x.suben]} que iban a dedo. Al menos el rodeo sirve de algo.`;
     case 'queda':
       return x.segundos === 30 ? 'Quedan treinta segundos.' : 'Diez segundos. Yo no digo nada.';
     case 'fin':

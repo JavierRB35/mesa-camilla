@@ -16,12 +16,19 @@ const ARRIMA = 65;
 /** Sin esa ayuda hay que frenar uno mismo: metros antes y después en los que vale. */
 const ANTES = 16;
 const DESPUES = 12;
+/** Si uno se pasa pero sigue frenando, hasta estos metros más allá puede volver marcha atrás. */
+const VUELVE = 25;
+/** Segundos parado con el freno pisado antes de ir hacia atrás, y a cuánto va. */
+const ENGRANA = 0.5;
+const ATRAS = 4;
 /** Dónde queda el autobús parado, y dónde la puerta y la cola. */
 const X_PARADA = 3.1;
 const X_PUERTA = 4.4;
 const X_COLA = 5.7;
 /** Con menos ánimo que esto, baja mareado. */
 const CONTENTO = 0.5;
+/** Quien hace autoestop sube en marcha si se pasa como mucho a esto: levantando el pie. */
+const DESPACIO = 15;
 
 export interface Viajero {
   /** Color de la ropa. */
@@ -53,6 +60,7 @@ export type Suceso =
   | { que: 'arranca'; parada: number; bajan: number; suben: number }
   | { que: 'pasada'; parada: number; bajaban: number }
   | { que: 'queda'; segundos: number }
+  | { que: 'autoestop'; suben: number }
   | { que: 'fin'; llega: boolean };
 
 
@@ -73,25 +81,52 @@ export class Linea {
   private abiertas = 0;
   private han = { bajan: 0, suben: 0 };
   private salio = false;
+  private parado = 0;
+  /** Gente que hace autoestop en un rodeo: suben en marcha si se pasa despacio a su lado. */
+  private pulgares: { s: number; van: Viajero[] } | null = null;
   private sucesos: Suceso[] = [];
 
   readonly destino: number;
 
   /** `sola`: al frenar cerca de una marquesina, el autobús se arrima y para él. */
   constructor(
-    readonly ruta: Ruta,
+    public ruta: Ruta,
     public sola = false,
   ) {
     const r = azar(ruta.semilla * 17 + 5);
     this.destino = ruta.destino;
     this.esperan = ruta.paradas.map(({ esperan }, p) =>
       Array.from({ length: esperan }, () => {
-        // Casi la mitad va hasta el final; los demás, a una de las tres siguientes.
-        const baja = r() < 0.42 ? this.destino : Math.min(this.destino, p + 1 + Math.floor(r() * 3));
+        // Un tercio va hasta el final; los demás, a una de las tres siguientes.
+        const baja = r() < 0.34 ? this.destino : Math.min(this.destino, p + 1 + Math.floor(r() * 3));
         return { color: Math.floor(r() * 6), baja, animo: 1, pasado: false };
       }),
     );
     this.esperan.forEach((cola, p) => cola.forEach((v, j) => this.gente.push({ s: this.metros(p) + 3 - j * 1.1, x: X_COLA + (j % 2) * 0.5, color: v.color, parada: p })));
+  }
+
+  /** Se ha ido por el lado malo de un cruce: todo lo de más allá queda más lejos. */
+  desvia(ruta: Ruta, s: number, metros: number): void {
+    this.ruta = ruta;
+    for (const g of this.gente) if (g.s > s) g.s += metros;
+    if (!ruta.autoestop) return;
+    const van = Array.from({ length: ruta.autoestop.n }, (_, j) => ({ color: (ruta.autoestop!.i + j * 2) % 6, baja: this.destino, animo: 1, pasado: false }));
+    this.pulgares = { s: ruta.autoestop.i * PASO, van };
+    van.forEach((v, j) => this.gente.push({ s: this.pulgares!.s - j * 1.3, x: X_COLA + (j % 2) * 0.4, color: v.color, parada: -1, salta: true }));
+  }
+  /** Metros hasta los que hacen autoestop, si los hay y caben. */
+  autoestop(b: Autobus): number {
+    const d = this.pulgares && this.aBordo.length < PLAZAS ? this.pulgares.s - b.s : -9;
+    return d > -4 ? d : Infinity;
+  }
+  private recoge(b: Autobus): void {
+    const q = this.pulgares;
+    if (!q || Math.abs(q.s - b.s) > 5 || b.v > DESPACIO || b.x < 0) return;
+    this.pulgares = null;
+    const suben = q.van.slice(0, PLAZAS - this.aBordo.length);
+    this.aBordo.push(...suben);
+    for (const g of this.gente.filter((o) => o.parada === -1).slice(0, suben.length)) g.va = { s: b.s + 6, x: X_PUERTA - 0.6 };
+    this.sucesos.push({ que: 'autoestop', suben: suben.length });
   }
 
   private metros(p: number): number {
@@ -138,6 +173,7 @@ export class Linea {
       if (!this.tiempo) return this.acaba('tiempo');
     }
     this.marea(b, dt);
+    this.recoge(b);
     if (this.puertas) return this.atiende(b, pedal, dt);
 
     const p = this.sigue;
@@ -146,7 +182,10 @@ export class Linea {
       this.avisada = p;
       this.sucesos.push({ que: 'cerca', parada: p, bajan: this.bajan(p), suben: this.suben(p) });
     }
+    b.atras = 0;
     if (d < (this.sola ? -7 : -DESPUES) && p !== this.destino) {
+      const vuelve = this.retrocede(b, pedal, d, dt);
+      if (vuelve) return vuelve;
       this.pasa(p);
       return { pedal, v: Infinity };
     }
@@ -169,6 +208,25 @@ export class Linea {
     b.h *= 1 - Math.min(1, dt * 3);
     if (b.v < 0.5 && d < 6) return this.abre(p);
     return { pedal: 0, v: d < 0.4 ? 0 : Math.sqrt(2 * 7 * d) };
+  }
+
+  /** Te has pasado, pero frenas: parado del todo y con el freno pisado, hacia atrás hasta la marquesina. */
+  private retrocede(b: Autobus, pedal: number, d: number, dt: number): { pedal: number; v: number } | null {
+    if (pedal > -0.2 || d < -(DESPUES + VUELVE)) {
+      this.parado = 0;
+      return null;
+    }
+    this.parado = b.v < 0.3 ? this.parado + dt : 0;
+    if (this.parado < ENGRANA) return { pedal: -1, v: Infinity };
+    b.atras = ATRAS;
+    b.s -= ATRAS * dt;
+    b.x += (X_PARADA - b.x) * Math.min(1, dt * 1.2);
+    b.h *= 1 - Math.min(1, dt * 3);
+    return { pedal: -1, v: 0 };
+  }
+  /** Se ha pasado la parada, pero aún puede volver. */
+  pasada(b: Autobus): boolean {
+    return !this.puertas && !this.fin && this.sigue !== this.destino && this.metros(this.sigue) - b.s < (this.sola ? -7 : -DESPUES);
   }
 
   private abre(p: number): { pedal: number; v: number } {

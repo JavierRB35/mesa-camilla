@@ -2,6 +2,7 @@
  * Dibuja la carretera y el autobús con WebGL a pelo: colores planos, sin texturas ni luces en vivo, para
  * que la gráfica de la tele (Mali-G31) solo tenga que rellenar.
  */
+import type { Rama } from './camino';
 import type { Carretera } from './carretera';
 import type { Autobus } from './fisica';
 import type { Persona } from './linea';
@@ -42,7 +43,8 @@ interface Pieza {
 export class Vista {
   private gl: WebGLRenderingContext;
   private u: Record<'m' | 'bruma' | 'rango' | 'tinte' | 'a', WebGLUniformLocation | null>;
-  private trozos = new Map<number, Pieza & { origen: readonly [number, number, number] }>();
+  /** Trozos ya preparados, por carretera y número. */
+  private trozos = new Map<string, Pieza & { id: number; k: number; origen: readonly [number, number, number] }>();
   private libres: WebGLBuffer[] = [];
   private bus: Record<'chasis' | 'caja' | 'pilotos' | 'sombra' | 'parachoques', Pieza>;
   /** Maletas de la baca: las que se han soltado van por el aire (posición y velocidad en la carretera). */
@@ -172,26 +174,30 @@ export class Vista {
   }
 
   /** Trozos de carretera que hacen falta: como mucho uno nuevo por fotograma, salvo al empezar. */
-  private prepara(c: Carretera, s: number): number[] {
+  private prepara(ramas: readonly Rama[], s: number): (Pieza & { k: number; origen: readonly [number, number, number] })[] {
     const largo = TROZO * PASO;
     const primero = Math.max(0, Math.floor((s - 25) / largo));
     const ultimo = Math.floor((s + LEJOS) / largo);
-    for (const [k, t] of this.trozos)
-      if (k < primero || k > ultimo + 2) {
+    for (const [clave, t] of this.trozos)
+      if (t.k < primero || t.k > ultimo + 2 || !ramas.some((r) => r.c.id === t.id)) {
         this.libres.push(t.buf);
-        this.trozos.delete(k);
+        this.trozos.delete(clave);
       }
     let nuevos = this.trozos.size ? 1 : 99;
     // Uno de más por delante: se prepara antes de que se vea.
-    for (let k = primero; k <= ultimo + 1; k++) {
-      if (this.trozos.has(k) || nuevos-- <= 0) continue;
-      const t = trozo(c, k);
-      this.trozos.set(k, { ...this.sube(t.malla, this.libres.pop()), origen: t.origen });
-    }
-    return [...this.trozos.keys()].filter((k) => k <= ultimo).sort((a, b) => a - b);
+    for (let k = primero; k <= ultimo + 1; k++)
+      for (const { c, desde } of ramas) {
+        const clave = `${c.id}:${k}`;
+        if ((k + 1) * TROZO <= desde || this.trozos.has(clave) || nuevos <= 0) continue;
+        nuevos--;
+        const t = trozo(c, k, desde);
+        this.trozos.set(clave, { ...this.sube(t.malla, this.libres.pop()), id: c.id, k, origen: t.origen });
+      }
+    return [...this.trozos.values()].filter((t) => t.k <= ultimo).sort((a, b) => a.k - b.k);
   }
 
-  dibuja(c: Carretera, b: Autobus, dt: number, cosas: readonly Cosa[] = [], gente: readonly Persona[] = []): void {
+  /** `ramas`: las carreteras que se ven. `de`: aquella por la que van las cosas y la gente. */
+  dibuja(c: Carretera, b: Autobus, dt: number, cosas: readonly Cosa[] = [], gente: readonly Persona[] = [], ramas: readonly Rama[] = [{ c, desde: 0 }], de: Carretera = c): void {
     const gl = this.gl;
     const p = c.en(b.s);
     const lejos = c.en(b.s + 24);
@@ -238,7 +244,7 @@ export class Vista {
     const [r0, g0, b0] = this.sol;
     const tinte = [0.68 + (r0 - 0.68) * l0, 0.68 + (g0 - 0.68) * l0, 0.68 + (b0 - 0.68) * l0] as const;
     this.pinta(this.bus.caja, caja, tinte);
-    this.pinta(this.bus.pilotos, caja, b.frena ? [1, 0.16, 0.1] : [0.5 * this.luz, 0.07, 0.07]);
+    this.pinta(this.bus.pilotos, caja, b.atras ? [1, 1, 0.92] : b.frena ? [1, 0.16, 0.1] : [0.5 * this.luz, 0.07, 0.07]);
     this.pinta(this.bus.chasis, chasis, tinte);
     const cuelga = Math.min(2, this.roto);
     this.pinta(this.bus.parachoques, cuelga ? mul(caja, lugar(0, -0.12 * cuelga, 0, 0, 0, 0.05 + 0.05 * cuelga)) : caja, tinte);
@@ -266,7 +272,7 @@ export class Vista {
     }
     for (const o of cosas) {
       if (o.s < b.s - 25 || o.s > b.s + LEJOS) continue;
-      const q = c.en(o.s);
+      const q = de.en(o.s);
       const l = dentro(o.s) ? ([0.68, 0.68, 0.68] as const) : this.sol;
       if (o.plana === 'pegada') {
         // Despachurrada contra la luneta: aparece de golpe y va resbalando.
@@ -292,7 +298,7 @@ export class Vista {
       const g0 = o.vuelta ?? 0;
       const gira = o.tipo === 'vaca' ? (o.v || -o.x) * 9 : 0;
       const mira = o.tipo === 'vaca' ? Math.sign(gira) * (Math.PI / 2) : o.v < 0 ? Math.PI : 0;
-      const sube = Math.atan2(c.en(o.s + 3).y - q.y, 3) * (o.tipo === 'vaca' ? 0 : o.v < 0 ? -1 : 1);
+      const sube = Math.atan2(de.en(o.s + 3).y - q.y, 3) * (o.tipo === 'vaca' ? 0 : o.v < 0 ? -1 : 1);
       // Las vacas dan saltitos al andar.
       const salto = o.tipo === 'vaca' && o.v ? Math.abs(Math.sin(o.x * 3)) * 0.12 : 0;
       const pieza = o.tipo === 'valla' ? this.valla : o.tipo === 'vaca' ? this.vacas[o.color % 2] : o.tipo === 'tractor' ? this.tractor : this.coches[o.color % 5];
@@ -303,13 +309,12 @@ export class Vista {
     for (const g of gente) {
       // Más lejos son un par de puntos.
       if (g.s < b.s - 14 || g.s > b.s + 150) continue;
-      const q = c.en(g.s);
+      const q = de.en(g.s);
       const mira = g.va ? Math.atan2(g.va.x - g.x, g.va.s - g.s) : -Math.PI / 2;
       const bote = g.salta && !g.va ? Math.abs(Math.sin(this.reloj * 7 + g.s * 3)) * 0.45 : 0;
       this.pinta(this.personas[g.color % 6], mul(cam, lugar(q.x + Math.cos(q.rumbo) * g.x - cx, q.y + 0.06 + bote - cy, q.z + Math.sin(q.rumbo) * g.x - cz, q.rumbo + mira)));
     }
-    for (const k of this.prepara(c, b.s)) {
-      const t = this.trozos.get(k)!;
+    for (const t of this.prepara(ramas, b.s)) {
       this.pinta(t, mul(cam, lugar(t.origen[0] - cx, t.origen[1] - cy, t.origen[2] - cz)));
     }
     gl.enable(gl.BLEND);

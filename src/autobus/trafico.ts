@@ -6,7 +6,7 @@
  */
 import { azar } from './azar';
 import { ANCHO, type Autobus, CARRIL } from './fisica';
-import { PASO, type Ruta, type Suceso, TOPES } from './ruta';
+import { ABRE, PASO, type Ruta, type Suceso, TOPES } from './ruta';
 
 export interface Cosa {
   tipo: 'coche' | 'tractor' | 'vaca' | 'valla';
@@ -76,6 +76,16 @@ export class Trafico {
   /** Segundos desde que se llegó a cada atasco. */
   private espera = new Map<number, number>();
 
+  /** Metro en el que los que vienen de frente ceden el paso: el autobús está eligiendo camino. */
+  cede = 0;
+
+  /** El autobús se ha ido por el lado malo: lo que había delante queda más lejos. */
+  desvia(ruta: Ruta, s: number, metros: number): void {
+    this.ruta = ruta;
+    for (const c of this.cosas) if (c.s > s && c.plana !== 'pegada') c.s += metros;
+    if (ruta.extra) this.suceso(ruta.extra, 900);
+  }
+
   constructor(private ruta: Ruta) {
     this.rnd = azar(ruta.semilla * 31 + 99);
   }
@@ -91,6 +101,7 @@ export class Trafico {
     const fin = ruta.paradas[ruta.destino].i * PASO - 60;
     for (let s = b.s + CAE; s < Math.min(fin, b.s + VISTA - 60); s += 10) {
       const z = ruta.zonaEn(s);
+      if (ruta.cruces.some((q) => s > q.i * PASO - 50 && s < (q.i + ABRE) * PASO)) continue;
       if (z === 'tunel' || ruta.zonaEn(s + 30) === 'tunel' || ruta.zonaEn(s - 40) === 'tunel') continue;
       // Ni encima de una parada ni de otra cosa: que siempre se pueda pasar.
       if (ruta.paradas.some((p) => p.i * PASO > s - 60 && p.i * PASO < s + 45) || this.cosas.some((c) => c.v >= 0 && c.golpe === undefined && c.s > s - 60 && c.s < s + 60)) continue;
@@ -115,7 +126,7 @@ export class Trafico {
       if (c.vy !== undefined) this.vuela(c, dt);
       else if (c.tipo === 'valla') continue;
       else if (c.tipo === 'vaca') this.vaca(c, b, dt);
-      else if (c.v < 0 || c.aparta !== undefined) this.deFrente(c, dt);
+      else if (c.v < 0 || c.aparta !== undefined) this.deFrente(c, b, dt);
       else this.cola(c, b, dt);
     }
     this.cosas = this.cosas.filter((c) => c.s > b.s - 40 && c.s < b.s + VISTA + 250);
@@ -160,7 +171,7 @@ export class Trafico {
     if (c.tipo === 'valla') c.v = 0;
   }
 
-  private deFrente(c: Cosa, dt: number): void {
+  private deFrente(c: Cosa, b: Autobus, dt: number): void {
     if (c.aparta !== undefined) {
       c.x += (c.aparta - c.x) * Math.min(1, dt * 3);
       c.v += (0 - c.v) * Math.min(1, dt * 2);
@@ -169,7 +180,9 @@ export class Trafico {
     }
     // Si hay vacas cruzando, espera.
     const vaca = this.cosas.some((o) => o.tipo === 'vaca' && o.v !== 0 && !o.plana && Math.abs(o.x) < 5.5 && c.s - o.s > 0 && c.s - o.s < 16);
-    c.v = vaca ? Math.min(-0.01, c.v + 12 * dt) : Math.max(-DE_FRENTE, c.v - 4 * dt);
+    // Si el autobús está parado, pasa: puede que lo esté esperando.
+    const para = this.cede && b.v > 3 && c.s > this.cede && c.s < this.cede + 25;
+    c.v = vaca || para ? Math.min(-0.01, c.v + 12 * dt) : Math.max(-DE_FRENTE, c.v - 4 * dt);
     c.s += c.v * dt;
   }
 
@@ -178,7 +191,8 @@ export class Trafico {
     if (c.tipo === 'tractor') {
       const ultimo = Math.min(...this.cosas.filter((o) => o.de === c.de).map((o) => o.s));
       const antes = this.espera.get(c.de) ?? 0;
-      if (antes === 0 && b.s < ultimo - 45) return;
+      // Desde más lejos si el autobús está parado: puede haber otro atasco en medio.
+      if (antes === 0 && b.s < ultimo - (b.v < 2 ? 140 : 45)) return;
       const t = antes + dt;
       this.espera.set(c.de, t);
       const fuera = t > PACIENCIA;
@@ -257,6 +271,16 @@ export class Trafico {
         continue;
       }
       const lado = dx < 0 ? -1 : 1;
+      if (b.atras && ds < 0 && c.tipo !== 'vaca') {
+        // Marcha atrás contra el que espera detrás.
+        b.s = c.s + largo;
+        if ((c.golpe ?? 9) > 1.5) {
+          this.cuenta('coche', c);
+          c.golpe = 0;
+        }
+        c.s -= 0.6;
+        continue;
+      }
       if (c.tipo === 'valla') {
         if (c.golpe !== undefined) continue;
         this.cuenta('valla', c);

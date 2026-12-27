@@ -5,16 +5,20 @@ Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús i
 ## Cómo se juega
 
 - Cada uno entra con su móvil y su nombre (hasta 8). Se conduce **por turnos de dos minutos**, todos por la misma ruta y con la misma gente esperando.
-- El GPS dice en voz alta cuál es la siguiente parada, quién baja y quién sube. Hay cinco paradas y un destino, y 12 plazas.
-- Para recoger gente se frena junto a la marquesina. Con el gas se cierran las puertas antes de tiempo.
+- El GPS dice en voz alta cuál es la siguiente parada, quién baja y quién sube. Hay cuatro paradas y un destino, y 12 plazas.
+- Para recoger gente se frena junto a la marquesina. Con el gas se cierran las puertas antes de tiempo. Si te pasas por poco, sigue frenando: ya parado, el autobús vuelve marcha atrás hasta la parada. A más de 25 metros, la parada se pierde.
 - **Un punto por pasajero entregado y otro si baja contento.** Los golpes, las curvas deprisa, los frenazos y el campo quitan ánimo. Quien se queda sin su parada baja en la siguiente, y no baja contento.
 - Los que siguen dentro al acabarse el tiempo no cuentan.
 - **La ruta se inventa en cada partida** (`src/autobus/ruta.ts`): qué tramos salen y en qué orden (campo, pueblo, vacas, puerto nevado, túnel, costa y atasco), las paradas, lo que se cruza (vacas, obras, atascos) y la hora (día, tarde, nublado o noche).
 - **Los choques son de dibujos animados** (`src/autobus/trafico.ts`). Nunca acaban la partida: quitan velocidad y ánimo. La vaca se queda pegada a la luneta hecha una alfombra, sale volando y mira mal desde la cuneta; los coches saltan y se apartan; las vallas y las maletas vuelan. «Por los pelos» sale solo al pasar rozando sin tocar.
 
+### Los cruces
+
+Tres o cuatro veces por ruta la carretera se parte en dos y **se elige con el volante**. Un lado es la ruta; el otro da un rodeo de seis a ocho segundos por otro pueblo y vuelve solo, sin callejones sin salida. El cartel de la carretera siempre dice la verdad: hay que buscar el nombre de la próxima parada. En algunos rodeos hay gente haciendo autoestop, que sube si se pasa a su lado levantando el pie.
+
 ### Los que miran
 
-Quien no conduce ve cuatro botones en su móvil: vacas, obras, atasco y liar al GPS. Lo que pone cae del cielo unos 130 metros por delante, nunca en una parada ni en un túnel, y el golpe sale con su nombre. Liado, el GPS se inventa las indicaciones durante 8 segundos. Después hay que recargar: de 9 a 18 segundos si mira uno solo, y más cuantos más miran, para que a quien conduce le caiga siempre más o menos lo mismo.
+Quien no conduce ve cuatro botones en su móvil: vacas, obras, atasco y liar al GPS. Lo que pone cae del cielo unos 130 metros por delante, nunca en una parada ni en un túnel, y el golpe sale con su nombre. Liado, el GPS manda por el lado malo en el próximo cruce, con toda la seguridad del mundo; si ya no quedan cruces, se inventa las indicaciones durante 8 segundos. Después hay que recargar: de 9 a 18 segundos si mira uno solo, y más cuantos más miran, para que a quien conduce le caiga siempre más o menos lo mismo.
 
 ### Ayuda
 
@@ -52,6 +56,7 @@ El certificado se crea en la tele la primera vez (`Certificado.java`), vale para
 - **Tele** (`ServidorVolante.java`, `VolantePlugin.java`): puertos 8790 (`http`) y 8791 (`https`), distintos del 8787 de los juegos.
 - **Dibujo** (`src/autobus/vista.ts`): WebGL sin texturas. Empieza a 1920 × 1080 y, si la tele no llega, baja a 1600, 1280 y 960 de ancho. Al parar no dibuja nada.
 - **Conducción** (`src/autobus/fisica.ts`): de feria. Sin tocar los pedales va de paseo (45 km/h). A fondo (108 km/h) no se pueden tomar las curvas más cerradas: hay que levantar el pie.
+- **Cruces** (`src/autobus/camino.ts`): al acercarse hay dos carreteras abiertas, iguales y en espejo; el suelo de cada una llega hasta la línea del medio. Al coger el rodeo, la ruta se alarga ahí y todo lo demás queda más lejos (`Ruta.rodeo`). La carretera se inventa por delante y se olvida por detrás, así que no hace falta que los dos caminos se junten de verdad.
 - **Línea** (`src/autobus/linea.ts`) y **GPS** (`src/autobus/gps.ts`): pasajeros, tiempo, puntos y frases.
 - **Turnos**: la tele contesta a cada envío del móvil con quién conduce y los puntos. Así cada móvil sabe si le toca, si hay pausa o si se ha dado un golpe: vibra más rato cuanto más fuerte (en iPhone, que no deja vibrar a las páginas, la pantalla da un destello rojo).
 - **Equilibrio**: `tests/autobus.test.ts` conduce turnos enteros por decenas de rutas. Parando en todas y a fondo se suele llegar con algunos segundos; de paseo no da tiempo.

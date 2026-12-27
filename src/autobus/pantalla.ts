@@ -10,13 +10,13 @@ import { setVoice, speak, stop } from '../core/voice';
 import { qrSvg } from '../remote/qr';
 import { button, fromHtml, h, setText } from '../ui/dom';
 import { focusFirst } from '../ui/nav';
-import { Carretera } from './carretera';
+import { Camino } from './camino';
 import { FLECHA_GPS, VOLANTE } from './dibujo';
 import { type Ayuda, AYUDAS, enCampo, nuevoAutobus, paso } from './fisica';
-import { DISGUSTO, distancia, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
+import { cruce, DE_VUELTA, DISGUSTO, distancia, elegido, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
 import { Linea, PLAZAS } from './linea';
 import { Medidas } from './medidas';
-import { PASO, Ruta, TOPES, type Tramo } from './ruta';
+import { ABRE, PASO, Ruta, TOPES, type Tramo } from './ruta';
 import { Trafico } from './trafico';
 import { Vista } from './vista';
 import { abrirVolante, type Envio, type Estado, type Faena } from './volante';
@@ -47,6 +47,7 @@ const AYUDA_QUE: Record<Ayuda, string> = {
   nada: 'Ayuda nada: ni siquiera se endereza al soltar.',
 };
 
+const mayus = (s: string) => s[0].toUpperCase() + s.slice(1);
 const semilla = () => 1 + Math.floor(Math.random() * 1e6);
 
 export function autobusScreen(app: App): Screen {
@@ -58,8 +59,10 @@ export function autobusScreen(app: App): Screen {
   unlockAudio();
 
   /** La misma para toda la ronda; otra en la siguiente. */
-  let ruta = new Ruta(semilla());
-  let carretera = new Carretera(ruta);
+  let base = new Ruta(semilla());
+  /** La de este turno: cambia con cada rodeo. */
+  let ruta = base;
+  let camino = new Camino(ruta);
   let bus = nuevoAutobus();
   let medidas = new Medidas();
   let trafico = new Trafico(ruta);
@@ -90,6 +93,10 @@ export function autobusScreen(app: App): Screen {
   /** Hasta cuándo anda liado el GPS, y por culpa de quién. */
   let lio = 0;
   let lioDe = '';
+  /** Quién le ha pedido al GPS que mienta en el próximo cruce; en cuál se ha dicho ya por dónde es, y dónde acaba el rodeo. */
+  let miente = '';
+  let dicho = -1;
+  let vuelve = 0;
   const teclas = new Set<string>();
   const quien = (): Jugador | undefined => jugadores.get(orden[toca]);
   const conFlechas = () => orden[toca] === FLECHAS;
@@ -125,7 +132,10 @@ export function autobusScreen(app: App): Screen {
 
   const aviso = h('div', { class: 'aviso', hidden: true });
   const cartel = h('div', { class: 'cartel', 'data-fuera': '' });
-  const encima = h('div', { class: 'encima', hidden: true }, cuadro, gps, tiempo, viaje, aviso, cartel);
+  // Lo que pone en el pórtico de cada cruce: siempre la verdad.
+  const senas = [h('div', {}), h('div', {})];
+  const senal = h('div', { class: 'senal', 'data-fuera': '' }, h('div', {}, h('b', {}, '◀'), senas[0]), h('div', {}, senas[1], h('b', {}, '▶')));
+  const encima = h('div', { class: 'encima', hidden: true }, cuadro, gps, tiempo, viaje, aviso, cartel, senal);
   const panel = h('div', { class: 'panel paper' });
   el.append(encima, panel);
   let visitado = -1;
@@ -194,7 +204,7 @@ export function autobusScreen(app: App): Screen {
     for (const j of jugadores.values()) j.hecho = null;
     orden = ids;
     toca = 0;
-    ruta = new Ruta(semilla());
+    base = new Ruta(semilla());
     anuncia();
   }
 
@@ -283,14 +293,15 @@ export function autobusScreen(app: App): Screen {
     panel.hidden = false;
     // Un solo fotograma: en reposo la tele no dibuja nada.
     requestAnimationFrame(() => {
-      if (fase !== 'marcha') vista.dibuja(carretera, bus, 0.001, trafico.cosas, linea.gente);
+      if (fase !== 'marcha') vista.dibuja(camino.c, bus, 0.001, trafico.cosas, linea.gente, camino.ramas(), camino.buena);
     });
     avisa();
     setTimeout(focusFirst, 30);
   }
 
   function nueva(): void {
-    carretera = new Carretera(ruta);
+    ruta = base;
+    camino = new Camino(ruta);
     bus = nuevoAutobus();
     trafico = new Trafico(ruta);
     linea = new Linea(ruta, ayuda === 'mucha');
@@ -300,6 +311,9 @@ export function autobusScreen(app: App): Screen {
     faenas = {};
     listas.clear();
     lio = 0;
+    miente = '';
+    dicho = -1;
+    vuelve = 0;
     quita = quitaPremio = quitaRotulo = 0;
     premio = '';
   }
@@ -340,10 +354,15 @@ export function autobusScreen(app: App): Screen {
     if (fase !== 'marcha' || linea.fin || (faenas[j.id]?.k ?? -1) >= k) return;
     const t = performance.now();
     let s = 0;
-    if (t >= (listas.get(j.id) ?? 0) && (x === 'gps' ? !lio && !linea.puertas : trafico.mete(x, bus, j.nombre))) {
+    if (t >= (listas.get(j.id) ?? 0) && (x === 'gps' ? !lio && !miente && !linea.puertas : trafico.mete(x, bus, j.nombre))) {
       s = recarga(x, [...jugadores.values()].filter((o) => o.id !== orden[toca] && o.envio?.e === 'listo').length);
       listas.set(j.id, t + s * 1000);
-      if (x === 'gps') {
+      const v = x === 'gps' ? camino.viene(bus) : null;
+      // Si queda sitio para picar, mentirá en el cruce; si no, se vuelve loco un rato.
+      if (v && v.d > 40) {
+        miente = j.nombre;
+        if (dicho === v.q.i) di(cruce(-v.q.bueno as 1 | -1, trasCruce(), true));
+      } else if (x === 'gps') {
         lio = antes + 8000;
         lioDe = j.nombre;
         rotulos = 0;
@@ -354,8 +373,46 @@ export function autobusScreen(app: App): Screen {
     avisa();
   }
 
+  /** La primera parada después del próximo cruce. */
+  const trasCruce = () => {
+    const q = camino.viene(bus)?.q;
+    return ruta.paradas[Math.max(linea.sigue, ruta.paradas.findIndex((p) => p.i > (q?.i ?? 0)))].nombre;
+  };
+  /** El cruce ya manda: está cerca y no queda ninguna parada antes. */
+  const alCruce = (v: ReturnType<Camino['viene']>): v is NonNullable<typeof v> => !!v && v.d < (ruta.paradas[linea.sigue].i > v.q.i ? 190 : 45);
+  /** Mira si toca elegir camino, y lo que hay que decir. */
+  function elige(): void {
+    const v = camino.viene(bus);
+    trafico.cede = v && v.d < 200 ? (v.q.i + ABRE) * PASO : 0;
+    if (alCruce(v) && dicho !== v.q.i) {
+      dicho = v.q.i;
+      di(cruce((miente ? -v.q.bueno : v.q.bueno) as 1 | -1, trasCruce(), false));
+    }
+    const que = camino.avanza(bus, ayuda === 'mucha');
+    if (vuelve && bus.s > vuelve) {
+      vuelve = 0;
+      di(DE_VUELTA);
+    }
+    if (!que) return;
+    const { otro } = v!.q;
+    if (que === 'rodeo') {
+      const { s, metros, hasta } = camino.rodeo;
+      ruta = camino.ruta;
+      trafico.desvia(ruta, s, metros);
+      linea.desvia(ruta, s, metros);
+      vuelve = hasta;
+      rotulo = miente ? `¡Has picado!\nCosa de ${miente}` : '¡Por ahí no era!';
+      quitaRotulo = antes + 2400;
+      play('swish');
+    }
+    const dice = elegido(que === 'bien', otro, miente, frases++);
+    if (dice) di(dice);
+    miente = '';
+  }
+
   let rotulos = 0;
   let ritmo = 0;
+  let pita = 0;
   let despide = 0;
   let calla = 0;
   function cuadroNuevo(t: number): void {
@@ -374,9 +431,13 @@ export function autobusScreen(app: App): Screen {
     const t0 = ruta.tramo(Math.floor(bus.s / PASO));
     trafico.avanza(bus, dt);
     const manda = linea.avanza(bus, mando.pedal, dt);
-    paso(bus, { giro: mando.giro, pedal: manda.pedal }, carretera.en(bus.s).k, dt, perdido, { tope: TOPES[t0.zona], v: manda.v }, ayuda);
-    carretera.olvida(bus.s - 60);
-    vista.dibuja(carretera, bus, dt, trafico.cosas, linea.gente);
+    paso(bus, { giro: mando.giro, pedal: manda.pedal }, camino.c.en(bus.s).k, dt, perdido, { tope: TOPES[t0.zona], v: manda.v }, ayuda);
+    elige();
+    if (bus.atras && t > pita) {
+      pita = t + 800;
+      play('xylo');
+    }
+    vista.dibuja(camino.c, bus, dt, trafico.cosas, linea.gente, camino.ramas(), camino.buena);
     volante.style.transform = `rotate(${(bus.giro * 100).toFixed(1)}deg)`;
     // La barra sube en verde al acelerar y baja en rojo al frenar.
     aguja.style.transform = `scaleY(${(-mando.pedal).toFixed(2)})`;
@@ -386,7 +447,8 @@ export function autobusScreen(app: App): Screen {
       setText(pedal, pisa === 'gas' ? 'Acelera' : pisa ? 'Frena' : 'De paseo');
     }
     // La flecha ensena hacia dónde va la carretera un poco más allá.
-    const giro = linea.arrimando ? 55 : Math.max(-75, Math.min(75, (carretera.en(bus.s + 55).rumbo - carretera.en(bus.s).rumbo) * 95));
+    const v = camino.viene(bus);
+    const giro = alCruce(v) ? (miente ? -v.q.bueno : v.q.bueno) * 45 : linea.arrimando ? 55 : Math.max(-75, Math.min(75, (camino.c.en(bus.s + 55).rumbo - camino.c.en(bus.s).rumbo) * 95));
     if (lio && t > lio) {
       lio = 0;
       di(perdon(lioDe));
@@ -470,6 +532,16 @@ export function autobusScreen(app: App): Screen {
         quita = t + 3500;
       }
     }
+    const v = camino.viene(bus);
+    const senala = alCruce(v) && v.d > -25;
+    if (senala) {
+      const bien = mayus(trasCruce());
+      setText(senas[v.q.bueno < 0 ? 0 : 1], bien);
+      setText(senas[v.q.bueno < 0 ? 1 : 0], v.q.otro);
+      cartel.dataset.fuera = '';
+    }
+    if (senala) delete senal.dataset.fuera;
+    else senal.dataset.fuera = '';
     if (quita && t > quita) {
       quita = 0;
       cartel.dataset.fuera = '';
@@ -488,9 +560,13 @@ export function autobusScreen(app: App): Screen {
             ? 'Suben y bajan…'
             : enCampo(bus)
               ? orilla
+              : linea.pasada(bus)
+                ? bus.atras ? 'Marcha atrás…' : 'Te has pasado: sigue frenando'
               : trafico.delante === 'vaca'
                 ? '¡Cuidado, vacas!'
-                : cerca
+                : linea.autoestop(bus) < 130
+                  ? 'Van a dedo: pasa despacio'
+                  : cerca
                   ? linea.distancia(bus) < linea.frenar(bus)
                     ? '¡Frena!'
                     : 'Parada a la vista'

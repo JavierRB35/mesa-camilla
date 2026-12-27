@@ -3,7 +3,7 @@
  * ruta. Sin DOM: se prueba en `tests/autobus.test.ts`.
  */
 import { azar } from './azar';
-import { PASO, Ruta } from './ruta';
+import { ABRE, PASO, Ruta } from './ruta';
 
 export { PASO };
 
@@ -19,6 +19,10 @@ export interface Punto {
 
 /** La curva más cerrada. */
 export const RADIO = 62;
+/** En un cruce, cada lado se abre con este radio durante estos puntos. */
+const RADIO_CRUCE = 95;
+const GIRA = 15;
+let creadas = 0;
 
 export class Carretera {
   /** Número del primer punto que se recuerda. */
@@ -28,9 +32,45 @@ export class Carretera {
   /** Curvatura a la que tiende el tramo y puntos que le quedan. */
   private meta = 0;
   private quedan = 25;
+  /** Rumbo general: cada cruce lo cambia. */
+  private hacia = 0;
+  readonly id = creadas++;
 
   constructor(readonly ruta = new Ruta()) {
     this.rnd = azar(ruta.semilla);
+  }
+
+  /** Otra carretera igual a esta hasta el punto `i`; desde ahí, por donde diga `ruta`. */
+  rama(ruta: Ruta, i: number): Carretera {
+    const c = new Carretera(ruta);
+    this.punto(i);
+    c.desde = this.desde;
+    c.puntos = this.puntos.slice(0, i - this.desde + 1);
+    c.rnd = azar(ruta.semilla * 53 + i);
+    c.quedan = 0;
+    return c;
+  }
+
+  /**
+   * Pasado un cruce, hasta dónde llega el suelo de este lado: la línea del medio entre los dos caminos.
+   * Los dos se abren igual, así que el suelo de uno y el del otro se tocan justo ahí.
+   */
+  mitad(i: number): { lado: number; d: number } | null {
+    const q = this.ruta.cruceEn(i);
+    if (!q || i < q.i) return null;
+    const [o, p] = [this.punto(q.i), this.punto(i)];
+    const aparte = Math.abs((p.x - o.x) * Math.cos(o.rumbo) + (p.z - o.z) * Math.sin(o.rumbo));
+    return { lado: -q.lado, d: aparte / Math.max(0.2, Math.cos(p.rumbo - o.rumbo)) };
+  }
+
+  /** Avance y separación del centro de un sitio cercano al metro `s`. */
+  proyecta(x: number, z: number, s: number): { s: number; x: number } {
+    for (let v = 0; v < 4; v++) {
+      const p = this.en(s);
+      s += (x - p.x) * Math.sin(p.rumbo) - (z - p.z) * Math.cos(p.rumbo);
+    }
+    const p = this.en(s);
+    return { s, x: (x - p.x) * Math.cos(p.rumbo) + (z - p.z) * Math.sin(p.rumbo) };
   }
 
   /** Punto número `i` (cada PASO metros). */
@@ -64,12 +104,18 @@ export class Carretera {
     // Se endereza un poco antes de llegar a las casas, al túnel o al atasco.
     const i0 = this.desde + this.puntos.length;
     const tope = Math.min(1 / RADIO, this.ruta.curva(i0), this.ruta.curva(i0 + 12));
-    const meta = Math.min(tope, Math.max(-tope, this.meta));
+    const q = this.ruta.cruces.find((c) => i0 > c.i && i0 <= c.i + ABRE);
+    const meta = q ? (i0 - q.i <= GIRA ? q.lado / RADIO_CRUCE : 0) : Math.min(tope, Math.max(-tope, this.meta));
     const k = a.k + Math.min(cambio, Math.max(-cambio, meta - a.k));
     const rumbo = a.rumbo + ((a.k + k) / 2) * PASO;
     const medio = (a.rumbo + rumbo) / 2;
     const i = this.desde + this.puntos.length;
     this.puntos.push({ x: a.x + Math.sin(medio) * PASO, y: this.ruta.altura(i * PASO), z: a.z - Math.cos(medio) * PASO, rumbo, k });
+    if (q && i === q.i + ABRE) {
+      this.hacia = rumbo;
+      this.meta = 0;
+      this.quedan = 0;
+    }
   }
 
   private tramo(rumbo: number): void {
@@ -80,7 +126,8 @@ export class Carretera {
       return;
     }
     // Que no se dé la vuelta: si ya mira muy a un lado, la curva vuelve al otro.
-    const lado = Math.abs(rumbo) > 0.7 ? -Math.sign(rumbo) : this.meta ? -Math.sign(this.meta) : r() < 0.5 ? -1 : 1;
+    const de = rumbo - this.hacia;
+    const lado = Math.abs(de) > 0.7 ? -Math.sign(de) : this.meta ? -Math.sign(this.meta) : r() < 0.5 ? -1 : 1;
     const radio = RADIO + r() ** 1.5 * 120;
     this.meta = lado / radio;
     this.quedan = Math.round(((0.5 + r() * 0.7) * radio) / PASO) + 6;

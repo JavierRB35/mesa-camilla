@@ -367,8 +367,30 @@ const LADOS = [130, 46, 16, 5.6, MEDIA + 0.15, MEDIA - 0.13, 0.1];
 
 const ruido = (i: number, j: number) => azar((i * 73856093) ^ (j * 19349663))();
 
-/** Un trozo de carretera con su campo, en coordenadas relativas a su primer punto. */
-export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
+/** Pórtico de antes de un cruce: un cartel por camino. Lo que pone se escribe encima, en la pantalla. */
+function portico(m: Malla): void {
+  const VERDE_POSTE = hex('#8f959c');
+  for (const l of [-1, 1]) m.caja(l * 6.4 - 0.16, l * 6.4 + 0.16, -0.5, 8.6, -0.16, 0.16, VERDE_POSTE);
+  m.caja(-6.4, 6.4, 8.3, 8.6, -0.12, 0.12, VERDE_POSTE);
+  for (const l of [-1, 1]) {
+    const [x0, x1] = l > 0 ? [0.35, 5.7] : [-5.7, -0.35];
+    m.cuad([x0, 5.9, 0.2], [x1, 5.9, 0.2], [x1, 8.2, 0.2], [x0, 8.2, 0.2], NEGRO, 1);
+    m.cuad([x0 + 0.14, 6.04, 0.24], [x1 - 0.14, 6.04, 0.24], [x1 - 0.14, 8.06, 0.24], [x0 + 0.14, 8.06, 0.24], POSTE, 1);
+    // Flecha en diagonal hacia su lado.
+    const cx = (x0 + x1) / 2;
+    const p = (x: number, y: number): V => [cx + l * x, 7.05 + y, 0.28];
+    const dos = (a: V, b: V, d: V) => {
+      m.tri(a, b, d, NEGRO, 1);
+      m.tri(d, b, a, NEGRO, 1);
+    };
+    dos(p(0.75, 0.75), p(-0.25, 0.65), p(0.65, -0.25));
+    dos(p(-0.75, -0.45), p(-0.45, -0.75), p(0.35, 0.05));
+    dos(p(-0.75, -0.45), p(0.35, 0.05), p(0.05, 0.35));
+  }
+}
+
+/** Un trozo de carretera con su campo, en coordenadas relativas a su primer punto. Antes de `desde` no pinta nada. */
+export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; origen: V } {
   const m = new Malla(9000);
   const { ruta } = c;
   const i0 = n * TROZO;
@@ -381,7 +403,14 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
     if (p.k * d > 0.8) d = 0.8 / p.k;
     return [p.x + Math.cos(p.rumbo) * d - o.x, p.y + alto - o.y, p.z + Math.sin(p.rumbo) * d - o.z];
   };
+  // Al abrirse un cruce, cada camino llega hasta la línea del medio: hasta dónde hay suelo por ese lado.
+  const cabeEn = (i: number, lado: number): number => {
+    const q = c.mitad(i);
+    return q && q.lado === lado ? q.d : Infinity;
+  };
   const suelo = (i: number, j: number, lado: number): V => {
+    const tope = cabeEn(i, lado);
+    if (LADOS[j] > tope) return sitio(i, tope * lado, tope > 16 ? -0.5 : tope > 5.6 ? -0.12 - (0.38 * (tope - 5.6)) / 10.4 : tope > MEDIA + 0.15 ? (-0.12 * (tope - MEDIA - 0.15)) / (5.6 - MEDIA - 0.15) : 0);
     // Donde el campo se encoge por la curva, los montes también: si no, salen picos.
     const cabe = Math.min(1, Math.max(0, 0.8 / Math.max(1e-9, c.punto(i).k * lado * LADOS[j])));
     const caida = [0, 0, -0.5, -0.12, 0, 0, 0][j];
@@ -402,7 +431,7 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   };
 
-  for (let i = i0; i < i0 + TROZO; i++) {
+  for (let i = Math.max(i0, desde); i < i0 + TROZO; i++) {
     const p = c.punto(i);
     const aqui = ruta.tramo(i);
     const { zona } = aqui;
@@ -482,12 +511,18 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
     }
     // Raya del centro, a trazos.
     const w = LADOS[LADOS.length - 1];
-    m.cuad(sitio(i, -w), sitio(i, w), sitio(i + 1, w), sitio(i + 1, -w), i % 4 < 2 ? RAYA : ASFALTO[(i >> 1) % 2], tunel ? 0.7 : 1);
+    const r = (k: number, l: number) => sitio(k, l * Math.min(w, cabeEn(k, l)));
+    m.cuad(r(i, -1), r(i, 1), r(i + 1, 1), r(i + 1, -1), i % 4 < 2 ? RAYA : ASFALTO[(i >> 1) % 2], tunel ? 0.7 : 1);
     if (tunel) continue;
     const parada = ruta.paradas.findIndex((q) => q.i === i);
     if (parada >= 0) {
       m.marco = aqui0;
       marquesina(m, parada === ruta.destino, ruta.clima === 'noche');
+      m.marco = null;
+    }
+    if (ruta.cruces.some((q) => q.i - 4 === i)) {
+      m.marco = aqui0;
+      portico(m);
       m.marco = null;
     }
     // Por delante de la marquesina no se planta nada.
@@ -513,12 +548,13 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
         }
     } else if (i % 4 === 0)
       for (const lado of libre ? [-1] : [-1, 1]) {
+        if (cabeEn(i, lado) < 7.5) continue;
         const [x, y, z] = sitio(i, 6.2 * lado, -0.2);
         m.caja(x - 0.09, x + 0.09, y, y + 0.8, z - 0.09, z + 0.09, POSTE);
         m.caja(x - 0.1, x + 0.1, y + 0.8, y + 1.05, z - 0.1, z + 0.1, NEGRO);
       }
     // Paneles de curva cerrada, por fuera.
-    if (Math.abs(p.k) > 1 / 105 && i % 5 === 0) {
+    if (Math.abs(p.k) > 1 / 105 && i % 5 === 0 && cabeEn(i, -Math.sign(p.k)) > 10) {
       const fuera = -Math.sign(p.k);
       const [x, y, z] = sitio(i, 8 * fuera, -0.3);
       const r = [Math.cos(p.rumbo), Math.sin(p.rumbo)];
@@ -536,7 +572,7 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
     }
     // Triángulo de peligro unos 60 m antes de cada curva cerrada: se la ve venir.
     const luego = (j: number) => Math.abs(c.punto(i + j).k) > 1 / 130;
-    if (!libre && luego(16) && !luego(15) && !luego(8)) {
+    if (!libre && !ruta.cruceEn(i + 16) && luego(16) && !luego(15) && !luego(8)) {
       const [x, y, z] = sitio(i, 6.6, -0.2);
       const r = [Math.cos(p.rumbo), Math.sin(p.rumbo)];
       const e = (a: number, h: number, atras: number): V => [x + r[0] * a - r[1] * atras, y + h, z + r[1] * a + r[0] * atras];
@@ -635,7 +671,7 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
     for (const lado of mar > 0.05 ? [1] : [-1, 1]) {
       // Junto al destino, tampoco.
       if (lado > 0 && Math.abs(ruta.paradas[ruta.destino].i - i) < 6) continue;
-      const cabe = p.k * lado > 0 ? 0.7 / Math.abs(p.k) : 1e9;
+      const cabe = Math.min(cabeEn(i, lado) - 2, p.k * lado > 0 ? 0.7 / Math.abs(p.k) : 1e9);
       const q = ruido(i, lado * 31);
       const zona = ruido(Math.floor(i / 40), lado * 17);
       if (zona < 0.55 && i % 2 === 0)

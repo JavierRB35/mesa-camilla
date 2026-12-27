@@ -27,6 +27,20 @@ export interface Parada {
   /** Gente que espera. */
   esperan: number;
 }
+/** La carretera se parte en dos: un lado es la ruta y el otro da un rodeo y vuelve a ella. */
+export interface Cruce {
+  /** Punto donde empieza a abrirse. */
+  i: number;
+  /** Lado de la ruta buena, y lado por el que va este camino (en el rodeo, el contrario). */
+  bueno: 1 | -1;
+  lado: 1 | -1;
+  /** Adónde lleva el otro lado, y qué hay allí. */
+  otro: string;
+  zona: 'pueblo' | 'vacas';
+  puntos: number;
+  /** Autoestopistas en el rodeo. */
+  gente: number;
+}
 export interface Suceso {
   que: 'vacas' | 'atasco' | 'obras';
   s: number;
@@ -35,9 +49,15 @@ export interface Suceso {
   n: number;
 }
 
-/** Puntos hasta el último tramo: 1,6 km. El destino queda un poco después. */
-const LARGO = 405;
-const PARADAS = 5;
+/** Puntos hasta el último tramo: 1,8 km. El destino queda un poco después. */
+const LARGO = 450;
+const PARADAS = 4;
+/** Un cruce: puntos de campo llano que ocupa, los de antes de abrirse y los que los dos lados son iguales. */
+const CRUCE = 50;
+const ANTES = 14;
+export const ABRE = 32;
+/** Puntos de puerto, sin contar el túnel. */
+const MONTE = 135;
 const RECTAS: readonly Zona[] = ['pueblo', 'tunel', 'atasco'];
 /** Hasta dónde se puede uno separar del centro: aceras y paredes no son campo. */
 export const TOPES: Record<Zona, number> = { campo: 9, vacas: 9, atasco: 9, costa: 8, puerto: 7, pueblo: 6, tunel: 4.6 };
@@ -66,12 +86,18 @@ export class Ruta {
   readonly tramos: Tramo[] = [];
   readonly paradas: Parada[] = [];
   readonly sucesos: Suceso[] = [];
+  readonly cruces: Cruce[] = [];
+  /** Lo que solo hay en el último rodeo: gente haciendo autoestop (punto y cuántos) o vacas. */
+  autoestop: { i: number; n: number } | null = null;
+  extra: Suceso | null = null;
   readonly clima: Clima;
   /** Primer punto y último de la montaña, si la hay. */
   private monte: readonly [number, number] | null = null;
   private costas: Tramo[] = [];
+  /** Tramos que son un cruce. */
+  private abren: Tramo[] = [];
 
-  constructor(readonly semilla = 7) {
+  constructor(public semilla = 7) {
     const r = azar(semilla * 7919 + 13);
     const baraja = <T>(l: readonly T[]): T[] => {
       const a = [...l];
@@ -92,50 +118,86 @@ export class Ruta {
     for (const z of this.elige(r, baraja, i)) {
       if (z.zona !== 'puerto') {
         pon(z.zona, z.puntos);
+        if (z.zona === 'campo') this.abren.push(this.tramos[this.tramos.length - 1]);
         continue;
       }
       const m0 = i;
-      pon('puerto', 80);
-      if (z.puntos > 160) pon('tunel', z.puntos - 155);
-      pon('puerto', 75, z.puntos > 160 ? '' : undefined);
-      if (z.puntos <= 160) this.tramos[this.tramos.length - 1].letrero = '';
+      pon('puerto', 70);
+      if (z.puntos > MONTE) pon('tunel', z.puntos - MONTE);
+      pon('puerto', MONTE - 70, '');
       this.monte = [m0, i];
     }
     pon('campo', 1e9);
     this.costas = this.tramos.filter((t) => t.zona === 'costa');
     this.clima = (['dia', 'tarde', 'gris', 'dia', 'noche'] as const)[Math.floor(r() * 5)];
 
+    for (const t of this.abren) {
+      const bueno = r() < 0.5 ? 1 : -1;
+      const pueblo = r() < 0.6;
+      this.cruces.push({ i: t.desde + ANTES, bueno, lado: bueno, otro: nombres.pueblo.pop()!, zona: pueblo ? 'pueblo' : 'vacas', puntos: 32 + Math.floor(r() * 8), gente: r() < 0.55 ? 2 + Math.floor(r() * 2) : 0 });
+    }
     this.ponParadas(r, baraja);
     this.ponSucesos(r);
   }
 
-  /** Tramos al azar que suman justo `LARGO`: siempre un pueblo, nunca dos iguales seguidos. */
+  /** La misma ruta, yéndose por el lado malo del cruce `n`: un rodeo, y luego todo lo demás igual. */
+  rodeo(n: number): Ruta {
+    const q = this.cruces[n];
+    const [j, k] = [q.i + ABRE, q.puntos];
+    const lejos = (i: number) => (i >= j ? i + k : i);
+    const r: Ruta = Object.create(Ruta.prototype);
+    const tramos: Tramo[] = [];
+    for (const t of this.tramos) {
+      if (t.desde <= j && j < t.hasta) {
+        tramos.push({ ...t, hasta: j }, { zona: q.zona, n: 0, desde: j, hasta: j + k, letrero: q.otro }, { ...t, desde: j + k, hasta: t.hasta + k, letrero: '' });
+      } else tramos.push({ ...t, desde: lejos(t.desde), hasta: lejos(t.hasta) });
+    }
+    tramos.forEach((t, m) => (t.n = m));
+    const medio = j + Math.round(k * 0.55);
+    return Object.assign(r, {
+      ...this,
+      tramos,
+      paradas: this.paradas.map((p) => ({ ...p, i: lejos(p.i) })),
+      sucesos: this.sucesos.map((x) => ({ ...x, s: lejos(x.s / PASO) * PASO })),
+      cruces: this.cruces.map((x, m) => (m === n ? { ...x, lado: -x.bueno as 1 | -1 } : { ...x, i: lejos(x.i) })),
+      monte: this.monte && ([lejos(this.monte[0]), lejos(this.monte[1])] as const),
+      costas: tramos.filter((t) => t.zona === 'costa'),
+      autoestop: q.gente ? { i: medio, n: q.gente } : null,
+      extra: !q.gente && q.zona === 'vacas' ? { que: 'vacas', s: medio * PASO, lado: q.bueno, n: 3 } : null,
+    });
+  }
+  /** El cruce en el que está el punto `i`, contando la recta de antes y hasta `luego` puntos después. */
+  cruceEn(i: number, luego = 56): Cruce | undefined {
+    return this.cruces.find((q) => i >= q.i - 10 && i < q.i + luego);
+  }
+
+  /** Tramos al azar que suman justo `LARGO`: siempre un pueblo, y entre uno y otro, un cruce en el campo. */
   private elige(r: () => number, baraja: <T>(l: readonly T[]) => T[], desde: number): { zona: Zona; puntos: number }[] {
     const entre = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
+    const monte = r() < 0.55;
     for (;;) {
       const bolsa = baraja<{ zona: Zona; puntos: number }>([
-        { zona: 'puerto', puntos: r() < 0.7 ? 155 + entre(24, 32) : 155 },
-        { zona: 'pueblo', puntos: entre(45, 58) },
-        { zona: 'pueblo', puntos: entre(40, 50) },
-        { zona: 'vacas', puntos: entre(50, 70) },
+        { zona: 'puerto', puntos: r() < 0.7 ? MONTE + entre(20, 28) : MONTE },
+        { zona: 'pueblo', puntos: entre(40, 56) },
+        { zona: 'pueblo', puntos: entre(38, 48) },
+        { zona: 'vacas', puntos: entre(40, 70) },
         { zona: 'costa', puntos: entre(55, 80) },
-        { zona: 'costa', puntos: entre(45, 60) },
+        { zona: 'costa', puntos: entre(40, 60) },
         { zona: 'atasco', puntos: 55 },
-        { zona: 'campo', puntos: entre(35, 60) },
-        { zona: 'campo', puntos: entre(35, 50) },
       ]);
       const l: { zona: Zona; puntos: number }[] = [];
       let falta = LARGO - desde;
       for (const z of bolsa) {
         if (falta <= 0) break;
-        if ((l.length ? l[l.length - 1].zona : 'campo') === z.zona) continue;
         // Solo se recorta lo que se puede recortar.
-        const puntos = Math.min(falta, z.puntos);
+        const cruce = l.length ? CRUCE : 0;
+        const puntos = Math.min(falta - cruce, z.puntos);
         if (puntos < z.puntos && (puntos < 35 || z.zona === 'puerto' || z.zona === 'atasco')) continue;
+        if (cruce) l.push({ zona: 'campo', puntos: cruce });
         l.push({ zona: z.zona, puntos });
-        falta -= puntos;
+        falta -= puntos + cruce;
       }
-      if (falta === 0 && l.some((z) => z.zona === 'pueblo') && l[l.length - 1].zona !== 'campo') return l;
+      if (falta === 0 && l.length >= 5 && l.some((z) => z.zona === 'pueblo') && l.some((z) => z.zona === 'puerto') === monte) return l;
     }
   }
 
@@ -143,12 +205,12 @@ export class Ruta {
     const sitios = Object.fromEntries(Object.entries(SITIOS).map(([z, l]) => [z, baraja(l)])) as Record<Zona, string[]>;
     const vale = (i: number) => {
       const t = this.tramo(i);
-      if (t.zona === 'tunel' || t.zona === 'atasco' || i < 24 || i > LARGO - 12) return false;
+      if (t.zona === 'tunel' || t.zona === 'atasco' || i < 24 || i > LARGO - 12 || this.cruces.some((q) => i > q.i - 12 && i < q.i + ABRE + 6)) return false;
       const junto = [this.tramo(i - 12).zona, this.tramo(i + 12).zona];
       return !junto.includes('tunel') && !junto.includes('atasco') && this.paradas.every((p) => Math.abs(p.i - i) >= 40);
     };
     for (let k = 0; k < PARADAS; k++) {
-      const quiere = Math.round(32 + k * 76 + (r() - 0.5) * 26);
+      const quiere = Math.round(36 + k * 104 + (r() - 0.5) * 30);
       let i = quiere;
       for (let d = 0; !vale(i) && d < LARGO; d++) i = quiere + (d % 2 ? -1 : 1) * Math.ceil(d / 2);
       if (!vale(i)) continue;
@@ -165,13 +227,13 @@ export class Ruta {
       // Lejos de las paradas y de los demás sucesos: que dé tiempo a verlo venir.
       for (let v = 0; v < 12; v++) {
         const i = Math.round(t.desde + (t.hasta - t.desde) * (a + r() * (b - a)));
-        if (i < 40 || !lejos(i, 9) || this.sucesos.some((x) => Math.abs(x.s / PASO - i) < 18)) continue;
+        if (i < 40 || !lejos(i, 9) || this.cruces.some((q) => i > q.i - 12 && i < q.i + ABRE + 4) || this.sucesos.some((x) => Math.abs(x.s / PASO - i) < 18)) continue;
         this.sucesos.push({ que, s: i * PASO, lado: r() < 0.5 ? 1 : -1, n: que === 'vacas' ? 2 + Math.floor(r() * 3) : que === 'atasco' ? 4 + Math.floor(r() * 4) : 1 });
         return;
       }
     };
     for (const t of this.tramos) {
-      if (t.hasta > LARGO) continue;
+      if (t.hasta > LARGO || this.abren.includes(t)) continue;
       if (t.zona === 'atasco') pon('atasco', t, 0.6, 0.62);
       if (t.zona === 'vacas') {
         pon('vacas', t, 0.2, 0.45);
@@ -218,6 +280,7 @@ export class Ruta {
   /** La curva más cerrada que se admite: casi recta entre casas, paredes, coches parados y paradas. */
   curva(i: number): number {
     const z = this.tramo(i).zona;
+    if (this.cruceEn(i, ABRE + 3)) return 0;
     if (RECTAS.includes(z) || this.paradas.some((p) => Math.abs(p.i - i) < 9)) return 1 / 320;
     return z === 'costa' ? 1 / 130 : 1;
   }
