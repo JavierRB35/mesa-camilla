@@ -80,6 +80,18 @@ export function senalPaso(m: Malla): void {
   }
 }
 
+/** Rotonda: tres flechas blancas que se persiguen, sobre un disco azul. */
+export function senalRotonda(m: Malla, x: number): void {
+  m.caja(x - 0.07, x + 0.07, -0.3, 2.2, -0.1, 0.02, GRIS);
+  const p = (a: number, r: number, z: number): V => [x + Math.cos(a) * r, 3.2 + Math.sin(a) * r, z];
+  for (let k = 0; k < 14; k++) m.tri(p((k / 7) * Math.PI, 1.1, 0.05), p(((k + 1) / 7) * Math.PI, 1.1, 0.05), [x, 3.2, 0.05], AZUL, 1);
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * Math.PI * 2;
+    for (let j = 0; j < 3; j++) m.cuad(p(a + j * 0.4, 0.55, 0.09), p(a + j * 0.4, 0.8, 0.09), p(a + (j + 1) * 0.4, 0.8, 0.09), p(a + (j + 1) * 0.4, 0.55, 0.09), RAYA, 1);
+    m.tri(p(a + 1.2, 0.4, 0.09), p(a + 1.2, 0.95, 0.09), p(a + 1.75, 0.68, 0.09), RAYA, 1);
+  }
+}
+
 /** Letras del suelo, a cuadros: tres de ancho por cinco de largo. */
 const BUS = [['110', '101', '110', '101', '110'], ['101', '101', '101', '101', '111'], ['111', '100', '111', '001', '111']];
 /** «BUS» pintado en su carril. `en` da el punto del suelo a tantos metros a la derecha y hacia atrás. */

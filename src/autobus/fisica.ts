@@ -72,28 +72,33 @@ export interface Libre {
   izq?: number;
   /** Metros por segundo de más, en autovía. */
   corre?: number;
+  /** Velocidad máxima, y cuánto de la curva se toma sola (de 0 a 1): en las rotondas. */
+  frena?: number;
+  guia?: number;
 }
 
 /** Avanza `dt` segundos. `k` es la curvatura de la carretera (positiva, a la derecha); `parar` lo detiene. */
 export function paso(b: Autobus, mando: { giro: number; pedal: number }, k: number, dt: number, parar = false, libre: Libre = { tope: TOPE, v: Infinity }, ayuda: Ayuda = 'poca'): void {
+  const tope = Math.min(libre.v, libre.frena ?? Infinity);
+  const cuesta = k * (1 - (libre.guia ?? 0));
   const campo = enCampo(b);
   let quiere = parar ? 0 : pide(mando.pedal, libre.corre);
   if (campo) quiere = Math.min(quiere, EN_CAMPO);
   b.frena = b.v > 0.1 && (parar || mando.pedal < 0);
   let freno = parar ? 5 : b.frena ? 4 + 6 * -mando.pedal : campo ? 4 : 1.8;
   // Al arrimarse a una parada frena él solo, y entonces sí se encienden las luces.
-  if (libre.v < b.v) {
+  if (tope < b.v) {
     freno = Math.max(freno, 9);
     if (b.v - libre.v > 0.03 && libre.v < 14) b.frena = true;
   }
-  quiere = Math.min(quiere, libre.v);
+  quiere = Math.min(quiere, tope);
   const antes = b.v;
   b.v += Math.min((3 + 3 * Math.max(0, mando.pedal)) * dt, Math.max(-freno * dt, quiere - b.v));
   b.frente = (b.v - antes) / dt;
 
   b.giro += (mando.giro - b.giro) * (1 - Math.exp(-dt / 0.08));
   if (ayuda !== 'mucha') {
-    dirige(b, k, dt, libre.tope, ayuda);
+    dirige(b, k, dt, libre.tope, ayuda, cuesta);
     return mediana(b, libre);
   }
   // El volante pide un rumbo respecto a la carretera: menos cuanto más se corre. Suelto, manda el carril.
@@ -106,8 +111,8 @@ export function paso(b: Autobus, mando: { giro: number; pedal: number }, k: numb
   b.h += (rumbo - b.h) * (1 - Math.exp(-dt / 0.22));
 
   b.s += (b.v * Math.cos(b.h) * dt) / Math.max(0.3, 1 - b.x * k);
-  b.x = Math.min(libre.tope + b.ancho, Math.max(-libre.tope, b.x + (b.v * Math.sin(b.h) - EMPUJE * k * b.v * b.v) * dt));
-  b.lado = lim(b.v * b.v * k + (b.v * (b.h - h)) / dt, 9);
+  b.x = Math.min(libre.tope + b.ancho, Math.max(-libre.tope, b.x + (b.v * Math.sin(b.h) - EMPUJE * cuesta * b.v * b.v) * dt));
+  b.lado = lim(b.v * b.v * cuesta + (b.v * (b.h - h)) / dt, 9);
   mediana(b, libre);
 }
 
@@ -119,7 +124,7 @@ function mediana(b: Autobus, { izq }: Libre): void {
 }
 
 /** El volante manda de verdad: la carretera tuerce por su cuenta y hay que seguirla. */
-function dirige(b: Autobus, k: number, dt: number, tope: number, ayuda: 'poca' | 'nada'): void {
+function dirige(b: Autobus, k: number, dt: number, tope: number, ayuda: 'poca' | 'nada', cuesta = k): void {
   const antes = b.h;
   const ds = (b.v * Math.cos(b.h) * dt) / Math.max(0.3, 1 - b.x * k);
   b.s += ds;
@@ -131,8 +136,8 @@ function dirige(b: Autobus, k: number, dt: number, tope: number, ayuda: 'poca' |
     const rumbo = b.giro * (0.36 - 0.15 * (b.v / MAXIMA)) - (enCampo(b) ? Math.sign(b.x) * 0.08 : 0);
     b.h += (rumbo - b.h) * (1 - Math.exp(-dt / 0.5));
   }
-  b.h = lim(b.h - k * ds, 0.9);
-  b.lado = lim((b.v * (b.h - antes + k * ds)) / dt, 9);
+  b.h = lim(b.h - cuesta * ds, 0.9);
+  b.lado = lim((b.v * (b.h - antes + cuesta * ds)) / dt, 9);
   const max = b.x > 0 ? tope + b.ancho : tope;
   if (Math.abs(b.x) > max) {
     b.x = Math.sign(b.x) * max;

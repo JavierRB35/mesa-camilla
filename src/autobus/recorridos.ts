@@ -21,6 +21,8 @@ export interface Lugar {
   via?: Via;
   /** Lo que se ve: qué, en qué lado y a qué altura del pueblo (de 0 a 1). */
   hitos?: readonly (readonly [Hito, 1 | -1, number])[];
+  /** Glorieta de verdad que hay que rodear: qué, a qué altura (de 0 a 1), su nombre y lo que dice el GPS. */
+  rotonda?: readonly [Hito, number, nombre: string, dice: string];
   /** Dónde está la parada, de 0 a 1. Si no se dice, por el medio. */
   parada?: number;
   /** Lo que cuenta el GPS al parar: siempre algo que sea verdad. */
@@ -48,7 +50,7 @@ export interface Recorrido {
   titulo: string;
   sale: Paisaje;
   /** Se sale desde dentro de una ciudad. */
-  ciudad?: Pick<Lugar, 'puntos' | 'casas' | 'hitos'> & { parque?: 1 | -1 };
+  ciudad?: Pick<Lugar, 'puntos' | 'casas' | 'hitos' | 'rotonda'> & { parque?: 1 | -1 };
   /** Se sale por autovía. */
   autovia?: string;
   /** Lo que se ve desde ella. */
@@ -73,8 +75,8 @@ const N340: Via = ['N-340', 'rojo'];
 const N630: Via = ['N-630', 'rojo'];
 const TF: Via = ['TF-21', 'naranja'];
 
-/** Se sale por la Alameda, con el jardín del Turia a la izquierda y la ciudad vieja al otro lado. */
-const VALENCIA: Recorrido['ciudad'] = { puntos: 74, casas: 'color', parque: -1, hitos: [['artes', -1, 0.28], ['micalet', -1, 0.6], ['serranos', -1, 0.84]] };
+/** Se sale por la Alameda, con el jardín del Turia a la izquierda; se cruza, y luego queda a la derecha. */
+const VALENCIA: Recorrido['ciudad'] = { puntos: 74, casas: 'color', parque: -1, rotonda: ['puertadelmar', 0.44, 'Puerta del Mar', 'Rotonda de la Puerta del Mar. Dé la vuelta por la derecha y salga de frente.'], hitos: [['artes', -1, 0.28], ['micalet', -1, 0.6], ['serranos', -1, 0.84]] };
 const AZAHAR = ['costa', 'Costa del Azahar'] as const;
 const DORADA = ['costa', 'Costa Dorada'] as const;
 const ATASCO = ['atasco', 'Atasco'] as const;
@@ -94,7 +96,7 @@ export const RECORRIDOS: readonly Recorrido[] = [
       { nombre: 'Roda de Berà', zona: 'campo', puntos: 30, paisaje: 'vina', via: N340, hitos: [['arco', -1, 0.8]], parada: 0.45, dice: 'El arco de Berà. Dos mil años viendo pasar coches.', cerca: [['Valls', 'pueblo']] },
     ],
     entre: [{ paisaje: 'naranjos', autovia: 'Autopista AP-7', zonas: [AZAHAR, ATASCO] }, { paisaje: 'olivar', zonas: [['costa', 'Delta del Ebro']] }, { paisaje: 'pinar', fijo: DORADA }, { paisaje: 'vina', zonas: [ATASCO] }],
-    destino: { nombre: 'Barcelona', zona: 'ciudad', puntos: 100, casas: 'color', via: N340, hitos: [['sagrada', -1, 0.8]], dice: '', cerca: [['Montserrat', 'campo'], ['Sitges', 'pueblo']] },
+    destino: { nombre: 'Barcelona', zona: 'ciudad', puntos: 100, casas: 'color', via: N340, rotonda: ['espanya', 0.3, 'Plaça d’Espanya', 'Plaza de España. Rodéela por la derecha y siga por la Gran Vía.'], hitos: [['sagrada', -1, 0.8]], dice: '', cerca: [['Montserrat', 'campo'], ['Sitges', 'pueblo']] },
   },
   {
     clave: 'mancha',
@@ -130,7 +132,7 @@ export const RECORRIDOS: readonly Recorrido[] = [
     titulo: 'De Madrid a Segovia',
     autovia: 'Autovía A-6',
     // Por la calle de Alcalá y la Gran Vía, y luego Moncloa. Las Cuatro Torres quedan a la derecha.
-    ciudad: { puntos: 52, casas: 'madrid', hitos: [['alcala', -1, 0.3], ['metropolis', -1, 0.58], ['faro', 1, 0.86]] },
+    ciudad: { puntos: 52, casas: 'madrid', rotonda: ['cibeles', 0.42, 'Plaza de Cibeles', 'Cibeles. Rodéela por la derecha, y salude a los leones.'], hitos: [['alcala', -1, 0.3], ['metropolis', -1, 0.58], ['faro', 1, 0.86]] },
     vistas: [['torres', 1, 0.1]],
     sale: 'dehesa',
     lugares: [

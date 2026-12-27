@@ -134,6 +134,7 @@ export class Trafico {
     for (let s = b.s + CAE; s < Math.min(fin, b.s + VISTA - 60); s += 10) {
       const z = ruta.zonaEn(s);
       if (ruta.cruces.some((q) => s > q.i * PASO - 50 && s < (q.i + ABRE) * PASO)) continue;
+      if (ruta.rotonda(s / PASO, 12)) continue;
       if (que === 'vacas' && ruta.autovia(s / PASO)) continue;
       if (z === 'tunel' || ruta.zonaEn(s + 30) === 'tunel' || ruta.zonaEn(s - 40) === 'tunel') continue;
       // Ni encima de una parada ni de otra cosa: que siempre se pueda pasar.
@@ -385,6 +386,8 @@ export class Trafico {
     for (const c of this.cosas) {
       // Los que ya se han apartado no estorban más.
       if (c.plana || c.vy !== undefined || c.aparta !== undefined) continue;
+      // En una rotonda, los que vienen van por el otro lado de la isla.
+      if (c.v < 0 && this.ruta.rotonda(Math.ceil(c.s / PASO))) continue;
       const [ds, dx] = [c.s - b.s, b.x - c.x];
       const [largo, ancho] = [MORRO + c.largo / 2, ANCHO + c.ancho / 2];
       const rapido = b.v - (c.tipo === 'vaca' ? 0 : c.v);
@@ -446,6 +449,8 @@ export class Trafico {
           b.v = antes + rapido * 0.15;
         }
         this.frena(b, c, largo, antes + rapido * 0.15);
+        // Parado contra una esquina: se escurre hacia fuera, que si no se queda enganchado.
+        if (rapido <= TOQUE && ancho - Math.abs(dx) < 0.4) b.x += lado * 0.02;
       } else {
         b.x = c.x + lado * ancho;
         if ((c.golpe ?? 9) > 1 && b.v > 4) {

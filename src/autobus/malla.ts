@@ -9,8 +9,9 @@ import { casa, chalet, hito, HUECO_HITO, mirador } from './hitos';
 import { flamencos, nube, planta, SAL, SALADA, type Sitio, TIERRA } from './plantas';
 import type { Recorrido } from './recorridos';
 import { banderita } from './piezas';
-import { type Clima, CORRE, OTRO_SENTIDO, PASO, type Tramo } from './ruta';
-import { bloque, cebra, FACHADA, jardin, letrasBus, RAYA_BUS, ROJIZO, semaforo, senalPaso, VERDE_BICI } from './urbe';
+import { ABIERTA } from './rotondas';
+import { type Clima, CORRE, ISLA, OTRO_SENTIDO, PASO, type Tramo, VUELTA } from './ruta';
+import { bloque, cebra, FACHADA, jardin, letrasBus, RAYA_BUS, ROJIZO, semaforo, senalPaso, senalRotonda, VERDE_BICI } from './urbe';
 
 /** Una vaca mirando hacia −z. Con `come`, la cabeza en la hierba. */
 export function vaca(m: Malla, pelo: number, come = false): void {
@@ -241,7 +242,8 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
   const sitio = (i: number, d: number, alto = 0): V => {
     const p = c.punto(i);
     // Por dentro de la curva el campo no puede pasar del centro del giro: se doblaría.
-    if (p.k * d > 0.8) d = 0.8 / p.k;
+    const cabe = ruta.rotonda(i) ? 1 : 0.8;
+    if (p.k * d > cabe) d = cabe / p.k;
     return [p.x + Math.cos(p.rumbo) * d - o.x, p.y + alto - o.y, p.z + Math.sin(p.rumbo) * d - o.z];
   };
   // Al abrirse un cruce, cada camino llega hasta la línea del medio: hasta dónde hay suelo por ese lado.
@@ -261,7 +263,7 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
     if (j < 2) for (let d = 4; d < 32; d += 4) cerrada = Math.max(cerrada, Math.max(c.punto(Math.max(0, i - d)).k * lado, c.punto(i + d).k * lado) * (1 - d / 32));
     const cabe = Math.min(1, Math.max(0, 0.8 / Math.max(1e-9, cerrada * ancho)));
     const caida = [0, 0, -0.5, -0.12, 0, 0, 0][j];
-    const llano = j === 0 ? ruido(i >> 2, lado * 7) * 16 - 3 : j === 1 ? ruido(i >> 1, lado * 5) * 3 - 0.8 : 0;
+    const llano = ruta.rotonda(i, 12) ? 0 : j === 0 ? ruido(i >> 2, lado * 7) * 16 - 3 : j === 1 ? ruido(i >> 1, lado * 5) * 3 - 0.8 : 0;
     // En el puerto y en el volcán, monte a un lado y barranco al otro.
     const volcan = ruta.volcan(i);
     const n0 = Math.max(ruta.nieve(i), volcan);
@@ -284,8 +286,10 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
   };
 
   /** Todos los sitios desde los que la cámara puede ver lo que hay en el punto `i`. */
-  const ojosDe = (i: number): Ojo[] =>
-    DETRAS.flatMap((d) => {
+  const ojosDe = (i: number): Ojo[] => {
+    // En una rotonda, todo se ve también desde el resto de la vuelta.
+    const q = ruta.rotonda(i, 3);
+    return [...DETRAS, ...(q ? Array.from({ length: 14 }, (_, k) => i - q.i + 8 - k * 3) : [])].flatMap((d) => {
       const j = i - d;
       const p = c.punto(Math.max(0, j));
       const [dx, dz] = [Math.sin(p.rumbo), -Math.cos(p.rumbo)];
@@ -305,6 +309,7 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
       const [hx, hz] = alOtro(dx, dz);
       return [...l, ...ANCHURA.map((w) => ojo(e.x + x - hz * w, e.z + z + hx * w, hx, hz))];
     });
+  };
 
   const carteles = ruta.carteles();
   // Delante de un letrero no se planta nada: tiene que leerse.
@@ -332,6 +337,19 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
     const via = ruta.autovia(i);
     const bocacalle = pasos.some((x) => x.que === 'semaforo' && Math.abs(x.i - i) < 2);
     const aqui0 = marcoEn(sitio(i, 0), p.rumbo);
+    // Rotonda: la otra media vuelta es esta misma en un espejo, y quien viene por ella la ve igual.
+    const eje = c.eje(i) ?? c.eje(i + 1);
+    // Al entrar y al salir no hay hueco entre las dos mitades: con una y su espejo está todo.
+    const boca = eje && !(c.eje(i) && c.eje(i + 1));
+    const enfrente = (q: V): V => {
+      const [x, z] = c.espejo(eje!, q[0] + o.x, q[2] + o.z);
+      return [x - o.x, q[1], z - o.z];
+    };
+    const marcos = eje ? [aqui0, marcoEn(enfrente(sitio(i, 0)), 2 * eje.rumbo - p.rumbo + Math.PI)] : [aqui0];
+    const cuad = (a: V, b: V, d: V, e: V, col: Color, luz?: number) => {
+      m.cuad(a, b, d, e, col, luz);
+      if (eje) m.cuad(enfrente(e), enfrente(d), enfrente(b), enfrente(a), col, luz);
+    };
     if (tunel) {
       // Dentro solo hay calzada, paredes y techo; por fuera, el monte que lo tapa.
       const oscuro = 0.5 + 0.09 * ((i >> 1) % 2);
@@ -387,9 +405,9 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
         }
       }
     }
-    for (const lado of tunel ? [] : [-1, 1]) {
+    for (const lado of tunel ? [] : boca ? [1] : [-1, 1]) {
       const tierra = TIERRA[paisaje];
-      const cultivo = ciudad ? CESPED[(i >> 2) % 2] : zona === 'vacas' ? PASTO[(i >> 3) % 2] : tierra[Math.floor(ruido(Math.floor(i / 20), 11 * lado + 3) * tierra.length)];
+      const cultivo = eje && lado < 0 ? (Math.abs(i - ruta.rotonda(i, 1)!.i - VUELTA.length / 2) > 9 ? ACERA[0] : CESPED[0]) : ciudad ? CESPED[(i >> 2) % 2] : zona === 'vacas' ? PASTO[(i >> 3) % 2] : tierra[Math.floor(ruido(Math.floor(i / 20), 11 * lado + 3) * tierra.length)];
       const campo = mezcla(cultivo, ruido(i >> 1, lado * 79) < 0.22 ? ROCA[i % 2] : NIEVE, n1);
       const surco = 0.95 + 0.08 * (i % 2);
       const orilla = bocacalle ? ASFALTO[0] : pueblo || ciudad ? ACERA[(i >> 1) % 2] : mezcla(mezcla(CUNETA[i % 2], cultivo, 0.45), NIEVE, n1);
@@ -404,20 +422,20 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
           // El suelo de los carriles va partido, no pintado encima: de lejos parpadearía.
           const corte = (k: number) => (j === 5 ? [borde(k, 5, 1), Math.min(RAYA_BUS, borde(k, 5, 1)), LADOS[6]] : [LADOS[2], ruta.bici(k) + 0.65, Math.max(borde(k, 3, 1), ruta.bici(k) - 0.65), borde(k, 3, 1)]);
           const [c0, c1] = [corte(i), corte(i + 1)];
-          const color = j === 5 ? [ROJIZO[(i >> 1) % 2], tono[5]] : [orilla, VERDE_BICI[(i >> 1) % 2], orilla];
-          color.forEach((t, q) => m.cuad(apoya(i, 1, c0[q + 1]), apoya(i, 1, c0[q]), apoya(i + 1, 1, c1[q]), apoya(i + 1, 1, c1[q + 1]), t, 1));
+          const color = j === 5 ? [eje ? tono[5] : ROJIZO[(i >> 1) % 2], tono[5]] : [orilla, VERDE_BICI[(i >> 1) % 2], orilla];
+          color.forEach((t, q) => cuad(apoya(i, 1, c0[q + 1]), apoya(i, 1, c0[q]), apoya(i + 1, 1, c1[q]), apoya(i + 1, 1, c1[q + 1]), t, 1));
           continue;
         }
         const [a, b, d, e] = [suelo(i, j, lado), suelo(i, j + 1, lado), suelo(i + 1, j + 1, lado), suelo(i + 1, j, lado)];
-        const luz = (playa > 0.5 && j < 3) || (nubes > 0.5 && !j) ? 1 : j === 0 || (n1 > 0.5 && j < 3) ? undefined : j === 1 ? surco : 1;
-        if (lado < 0) m.cuad(a, b, d, e, tono[j], luz);
-        else m.cuad(b, a, e, d, tono[j], luz);
+        const luz = (playa > 0.5 && j < 3) || (nubes > 0.5 && !j) ? 1 : eje && lado < 0 ? 1 : j === 0 || (n1 > 0.5 && j < 3) ? undefined : j === 1 ? surco : 1;
+        if (lado < 0) cuad(a, b, d, e, tono[j], luz);
+        else cuad(b, a, e, d, tono[j], luz);
       }
     }
     // Raya del centro, a trazos.
     const w = LADOS[LADOS.length - 1];
     const r = (k: number, l: number) => sitio(k, l * Math.min(w, cabeEn(k, l)));
-    m.cuad(r(i, -1), r(i, 1), r(i + 1, 1), r(i + 1, -1), i % 4 < 2 || via > 0.5 ? RAYA : ASFALTO[(i >> 1) % 2], tunel ? 0.7 : 1);
+    cuad(r(i, -1), r(i, 1), r(i + 1, 1), r(i + 1, -1), i % 4 < 2 || via > 0.5 ? RAYA : ASFALTO[(i >> 1) % 2], tunel ? 0.7 : 1);
     if (tunel) continue;
     // Lo de aquí en adelante son cosas puestas encima: su espalda no la ve nadie.
     suelto = m.n;
@@ -478,40 +496,48 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
       m.cuad(s(b, 0.4), s(a, 0.4), s(a, 0.8), s(b, 0.8), hex('#c3c8cf'), 0.8);
     } else if (ciudad) {
       if (paso) cebra(m, en);
-      else if (ruta.ensanche(i) > 0.8 && !pasos.some((x) => x.i === i + 1)) m.cuad(en(RAYA_BUS - 0.1, 0), en(RAYA_BUS + 0.1, 0), en(RAYA_BUS + 0.1, -4), en(RAYA_BUS - 0.1, -4), RAYA, 1);
-      if (ruta.ensanche(i) === 1 && i % 13 === 5 && !pasos.some((x) => Math.abs(x.i - i) < 3)) letrasBus(m, en);
+      else if (ruta.ensanche(i) > 0.8 && !(eje && i % 4 > 1) && !pasos.some((x) => x.i === i + 1)) cuad(en(RAYA_BUS - 0.1, 0), en(RAYA_BUS + 0.1, 0), en(RAYA_BUS + 0.1, -4), en(RAYA_BUS - 0.1, -4), RAYA, 1);
+      if (ruta.ensanche(i) === 1 && !ruta.rotonda(i, 4) && i % 13 === 5 && !pasos.some((x) => Math.abs(x.i - i) < 3)) letrasBus(m, en);
       m.marco = aqui0;
       if (paso) (paso.que === 'semaforo' ? semaforo : senalPaso)(m);
       const noche = ruta.clima === 'noche';
       const lejos = !libre && !bocacalle;
       // Farolas y árboles, a los dos lados.
       if (i % 6 === 0 && lejos && (!aqui.desde || i > aqui.desde + 2))
-        for (const x of [-6.6, 5.6 + ENSANCHE * ruta.ensanche(i) - 0.2]) {
-          m.caja(x - 0.08, x + 0.08, -0.4, 5.6, -0.08, 0.08, NEGRO);
-          m.caja(x - 0.25, x + 0.25, 5.6, 6.1, -0.25, 0.25, hex('#ffe9a8'));
-        }
+        for (const marco of marcos)
+          for (const x of eje ? [13] : [-6.6, 5.6 + ENSANCHE * ruta.ensanche(i) - 0.2]) {
+            m.marco = marco;
+            m.caja(x - 0.08, x + 0.08, -0.4, 5.6, -0.08, 0.08, NEGRO);
+            m.caja(x - 0.25, x + 0.25, 5.6, 6.1, -0.25, 0.25, hex('#ffe9a8'));
+          }
       if (i % 6 === 3 && lejos)
-        for (const x of [-7, ...(ruta.paradas.some((q) => Math.abs(q.i - i) < 7) ? [] : [12.3])]) {
+        for (const x of [...(eje ? [] : [-7]), ...(ruta.paradas.some((q) => Math.abs(q.i - i) < 7) ? [] : [12.3])]) {
           m.caja(x - 0.16, x + 0.16, -0.5, 2.2, -0.16, 0.16, TRONCO);
           m.copa(x, 3.6, 0, 1.25, 1.3, 2, PALMA[(i / 3) % 2 | 0], 6);
         }
       m.marco = null;
       const k0 = i - aqui.desde;
       const puestos = hitosDe(aqui);
+      // Pasada la rotonda, el río queda al otro lado.
+      const parque = aqui.parque && (ruta.rotondas.some((q) => q.i < i && q.i > aqui.desde) ? -aqui.parque : aqui.parque);
       const cerca = (lado: number, antes: number) => puestos.some(([que, l, donde]) => l === lado && k0 - donde <= HUECO_HITO[que] + 1 && donde - k0 <= HUECO_HITO[que] + antes);
       for (const lado of [-1, 1]) {
-        if (bocacalle || cerca(lado, 1) || !(aqui.parque === lado || cerca(lado, DESPEJA))) continue;
+        if (bocacalle || eje || cerca(lado, 1) || !(parque === lado || cerca(lado, DESPEJA))) continue;
         m.marco = aqui0;
         jardin(m, lado, i, ruido(i, lado * 63));
         m.marco = null;
       }
       for (const lado of [-1, 1]) {
         if (k0 % 3 !== 1 || k0 < 7 || i > aqui.hasta - 4 || pasos.some((x) => x.que === 'semaforo' && Math.abs(x.i - i) < 3)) continue;
-        if (aqui.parque === lado) continue;
+        if (parque === lado || (eje && (lado < 0 || p.k > 0.01))) continue;
         // Unas casas menos antes de cada monumento: que se lo vea venir.
         if (cerca(lado, DESPEJA)) continue;
-        m.marco = aqui0;
-        bloque(m, lado, lado > 0 ? FACHADA.derecha : FACHADA.izquierda, 12.1, ruido(i, lado * 57), ruido(i, lado * 59), noche, aqui.casas);
+        const abre = ABIERTA[ruta.rotonda(i)?.que ?? ''];
+        for (const [j, marco] of marcos.entries()) {
+          if (abre && (j ? abre.izquierda : abre.derecha)) continue;
+          m.marco = marco;
+          bloque(m, lado, lado > 0 ? FACHADA.derecha : FACHADA.izquierda, 12.1, ruido(i, lado * 57), ruido(i, lado * 59), noche, aqui.casas);
+        }
         m.marco = null;
       }
     } else if (pueblo) {
@@ -573,6 +599,17 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
         hito(m, que, lado, ruta.clima === 'noche');
         m.marco = null;
       }
+    const gira = ruta.rotondas.find((q) => q.i === i + 6 || q.i + (VUELTA.length >> 1) === i);
+    if (gira?.i === i + 6) {
+      m.marco = aqui0;
+      senalRotonda(m, 9.6);
+      m.marco = null;
+    } else if (gira) {
+      // El monumento, en el centro de la isla y mirando a quien llega.
+      m.marco = marcoEn(sitio(i, -ISLA), eje!.rumbo);
+      hito(m, gira.que, 1, ruta.clima === 'noche');
+      m.marco = null;
+    }
     const foto = Math.min(99, ...ruta.fotos.map((f) => Math.abs(f - i)));
     if (!foto) {
       m.marco = aqui0;

@@ -3,7 +3,7 @@
  * ruta. Sin DOM: se prueba en `tests/autobus.test.ts`.
  */
 import { azar } from './azar';
-import { ABRE, PASO, Ruta } from './ruta';
+import { ABRE, PASO, Ruta, VUELTA } from './ruta';
 
 export { PASO };
 
@@ -34,6 +34,8 @@ export class Carretera {
   private quedan = 25;
   /** Rumbo general: cada cruce lo cambia. */
   private hacia = 0;
+  /** Por dónde se entra en cada rotonda: lo que hay al otro lado es lo mismo, visto en ese espejo. */
+  private ejes = new Map<number, Punto>();
   readonly id = creadas++;
 
   constructor(readonly ruta = new Ruta()) {
@@ -45,6 +47,7 @@ export class Carretera {
     const c = new Carretera(ruta);
     this.punto(i);
     c.desde = this.desde;
+    c.ejes = new Map(this.ejes);
     c.puntos = this.puntos.slice(0, i - this.desde + 1);
     c.rnd = azar(ruta.semilla * 53 + i);
     c.quedan = 0;
@@ -56,11 +59,40 @@ export class Carretera {
    * Los dos se abren igual, así que el suelo de uno y el del otro se tocan justo ahí.
    */
   mitad(i: number): { lado: number; d: number } | null {
+    const eje = this.eje(i);
+    if (eje) {
+      // En una rotonda, hasta el centro de la isla; desde allí es la otra media vuelta.
+      const p = this.punto(i);
+      const aparte = (p.x - eje.x) * Math.cos(eje.rumbo) + (p.z - eje.z) * Math.sin(eje.rumbo);
+      return { lado: -1, d: Math.max(0, aparte) / Math.max(0.2, Math.cos(p.rumbo - eje.rumbo)) };
+    }
     const q = this.ruta.cruceEn(i);
     if (!q || i < q.i) return null;
     const [o, p] = [this.punto(q.i), this.punto(i)];
     const aparte = Math.abs((p.x - o.x) * Math.cos(o.rumbo) + (p.z - o.z) * Math.sin(o.rumbo));
     return { lado: -q.lado, d: aparte / Math.max(0.2, Math.cos(p.rumbo - o.rumbo)) };
+  }
+
+  /** Si el punto `i` está en una rotonda, por dónde se entra en ella. */
+  eje(i: number): Punto | undefined {
+    const q = this.ruta.rotonda(i);
+    if (!q) return undefined;
+    this.punto(q.i);
+    return this.ejes.get(q.i);
+  }
+  /** Un sitio, visto en el espejo de la rotonda. */
+  espejo(eje: Punto, x: number, z: number): [number, number] {
+    const [c, s] = [Math.cos(eje.rumbo), Math.sin(eje.rumbo)];
+    const w = 2 * ((x - eje.x) * c + (z - eje.z) * s);
+    return [x - w * c, z - w * s];
+  }
+  /** Por dónde va quien viene de frente: en una rotonda, por el otro lado de la isla. */
+  frente(s: number): Punto {
+    const p = this.en(s);
+    const eje = this.eje(Math.ceil(s / PASO));
+    if (!eje) return p;
+    const [x, z] = this.espejo(eje, p.x, p.z);
+    return { ...p, x, z, rumbo: 2 * eje.rumbo - p.rumbo, k: -p.k };
   }
 
   /** Avance y separación del centro de un sitio cercano al metro `s`. */
@@ -105,12 +137,14 @@ export class Carretera {
     const i0 = this.desde + this.puntos.length;
     const tope = Math.min(1 / RADIO, this.ruta.curva(i0), this.ruta.curva(i0 + 12));
     const q = this.ruta.cruces.find((c) => i0 > c.i && i0 <= c.i + ABRE);
-    const meta = q ? (i0 - q.i <= GIRA ? q.lado / RADIO_CRUCE : 0) : Math.min(tope, Math.max(-tope, this.meta));
-    const k = a.k + Math.min(cambio, Math.max(-cambio, meta - a.k));
+    const meta = q ? (i0 - q.i <= GIRA ? q.lado / RADIO_CRUCE : 0) : this.ruta.rotonda(i0, 9) ? 0 : Math.min(tope, Math.max(-tope, this.meta));
+    const gira = this.ruta.rotonda(i0);
+    const k = gira ? VUELTA[i0 - gira.i - 1] : a.k + Math.min(cambio, Math.max(-cambio, meta - a.k));
     const rumbo = a.rumbo + ((a.k + k) / 2) * PASO;
     const medio = (a.rumbo + rumbo) / 2;
     const i = this.desde + this.puntos.length;
     this.puntos.push({ x: a.x + Math.sin(medio) * PASO, y: this.ruta.altura(i * PASO), z: a.z - Math.cos(medio) * PASO, rumbo, k });
+    if (this.ruta.rotondas.some((x) => x.i === i)) this.ejes.set(i, this.puntos[this.puntos.length - 1]);
     if (q && i === q.i + ABRE) {
       this.hacia = rumbo;
       this.meta = 0;

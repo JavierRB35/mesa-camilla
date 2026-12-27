@@ -13,7 +13,7 @@ import { letrerosDe } from '../src/autobus/letreros';
 import { guinoEn, Malla, TROZO, trozo } from '../src/autobus/malla';
 import { RECORRIDOS } from '../src/autobus/recorridos';
 import { Medidas, Tamano } from '../src/autobus/medidas';
-import { ABRE, Ruta } from '../src/autobus/ruta';
+import { ABRE, ISLA, Ruta, VUELTA } from '../src/autobus/ruta';
 import { type Cosa, type Lance, MORRO, Trafico } from '../src/autobus/trafico';
 import { esEnvio } from '../src/autobus/volante';
 
@@ -132,7 +132,7 @@ describe('autobús y carretera', () => {
       const a = c.punto(i);
       const b = c.punto(i + 1);
       expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeCloseTo(PASO, 1);
-      expect(Math.abs(b.k)).toBeLessThanOrEqual(1 / RADIO + 1e-9);
+      expect(Math.abs(b.k)).toBeLessThanOrEqual(1 / (c.ruta.rotonda(i + 1) ? ISLA : RADIO) + 1e-9);
       if (i >= 90) expect(Math.abs(b.rumbo - c.punto(i - 90).rumbo)).toBeLessThan(3);
     }
   });
@@ -146,7 +146,8 @@ describe('autobús y carretera', () => {
 
   // Quien conduce: `lleva` dice cuánto mueve el volante según lo que se ha separado del carril; todo le llega tarde.
   const conduce = (retraso: number, pedal: number, lleva: (x: number, b: Autobus, c: Carretera) => number, semilla: number, ayuda: Ayuda = 'mucha') => {
-    const c = new Carretera(new Ruta(semilla));
+    const ruta = new Ruta(semilla);
+    const c = new Carretera(ruta);
     const b = nuevoAutobus();
     const cola: number[] = Array(Math.round(retraso * 60)).fill(0);
     let fuera = 0;
@@ -154,7 +155,7 @@ describe('autobús y carretera', () => {
     const n = 60 * 100;
     for (let i = 0; i < n; i++) {
       cola.push(Math.min(1, Math.max(-1, lleva(b.x - CARRIL, b, c))));
-      paso(b, { giro: cola.shift()!, pedal }, c.en(b.s).k, 1 / 60, false, undefined, ayuda);
+      paso(b, { giro: cola.shift()!, pedal }, c.en(b.s).k, 1 / 60, false, { v: Infinity, ...ruta.libre(b.s) }, ayuda);
       if (enCampo(b)) fuera++;
       if (Math.abs(b.x - CARRIL) > 1.3) lejos++;
     }
@@ -177,7 +178,7 @@ describe('autobús y carretera', () => {
   it('con poca ayuda o ninguna, las curvas las toma quien conduce, ni de paseo se pasan solas', () => {
     for (const ayuda of ['poca', 'nada'] as const) for (const semilla of carreteras) expect(conduce(0, 0, () => 0, semilla, ayuda).lejos).toBeGreaterThan(0.3);
     // Mirando la curva que viene se va siempre por el asfalto, aunque el volante llegue 200 ms tarde.
-    const mira = (x: number, b: Autobus, c: Carretera) => (-x * 0.05 + c.en(b.s + b.v * 0.4).k * b.v * 0.5) / (0.36 - (0.15 * b.v) / MAXIMA);
+    const mira = (x: number, b: Autobus, c: Carretera) => (-x * 0.05 + c.en(b.s + b.v * 0.4).k * (1 - (c.ruta.libre(b.s).guia ?? 0)) * b.v * 0.5) / (0.36 - (0.15 * b.v) / MAXIMA);
     for (const semilla of carreteras) expect(conduce(0.2, 0.4, mira, semilla, 'poca').fuera).toBe(0);
   });
   it('con poca ayuda, suelto se endereza pero no vuelve al carril por su cuenta', () => {
@@ -408,11 +409,49 @@ describe('ruta', () => {
       }
     }
   });
+  it('las rotondas se rodean por la derecha y se sale por la misma línea', () => {
+    for (const [clave, que] of [['segovia', 'cibeles'], ['mediterraneo', 'espanya'], ['ademuz', 'puertadelmar']])
+      for (const n of PRUEBA) {
+        const r = new Ruta(n, clave);
+        const c = new Carretera(r);
+        expect(r.rotondas.map((q) => q.que)).toEqual([que]);
+        const { i } = r.rotondas[0];
+        const [entra, medio, sale] = [i, i + VUELTA.length / 2, i + VUELTA.length].map((k) => ({ ...c.punto(k) }));
+        const [cos, sin] = [Math.cos(entra.rumbo), Math.sin(entra.rumbo)];
+        const lado = (q: { x: number; z: number }) => (q.x - entra.x) * cos + (q.z - entra.z) * sin;
+        expect(Math.abs(lado(sale))).toBeLessThan(0.2);
+        expect(Math.abs(sale.rumbo - entra.rumbo)).toBeLessThan(0.01);
+        expect(lado(medio)).toBeCloseTo(ISLA, 0);
+        // Quien viene de frente va por el otro lado de la isla.
+        expect(lado(c.frente((i + VUELTA.length / 2) * PASO))).toBeCloseTo(-ISLA, 0);
+        // Ni paradas, ni pasos de peatones, ni cruces, ni baches dentro.
+        const dentro = (k: number) => k > i - 3 && k < i + VUELTA.length + 3;
+        expect(r.paradas.some((x) => dentro(x.i)) || r.calle.some((x) => dentro(x.i)) || r.cruces.some((x) => dentro(x.i)) || r.baches.some((x) => dentro(x.s / PASO))).toBe(false);
+      }
+  });
+  it('en la rotonda el autobús frena solo y casi la toma él: ni a fondo se sube a la isla ni a la acera', () => {
+    for (const ayuda of ['poca', 'nada'] as const)
+      for (const giro of [0, -0.25, 0.25]) {
+        const r = new Ruta(3, 'segovia');
+        const c = new Carretera(r);
+        const { i } = r.rotondas[0];
+        const b = { ...nuevoAutobus(), s: i * PASO - 90, x: 1.9, v: 24 };
+        while (b.s < (i + VUELTA.length) * PASO) {
+          const dentro = b.s > i * PASO;
+          // Quien conduce solo corrige un poco hacia el centro de su lado.
+          paso(b, { giro: dentro ? giro - (b.x - 1.9) * 0.1 : -(b.x - 1.9) * 0.1, pedal: 1 }, c.en(b.s).k, 1 / 60, false, { v: Infinity, ...r.libre(b.s) }, ayuda);
+          if (!dentro) continue;
+          expect(b.v).toBeLessThan(14.2);
+          expect(b.x).toBeGreaterThan(-4.3);
+          expect(b.x).toBeLessThan(9);
+        }
+      }
+  });
   it('por el pueblo, el túnel, el atasco y las paradas la carretera va casi recta', () => {
     for (const n of PRUEBA) {
       const r = new Ruta(n);
       const c = new Carretera(r);
-      for (let i = 0; i < 500; i++) if (r.curva(i) < 1 / 300 && !r.cruceEn(i, ABRE + 3)) expect(Math.abs(c.punto(i).k)).toBeLessThan(1 / 150);
+      for (let i = 0; i < 500; i++) if (r.curva(i) < 1 / 300 && !r.cruceEn(i, ABRE + 3) && !r.rotonda(i, 2)) expect(Math.abs(c.punto(i).k)).toBeLessThan(1 / 150);
     }
   });
 });
@@ -546,7 +585,7 @@ const turno = (n: number, gas: number, o: { cual?: string; ayuda?: Ayuda; para?:
     if (quiere) x = quiere * 2;
     if (para(l.sigue) && !l.puertas && l.distancia(b) < l.frenar(b)) pedal = -1;
     const va = Math.max(-0.2, Math.min(0.2, (x - b.x) * 0.04));
-    cola.push(Math.max(-1, Math.min(1, loco ? Math.sin((i / 60) * loco) : ayuda === 'mucha' ? (quiere && viene!.d < 25 ? quiere : (x - b.x) * 0.5) : (va + c.en(b.s + b.v * 0.3).k * b.v * 0.5) / (0.36 - (0.15 * b.v) / MAXIMA))));
+    cola.push(Math.max(-1, Math.min(1, loco ? Math.sin((i / 60) * loco) : ayuda === 'mucha' ? (quiere && viene!.d < 25 ? quiere : (x - b.x) * 0.5) : (va + c.en(b.s + b.v * 0.3).k * (1 - (ruta.libre(b.s).guia ?? 0)) * b.v * 0.5) / (0.36 - (0.15 * b.v) / MAXIMA))));
     const m = l.avanza(b, l.puertas ? 0 : pedal, 1 / 60);
     paso(b, { giro: cola.shift()!, pedal: m.pedal }, c.en(b.s).k, 1 / 60, false, { ...ruta.libre(b.s), v: m.v }, ayuda);
     for (const x of t.novedades()) {
@@ -1002,7 +1041,7 @@ describe('la autovía y los baches', () => {
         const r = new Ruta(n, clave);
         const vias = r.tramos.filter((t) => t.zona === 'autovia');
         expect(vias).toHaveLength(CON.includes(clave) ? 1 : 0);
-        expect(new Linea(r).tiempo).toBe(SEGUNDOS + vias.length * 10 + (clave === 'andalucia' ? 10 : 0));
+        expect(new Linea(r).tiempo).toBe(SEGUNDOS + vias.length * 10 + r.rotondas.length * 10 + (clave === 'andalucia' ? 10 : 0));
         for (const t of vias) {
           for (const p of [...r.paradas, ...r.cruces]) expect(p.i < t.desde || p.i >= t.hasta).toBe(true);
           expect([r.autovia(t.desde), r.autovia(t.desde + 20), r.autovia(t.hasta)]).toEqual([0, 1, 0]);

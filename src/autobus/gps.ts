@@ -46,7 +46,7 @@ export function frase(x: Suceso, n: number, ruta: Ruta): string {
   const de = (l: string[]) => l[n % l.length];
   switch (x.que) {
     case 'sale':
-      return `${ruta.recorrido.titulo}. Tiene dos minutos${['', ' y diez segundos', ' y veinte segundos'][(segundos(ruta) - SEGUNDOS) / 10]}.${ruta.recorrido.ciudad ? ' El carril rojo es el nuestro.' : ''}`;
+      return `${ruta.recorrido.titulo}. Tiene dos minutos${['', ' y diez segundos', ' y veinte segundos', ' y medio'][(segundos(ruta) - SEGUNDOS) / 10]}.${ruta.recorrido.ciudad ? ' El carril rojo es el nuestro.' : ''}`;
     case 'cerca': {
       if (x.parada === destino) return `En doscientos metros llega ${a(paradas[destino].nombre)}.`;
       const g = gente(x.bajan, x.suben);

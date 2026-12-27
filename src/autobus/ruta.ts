@@ -60,6 +60,14 @@ export interface Cruce {
   /** Autoestopistas en el rodeo. */
   gente: number;
 }
+/** Glorieta: la carretera da media vuelta a la isla por la derecha, como manda la ley, y sigue de frente. */
+export interface Rotonda {
+  /** Último punto recto antes de torcer. */
+  i: number;
+  que: Hito;
+  nombre: string;
+  dice: string;
+}
 export interface Suceso {
   que: 'vacas' | 'atasco' | 'obras';
   s: number;
@@ -93,6 +101,19 @@ export const TOPES: Record<Zona, number> = { campo: 9, vacas: 9, atasco: 9, cost
 export const AUTOVIA = 72;
 export const OTRO_SENTIDO = 4.6;
 const CORRE_MAS = 6;
+/**
+ * Curvatura de cada punto de una rotonda: a la derecha, a la izquierda alrededor de la isla y otra vez a
+ * la derecha. Los números cuadran para salir por la misma línea por la que se entró, y para que el
+ * centro de la isla caiga justo en ella.
+ */
+export const ISLA = 25.75;
+const ENTRA = 6 / ISLA / 7;
+export const VUELTA: readonly number[] = [ENTRA / 2, ...Array(6).fill(ENTRA), ENTRA / 2, -0.5 / ISLA, ...Array(11).fill(-1 / ISLA), -0.5 / ISLA, ENTRA / 2, ...Array(6).fill(ENTRA), ENTRA / 2, 0];
+/** Puntos que ocupa, con un respiro a cada lado. */
+export const ROTONDA = VUELTA.length + 6;
+/** A lo que se rodea, en m/s: el autobús frena solo al llegar, y la curva la lleva casi toda él. */
+const RODEA = 13.5;
+const GUIA = 0.8;
 /** Hasta dónde deja llegar la mediana. */
 const MEDIANA = 1.45;
 /** Lo que se corre la parada a la derecha en la ciudad, con el carril bus. */
@@ -115,6 +136,7 @@ export class Ruta {
   readonly tramos: Tramo[] = [];
   readonly paradas: Parada[] = [];
   readonly sucesos: Suceso[] = [];
+  readonly rotondas: Rotonda[] = [];
   readonly cruces: Cruce[] = [];
   /** Semáforos, pasos de cebra, doble fila y bicis de las ciudades. */
   readonly calle: EnCalle[] = [];
@@ -152,6 +174,15 @@ export class Ruta {
       i += puntos;
       return t;
     };
+    const conRotonda = (l?: Pick<Lugar, 'puntos' | 'rotonda'>) => (l?.rotonda ? ROTONDA : 0);
+    // Los monumentos de una ciudad con rotonda: los de después se corren.
+    const enCiudad = (l: Pick<Lugar, 'puntos' | 'rotonda' | 'hitos'>, desde: number) => {
+      if (!l.rotonda) return enPuntos(l.hitos, l.puntos!);
+      const [que, donde, nombre, dice] = l.rotonda;
+      const en = Math.round(donde * l.puntos!);
+      this.rotondas.push({ i: desde + en + 3, que, nombre, dice });
+      return enPuntos(l.hitos, l.puntos!)?.map(([h, lado, k]) => [h, lado, k >= en ? k + ROTONDA : k] as const);
+    };
     const enPuntos = (l: Lugar['hitos'], puntos: number) => l?.map(([h, lado, t]) => [h, lado, Math.round(t * puntos)] as const);
     const para = (l: Lugar, t: Tramo, puntos = t.hasta - t.desde) => {
       const donde = l.parada ?? 0.42 + r() * 0.16;
@@ -164,10 +195,10 @@ export class Ruta {
     const largos = lugares.map((l) => (l.zona === 'puerto' ? MONTE + tunel : (l.puntos ?? PUEBLO)));
     const huecos = entre.map((e) => e.sin ?? CRUCE);
     const fin = rec.destino;
-    this.largo = LARGO + AUTOVIA * [rec, ...entre].filter((x) => x.autovia).length;
+    this.largo = LARGO + AUTOVIA * [rec, ...entre].filter((x) => x.autovia).length + conRotonda(rec.ciudad) + conRotonda(fin);
     // Una ciudad de destino empieza antes, para que dé tiempo a cruzarla.
-    const hasta = this.largo + 20 + COLA - (fin.puntos ?? 20 + COLA);
-    const salida = (rec.ciudad?.puntos ?? 0) + (rec.ciudad ? 12 : SALIDA) + Math.floor(r() * 5);
+    const hasta = this.largo + 20 + COLA - (fin.puntos ?? 20 + COLA) - conRotonda(fin);
+    const salida = (rec.ciudad?.puntos ?? 0) + conRotonda(rec.ciudad) + (rec.ciudad ? 12 : SALIDA) + Math.floor(r() * 5);
     const suma = (l: readonly number[]) => l.reduce((a, b) => a + b, 0);
     let sobra = hasta - AUTOVIA * [rec, ...entre].filter((x) => x.autovia).length - salida - suma(largos) - suma(huecos);
     const caben = entre.flatMap((e, j) => (e.zonas?.length ? [j] : []));
@@ -178,7 +209,7 @@ export class Ruta {
     const van = reciben.length ? reciben : entre.flatMap((e, j) => (e.sin === 0 ? [] : [j]));
     van.forEach((j, k) => (huecos[j] += Math.floor(sobra / van.length) + (k < sobra % van.length ? 1 : 0)));
 
-    if (rec.ciudad) pon('ciudad', rec.ciudad.puntos!, rec.titulo, rec.sale, { casas: rec.ciudad.casas, parque: rec.ciudad.parque, hitos: enPuntos(rec.ciudad.hitos, rec.ciudad.puntos!) });
+    if (rec.ciudad) pon('ciudad', rec.ciudad.puntos! + conRotonda(rec.ciudad), rec.titulo, rec.sale, { casas: rec.ciudad.casas, parque: rec.ciudad.parque, hitos: enCiudad(rec.ciudad, 0) });
     pon('campo', salida - i, rec.ciudad ? '' : rec.titulo, rec.sale);
     if (rec.autovia) pon('autovia', AUTOVIA, rec.autovia, rec.sale, { hitos: enPuntos(rec.vistas, AUTOVIA) });
     lugares.forEach((l, j) => {
@@ -213,8 +244,8 @@ export class Ruta {
     });
     const { luego, paisaje } = entre[entre.length - 1];
     const campo = fin.paisaje ?? luego ?? paisaje;
-    const ultimo = fin.puntos ?? 20 + COLA;
-    pon(fin.zona ?? 'pueblo', ultimo, fin.nombre, campo, { casas: fin.casas, via: fin.via, hitos: enPuntos(fin.hitos, ultimo) });
+    const ultimo = (fin.puntos ?? 20 + COLA) + conRotonda(fin);
+    pon(fin.zona ?? 'pueblo', ultimo, fin.nombre, campo, { casas: fin.casas, via: fin.via, hitos: fin.rotonda ? enCiudad(fin, i) : enPuntos(fin.hitos, ultimo) });
     this.paradas.push({ i: this.largo + 20, nombre: fin.nombre, esperan: 0, dice: '' });
     pon('campo', 1e9, '', campo);
     this.costas = this.tramos.filter((t) => t.zona === 'costa');
@@ -247,6 +278,7 @@ export class Ruta {
       sucesos: this.sucesos.map((x) => ({ ...x, s: lejos(x.s / PASO) * PASO })),
       cruces: this.cruces.map((x, m) => (m === n ? { ...x, lado: -x.bueno as 1 | -1 } : { ...x, i: lejos(x.i) })),
       fotos: this.fotos.map(lejos),
+      rotondas: this.rotondas.map((x) => ({ ...x, i: lejos(x.i) })),
       calle: this.calle.map((x) => ({ ...x, i: lejos(x.i) })),
       ciudades: tramos.filter((t) => t.zona === 'ciudad'),
       autovias: tramos.filter((t) => t.zona === 'autovia'),
@@ -271,9 +303,17 @@ export class Ruta {
     return this.cruces.find((q) => i >= q.i - 10 && i < q.i + luego);
   }
 
+  /** La rotonda en la que está el punto `i`, con `aire` puntos de más a cada lado. */
+  rotonda(i: number, aire = 0): Rotonda | undefined {
+    return this.rotondas.find((q) => i > q.i - aire && i <= q.i + VUELTA.length + aire);
+  }
+
   /** Cada cien metros, un paso: siempre alguno con semáforo y alguno sin él. Entre medias, alguien estorbando. */
   private ponCalle(t: Tramo, r: () => number): void {
-    const fin = Math.min(t.hasta, this.paradas[this.destino].i - 4) - 12;
+    // Se reparte como si no hubiera rotonda, y luego se corre lo de después.
+    const q = this.rotondas.find((x) => x.i > t.desde && x.i < t.hasta);
+    const corre = (i: number) => (q && i > q.i - 3 ? i + ROTONDA : i);
+    const fin = Math.min(t.hasta, this.paradas[this.destino].i - 4) - 12 - (q ? ROTONDA : 0);
     const desde = Math.max(t.desde, 8) + 16;
     const n = Math.max(2, Math.floor((fin - desde) / 22) + 1);
     const hueco = (fin - desde) / Math.max(1, n - 1);
@@ -282,11 +322,11 @@ export class Ruta {
     const lado = () => (r() < 0.5 ? 1 : -1);
     for (let j = 0, k = 0; j < n; j++) {
       const i = Math.round(desde + j * hueco + (r() - 0.5) * 4);
-      this.calle.push(j === sinLuz ? { i, que: 'paso', n: 1 + Math.floor(r() * 3), lado: lado() } : { i, que: 'semaforo', tipo: luces[k++ % 3][1], n: 2 + Math.floor(r() * 3), lado: lado() });
+      this.calle.push(j === sinLuz ? { i: corre(i), que: 'paso', n: 1 + Math.floor(r() * 3), lado: lado() } : { i: corre(i), que: 'semaforo', tipo: luces[k++ % 3][1], n: 2 + Math.floor(r() * 3), lado: lado() });
       // En el carril bus, a mitad de manzana: una furgoneta que «es un momento», o una bici que se ha colado.
-      if (j < n - 1) this.calle.push({ i: Math.round(i + hueco * (0.45 + r() * 0.12)), que: r() < 0.72 ? 'doble' : 'bici', n: 1, lado: -1 });
+      if (j < n - 1) this.calle.push({ i: corre(Math.round(i + hueco * (0.45 + r() * 0.12))), que: r() < 0.72 ? 'doble' : 'bici', n: 1, lado: -1 });
     }
-    for (let i = desde - 6; i < fin; i += 9 + Math.floor(r() * 9)) this.calle.push({ i, que: 'bici', n: 1, lado: 1 });
+    for (let i = desde - 6; i < fin; i += 9 + Math.floor(r() * 9)) this.calle.push({ i: corre(i), que: 'bici', n: 1, lado: 1 });
     this.calle.sort((a, b) => a.i - b.i);
   }
 
@@ -381,8 +421,14 @@ export class Ruta {
     return a;
   }
   /** Hasta dónde se puede ir a cada lado en el metro `s`, y cuánto se puede correr de más. */
-  libre(s: number): { tope: number; izq?: number; corre?: number } {
+  libre(s: number): { tope: number; izq?: number; corre?: number; frena?: number; guia?: number } {
     const tope = TOPES[this.zonaEn(s)];
+    const q = this.rotondas.find((x) => s > x.i * PASO - 80 && s < (x.i + VUELTA.length) * PASO);
+    if (q) {
+      const antes = Math.max(0, q.i * PASO - s);
+      // Todos los carriles van para el mismo lado, pero a la isla no se sube nadie.
+      return { tope, frena: Math.sqrt(RODEA * RODEA + 10 * antes), ...(antes ? {} : { izq: -4.2, guia: GUIA }) };
+    }
     const a = this.autovia(s / PASO);
     return a ? { tope: TOPES.campo + (tope - TOPES.campo) * a, izq: -TOPES.campo + (TOPES.campo + MEDIANA) * a, corre: CORRE_MAS * a } : { tope: this.zonaEn(s) === 'autovia' ? TOPES.campo : tope };
   }

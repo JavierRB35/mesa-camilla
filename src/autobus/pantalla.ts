@@ -19,7 +19,7 @@ import { guinoEn } from './malla';
 import { ANCHOS, Medidas, Tamano } from './medidas';
 import { moviles } from './moviles';
 import { RECORRIDOS } from './recorridos';
-import { ABRE, PASO, Ruta, type Tramo } from './ruta';
+import { ABRE, PASO, type Rotonda, Ruta, type Tramo } from './ruta';
 import { type Lance, Trafico } from './trafico';
 import { Vista } from './vista';
 import { type Envio, type Estado, type Faena } from './volante';
@@ -168,6 +168,8 @@ export function autobusScreen(app: App): Screen {
   /** Metro del último bache del que se ha avisado. */
   let avisado = -1e3;
   let visitado = -1;
+  /** Última rotonda que se ha anunciado. */
+  let girada: Rotonda | undefined;
   /** Pueblo cuyo cartel de `guinos.ts` ya se ha enseñado arriba. */
   let saludado = -1;
   let quita = 0;
@@ -662,6 +664,14 @@ export function autobusScreen(app: App): Screen {
         quita = t + 3500;
       }
     }
+    const gira = ruta.rotondas.find((q) => q.i * PASO > bus.s);
+    if (gira && gira !== girada && gira.i * PASO - bus.s < 90) {
+      girada = gira;
+      di(gira.dice);
+      setText(cartel, gira.nombre);
+      delete cartel.dataset.fuera;
+      quita = t + 3500;
+    }
     const hoyo = ruta.baches.find((x) => x.s > bus.s);
     const lejosHoyo = hoyo ? hoyo.s - bus.s : Infinity;
     if (hoyo && lejosHoyo < 110 && hoyo.s > avisado + 60) di(HAY_BACHES[frases++ % HAY_BACHES.length]);
@@ -719,7 +729,7 @@ export function autobusScreen(app: App): Screen {
                       : lejosHoyo < 75
                         ? 'Baches: esquívalos o ve despacio'
                       : trafico.delante
-                        ? t0.zona === 'ciudad' ? 'Atasco: ve por el carril bus' : t0.zona === 'autovia' ? bus.x > 4.3 ? 'Adelanta por la izquierda' : '' : 'Atasco: frena, o adelanta'
+                        ? ruta.rotonda(Math.ceil(bus.s / PASO)) ? 'Atasco: ve por el carril de fuera' : t0.zona === 'ciudad' ? 'Atasco: ve por el carril bus' : t0.zona === 'autovia' ? bus.x > 4.3 ? 'Adelanta por la izquierda' : '' : 'Atasco: frena, o adelanta'
                         : '';
     if (texto) setText(aviso, texto);
     aviso.hidden = !texto;

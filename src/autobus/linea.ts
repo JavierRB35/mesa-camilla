@@ -8,11 +8,11 @@ import { type Autobus, enCampo } from './fisica';
 import { CORRE, PASO, type Ruta, type Zona } from './ruta';
 
 export const SEGUNDOS = 120;
-/** Lo que se da de más si la ruta lleva autovía, que la hace algo más larga, y si cruza dos ciudades. */
+/** Lo que se da de más si la ruta lleva autovía, que la hace algo más larga, si cruza dos ciudades y por cada rotonda. */
 const DE_MAS = 10;
 export const segundos = (ruta: Ruta): number => {
   const hay = (zona: Zona, n: number) => (ruta.tramos.filter((t) => t.zona === zona).length >= n ? DE_MAS : 0);
-  return SEGUNDOS + hay('autovia', 1) + hay('ciudad', 2);
+  return SEGUNDOS + hay('autovia', 1) + hay('ciudad', 2) + DE_MAS * ruta.rotondas.length;
 };
 export const PLAZAS = 12;
 /** Lo que tarda uno en subir o bajar. */

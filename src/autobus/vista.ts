@@ -82,6 +82,9 @@ export class Vista extends Lienzo {
   private reloj = 0;
   /** Rumbo de la cámara: sigue al autobús con un poco de pereza. */
   private rumbo: number | null = null;
+  /** Cuánto se está en una rotonda, de 0 a 1, y hacia dónde queda la salida. */
+  private rodea = 0;
+  private recto = 0;
   /** Balanceo y cabeceo de la carrocería, con su muelle. */
   private bal = 0;
   private balV = 0;
@@ -127,6 +130,7 @@ export class Vista extends Lienzo {
     this.detras = null;
     this.bachazos = 0;
     this.rumbo = null;
+    this.rodea = 0;
     const { bajo, luz } = LUCES[clima];
     this.sol = luz;
     this.borra(this.escritos.values());
@@ -251,7 +255,11 @@ export class Vista extends Lienzo {
     this.bal += this.balV * dt;
     this.cab += (Math.max(-5, Math.min(3, b.frente)) * 0.007 - this.cab) * Math.min(1, dt * 7);
 
-    const quiere = rumbo + (lejos.rumbo - p.rumbo) * 0.45;
+    // En una rotonda la cámara gira bastante menos que el autobús: se le ve dar la vuelta y no marea.
+    const eje = c.eje(Math.ceil(b.s / PASO));
+    this.rodea += ((eje ? 1 : 0) - this.rodea) * Math.min(1, dt * 3);
+    if (eje) this.recto = eje.rumbo;
+    const quiere = rumbo + (lejos.rumbo - p.rumbo) * 0.45 + this.rodea * 0.42 * (this.recto - rumbo - (lejos.rumbo - p.rumbo) * 0.45);
     this.rumbo = this.rumbo === null ? quiere : this.rumbo + (quiere - this.rumbo) * (1 - Math.exp(-dt / 0.2));
     this.reloj += dt;
     this.sacude = Math.max(0, this.sacude - dt * 2.2);
@@ -325,7 +333,7 @@ export class Vista extends Lienzo {
     }
     for (const o of cosas) {
       if (o.s < b.s - 25 || o.s > b.s + (calle && b.ancho > 1 ? COCHES_CIUDAD : COCHES)) continue;
-      const q = de.en(o.s);
+      const q = o.v < 0 ? de.frente(o.s) : de.en(o.s);
       const l = dentro(o.s) ? ([0.68, 0.68, 0.68] as const) : this.sol;
       if (o.plana === 'pegada') {
         // Despachurrada contra la luneta: aparece de golpe y va resbalando.
@@ -410,7 +418,7 @@ export class Vista extends Lienzo {
         const q = Math.abs(Math.sin(k * 12.99 + lado * 4.1) * 43758.5) % 1;
         const va = q < 0.5 ? 1 : -1;
         const s = k * cada + ((r * (0.9 + q) + q * 90) % cada) * va;
-        if (ruta.zonaEn(s) !== 'ciudad' || ruta.ensanche(s / PASO) < 1 || ruta.calle.some((x) => x.que === 'semaforo' && Math.abs(x.i * PASO - s) < 7)) continue;
+        if ((lado < 0 && ruta.rotonda(s / PASO, 2)) || ruta.zonaEn(s) !== 'ciudad' || ruta.ensanche(s / PASO) < 1 || ruta.calle.some((x) => x.que === 'semaforo' && Math.abs(x.i * PASO - s) < 7)) continue;
         pon(this.personas[Math.floor(q * 97) % 6], s, lado > 0 ? 13.7 + q : -7.6 - q * 0.4, Math.abs(Math.sin(r * 8 + k)) * 0.07 - 0.3, va > 0 ? 0 : Math.PI);
       }
     for (const p of calle.pasos) {
