@@ -8,6 +8,9 @@ import { type Autobus, enCampo } from './fisica';
 import { CORRE, PASO, type Ruta } from './ruta';
 
 export const SEGUNDOS = 120;
+/** Lo que se da de más si la ruta lleva autovía: es algo más larga. */
+const AUTOVIA = 10;
+export const segundos = (ruta: Ruta): number => SEGUNDOS + (ruta.tramos.some((t) => t.zona === 'autovia') ? AUTOVIA : 0);
 export const PLAZAS = 12;
 /** Lo que tarda uno en subir o bajar. */
 const PUERTA = 0.25;
@@ -73,7 +76,7 @@ export type Suceso =
 
 
 export class Linea {
-  tiempo = SEGUNDOS;
+  tiempo: number;
   /** Parada a la que se va. */
   sigue = 0;
   aBordo: Viajero[] = [];
@@ -106,6 +109,7 @@ export class Linea {
     public ruta: Ruta,
     public sola = false,
   ) {
+    this.tiempo = segundos(ruta);
     const r = azar(ruta.semilla * 17 + 5);
     this.destino = ruta.destino;
     this.esperan = ruta.paradas.map(({ esperan }, p) =>

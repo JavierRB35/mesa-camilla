@@ -1,5 +1,6 @@
 /** Formas sencillas de colores planos para la carretera y el autobús. La luz va ya en el color. */
 import { azar } from './azar';
+import { bache, limite, mediana, puente, quitamiedos, RAYA_AUTOVIA, senalBaches } from './autovia';
 import type { Carretera } from './carretera';
 import { ENSANCHE, MEDIA } from './fisica';
 import { ACERA, ARCEN, ARENA, ASFALTO, AZUL, CAL, CAMPOS, cara, CIPRES, type Color, CUNETA, FACHADAS, FIESTA, hex, LUZ, Malla, MAR, marcoEn, mezcla, NEGRO, NIEVE, type Ojo, OLIVO, PALMA, PASTO, PIEDRA, PINO, POSTE, PUERTAS, RAYA, ROCA, TEJA, TRONCO, type V } from './formas';
@@ -8,7 +9,7 @@ import { casa, chalet, hito, HUECO_HITO, mirador } from './hitos';
 import { flamencos, nube, planta, SAL, SALADA, type Sitio, TIERRA } from './plantas';
 import type { Recorrido } from './recorridos';
 import { banderita } from './piezas';
-import { type Clima, CORRE, type Tramo } from './ruta';
+import { type Clima, CORRE, OTRO_SENTIDO, PASO, type Tramo } from './ruta';
 import { bloque, cebra, FACHADA, letrasBus, RAYA_BUS, ROJIZO, semaforo, senalPaso, VERDE_BICI } from './urbe';
 
 /** Una vaca mirando hacia −z. Con `come`, la cabeza en la hierba. */
@@ -45,10 +46,12 @@ function marquesina(m: Malla, destino: boolean): void {
   for (const x of [5.0, 5.4]) m.cuad([x, 3.85, 3.98], [x + 0.3, 3.85, 3.98], [x + 0.3, 4.18, 3.98], [x, 4.18, 3.98], destino ? FIESTA[0] : AZUL, 1);
 }
 
+/** Colores de la ropa de los viajeros. */
+export const ROPA = [hex('#d8453b'), hex('#3f8fc4'), hex('#f3c33c'), hex('#4fa15a'), hex('#8a5fb0'), hex('#ef8a4a')];
 /** Alguien de pie, mirando hacia −z. */
 export function persona(color: number): Malla {
   const m = new Malla(200);
-  const ropa = [hex('#d8453b'), hex('#3f8fc4'), hex('#f3c33c'), hex('#4fa15a'), hex('#8a5fb0'), hex('#ef8a4a')][color];
+  const ropa = ROPA[color];
   const PIEL = hex(color % 2 ? '#e0a982' : '#c98f68');
   for (const l of [-1, 1]) m.caja(l * 0.13 - 0.09, l * 0.13 + 0.09, 0, 0.75, -0.1, 0.1, NEGRO);
   m.caja(-0.28, 0.28, 0.75, 1.4, -0.16, 0.16, ropa);
@@ -243,8 +246,8 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
     const q = c.mitad(i);
     return q && q.lado === lado ? q.d : Infinity;
   };
-  // El carril bus ensancha la calle por la derecha.
-  const borde = (i: number, j: number, lado: number): number => LADOS[j] + (lado > 0 && j > 2 && j < 6 ? ENSANCHE * ruta.ensanche(i) : 0);
+  // El carril bus ensancha la calle por la derecha; la autovía, por los dos lados.
+  const borde = (i: number, j: number, lado: number): number => LADOS[j] + (j > 2 && j < 6 ? (lado > 0 ? ENSANCHE * ruta.ensanche(i) : OTRO_SENTIDO * ruta.autovia(i)) : 0);
   const suelo = (i: number, j: number, lado: number): V => {
     const ancho = borde(i, j, lado);
     const tope = cabeEn(i, lado);
@@ -322,6 +325,7 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
     const pasos = ciudad ? ruta.calle.filter((x) => x.que === 'semaforo' || x.que === 'paso') : [];
     const paso = pasos.find((x) => x.i === i);
     // Bocacalles: donde hay semáforo.
+    const via = ruta.autovia(i);
     const bocacalle = pasos.some((x) => x.que === 'semaforo' && Math.abs(x.i - i) < 2);
     const aqui0 = marcoEn(sitio(i, 0), p.rumbo);
     if (tunel) {
@@ -409,10 +413,39 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
     // Raya del centro, a trazos.
     const w = LADOS[LADOS.length - 1];
     const r = (k: number, l: number) => sitio(k, l * Math.min(w, cabeEn(k, l)));
-    m.cuad(r(i, -1), r(i, 1), r(i + 1, 1), r(i + 1, -1), i % 4 < 2 ? RAYA : ASFALTO[(i >> 1) % 2], tunel ? 0.7 : 1);
+    m.cuad(r(i, -1), r(i, 1), r(i + 1, 1), r(i + 1, -1), i % 4 < 2 || via > 0.5 ? RAYA : ASFALTO[(i >> 1) % 2], tunel ? 0.7 : 1);
     if (tunel) continue;
     // Lo de aquí en adelante son cosas puestas encima: su espalda no la ve nadie.
     suelto = m.n;
+    // El suelo, siguiendo la cuesta: `x` a la derecha y `z` hacia atrás.
+    const en = (x: number, z: number): V => {
+      const k = z > 0 ? Math.max(0, i - 1) : i + 1;
+      const [a, b, t] = [sitio(i, x, 0.04), sitio(k, x, 0.04), Math.abs(z) / 4];
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    };
+    for (const b of ruta.baches) if (Math.floor(b.s / PASO) === i) bache(m, en, b, i * PASO - b.s);
+    if (ruta.baches.some((b, j) => b.s - (ruta.baches[j - 1]?.s ?? -99) > 60 && Math.floor(b.s / PASO) - 14 === i)) {
+      m.marco = aqui0;
+      senalBaches(m, 6.7);
+      m.marco = null;
+    }
+    if (via) {
+      const pinta = (x: number) => m.cuad(en(x - 0.1, 0), en(x + 0.1, 0), en(x + 0.1, -4), en(x - 0.1, -4), RAYA, 1);
+      if (via > 0.85 && i % 3 === 0) for (const x of RAYA_AUTOVIA) pinta(x);
+      if (via > 0.97) {
+        mediana(m, en, i, ruido(i, 91), ruta.autovia(i - 1) <= 0.97);
+        pinta(-1.45);
+      }
+      if (via > 0.3) {
+        quitamiedos(m, en, 5.9 + ENSANCHE * via, 5.9 + ENSANCHE * ruta.autovia(i + 1));
+        quitamiedos(m, en, -5.9 - OTRO_SENTIDO * via, -5.9 - OTRO_SENTIDO * ruta.autovia(i + 1));
+      }
+      const [k, medio] = [i - aqui.desde, (aqui.hasta - aqui.desde) >> 1];
+      m.marco = aqui0;
+      if (k === medio) puente(m);
+      if (k === 16) limite(m, 11.2);
+      m.marco = null;
+    }
     const parada = ruta.paradas.findIndex((q) => q.i === i);
     if (parada >= 0) {
       const mas = CORRE * ruta.ensanche(i);
@@ -440,12 +473,6 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
       m.cuad(s(a, 0.4), s(b, 0.4), s(b, 0.8), s(a, 0.8), hex('#c3c8cf'), 1);
       m.cuad(s(b, 0.4), s(a, 0.4), s(a, 0.8), s(b, 0.8), hex('#c3c8cf'), 0.8);
     } else if (ciudad) {
-      // El suelo, siguiendo la cuesta: `x` a la derecha y `z` hacia atrás.
-      const en = (x: number, z: number): V => {
-        const k = z > 0 ? Math.max(0, i - 1) : i + 1;
-        const [a, b, t] = [sitio(i, x, 0.04), sitio(k, x, 0.04), Math.abs(z) / 4];
-        return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-      };
       if (paso) cebra(m, en);
       else if (ruta.ensanche(i) > 0.8 && !pasos.some((x) => x.i === i + 1)) m.cuad(en(RAYA_BUS - 0.1, 0), en(RAYA_BUS + 0.1, 0), en(RAYA_BUS + 0.1, -4), en(RAYA_BUS - 0.1, -4), RAYA, 1);
       if (ruta.ensanche(i) === 1 && i % 13 === 5 && !pasos.some((x) => Math.abs(x.i - i) < 3)) letrasBus(m, en);
@@ -485,7 +512,7 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
           m.caja(x - 0.07, x + 0.07, y, y + 4, z - 0.07, z + 0.07, NEGRO);
           m.caja(x - 0.22, x + 0.22, y + 4, y + 4.5, z - 0.22, z + 0.22, hex('#ffe9a8'));
         }
-    } else if (i % 4 === 0)
+    } else if (i % 4 === 0 && via < 0.3)
       for (const lado of libre ? [-1] : [-1, 1]) {
         if (cabeEn(i, lado) < 7.5) continue;
         const [x, y, z] = sitio(i, 6.2 * lado, -0.2);
@@ -595,11 +622,14 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
         }
       continue;
     }
+    // Los campos empiezan más allá del otro sentido.
+    const aparta = (lado: number) => (lado > 0 ? ENSANCHE : OTRO_SENTIDO) * via + (via ? 1.5 : 0);
     const sitioDe = (lado: number): Sitio => ({
       i,
-      cabe: Math.min(cabeEn(i, lado) - 2, p.k * lado > 0 ? 0.7 / Math.abs(p.k) : 1e9),
+      // En la autovía van más lejos: con menos filas se ve lo mismo.
+      cabe: Math.min(via > 0.5 && aqui.paisaje === 'naranjos' ? 28 : 1e9, cabeEn(i, lado) - 2, p.k * lado > 0 ? 0.7 / Math.abs(p.k) : 1e9) - aparta(lado),
       azar: (h0) => ruido(i, h0 * lado),
-      en: (d) => apoya(i, lado, d),
+      en: (d) => apoya(i, lado, d + aparta(lado)),
     });
     if (mar > 0.5 && aqui.paisaje === 'laguna') flamencos(m, sitioDe(bajo));
     else if (mar > 0.5 && zona === 'costa' && !ocupa(bajo) && !tapado(bajo)) {
@@ -656,6 +686,8 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
     }
     for (const lado of mar > 0.05 ? [-bajo] : [-1, 1]) {
       if (ocupa(lado) || tapado(lado)) continue;
+      // El puente se apoya en los campos.
+      if (via && Math.abs(i - aqui.desde - ((aqui.hasta - aqui.desde) >> 1)) < 3) continue;
       planta(m, aqui.paisaje, sitioDe(lado));
     }
   }

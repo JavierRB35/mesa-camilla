@@ -3,12 +3,13 @@
  * que la gráfica de la tele (Mali-G31) solo tenga que rellenar.
  */
 import type { Rama } from './camino';
+import { cabeza, camion } from './autovia';
 import { type Calle, SALTO } from './calle';
 import type { Carretera } from './carretera';
 import type { Autobus } from './fisica';
 import type { Persona } from './linea';
 import { arruga, estado } from './danos';
-import { alfombra, apanos, autobus, baca, chispa, cielo, coche, humo, LUCES, Malla, persona, tractor, type Trozo, TROZO, trozoPocoAPoco, vaca, valla } from './malla';
+import { alfombra, apanos, autobus, baca, chispa, cielo, coche, humo, LUCES, Malla, persona, ROPA, tractor, type Trozo, TROZO, trozoPocoAPoco, vaca, valla } from './malla';
 import type { Recorrido } from './recorridos';
 import { PASO, type Clima, type Ruta } from './ruta';
 import { escribe, type Letrero, letrerosDe } from './letreros';
@@ -60,6 +61,15 @@ export class Vista extends Lienzo {
   private cielo: Pieza;
   private coches: Pieza[];
   private tractor: Pieza;
+  private camion: Pieza;
+  /** Los que se ven por la luneta de atrás: el color de cada uno. */
+  asoman: readonly number[] = [];
+  private cabezas: Pieza[];
+  /** Los baches: lo que ha subido cada cosa y a qué velocidad va. La carrocería, con muelle; lo suelto, por el aire. */
+  private bota = { caja: 0, cajaV: 0, baca: 0, bacaV: 0, gente: 0, genteV: 0 };
+  /** Lo que falta para que el mismo bache lo cojan las ruedas de atrás. */
+  private detras: { t: number; f: number } | null = null;
+  private bachazos = 0;
   private vacas: Pieza[];
   private personas: Pieza[];
   private alfombras: Pieza[];
@@ -95,6 +105,8 @@ export class Vista extends Lienzo {
     this.ciclistas = [0, 1, 2, 3, 4, 5].map((c) => this.sube(ciclista(c)));
     this.coches = [0, 1, 2, 3, 4].map((c) => this.sube(coche(c)));
     this.tractor = this.sube(tractor());
+    this.camion = this.sube(camion());
+    this.cabezas = ROPA.map((c, k) => this.sube(cabeza(c, k)));
     this.personas = [0, 1, 2, 3, 4, 5].map((c) => this.sube(persona(c)));
     this.vacas = [0, 1].map((c) => {
       const m = new Malla(400);
@@ -111,6 +123,9 @@ export class Vista extends Lienzo {
     for (const m of this.maletas) m.vuela = undefined;
     if (this.suelta) this.baca = this.sube(baca(autobus().maletas), this.baca);
     this.suelta = this.sacude = this.dano = this.bal = this.balV = this.cab = 0;
+    this.bota = { caja: 0, cajaV: 0, baca: 0, bacaV: 0, gente: 0, genteV: 0 };
+    this.detras = null;
+    this.bachazos = 0;
     this.rumbo = null;
     const { bajo, luz } = LUCES[clima];
     this.sol = luz;
@@ -135,14 +150,50 @@ export class Vista extends Lienzo {
     })());
   }
 
+  /** Un bache: bota el autobús, y más las maletas y los de dentro. La cámara casi no se entera, para no marear. */
+  bache(f: number, b: Autobus): void {
+    this.salta(f);
+    this.detras = { t: 6.1 / Math.max(4, b.v), f: f * 0.7 };
+    this.balV += (Math.random() < 0.5 ? -1 : 1) * f * 0.35;
+    // De vez en cuando se cae una maleta.
+    if (f > 0.65 && ++this.bachazos % 5 === 0) this.pierde(b);
+  }
+  private salta(f: number): void {
+    const o = this.bota;
+    o.cajaV += f * 2;
+    o.bacaV = Math.max(o.bacaV, f * 3.2);
+    o.genteV = Math.max(o.genteV, f * 2.9);
+  }
+  private botes(dt: number): void {
+    const o = this.bota;
+    if (this.detras && (this.detras.t -= dt) <= 0) {
+      this.salta(this.detras.f);
+      this.detras = null;
+    }
+    o.cajaV += (-o.caja * 200 - o.cajaV * 9) * dt;
+    o.caja += o.cajaV * dt;
+    for (const [x, v] of [['baca', 'bacaV'], ['gente', 'genteV']] as const) {
+      if (!o[x] && o[v] <= 0) continue;
+      o[v] -= 18 * dt;
+      o[x] += o[v] * dt;
+      if (o[x] > 0) continue;
+      o[x] = 0;
+      o[v] = o[v] < -1 ? -o[v] * 0.35 : 0;
+    }
+  }
+
   /** Se nota el golpe: sacudida, una maleta que vuela y algo más que se rompe. */
   golpe(que: Lance, b: Autobus): void {
-    const fuerza = { vaca: 0.55, coche: 1, frente: 1.3, lado: 0.35, valla: 0.5, pelos: 0, despega: 0, peaton: 0.12, bici: 0.12, rojo: 0 }[que];
+    const fuerza = { vaca: 0.55, coche: 1, frente: 1.3, lado: 0.35, valla: 0.5, pelos: 0, despega: 0, bache: 0, peaton: 0.12, bici: 0.12, rojo: 0 }[que];
     if (!fuerza) return;
     this.sacude = Math.max(this.sacude, fuerza);
     this.balV += (Math.random() < 0.5 ? -1 : 1) * fuerza * 1.6;
     this.dano += arruga(que);
     if (que === 'lado' || que === 'peaton' || que === 'bici') return;
+    this.pierde(b);
+  }
+  /** Sale volando la siguiente maleta. */
+  private pierde(b: Autobus): void {
     const m = this.maletas[this.suelta];
     if (!m) return;
     this.suelta++;
@@ -207,7 +258,8 @@ export class Vista extends Lienzo {
     const [ta, tb] = [Math.sin(this.reloj * 61) * this.sacude * 0.45, Math.sin(this.reloj * 47 + 1) * this.sacude * 0.5];
     const cx = x - Math.sin(this.rumbo) * 15 + Math.cos(this.rumbo) * ta;
     const cz = z + Math.cos(this.rumbo) * 15 + Math.sin(this.rumbo) * ta;
-    const cy = p.y + 5.8 + tb;
+    this.botes(dt);
+    const cy = p.y + 5.8 + tb + this.bota.caja * 0.2;
 
     // Cámara: todo se dibuja respecto a ella, para no perder precisión al alejarse del principio.
     const [n, f] = [1, 700];
@@ -228,7 +280,7 @@ export class Vista extends Lienzo {
     const vencido = [0, 0, 0.012, 0.025, 0.045, 0.07][this.estado];
     const bote = vencido * Math.abs(Math.sin(this.reloj * 9)) * Math.min(1, b.v / 8);
     const chasis = mul(cam, lugar(base[0], base[1], base[2], rumbo, cuesta));
-    const caja = mul(cam, mul(lugar(base[0], base[1], base[2], rumbo, cuesta), lugar(0, bote - vencido, 0, 0, this.cab, this.bal + vencido + bote * 0.3)));
+    const caja = mul(cam, mul(lugar(base[0], base[1], base[2], rumbo, cuesta), lugar(0, bote - vencido + this.bota.caja, 0, 0, this.cab, this.bal + vencido + bote * 0.3)));
     const dentro = (s: number) => c.ruta.zonaEn(s) === 'tunel';
     this.luz += ((dentro(b.s) ? 0.68 : 1) - this.luz) * Math.min(1, dt * 6);
     // En el túnel ya no hay sol: da igual la hora.
@@ -249,7 +301,9 @@ export class Vista extends Lienzo {
     }
     if (e > 2) this.pinta(this.apanos.cinta, caja, tinte);
     this.echa(b, e, chasis);
-    if (this.baca.n) this.pinta(this.baca, caja, tinte);
+    if (this.baca.n) this.pinta(this.baca, this.bota.baca ? mul(caja, lugar(0, this.bota.baca, 0, 0, this.bota.baca * 0.12)) : caja, tinte);
+    // Por la luneta se ve a los de dentro: se ladean en las curvas y dan con la cabeza en el techo.
+    this.asoman.slice(0, 4).forEach((c, k) => this.pinta(this.cabezas[c % 6], mul(caja, lugar([-0.74, 0.28, -0.3, 0.7][k] - Math.max(-0.12, Math.min(0.12, this.bal * 1.2)), 1.61 + Math.min(0.3, this.bota.gente * (0.8 + 0.12 * k)), 5.03, 0, 0, -this.bal * 1.5)), tinte));
     for (const m of this.maletas) {
       const w = m.vuela;
       if (!w) continue;
@@ -300,7 +354,7 @@ export class Vista extends Lienzo {
       const sube = Math.atan2(de.en(o.s + 3).y - q.y, 3) * (o.tipo === 'vaca' ? 0 : o.v < 0 ? -1 : 1);
       // Las vacas dan saltitos al andar.
       const salto = o.tipo === 'vaca' && o.v ? Math.abs(Math.sin(o.x * 3)) * 0.12 : 0;
-      const pieza = o.tipo === 'furgo' ? this.furgo : o.tipo === 'valla' ? this.valla : o.tipo === 'vaca' ? this.vacas[o.color % 2] : o.tipo === 'tractor' ? this.tractor : this.coches[o.color % 5];
+      const pieza = o.tipo === 'furgo' ? this.furgo : o.tipo === 'valla' ? this.valla : o.tipo === 'vaca' ? this.vacas[o.color % 2] : o.tipo === 'tractor' ? this.tractor : o.tipo === 'camion' ? this.camion : this.coches[o.color % 5];
       // Una valla golpeada acaba tumbada; un coche solo bota.
       const tumba = o.tipo === 'valla' && o.golpe !== undefined;
       this.pinta(pieza, sitio(salto + (o.y ?? 0) + (tumba ? 0.1 : 0), mira + (o.tipo === 'coche' ? g0 * 0.12 : g0 * 0.3), tumba ? Math.PI / 2 + g0 : sube, o.tipo === 'coche' ? Math.sin(g0) * 0.2 : 0), l);
@@ -356,7 +410,7 @@ export class Vista extends Lienzo {
         const q = Math.abs(Math.sin(k * 12.99 + lado * 4.1) * 43758.5) % 1;
         const va = q < 0.5 ? 1 : -1;
         const s = k * cada + ((r * (0.9 + q) + q * 90) % cada) * va;
-        if (ruta.ensanche(s / PASO) < 1 || ruta.calle.some((x) => x.que === 'semaforo' && Math.abs(x.i * PASO - s) < 7)) continue;
+        if (ruta.zonaEn(s) !== 'ciudad' || ruta.ensanche(s / PASO) < 1 || ruta.calle.some((x) => x.que === 'semaforo' && Math.abs(x.i * PASO - s) < 7)) continue;
         pon(this.personas[Math.floor(q * 97) % 6], s, lado > 0 ? 13.7 + q : -7.6 - q * 0.4, Math.abs(Math.sin(r * 8 + k)) * 0.07 - 0.3, va > 0 ? 0 : Math.PI);
       }
     for (const p of calle.pasos) {

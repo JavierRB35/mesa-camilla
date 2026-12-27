@@ -33,6 +33,8 @@ export interface Entre {
   paisaje: Paisaje;
   /** Sin cruce: carretera seguida, de estos puntos por lo menos. */
   sin?: number;
+  /** Nada más salir del sitio, un tramo de autovía: cómo se llama. */
+  autovia?: string;
   /** En lugar del cruce, siempre esto. */
   fijo?: readonly [Zona, letrero: string, paisaje?: Paisaje];
   /** Lo que puede haber además del cruce. */
@@ -45,6 +47,8 @@ export interface Recorrido {
   sale: Paisaje;
   /** Se sale desde dentro de una ciudad. */
   ciudad?: Pick<Lugar, 'puntos' | 'casas' | 'hitos'>;
+  /** Se sale por autovía. */
+  autovia?: string;
   lugares: readonly Lugar[];
   /** Uno después de cada lugar; el último lleva al destino. */
   entre: readonly Entre[];
@@ -85,7 +89,7 @@ export const RECORRIDOS: readonly Recorrido[] = [
       { nombre: 'Tarragona', casas: 'piedra', via: N340, hitos: [['acueducto', -1, 0.8]], dice: 'Ese acueducto lo hicieron los romanos. Y sin GPS.', cerca: [['Tortosa', 'pueblo'], ['Reus', 'pueblo']] },
       { nombre: 'Roda de Berà', zona: 'campo', puntos: 30, paisaje: 'vina', via: N340, hitos: [['arco', -1, 0.8]], parada: 0.45, dice: 'El arco de Berà. Dos mil años viendo pasar coches.', cerca: [['Valls', 'pueblo']] },
     ],
-    entre: [{ paisaje: 'naranjos', zonas: [AZAHAR, ATASCO] }, { paisaje: 'olivar', zonas: [['costa', 'Delta del Ebro']] }, { paisaje: 'pinar', fijo: DORADA }, { paisaje: 'vina', zonas: [ATASCO] }],
+    entre: [{ paisaje: 'naranjos', autovia: 'Autopista AP-7', zonas: [AZAHAR, ATASCO] }, { paisaje: 'olivar', zonas: [['costa', 'Delta del Ebro']] }, { paisaje: 'pinar', fijo: DORADA }, { paisaje: 'vina', zonas: [ATASCO] }],
     destino: { nombre: 'Barcelona', zona: 'ciudad', puntos: 100, casas: 'color', via: N340, hitos: [['sagrada', -1, 0.8]], dice: '', cerca: [['Montserrat', 'campo'], ['Sitges', 'pueblo']] },
   },
   {
@@ -99,7 +103,7 @@ export const RECORRIDOS: readonly Recorrido[] = [
       { nombre: 'Campo de Criptana', casas: 'mancha', via: ['N-420', 'rojo'], hitos: [['molinos', 1, 0.88]], dice: 'Don Quijote vio gigantes. Son molinos, puede seguir.', cerca: [['El Toboso', 'pueblo'], ['Las Pedroñeras', 'pueblo']] },
       { nombre: 'Consuegra', casas: 'mancha', via: ['CM-42', 'azul'], hitos: [['consuegra', -1, 0.9]], dice: 'Un castillo, doce molinos y el azafrán más caro que el autobús.', cerca: [['Puerto Lápice', 'pueblo']] },
     ],
-    entre: [{ paisaje: 'secano', zonas: [ATASCO] }, { paisaje: 'mancha', zonas: [VACAS] }, { paisaje: 'mancha', zonas: [ATASCO, VACAS], hitos: [['molinos', 1, 0.9]] }, { paisaje: 'olivar', zonas: [ATASCO] }],
+    entre: [{ paisaje: 'secano', autovia: 'Autovía A-31', zonas: [ATASCO] }, { paisaje: 'mancha', zonas: [VACAS] }, { paisaje: 'mancha', zonas: [ATASCO, VACAS], hitos: [['molinos', 1, 0.9]] }, { paisaje: 'olivar', zonas: [ATASCO] }],
     destino: { nombre: 'Toledo', casas: 'piedra', via: ['CM-42', 'azul'], hitos: [['toledo', -1, 0.95]], dice: '', cerca: [['Aranjuez', 'pueblo'], ['Orgaz', 'pueblo']] },
     fondo: { alto: 0.35, color: '#c3b79b' },
   },
@@ -113,13 +117,14 @@ export const RECORRIDOS: readonly Recorrido[] = [
       { nombre: 'Pola de Lena', puntos: 38, casas: 'color', paisaje: 'verde', via: N630, hitos: [['horreo', -1, 0.8]], dice: 'Eso con patas es un hórreo. Las patas son para que no suban los ratones.' },
       { nombre: 'Oviedo', casas: 'color', paisaje: 'verde', via: N630, hitos: [['oviedo', -1, 0.8]], dice: 'La catedral tiene una sola torre. Para la otra no llegó el dinero.', cerca: [['Langreo', 'pueblo'], ['Grado', 'vacas']] },
     ],
-    entre: [{ paisaje: 'castilla' }, { paisaje: 'verde', sin: 0 }, { paisaje: 'verde', zonas: [VACAS], hitos: [['horreo', 1, 0.95]] }, { paisaje: 'verde', zonas: [VACAS, ATASCO] }],
+    entre: [{ paisaje: 'castilla' }, { paisaje: 'verde', sin: 0 }, { paisaje: 'verde', autovia: 'Autovía A-66', zonas: [VACAS], hitos: [['horreo', 1, 0.95]] }, { paisaje: 'verde', zonas: [VACAS, ATASCO] }],
     destino: { nombre: 'Gijón', zona: 'costa', paisaje: 'verde', casas: 'color', via: N630, hitos: [['elogio', -1, 0.75]], dice: '', cerca: [['Avilés', 'pueblo'], ['Villaviciosa', 'vacas']] },
     fondo: { alto: 1.5, color: '#8fa7a4' },
   },
   {
     clave: 'segovia',
     titulo: 'De Madrid a Segovia',
+    autovia: 'Autovía A-6',
     gpsIzquierda: true,
     sale: 'castilla',
     lugares: [
@@ -142,13 +147,14 @@ export const RECORRIDOS: readonly Recorrido[] = [
       { nombre: 'Sierra de Yeguas', casas: 'cal', puntos: 42, hitos: [['esparragos', 1, 0.62]], parada: 0.47, dice: 'Sierra de Yeguas: casas blancas, olivos y espárragos con feria propia.', cerca: [['Campillos', 'pueblo'], ['Alameda', 'pueblo']] },
       { nombre: 'Osuna', casas: 'cal', via: A92, hitos: [['osuna', -1, 0.9]], dice: 'Arriba, la Colegiata y la universidad antigua. Abajo, nosotros.', cerca: [['Estepa', 'pueblo'], ['El Saucejo', 'pueblo']] },
     ],
-    entre: [{ paisaje: 'vina', zonas: [ATASCO] }, { paisaje: 'olivar', fijo: ['costa', 'Laguna de Fuente de Piedra', 'laguna'] }, { paisaje: 'esparragos', zonas: [VACAS] }, { paisaje: 'olivar', zonas: [VACAS, ATASCO] }],
+    entre: [{ paisaje: 'vina', zonas: [ATASCO] }, { paisaje: 'olivar', fijo: ['costa', 'Laguna de Fuente de Piedra', 'laguna'] }, { paisaje: 'esparragos', zonas: [VACAS] }, { paisaje: 'olivar', autovia: 'Autovía A-92', zonas: [VACAS, ATASCO] }],
     destino: { nombre: 'Sevilla', zona: 'ciudad', puntos: 100, casas: 'cal', via: A92, hitos: [['giralda', -1, 0.8]], dice: '', cerca: [['Marchena', 'pueblo'], ['Carmona', 'pueblo']] },
     fondo: { alto: 0.8, color: '#b7a88f' },
   },
   {
     clave: 'ademuz',
     titulo: 'De Valencia a Teruel',
+    autovia: 'Autovía CV-35',
     sale: 'naranjos',
     ciudad: VALENCIA,
     lugares: [

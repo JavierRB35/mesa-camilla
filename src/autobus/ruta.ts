@@ -4,6 +4,7 @@
  * siempre lo mismo, así que en una ronda todos conducen por el mismo sitio. Sin DOM.
  */
 import { azar } from './azar';
+import { type Bache, socavones } from './baches';
 import { type Guino, GUINOS } from './guinos';
 import type { Hito } from './hitos';
 import { type Casas, type Lugar, type Recorrido, RECORRIDOS, type Via } from './recorridos';
@@ -11,7 +12,7 @@ import { type Casas, type Lugar, type Recorrido, RECORRIDOS, type Via } from './
 /** Metros entre un punto de la carretera y el siguiente. */
 export const PASO = 4;
 
-export type Zona = 'campo' | 'pueblo' | 'vacas' | 'puerto' | 'tunel' | 'costa' | 'atasco' | 'ciudad';
+export type Zona = 'campo' | 'pueblo' | 'vacas' | 'puerto' | 'tunel' | 'costa' | 'atasco' | 'ciudad' | 'autovia';
 /** Lo que se cultiva o crece a los lados. */
 export type Paisaje = 'olivar' | 'naranjos' | 'mancha' | 'castilla' | 'verde' | 'pinar' | 'vina' | 'secano' | 'manzanos' | 'esparragos' | 'platanera' | 'lava' | 'laguna';
 export type Clima = 'dia' | 'tarde' | 'gris' | 'noche';
@@ -72,7 +73,7 @@ export interface EnCalle {
   lado: 1 | -1;
 }
 
-/** Puntos hasta el último tramo: 1,8 km. El destino queda un poco después. */
+/** Puntos hasta el último tramo: 1,8 km, más la autovía si la hay. El destino queda un poco después. */
 const LARGO = 450;
 /** Un cruce: puntos de campo llano que ocupa, los de antes de abrirse y los que los dos lados son iguales. */
 const CRUCE = 50;
@@ -82,12 +83,20 @@ export const ABRE = 32;
 const MONTE = 135;
 const RECTAS: readonly Zona[] = ['pueblo', 'tunel', 'atasco', 'ciudad'];
 /** Hasta dónde se puede uno separar del centro: aceras y paredes no son campo. */
-export const TOPES: Record<Zona, number> = { campo: 9, vacas: 9, atasco: 9, costa: 8, puerto: 7, pueblo: 6, tunel: 4.6, ciudad: 6 };
+export const TOPES: Record<Zona, number> = { campo: 9, vacas: 9, atasco: 9, costa: 8, puerto: 7, pueblo: 6, tunel: 4.6, ciudad: 6, autovia: 4.7 };
+/** Autovía: puntos que ocupa, lo que se ensancha el otro sentido y lo que se puede correr de más (en m/s). */
+export const AUTOVIA = 72;
+export const OTRO_SENTIDO = 4.6;
+const CORRE_MAS = 6;
+/** Hasta dónde deja llegar la mediana. */
+const MEDIANA = 1.45;
 /** Lo que se corre la parada a la derecha en la ciudad, con el carril bus. */
 export const CORRE = 3.5;
 /** Puntos de más del destino por detrás de la marquesina. */
 const COLA = 24;
 
+/** Puntos que ocupa una zona de baches. */
+const ZONA_BACHES = 12;
 /** Puntos de un pueblo, si no se dice otra cosa, y de carretera antes del primero. */
 const PUEBLO = 40;
 const SALIDA = 24;
@@ -115,6 +124,10 @@ export class Ruta {
   private monte: readonly [number, number] | null = null;
   private costas: Tramo[] = [];
   private ciudades: Tramo[] = [];
+  private autovias: Tramo[] = [];
+  /** Baches, agrupados en zonas. */
+  readonly baches: Bache[] = [];
+  private readonly largo: number;
   /** Tramos que son un cruce. */
   private abren: Tramo[] = [];
 
@@ -146,11 +159,12 @@ export class Ruta {
     const largos = lugares.map((l) => (l.zona === 'puerto' ? MONTE + tunel : (l.puntos ?? PUEBLO)));
     const huecos = entre.map((e) => e.sin ?? CRUCE);
     const fin = rec.destino;
+    this.largo = LARGO + AUTOVIA * [rec, ...entre].filter((x) => x.autovia).length;
     // Una ciudad de destino empieza antes, para que dé tiempo a cruzarla.
-    const hasta = LARGO + 20 + COLA - (fin.puntos ?? 20 + COLA);
+    const hasta = this.largo + 20 + COLA - (fin.puntos ?? 20 + COLA);
     const salida = (rec.ciudad?.puntos ?? 0) + (rec.ciudad ? 12 : SALIDA) + Math.floor(r() * 5);
     const suma = (l: readonly number[]) => l.reduce((a, b) => a + b, 0);
-    let sobra = hasta - salida - suma(largos) - suma(huecos);
+    let sobra = hasta - AUTOVIA * [rec, ...entre].filter((x) => x.autovia).length - salida - suma(largos) - suma(huecos);
     const caben = entre.flatMap((e, j) => (e.zonas?.length ? [j] : []));
     const extra = sobra >= 40 && caben.length ? { j: uno(caben), puntos: Math.min(sobra, 55 + Math.floor(r() * 20)) } : null;
     if (extra) sobra -= extra.puntos;
@@ -161,6 +175,7 @@ export class Ruta {
 
     if (rec.ciudad) pon('ciudad', rec.ciudad.puntos!, rec.titulo, rec.sale, { casas: rec.ciudad.casas, hitos: enPuntos(rec.ciudad.hitos, rec.ciudad.puntos!) });
     pon('campo', salida - i, rec.ciudad ? '' : rec.titulo, rec.sale);
+    if (rec.autovia) pon('autovia', AUTOVIA, rec.autovia, rec.sale);
     lugares.forEach((l, j) => {
       const e = entre[j];
       if (l.zona === 'puerto') {
@@ -173,6 +188,7 @@ export class Ruta {
         const puntos = largos[j];
         para(l, pon(l.zona ?? 'pueblo', puntos, l.nombre, l.paisaje ?? e.paisaje, { casas: l.casas, via: l.via, hitos: enPuntos(l.hitos, puntos), guino: GUINOS.find((g) => g.lugar === l.nombre) }));
       }
+      if (e.autovia) pon('autovia', AUTOVIA, e.autovia, e.paisaje);
       const mas = extra?.j === j ? uno(e.zonas!) : null;
       // Unas veces antes del cruce y otras después.
       const antes = r() < 0.5;
@@ -192,13 +208,15 @@ export class Ruta {
     });
     const ultimo = fin.puntos ?? 20 + COLA;
     pon(fin.zona ?? 'pueblo', ultimo, fin.nombre, fin.paisaje ?? entre[entre.length - 1].paisaje, { casas: fin.casas, via: fin.via, hitos: enPuntos(fin.hitos, ultimo) });
-    this.paradas.push({ i: LARGO + 20, nombre: fin.nombre, esperan: 0, dice: '' });
+    this.paradas.push({ i: this.largo + 20, nombre: fin.nombre, esperan: 0, dice: '' });
     pon('campo', 1e9, '', fin.paisaje ?? entre[entre.length - 1].paisaje);
     this.costas = this.tramos.filter((t) => t.zona === 'costa');
     this.ciudades = this.tramos.filter((t) => t.zona === 'ciudad');
+    this.autovias = this.tramos.filter((t) => t.zona === 'autovia');
     this.clima = (['dia', 'tarde', 'gris', 'dia', 'noche'] as const)[Math.floor(r() * 5)];
     this.ponSucesos(r);
     for (const t of this.ciudades) this.ponCalle(t, r);
+    this.ponBaches(r);
   }
 
   /** La misma ruta, yéndose por el lado malo del cruce `n`: un rodeo, y luego todo lo demás igual. */
@@ -224,6 +242,8 @@ export class Ruta {
       fotos: this.fotos.map(lejos),
       calle: this.calle.map((x) => ({ ...x, i: lejos(x.i) })),
       ciudades: tramos.filter((t) => t.zona === 'ciudad'),
+      autovias: tramos.filter((t) => t.zona === 'autovia'),
+      baches: this.baches.map((x) => ({ ...x, s: x.s + (lejos(x.s / PASO) - x.s / PASO) * PASO })),
       monte: this.monte && ([lejos(this.monte[0]), lejos(this.monte[1])] as const),
       costas: tramos.filter((t) => t.zona === 'costa'),
       autoestop: q.gente ? { i: medio, n: q.gente } : null,
@@ -269,13 +289,13 @@ export class Ruta {
       // Lejos de las paradas y de los demás sucesos: que dé tiempo a verlo venir.
       for (let v = 0; v < 12; v++) {
         const i = Math.round(t.desde + (t.hasta - t.desde) * (a + r() * (b - a)));
-        if (i < 40 || i > LARGO - 10 || !lejos(i, 9) || this.cruces.some((q) => i > q.i - 12 && i < q.i + ABRE + 4) || this.sucesos.some((x) => Math.abs(x.s / PASO - i) < 18)) continue;
+        if (i < 40 || i > this.largo - 10 || !lejos(i, 9) || this.cruces.some((q) => i > q.i - 12 && i < q.i + ABRE + 4) || this.sucesos.some((x) => Math.abs(x.s / PASO - i) < 18)) continue;
         this.sucesos.push({ que, s: i * PASO, lado: r() < 0.5 ? 1 : -1, n: que === 'vacas' ? 2 + Math.floor(r() * 3) : que === 'atasco' ? 4 + Math.floor(r() * 4) : 1 });
         return;
       }
     };
     for (const t of this.tramos) {
-      if (t.hasta > LARGO || !t.desde) continue;
+      if (t.hasta > this.largo || !t.desde) continue;
       if (t.zona === 'atasco') pon('atasco', t, 0.6, 0.62);
       if (t.zona === 'vacas') {
         pon('vacas', t, 0.2, 0.45);
@@ -288,8 +308,29 @@ export class Ruta {
         else if (q < 0.7 && !this.recorrido.turistas) pon('vacas', t, 0.25, 0.85);
       }
       if (t.zona === 'pueblo' && r() < 0.35) pon('obras', t, 0.3, 0.8);
+      if (t.zona === 'autovia' && r() < 0.45) pon('obras', t, 0.35, 0.65);
     }
     this.sucesos.sort((a, b) => a.s - b.s);
+  }
+
+  /** Una o dos zonas de baches en carretera abierta: se ven venir, y hay sitio para esquivarlos. */
+  private ponBaches(r: () => number): void {
+    const vale = (i: number, aire: number) => {
+      const t = this.tramo(i);
+      if (!['campo', 'costa', 'vacas'].includes(t.zona) || i + ZONA_BACHES > t.hasta || this.ensanche(i - 2)) return false;
+      if (this.paradas.some((p) => i > p.i - 22 && i < p.i + 6) || this.fotos.some((f) => Math.abs(f - i) < 14) || this.cruces.some((q) => i > q.i - ZONA_BACHES - aire && i < q.i + ABRE + 2)) return false;
+      return this.sucesos.every((x) => Math.abs(x.s / PASO - i - ZONA_BACHES / 2) > aire);
+    };
+    const donde = (aire: number) => Array.from({ length: this.largo - 60 }, (_, k) => 40 + k).filter((i) => vale(i, aire));
+    let caben = donde(14);
+    // En las rutas más llenas, algo más juntos; lo que nunca falta es el sitio para una.
+    for (let aire = 11; !caben.length && aire >= 0; aire -= 3) caben = donde(aire);
+    for (let n = 1 + Math.floor(r() * 2); n && caben.length; n--) {
+      const i = caben[Math.floor(r() * caben.length)];
+      this.baches.push(...socavones(i * PASO, r));
+      caben = caben.filter((k) => Math.abs(k - i) > 80);
+    }
+    this.baches.sort((a, b) => a.s - b.s);
   }
 
   get destino(): number {
@@ -319,7 +360,19 @@ export class Ruta {
   ensanche(i: number): number {
     let e = 0;
     for (const t of this.ciudades) e = Math.max(e, (t.desde ? suave((i - t.desde - 3) / 8) : 1) * suave((t.hasta - i) / 18));
-    return e;
+    return Math.max(e, this.autovia(i));
+  }
+  /** Cuánta autovía hay, de 0 a 1: dos carriles por sentido y mediana. */
+  autovia(i: number): number {
+    let a = 0;
+    for (const t of this.autovias) a = Math.max(a, suave((i - t.desde - 3) / 9) * suave((t.hasta - i) / 18));
+    return a;
+  }
+  /** Hasta dónde se puede ir a cada lado en el metro `s`, y cuánto se puede correr de más. */
+  libre(s: number): { tope: number; izq?: number; corre?: number } {
+    const tope = TOPES[this.zonaEn(s)];
+    const a = this.autovia(s / PASO);
+    return a ? { tope: TOPES.campo + (tope - TOPES.campo) * a, izq: -TOPES.campo + (TOPES.campo + MEDIANA) * a, corre: CORRE_MAS * a } : { tope: this.zonaEn(s) === 'autovia' ? TOPES.campo : tope };
   }
   /** Por dónde va el carril bici: por la acera, y por detrás de las marquesinas. */
   bici(i: number): number {
@@ -342,7 +395,7 @@ export class Ruta {
     const i = s / PASO;
     const sube = this.monte ? 24 * suave((i - this.monte[0]) / 74) * suave((this.monte[1] - i) / 74) : 0;
     // Al Teide todo es cuesta arriba.
-    const teide = this.recorrido.fondo?.teide ? 0.17 * Math.min(i, LARGO) : 0;
+    const teide = this.recorrido.fondo?.teide ? 0.17 * Math.min(i, this.largo) : 0;
     return teide + sube + 4 * Math.sin(s / 95) + 2 * Math.sin(s / 41 + 1) - 2 * Math.sin(1);
   }
   /** La curva más cerrada que se admite: casi recta entre casas, paredes, coches parados y paradas. */
@@ -350,6 +403,6 @@ export class Ruta {
     const z = this.tramo(i).zona;
     if (this.cruceEn(i, ABRE + 3)) return 0;
     if (RECTAS.includes(z) || this.paradas.some((p) => Math.abs(p.i - i) < 9)) return 1 / 320;
-    return z === 'costa' ? 1 / 130 : 1;
+    return z === 'costa' ? 1 / 130 : z === 'autovia' ? 1 / 240 : 1;
   }
 }

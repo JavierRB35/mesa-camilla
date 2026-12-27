@@ -13,13 +13,13 @@ import { Camino } from './camino';
 import { FLECHA_GPS, VOLANTE } from './dibujo';
 import { arruga, DICE_ESTADO, enEuros, estado as chapa, multa, parte, taller } from './danos';
 import { type Ayuda, AYUDAS, CARRIL_BUS, enCampo, nuevoAutobus, paso } from './fisica';
-import { cruce, DE_VUELTA, EN_CIUDAD, DISGUSTO, distancia, elegido, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
+import { cruce, DE_VUELTA, EN_AUTOVIA, EN_CIUDAD, HAY_BACHES, DISGUSTO, distancia, elegido, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
 import { Linea, PLAZAS } from './linea';
 import { guinoEn } from './malla';
 import { ANCHOS, Medidas, Tamano } from './medidas';
 import { moviles } from './moviles';
 import { RECORRIDOS } from './recorridos';
-import { ABRE, PASO, Ruta, TOPES, type Tramo } from './ruta';
+import { ABRE, PASO, Ruta, type Tramo } from './ruta';
 import { type Lance, Trafico } from './trafico';
 import { Vista } from './vista';
 import { type Envio, type Estado, type Faena } from './volante';
@@ -165,6 +165,8 @@ export function autobusScreen(app: App): Screen {
   const encima = h('div', { class: 'encima', hidden: true }, cuadro, gps, tiempo, viaje, aviso, cartel);
   const panel = h('div', { class: 'panel paper' });
   el.append(encima, panel);
+  /** Metro del último bache del que se ha avisado. */
+  let avisado = -1e3;
   let visitado = -1;
   /** Pueblo cuyo cartel de `guinos.ts` ya se ha enseñado arriba. */
   let saludado = -1;
@@ -410,6 +412,7 @@ export function autobusScreen(app: App): Screen {
     medidas = new Medidas();
     tamano.empieza();
     visitado = saludado = -1;
+    avisado = -1e3;
     faenas = {};
     listas.clear();
     lio = 0;
@@ -540,12 +543,13 @@ export function autobusScreen(app: App): Screen {
     const t0 = ruta.tramo(Math.floor(bus.s / PASO));
     trafico.avanza(bus, dt);
     const manda = linea.avanza(bus, mando.pedal, dt);
-    paso(bus, { giro: mando.giro, pedal: manda.pedal }, camino.c.en(bus.s).k, dt, perdido, { tope: TOPES[t0.zona], v: manda.v }, ayuda);
+    paso(bus, { giro: mando.giro, pedal: manda.pedal }, camino.c.en(bus.s).k, dt, perdido, { ...ruta.libre(bus.s), v: manda.v }, ayuda);
     elige();
     if (bus.atras && t > pita) {
       pita = t + 800;
       play('xylo');
     }
+    vista.asoman = linea.aBordo.map((o) => o.color);
     vista.dibuja(camino.c, bus, dt, trafico.cosas, linea.gente, camino.ramas(), camino.buena, trafico.calle);
     volante.style.transform = `rotate(${(bus.giro * 100).toFixed(1)}deg)`;
     // La barra sube en verde al acelerar y baja en rojo al frenar.
@@ -566,7 +570,8 @@ export function autobusScreen(app: App): Screen {
     flecha.style.transform = `rotate(${(lio ? 180 + Math.sin(t / 260) * 100 : giro).toFixed(0)}deg)`;
 
     for (const x of trafico.novedades()) {
-      vista.golpe(x, bus);
+      if (x === 'bache') vista.bache(trafico.fuerza, bus);
+      else vista.golpe(x, bus);
       const quita = linea.golpe(DISGUSTO[x], multa(x, !!trafico.culpable));
       const era = chapa(dano);
       dano += arruga(x);
@@ -585,7 +590,7 @@ export function autobusScreen(app: App): Screen {
         avisa();
       }
       else {
-        play(x === 'vaca' ? 'thud' : x === 'valla' ? 'clonc' : x === 'lado' ? 'zas' : 'slam');
+        play(x === 'vaca' || x === 'bache' ? 'thud' : x === 'valla' ? 'clonc' : x === 'lado' ? 'zas' : 'slam');
         if (x === 'coche' || x === 'frente') play('glass');
         golpes++;
         vibra = VIBRA[x];
@@ -650,12 +655,17 @@ export function autobusScreen(app: App): Screen {
     if (t0.n !== visitado) {
       visitado = t0.n;
       if (t0.zona === 'ciudad' && t0.desde) di(EN_CIUDAD);
+      if (t0.zona === 'autovia') di(EN_AUTOVIA[frases++ % EN_AUTOVIA.length]);
       if (t0.letrero) {
         setText(cartel, t0.letrero);
         delete cartel.dataset.fuera;
         quita = t + 3500;
       }
     }
+    const hoyo = ruta.baches.find((x) => x.s > bus.s);
+    const lejosHoyo = hoyo ? hoyo.s - bus.s : Infinity;
+    if (hoyo && lejosHoyo < 110 && hoyo.s > avisado + 60) di(HAY_BACHES[frases++ % HAY_BACHES.length]);
+    if (hoyo && lejosHoyo < 110) avisado = hoyo.s;
     // El del chalet se repite arriba: yendo deprisa, en la pared dura poco.
     const g = guinoEn(t0);
     if (g?.donde === 'chalet' && saludado !== t0.n && (t0.desde + g.k) * PASO - bus.s < 95) {
@@ -671,7 +681,7 @@ export function autobusScreen(app: App): Screen {
       quita = 0;
       cartel.dataset.fuera = '';
     }
-    const orilla = t0.zona === 'pueblo' || t0.zona === 'ciudad' ? '¡Por la acera no!' : t0.zona === 'tunel' ? '¡Que rozas la pared!' : '¡Por el campo no, que se marean!';
+    const orilla = t0.zona === 'pueblo' || t0.zona === 'ciudad' ? '¡Por la acera no!' : t0.zona === 'tunel' ? '¡Que rozas la pared!' : t0.zona === 'autovia' ? '¡Eso es el arcén!' : '¡Por el campo no, que se marean!';
     const calle = trafico.calle.aviso(bus);
     const cerca = linea.distancia(bus) < linea.frenar(bus) && (bajan || suben) && p !== ruta.destino;
     const texto = linea.fin
@@ -687,7 +697,7 @@ export function autobusScreen(app: App): Screen {
             : enCampo(bus)
               ? orilla
               : bus.x > 4.3 && bus.ancho > 1 && ruta.ensanche(bus.s / PASO + 9) < 0.7
-                ? 'Se acaba el carril bus: a la izquierda'
+                ? t0.zona === 'autovia' ? 'Se acaba el carril: a la izquierda' : 'Se acaba el carril bus: a la izquierda'
               : linea.pasada(bus)
                 ? bus.atras ? 'Marcha atrás…' : 'Te has pasado: sigue frenando'
               : trafico.delante === 'vaca'
@@ -705,9 +715,11 @@ export function autobusScreen(app: App): Screen {
                     : trafico.delante === 'valla'
                       ? '¡Obras! Pasa por la izquierda'
                       : trafico.delante === 'furgo'
-                        ? '¡Doble fila! Pasa por la izquierda'
+                        ? t0.zona === 'autovia' ? '¡Furgoneta averiada! Pasa por la izquierda' : '¡Doble fila! Pasa por la izquierda'
+                      : lejosHoyo < 75
+                        ? 'Baches: esquívalos o ve despacio'
                       : trafico.delante
-                        ? t0.zona === 'ciudad' ? 'Atasco: ve por el carril bus' : 'Atasco: frena, o adelanta'
+                        ? t0.zona === 'ciudad' ? 'Atasco: ve por el carril bus' : t0.zona === 'autovia' ? bus.x > 4.3 ? 'Adelanta por la izquierda' : '' : 'Atasco: frena, o adelanta'
                         : '';
     if (texto) setText(aviso, texto);
     aviso.hidden = !texto;

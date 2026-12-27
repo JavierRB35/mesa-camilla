@@ -35,10 +35,10 @@ export function letrerosDe(ruta: Ruta): Letrero[] {
       l.push({ i, x0: flecha > 0 ? 0.12 : -ancho, x1: flecha > 0 ? ancho : -0.12, y0, y1, z: 0, lineas: parte(mayus(hacia[flecha])), estilo: via?.[1] === 'azul' ? 'autovia' : 'carretera', flecha });
     }
   for (const t of ruta.tramos) {
-    if (!t.desde || !t.letrero || !['pueblo', 'puerto', 'costa', 'campo'].includes(t.zona)) continue;
+    if (!t.desde || !t.letrero || !['pueblo', 'puerto', 'costa', 'campo', 'autovia'].includes(t.zona)) continue;
     const sitio = /^(la|el) /.test(t.letrero) || (t.zona === 'costa' && !t.via);
     const ancho = Math.min(6.4, Math.max(3.6, 0.36 * t.letrero.length + 1));
-    l.push({ i: t.desde + 1, x0: 6.2, x1: 6.2 + ancho, y0: 1.7, y1: t.via ? 3.9 : 3.2, z: 0, lineas: [mayus(t.letrero)], estilo: sitio ? 'sitio' : 'pueblo', via: t.via });
+    l.push({ i: t.desde + 1, x0: 6.2, x1: 6.2 + ancho, y0: 1.7, y1: t.via ? 3.9 : 3.2, z: 0, lineas: t.zona === 'autovia' ? t.letrero.split(' ') : [mayus(t.letrero)], estilo: t.zona === 'autovia' ? 'autovia' : sitio ? 'sitio' : 'pueblo', via: t.via });
     const g = guinoEn(t);
     if (!g) continue;
     // En dos líneas, para que se lea desde el sofá.

@@ -57,8 +57,8 @@ export const nuevoAutobus = (): Autobus => ({ s: 40, x: CARRIL, h: 0, v: 0, giro
 export const enCampo = (b: Autobus): boolean => Math.max(-b.x, b.x - b.ancho) > MEDIA - ANCHO / 2;
 
 /** Velocidad que pide el pedal. */
-export function pide(pedal: number): number {
-  if (pedal >= 0) return PASEO + pedal * (MAXIMA - PASEO);
+export function pide(pedal: number, corre = 0): number {
+  if (pedal >= 0) return PASEO + pedal * (MAXIMA + corre - PASEO);
   return pedal < -0.85 ? 0 : PASEO * (1 + pedal);
 }
 
@@ -68,12 +68,16 @@ const lim = (v: number, m: number) => Math.min(m, Math.max(-m, v));
 export interface Libre {
   tope: number;
   v: number;
+  /** Tope por la izquierda, si hay mediana. */
+  izq?: number;
+  /** Metros por segundo de más, en autovía. */
+  corre?: number;
 }
 
 /** Avanza `dt` segundos. `k` es la curvatura de la carretera (positiva, a la derecha); `parar` lo detiene. */
 export function paso(b: Autobus, mando: { giro: number; pedal: number }, k: number, dt: number, parar = false, libre: Libre = { tope: TOPE, v: Infinity }, ayuda: Ayuda = 'poca'): void {
   const campo = enCampo(b);
-  let quiere = parar ? 0 : pide(mando.pedal);
+  let quiere = parar ? 0 : pide(mando.pedal, libre.corre);
   if (campo) quiere = Math.min(quiere, EN_CAMPO);
   b.frena = b.v > 0.1 && (parar || mando.pedal < 0);
   let freno = parar ? 5 : b.frena ? 4 + 6 * -mando.pedal : campo ? 4 : 1.8;
@@ -88,7 +92,10 @@ export function paso(b: Autobus, mando: { giro: number; pedal: number }, k: numb
   b.frente = (b.v - antes) / dt;
 
   b.giro += (mando.giro - b.giro) * (1 - Math.exp(-dt / 0.08));
-  if (ayuda !== 'mucha') return dirige(b, k, dt, libre.tope, ayuda);
+  if (ayuda !== 'mucha') {
+    dirige(b, k, dt, libre.tope, ayuda);
+    return mediana(b, libre);
+  }
   // El volante pide un rumbo respecto a la carretera: menos cuanto más se corre. Suelto, manda el carril.
   const suelto = 1 - Math.min(1, Math.abs(b.giro) * 2.5);
   const carril = b.x < 0 ? -CARRIL : b.ancho > 2 && b.x > 4 ? CARRIL_BUS : CARRIL;
@@ -101,6 +108,14 @@ export function paso(b: Autobus, mando: { giro: number; pedal: number }, k: numb
   b.s += (b.v * Math.cos(b.h) * dt) / Math.max(0.3, 1 - b.x * k);
   b.x = Math.min(libre.tope + b.ancho, Math.max(-libre.tope, b.x + (b.v * Math.sin(b.h) - EMPUJE * k * b.v * b.v) * dt));
   b.lado = lim(b.v * b.v * k + (b.v * (b.h - h)) / dt, 9);
+  mediana(b, libre);
+}
+
+/** Al otro sentido de la autovía no se pasa. */
+function mediana(b: Autobus, { izq }: Libre): void {
+  if (izq === undefined || b.x >= izq) return;
+  b.x = izq;
+  b.h = Math.max(0, b.h);
 }
 
 /** El volante manda de verdad: la carretera tuerce por su cuenta y hay que seguirla. */

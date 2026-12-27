@@ -4,7 +4,7 @@ Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús i
 
 ## Cómo se juega
 
-- Cada uno entra con su móvil y su nombre (hasta 8). Se conduce **por turnos de dos minutos**, todos por la misma ruta y con la misma gente esperando.
+- Cada uno entra con su móvil y su nombre (hasta 8). Se conduce **por turnos de dos minutos** (diez segundos más si la ruta lleva autovía), todos por la misma ruta y con la misma gente esperando.
 - El GPS dice en voz alta cuál es la siguiente parada, quién baja y quién sube. Hay cuatro paradas y un destino, y 12 plazas.
 - Para recoger gente se frena junto a la marquesina. Con el gas se cierran las puertas antes de tiempo. Si te pasas por poco, sigue frenando: ya parado, el autobús vuelve marcha atrás hasta la parada. A más de 25 metros, la parada se pierde.
 - **Un punto por pasajero entregado y otro si baja contento.** Los golpes, los sustos a los peatones, las curvas deprisa, los frenazos y el campo quitan ánimo. Quien se queda sin su parada baja en la siguiente, y no baja contento.
@@ -42,6 +42,19 @@ A Barcelona y a Sevilla se entra por el centro, y de Valencia se sale por el cen
 - Hay semáforos y un paso de cebra sin semáforo. Los demás coches los respetan. Saltarse uno en rojo cuesta un punto y sale en la factura.
 - **A peatones y ciclistas nunca se les atropella**: si el autobús se les echa encima, saltan a un lado con una voltereta y un grito. Cuesta velocidad y ánimo, no puntos.
 - Los atascos que ponen los demás aquí son dos furgonetas en doble fila, y las obras cortan el carril bus.
+
+### La autovía
+
+Seis de las siete rutas tienen un tramo de casi 300 metros (`AUTOVIA`, en `ruta.ts`; el dibujo, en `autovia.ts`): la AP-7, la A-31, la A-66, la A-6, la A-92 y la CV-35. El Teide no.
+
+- Dos carriles por sentido, con mediana de adelfas. Se corre más: a fondo, unos 130 km/h en vez de 108. El volante y los frenos son los de siempre.
+- Los camiones van por la derecha y los turismos adelantan. Hay que adelantar por la izquierda. Si el autobús se acerca por detrás, algún turismo se aparta.
+- En casi la mitad hay una furgoneta averiada u obras que cortan un carril. Pisar el arcén frena y avisa.
+- Esas rutas dan diez segundos más, porque el tramo se añade al recorrido.
+
+### Los baches
+
+Cada ruta tiene una o dos zonas (`baches.ts`), siempre fuera de los pueblos, las paradas y los cruces, y con su señal antes. Se esquivan con el volante o se pasan despacio. Si se cogen deprisa, el autobús da un bote, saltan las maletas y las cabezas de los pasajeros que se ven por la luneta, vibra el móvil y baja un poco el ánimo. No quitan puntos. A veces se cae una maleta. Para no marear, la cámara solo se mueve la quinta parte de lo que bota el autobús.
 
 ### Los avisos
 
@@ -148,7 +161,8 @@ Al terminar: `adb uninstall app.mesacamilla.tv.autobus`.
 
 ## Sin comprobar
 
-- La fluidez en la Xiaomi con el dibujo aligerado, y la de la ciudad.
+- La fluidez en la Xiaomi con la autovía y los baches. Lo último medido allí es `fc9b7f5`: 3,07 % de fotogramas lentos a 1600 × 900.
+- Cómo se notan los baches en un móvil de verdad.
 - Turnos con varios móviles de verdad: solo con tres simulados.
 - Un iPhone: que Safari acepte el certificado y dé el permiso.
 - Cuánto tarda cada navegador en volver a enseñar el aviso.

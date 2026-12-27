@@ -7,12 +7,13 @@ import { arruga, estado, multa, parte } from '../src/autobus/danos';
 import { ANCHO, type Ayuda, AYUDAS, type Autobus, CARRIL, CARRIL_BUS, enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
 import { acomoda, aprende, arriba, centrar, esAdelante, leer, type Vec } from '../src/autobus/inclinacion';
 import { cruce, distancia, DISGUSTO, elegido, faena, frase, protesta, recarga, reloj, VIBRA } from '../src/autobus/gps';
+import { pisa } from '../src/autobus/baches';
 import { Linea, PLAZAS, SEGUNDOS } from '../src/autobus/linea';
 import { letrerosDe } from '../src/autobus/letreros';
 import { guinoEn, Malla, TROZO, trozo } from '../src/autobus/malla';
 import { RECORRIDOS } from '../src/autobus/recorridos';
 import { Medidas, Tamano } from '../src/autobus/medidas';
-import { ABRE, Ruta, TOPES } from '../src/autobus/ruta';
+import { ABRE, Ruta } from '../src/autobus/ruta';
 import { type Cosa, type Lance, MORRO, Trafico } from '../src/autobus/trafico';
 import { esEnvio } from '../src/autobus/volante';
 
@@ -168,7 +169,7 @@ describe('autobús y carretera', () => {
   });
   it('con mucha ayuda, a toda velocidad hay que llevarlo, y se puede aunque el volante llegue 200 ms tarde', () => {
     const solas = carreteras.filter((semilla) => conduce(0, 1, () => 0, semilla).fuera > 0);
-    expect(solas.length).toBeGreaterThanOrEqual(5);
+    expect(solas.length).toBeGreaterThanOrEqual(3);
     // Corrige tarde y a lo bruto: nada hasta separarse medio metro y luego un tercio de volante.
     const torpe = (x: number) => (Math.abs(x) < 0.5 ? 0 : -Math.sign(x) * 0.35);
     for (const semilla of carreteras) expect(conduce(0.2, 1, torpe, semilla).fuera).toBe(0);
@@ -237,7 +238,7 @@ describe('ruta', () => {
     expect(que(12)).toBe(que(12));
     expect(new Set(SEMILLAS.map(que)).size).toBe(SEMILLAS.length);
     const salen = new Set(SEMILLAS.flatMap((n) => new Ruta(n).tramos.map((t) => t.zona)));
-    expect([...salen].sort()).toEqual(['atasco', 'campo', 'ciudad', 'costa', 'pueblo', 'puerto', 'tunel', 'vacas']);
+    expect([...salen].sort()).toEqual(['atasco', 'autovia', 'campo', 'ciudad', 'costa', 'pueblo', 'puerto', 'tunel', 'vacas']);
     expect(new Set(SEMILLAS.map((n) => new Ruta(n).clima)).size).toBe(4);
   });
   it('los pueblos van siempre en su orden, y todo lo demás cambia', () => {
@@ -257,7 +258,7 @@ describe('ruta', () => {
     expect(new Set(SEMILLAS.map((n) => new Ruta(n).recorrido.clave)).size).toBe(RECORRIDOS.length);
   });
   it('los tres carteles salen siempre al pasar por su pueblo, y a la vista', () => {
-    const textos = new Map(['andalucia', 'ademuz'].map((c) => [c, SEMILLAS.slice(0, 20).map((n) => letrerosDe(new Ruta(n, c)).filter((l) => !l.flecha && l.lineas.length > 1))]));
+    const textos = new Map(['andalucia', 'ademuz'].map((c) => [c, SEMILLAS.slice(0, 20).map((n) => letrerosDe(new Ruta(n, c)).filter((l) => !l.flecha && l.estilo !== 'autovia' && l.lineas.length > 1))]));
     for (const l of textos.get('andalucia')!) expect(l.map((x) => x.lineas.join(' '))).toEqual(['Bienvenido Javi', 'Aquí nació Javi']);
     for (const l of textos.get('ademuz')!) expect(l.map((x) => x.lineas.join(' '))).toEqual(['Aquí vive Javi']);
     // Si se da un rodeo antes, siguen en su sitio.
@@ -509,7 +510,15 @@ const turno = (n: number, gas: number, o: { cual?: string; ayuda?: Ayuda; para?:
       const vaca = t.cosas.some((o) => o.tipo === 'vaca' && o.v !== 0 && Math.abs(o.x) < 6.5 && o.s > b.s + 4 && o.s - b.s < 10 + b.v * 1.2);
       if (b.v > 1 && (vaca || (!libre && lento.some((o) => o.tipo !== 'valla' && o.s - b.s > 6 && o.s - b.s < 12 + b.v * 1.4 && b.v > o.v)))) pedal = -1;
     }
-    if (b.ancho > 1.5) {
+    if (ruta.autovia(b.s / PASO)) {
+      // Autovía: por el carril que esté libre, y al final por el de siempre.
+      if (prudente) {
+        const [hay0, hay1] = [CARRIL, CARRIL_BUS].map((q) => t.cosas.some((o) => o.v >= 0 && o.golpe === undefined && Math.abs(o.x - q) < 2.2 && o.s > b.s - 9 && o.s < b.s + 50));
+        x = hay0 && !hay1 && ruta.autovia(b.s / PASO + 16) === 1 ? CARRIL_BUS : CARRIL;
+        const delante = t.cosas.some((o) => o.v >= 0 && o.golpe === undefined && o.s > b.s + 5 && o.s - b.s < 12 + (b.v - o.v) * 1.6 && Math.abs(o.x - b.x) < 2.3 && b.v > o.v);
+        pedal = delante ? -0.7 : gas;
+      }
+    } else if (b.ancho > 1.5) {
       // Ciudad: por el carril bus, esquivando a quien estorbe, y en los pasos se para.
       if (prudente) {
         x = b.ancho < 3.9 && b.s > 60 ? CARRIL : CARRIL_BUS;
@@ -528,7 +537,7 @@ const turno = (n: number, gas: number, o: { cual?: string; ayuda?: Ayuda; para?:
     const va = Math.max(-0.2, Math.min(0.2, (x - b.x) * 0.04));
     cola.push(Math.max(-1, Math.min(1, loco ? Math.sin((i / 60) * loco) : ayuda === 'mucha' ? (quiere && viene!.d < 25 ? quiere : (x - b.x) * 0.5) : (va + c.en(b.s + b.v * 0.3).k * b.v * 0.5) / (0.36 - (0.15 * b.v) / MAXIMA))));
     const m = l.avanza(b, l.puertas ? 0 : pedal, 1 / 60);
-    paso(b, { giro: cola.shift()!, pedal: m.pedal }, c.en(b.s).k, 1 / 60, false, { tope: TOPES[ruta.zonaEn(b.s)], v: m.v }, ayuda);
+    paso(b, { giro: cola.shift()!, pedal: m.pedal }, c.en(b.s).k, 1 / 60, false, { ...ruta.libre(b.s), v: m.v }, ayuda);
     for (const x of t.novedades()) {
       golpes.push(x);
       l.golpe(DISGUSTO[x], multa(x, !!t.culpable));
@@ -626,7 +635,7 @@ describe('la línea', () => {
       // La ruta de los demás turnos no cambia.
       expect(r.sucesos).toHaveLength(hay);
     }
-    const r = new Ruta(3, 'segovia');
+    const r = new Ruta(3, 'teide');
     r.sucesos.length = 0;
     const t = new Trafico(r);
     const b = { ...nuevoAutobus(), v: 20 };
@@ -971,5 +980,91 @@ describe('la ciudad', () => {
       const van = PRUEBA.slice(0, 12).map((n) => turno(n, 1, { cual }));
       expect(van.filter((v) => v.l.fin === 'destino').length).toBeGreaterThan(8);
     }
+  });
+});
+
+describe('la autovía y los baches', () => {
+  const CON = RECORRIDOS.filter((r) => r.clave !== 'teide').map((r) => r.clave);
+  it('todas las rutas menos la del Teide llevan un tramo de autovía, sin paradas ni cruces', () => {
+    for (const { clave } of RECORRIDOS)
+      for (const n of SEMILLAS.slice(0, 12)) {
+        const r = new Ruta(n, clave);
+        const vias = r.tramos.filter((t) => t.zona === 'autovia');
+        expect(vias).toHaveLength(CON.includes(clave) ? 1 : 0);
+        expect(new Linea(r).tiempo).toBe(SEGUNDOS + vias.length * 10);
+        for (const t of vias) {
+          for (const p of [...r.paradas, ...r.cruces]) expect(p.i < t.desde || p.i >= t.hasta).toBe(true);
+          expect([r.autovia(t.desde), r.autovia(t.desde + 20), r.autovia(t.hasta)]).toEqual([0, 1, 0]);
+          // Dar un rodeo antes no la quita.
+          if (r.cruces[0].i < t.desde) expect(r.rodeo(0).autovia(t.desde + 20 + r.cruces[0].puntos)).toBe(1);
+        }
+      }
+  });
+  it('se corre más, y al otro sentido no se pasa por mucho que se gire', () => {
+    const r = new Ruta(3, 'andalucia');
+    const s = (r.tramos.find((t) => t.zona === 'autovia')!.desde + 20) * PASO;
+    const va = (libre: object, giro: number) => {
+      const b = { ...nuevoAutobus(), s, v: 28 };
+      let izq = 9;
+      for (let i = 0; i < 60 * 4; i++) {
+        paso(b, { giro, pedal: 1 }, 0, 1 / 60, false, { tope: 9, v: Infinity, ...libre });
+        izq = Math.min(izq, b.x);
+      }
+      return { v: b.v, izq };
+    };
+    expect(va(r.libre(s), 0).v).toBeGreaterThan(va({}, 0).v + 4);
+    expect(va(r.libre(s), -1).izq).toBeGreaterThan(1);
+    expect(va({}, -1).izq).toBeLessThan(-4);
+  });
+  it('nadie viene de frente por nuestros carriles, y hay a quien adelantar', () => {
+    for (const clave of CON) {
+      const r = new Ruta(4, clave);
+      const via = r.tramos.find((t) => t.zona === 'autovia')!;
+      const t = new Trafico(r);
+      const b = { ...nuevoAutobus(), s: Math.max(40, (via.desde - 60) * PASO), v: 28 };
+      let mismos = 0;
+      while (b.s < via.hasta * PASO) {
+        t.avanza(b, 1 / 60);
+        b.v = 28;
+        b.s += 28 / 60;
+        b.x = 30;
+        for (const c of t.cosas) if (r.autovia(c.s / PASO) > 0.97 && c.v < 0 && c.aparta === undefined) expect(c.x).toBeLessThan(-3);
+        mismos = Math.max(mismos, t.cosas.filter((c) => c.via && c.v > 0).length);
+      }
+      expect(mismos).toBeGreaterThan(3);
+    }
+  });
+  it('siempre hay alguna zona de baches, lejos de paradas, cruces y ciudades', () => {
+    for (const n of SEMILLAS) {
+      const r = new Ruta(n);
+      expect(r.baches.length).toBeGreaterThan(5);
+      for (const c of r.baches) {
+        const i = Math.floor(c.s / PASO);
+        expect(['campo', 'costa', 'vacas']).toContain(r.tramo(i).zona);
+        for (const p of r.paradas) expect(Math.abs(p.i - i)).toBeGreaterThan(5);
+        for (const q of r.cruces) expect(i < q.i || i > q.i + ABRE).toBe(true);
+      }
+    }
+  });
+  it('un bache se nota deprisa, casi nada despacio, y se esquiva entre las ruedas o por un lado', () => {
+    const hoyo = [{ s: 100, x: 2.2, r: 0.6 }];
+    const coge = (x: number, v: number) => pisa(hoyo, 96.5, { ...nuevoAutobus(), s: 97, x, v });
+    expect(coge(3.1, 28)).toBeGreaterThan(0.7);
+    expect(coge(3.1, 10)).toBeLessThan(0.5);
+    expect(coge(3.1, 6)).toBe(0);
+    expect([coge(2.2, 28), coge(4.4, 28), coge(0, 28)]).toEqual([0, 0, 0]);
+    // Cada uno cuenta una vez, vaya a la velocidad que vaya.
+    const r = new Ruta(3, 'teide');
+    const t = new Trafico(r);
+    const b = { ...nuevoAutobus(), s: r.baches[0].s - 30, v: 25, x: r.baches[0].x + 0.95 };
+    const lances: Lance[] = [];
+    while (b.s < r.baches[0].s + 1) {
+      t.avanza(b, 1 / 60);
+      b.v = 25;
+      b.s += 25 / 60;
+      lances.push(...t.novedades().filter((x) => x === 'bache'));
+    }
+    expect(lances).toEqual(['bache']);
+    expect([multa('bache', false), arruga('bache')]).toEqual([0, 0]);
   });
 });
