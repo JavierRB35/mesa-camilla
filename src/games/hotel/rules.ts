@@ -109,6 +109,9 @@ export const HELP = 200;
 /** Lo mismo cuando se juega con entradas: se paga más a menudo y los hoteles terminados cobran más. Medido con partidas simuladas. */
 export const START_DOORS = 8000;
 export const SALARY_DOORS = 1200;
+/** Con las noches caras (las partidas nuevas): más dinero, para que se note lo que cuesta dormir sin arruinar a media mesa. */
+export const START_DEAR = 12_000;
+export const SALARY_DEAR = 2400;
 export const MAX_STARS = 4;
 /** Desde estas estrellas el hotel tiene piscina (ola de calor). */
 export const POOL_STARS = 3;
@@ -214,6 +217,11 @@ const NIGHT = [0.1, 0.25, 0.5, 0.8, 1.2];
 /** Ahora las primeras estrellas dan poco y la última pega el salto; con el hotel terminado, el lujo se paga. */
 const SHAPE = [0.07, 0.17, 0.3, 0.5, 1];
 const FULL: Record<Rank, number> = { 0: 1.3, 1: 1.65, 2: 2 };
+/** Las de ahora: a Javi le parecían baratas. El hotel terminado cobra un 50 % más que antes y, con pocas estrellas, unas tres veces más. */
+const SHAPE_DEAR = [0.15, 0.28, 0.42, 0.6, 1];
+const FULL_DEAR: Record<Rank, number> = { 0: 1.95, 1: 2.5, 2: 3 };
+/** Lo que se cobra al pasar por la Salida. */
+export const salary = (s: { gates?: number[]; dear?: true; perNight?: boolean }): number => (s.dear ? SALARY_DEAR : s.gates ? SALARY_DOORS : SALARY * scale(s));
 /**
  * Con el dado de las noches se paga de media tres veces y media lo de antes: los precios no se tocan y hay el
  * triple de dinero en todo lo que no son pueblos ni obras (lo eligió Javi). Medido con partidas simuladas.
@@ -221,6 +229,8 @@ const FULL: Record<Rank, number> = { 0: 1.3, 1: 1.65, 2: 2 };
 export const PLENTY = 3;
 /** Por cuánto se multiplica el dinero que se cobra o se paga fuera de las noches: 1 en partidas guardadas de antes. */
 export const scale = (s: { perNight?: boolean }): number => (s.perNight ? PLENTY : 1);
+/** Con qué se mide si una cuenta es grande (acercar el mapa, lluvia de monedas, frase de susto). */
+export const bigness = (s: { perNight?: boolean; dear?: true }): number => scale(s) * (s.dear ? 1.6 : 1);
 /** Noches que se queda uno de media con un dado, y las del puente, que son siempre las mismas. */
 export const MEAN_NIGHTS = 3.5;
 export const BRIDGE_NIGHTS = 3;
@@ -520,6 +530,8 @@ export interface HState {
   seed: number;
   /** Lo que ya ha explicado el narrador (claves de `lecciones.ts`). Sin esto, no explica nada. */
   lessons?: string[];
+  /** Con las noches caras (las partidas nuevas). */
+  dear?: true;
 }
 
 export type Act =
@@ -599,9 +611,9 @@ const tide = (s: When & Pick<Partial<HState>, 'perNight' | 'gates'>, t: number):
   if (s.sky) return high ? PEAK : QUIET;
   return s.gates ? (high ? HIGH : LOW) : s.perNight ? (high ? 1.75 : 0.75) : high ? 1.5 : 1;
 };
-const rate = (s: Pick<Partial<HState>, 'gates'>, t: number, stars: number): number => (s.gates ? FULL[TOWNS[t].rank] * SHAPE[stars] : NIGHT[stars]);
+const rate = (s: Pick<Partial<HState>, 'gates' | 'dear'>, t: number, stars: number): number => (s.dear ? FULL_DEAR[TOWNS[t].rank] * SHAPE_DEAR[stars] : s.gates ? FULL[TOWNS[t].rank] * SHAPE[stars] : NIGHT[stars]);
 /** Lo que cuesta hoy una noche en un pueblo. */
-export function night(s: Pick<HState, 'round' | 'heat' | 'stars' | 'rise' | 'verdicts' | 'closed'> & Partial<Pick<HState, 'plus' | 'owner' | 'half' | 'perNight' | 'gates' | 'vogue' | 'sky'>>, t: number, stars = s.stars[t], pct = s.verdicts?.[t]?.pct ?? 0): number {
+export function night(s: Pick<HState, 'round' | 'heat' | 'stars' | 'rise' | 'verdicts' | 'closed'> & Partial<Pick<HState, 'plus' | 'owner' | 'half' | 'perNight' | 'gates' | 'dear' | 'vogue' | 'sky'>>, t: number, stars = s.stars[t], pct = s.verdicts?.[t]?.pct ?? 0): number {
   if (shut(s, t)) return 0;
   return r10(TOWNS[t].price * rate(s, t, stars) * tide(s, t) * trendOf(s, t) * (1 + climb(s)) * (1 + routeBonus(s, t) / 100) * (1 + pct / 100)) * (s.round <= s.heat && stars >= POOL_STARS ? 2 : 1);
 }
@@ -676,7 +688,7 @@ export function sellable(s: HState, i: number): number[] {
 }
 /** Los hoteles de lujo terminados de `i`, y lo que paga por ellos al pasar por la Salida: una noche normal de cada uno (a medias, la mitad). */
 export const grand = (s: Pick<HState, 'owner' | 'half' | 'stars'>, i: number): number[] => townsOf(s, i).filter((t) => TOWNS[t].rank === 2 && s.stars[t] === MAX_STARS);
-export const upkeep = (s: Pick<HState, 'owner' | 'half' | 'stars' | 'vogue'>, i: number): number => (s.vogue ? grand(s, i).reduce((a, t) => a + (TOWNS[t].price * FULL[2]) / (s.half[t] >= 0 ? 2 : 1), 0) : 0);
+export const upkeep = (s: Pick<HState, 'owner' | 'half' | 'stars' | 'vogue' | 'dear'>, i: number): number => (s.vogue ? grand(s, i).reduce((a, t) => a + (TOWNS[t].price * (s.dear ? FULL_DEAR : FULL)[2]) / (s.half[t] >= 0 ? 2 : 1), 0) : 0);
 export const halfPrice = (s: HState, t: number): number => invested(s, t) / 2;
 
 /** Lo que puede decidir el inspector donde está. */
@@ -725,6 +737,8 @@ export interface HOpts {
   clock?: boolean;
   /** El narrador explica cada cosa la primera vez que pasa. */
   teach?: boolean;
+  /** Con las noches caras. */
+  dear?: boolean;
 }
 
 /** La corta acaba, como mucho, en esta ronda por cada vuelta: con un dado se puede ir muy despacio. */
@@ -763,13 +777,14 @@ export function create(n: number, o: HOpts, seed: number): HState {
     ...(o.laps && !o.inspector ? {} : { out: z(0), verdicts: Array(NT).fill(null), closed: Array(NT).fill(0), stays: [] }),
     ...(o.clock ? { sky: { no: 0, ms: 0, turns: 0 } } : {}),
     ...(o.teach ? { lessons: [] } : {}),
+    ...(o.dear ? { dear: true as const } : {}),
     ...(o.folk ? { folk: o.folk } : {}),
     partners: o.partners && n >= 5,
     race: o.race,
     phase: 'turn',
     turn: 0,
     round: 1,
-    cash: z(o.doors ? START_DOORS : START_CASH * scale(o)).map((c, i) => (o.plus ? c + lateOf(o) * i : c)),
+    cash: z(o.dear ? START_DEAR : o.doors ? START_DOORS : START_CASH * scale(o)).map((c, i) => (o.plus ? c + lateOf(o) * i : c)),
     pos: z(0),
     lap: z(0),
     owner,
@@ -1574,7 +1589,7 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
       if (to < from && !isOut(s, seat)) {
         s.lap[seat]++;
         if (!finale(s)) {
-          const k = (s.gates ? SALARY_DOORS : SALARY * scale(s)) + (last ? HELP * scale(s) : 0);
+          const k = salary(s) + (last ? HELP * scale(s) : 0);
           s.cash[seat] += k;
           add(s, { t: 'salary', seat, k, help: last, lap: s.lap[seat] });
           maintain(s, seat);

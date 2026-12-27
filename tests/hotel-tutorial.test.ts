@@ -6,7 +6,7 @@ import { decide } from '../src/games/hotel/ai';
 import { defaultVariants, meta } from '../src/games/meta';
 import type { TableConfig } from '../src/games/types';
 
-const opts = { laps: 3, partners: true, race: true, plus: true, raw: true, perNight: true, doors: true, dirty: true, inspector: true, clock: true, teach: true };
+const opts = { laps: 3, partners: true, race: true, plus: true, raw: true, perNight: true, doors: true, dirty: true, inspector: true, clock: true, teach: true, dear: true };
 const game = (n = 4, more = {}): HState => create(n, { ...opts, ...more }, 5);
 const SPECIAL = [...new Set(SQUARES.filter((q) => typeof q === 'string' && q !== 'S'))] as Clave[];
 const ALL: Clave[] = ['meta', 'rotulos', 'casillas', 'turno', 'libre', 'noches', 'obra', 'becarios', 'salida', 'mantenimiento', 'subasta', 'entrada', 'trato', 'socios', 'estacion', 'rutas', 'precios', 'puesto', 'banco', ...SPECIAL];
@@ -28,7 +28,7 @@ describe('Pensión completa: el tutorial', () => {
       }
   });
   it('las cifras son las de la partida', () => {
-    expect(say('salida')).toContain('1.200 pesetas');
+    expect(say('salida')).toContain('2.400 pesetas');
     expect(say('F')).toContain('150 pesetas');
     expect(say('L')).toContain('300 pesetas');
     expect(say('I')).toContain('60 pesetas');

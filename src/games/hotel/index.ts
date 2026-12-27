@@ -28,7 +28,7 @@ import {
 } from './rules';
 import { COIN, HotelMap, preloadMap, RAIN, SKY_ICON, SKY_NAME, SNOW, STAR, SUN, type Look, type Spot } from './tablero';
 import { leccion, LEYENDA, rondasDeRepaso, repasos, type Caso, type Clave } from './lecciones';
-import { AIRPORT, between, BRIDGE_NIGHTS, BUSTED, canCard, canScoop, COAST, coastBribe, envelope, FRONT, frontSaves, greasable, KEEPS, SCOOP_STARS, starCost, TRIPLE, doorsFor, doorShare, doorsOf, DOOR_SQUARES, elapse, hostOf, inSeason, MAX_DOORS, placeOf, RANKS, SEASON_MS, skyOf, warm, type Sky } from './rules';
+import { AIRPORT, between, bigness, BRIDGE_NIGHTS, BUSTED, canCard, canScoop, COAST, coastBribe, envelope, FRONT, frontSaves, greasable, KEEPS, SCOOP_STARS, starCost, TRIPLE, doorsFor, doorShare, doorsOf, DOOR_SQUARES, elapse, hostOf, inSeason, MAX_DOORS, placeOf, RANKS, SEASON_MS, skyOf, warm, type Sky } from './rules';
 
 /** Las reglas de «capitalismo descarnado», en su propia hoja del menú. */
 const HOW_RAW = [
@@ -479,8 +479,8 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   /** Lo que dice de su estancia quien acaba de pagar, en el libro de reclamaciones. */
   private complaint(x: Extract<Step, { t: 'pay' }>): string {
     const st = this.look.stars[x.town];
-    const k: Pila = x.k >= 400 * scale(this.s) ? 'carisima' : st === 0 ? 'noche0' : st < 3 ? 'noche1' : 'noche3';
-    return x.k > 0 && !x.verdict ? aVeces(k, x.k >= 400 * scale(this.s) ? 2 : 3) : '';
+    const k: Pila = x.k >= 400 * bigness(this.s) ? 'carisima' : st === 0 ? 'noche0' : st < 3 ? 'noche1' : 'noche3';
+    return x.k > 0 && !x.verdict ? aVeces(k, x.k >= 400 * bigness(this.s) ? 2 : 3) : '';
   }
 
   // ---------- Contar lo que ha pasado ----------
@@ -1509,7 +1509,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     if (!this.alive) return;
     this.map.mark(x.town);
     // Las noches caras se ven de cerca antes del cartel.
-    const m = scale(this.s);
+    const m = bigness(this.s);
     const near = x.k >= 300 * m && !again && !x.rolled;
     const car = this.map.carAt(x.seat);
     if (near) void this.map.zoom([(car[0] + SITES[x.town].c[0]) / 2, (car[1] + SITES[x.town].c[1]) / 2 - 40], 1.45, this.dur(620));
@@ -1580,7 +1580,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.map.mark(x.town);
     const [cx, cy] = this.map.carAt(x.seat);
     // Los pueblos caros se ven de cerca antes del cartel.
-    if (x.door === undefined && bill({ ...this.s, round: this.round, sky: this.sky }, x.town) >= 300 * scale(this.s)) {
+    if (x.door === undefined && bill({ ...this.s, round: this.round, sky: this.sky }, x.town) >= 300 * bigness(this.s)) {
       await this.map.zoom([(cx + SITES[x.town].c[0]) / 2, (cy + SITES[x.town].c[1]) / 2 - 40], 1.45, this.dur(620));
       await this.beat(400);
       if (!this.alive) return;
@@ -2704,7 +2704,7 @@ export const HOTEL: GameDef<HState> = {
   name: 'Pensión completa',
   min: 2,
   max: 6,
-  create: (cfg, seed) => create(cfg.seats.length, { laps: cfg.variants.partida === 'uno' ? 0 : cfg.quick ? 2 : Number(cfg.variants.vueltas ?? 3), rise: cfg.quick ? RISE_FROM_QUICK : RISE_FROM, partners: cfg.variants.socios !== 'no', race: cfg.variants.movil === 'si', plus: true, perNight: true, doors: true, inspector: true, clock: true, raw: cfg.variants.crudo !== 'no', dirty: cfg.variants.corrupcion !== 'no', teach: cfg.variants.explica !== 'no', folk: cfg.variants.retos === 'no' ? undefined : cfg.seats.flatMap((x, i) => (x.kind === 'persona' ? [i] : [])) }, seed),
+  create: (cfg, seed) => create(cfg.seats.length, { laps: cfg.variants.partida === 'uno' ? 0 : cfg.quick ? 2 : Number(cfg.variants.vueltas ?? 3), rise: cfg.quick ? RISE_FROM_QUICK : RISE_FROM, partners: cfg.variants.socios !== 'no', race: cfg.variants.movil === 'si', plus: true, perNight: true, doors: true, inspector: true, clock: true, dear: true, raw: cfg.variants.crudo !== 'no', dirty: cfg.variants.corrupcion !== 'no', teach: cfg.variants.explica !== 'no', folk: cfg.variants.retos === 'no' ? undefined : cfg.seats.flatMap((x, i) => (x.kind === 'persona' ? [i] : [])) }, seed),
   summary,
   thumb,
   view: HotelView,

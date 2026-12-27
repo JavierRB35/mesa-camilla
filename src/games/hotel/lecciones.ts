@@ -3,7 +3,7 @@
  * están los textos, sacados de las reglas de la partida; cuándo sale cada uno lo decide `index.ts`.
  * Cada explicación sale una vez por partida (`HState.lessons`) y son una o dos frases: se oyen enteras.
  */
-import { doorShare, HELP, MAX_DOORS, night, PER_STAR, ROUTE_ALL, ROUTE_SOME, SALARY, SALARY_DOORS, scale, SEASON_MS, skyOf, SQUARES, TOWNS, warm, type HState } from './rules';
+import { doorShare, HELP, MAX_DOORS, night, PER_STAR, ROUTE_ALL, ROUTE_SOME, salary, scale, SEASON_MS, skyOf, SQUARES, TOWNS, warm, type HState } from './rules';
 import { SKY_NAME } from './tablero';
 
 /** Las de las casillas llevan la letra de su casilla. */
@@ -65,7 +65,7 @@ export function leccion(k: Clave, s: HState, c: Caso = {}): Leccion {
     case 'becarios':
       return { title: 'Los becarios', text: 'Con becarios, la obra cuesta la mitad. Pero se tira un dado: con un uno o un dos, se cae y se pierde el dinero.' };
     case 'salida':
-      return { title: 'La Salida', text: `Cada vez que pasas por la Salida cobras ${pesetas(s.gates ? SALARY_DOORS : SALARY * x)}. Si vas en último lugar, ${pesetas(HELP * x)} más.` };
+      return { title: 'La Salida', text: `Cada vez que pasas por la Salida cobras ${pesetas(salary(s))}. Si vas en último lugar, ${pesetas(HELP * x)} más.` };
     case 'mantenimiento':
       return { title: 'El mantenimiento', text: 'Un hotel de lujo terminado cobra mucho, pero hay que mantenerlo: al pasar por la Salida, su dueño paga lo que vale una noche.' };
     case 'subasta':
