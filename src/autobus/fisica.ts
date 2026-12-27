@@ -25,6 +25,8 @@ export interface Autobus {
   frena: boolean;
   /** Metros por segundo hacia atrás, solo para volver a una parada que se ha pasado. */
   atras: number;
+  /** Asfalto de más a la derecha: en la ciudad, el carril bus. */
+  ancho: number;
 }
 
 /** Medio ancho del asfalto y tope del campo a cada lado. */
@@ -32,6 +34,9 @@ export const MEDIA = 4.6;
 export const TOPE = 9;
 /** Centro de cada carril. */
 export const CARRIL = 2.2;
+/** Centro del carril bus, y lo que ensancha la calzada. */
+export const CARRIL_BUS = 6.4;
+export const ENSANCHE = 4;
 /** Medio ancho del autobús. */
 export const ANCHO = 1.25;
 /** Sin tocar el pedal va de paseo: así no hay que sostener el móvil inclinado todo el rato. */
@@ -47,9 +52,9 @@ const EMPUJE = 0.16;
 const AYUDA = 0.035;
 const AYUDA_MAX = 0.045;
 
-export const nuevoAutobus = (): Autobus => ({ s: 40, x: CARRIL, h: 0, v: 0, giro: 0, lado: 0, frente: 0, frena: false, atras: 0 });
+export const nuevoAutobus = (): Autobus => ({ s: 40, x: CARRIL, h: 0, v: 0, giro: 0, lado: 0, frente: 0, frena: false, atras: 0, ancho: 0 });
 
-export const enCampo = (b: Autobus): boolean => Math.abs(b.x) > MEDIA - ANCHO / 2;
+export const enCampo = (b: Autobus): boolean => Math.max(-b.x, b.x - b.ancho) > MEDIA - ANCHO / 2;
 
 /** Velocidad que pide el pedal. */
 export function pide(pedal: number): number {
@@ -86,7 +91,7 @@ export function paso(b: Autobus, mando: { giro: number; pedal: number }, k: numb
   if (ayuda !== 'mucha') return dirige(b, k, dt, libre.tope, ayuda);
   // El volante pide un rumbo respecto a la carretera: menos cuanto más se corre. Suelto, manda el carril.
   const suelto = 1 - Math.min(1, Math.abs(b.giro) * 2.5);
-  const carril = b.x < 0 ? -CARRIL : CARRIL;
+  const carril = b.x < 0 ? -CARRIL : b.ancho > 2 && b.x > 4 ? CARRIL_BUS : CARRIL;
   let rumbo = b.giro * (0.34 - 0.15 * (b.v / MAXIMA)) + suelto * lim((carril - b.x) * AYUDA, AYUDA_MAX);
   // Por el campo, la cuneta lo devuelve al asfalto.
   if (campo) rumbo -= Math.sign(b.x) * 0.1;
@@ -94,7 +99,7 @@ export function paso(b: Autobus, mando: { giro: number; pedal: number }, k: numb
   b.h += (rumbo - b.h) * (1 - Math.exp(-dt / 0.22));
 
   b.s += (b.v * Math.cos(b.h) * dt) / Math.max(0.3, 1 - b.x * k);
-  b.x = lim(b.x + (b.v * Math.sin(b.h) - EMPUJE * k * b.v * b.v) * dt, libre.tope);
+  b.x = Math.min(libre.tope + b.ancho, Math.max(-libre.tope, b.x + (b.v * Math.sin(b.h) - EMPUJE * k * b.v * b.v) * dt));
   b.lado = lim(b.v * b.v * k + (b.v * (b.h - h)) / dt, 9);
 }
 
@@ -113,8 +118,9 @@ function dirige(b: Autobus, k: number, dt: number, tope: number, ayuda: 'poca' |
   }
   b.h = lim(b.h - k * ds, 0.9);
   b.lado = lim((b.v * (b.h - antes + k * ds)) / dt, 9);
-  if (Math.abs(b.x) > tope) {
-    b.x = Math.sign(b.x) * tope;
+  const max = b.x > 0 ? tope + b.ancho : tope;
+  if (Math.abs(b.x) > max) {
+    b.x = Math.sign(b.x) * max;
     if (b.h * b.x > 0) b.h = 0;
   }
 }

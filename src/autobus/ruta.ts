@@ -11,7 +11,7 @@ import { type Casas, type Lugar, type Recorrido, RECORRIDOS, type Via } from './
 /** Metros entre un punto de la carretera y el siguiente. */
 export const PASO = 4;
 
-export type Zona = 'campo' | 'pueblo' | 'vacas' | 'puerto' | 'tunel' | 'costa' | 'atasco';
+export type Zona = 'campo' | 'pueblo' | 'vacas' | 'puerto' | 'tunel' | 'costa' | 'atasco' | 'ciudad';
 /** Lo que se cultiva o crece a los lados. */
 export type Paisaje = 'olivar' | 'naranjos' | 'mancha' | 'castilla' | 'verde' | 'pinar' | 'vina' | 'secano' | 'manzanos' | 'esparragos' | 'platanera' | 'lava' | 'laguna';
 export type Clima = 'dia' | 'tarde' | 'gris' | 'noche';
@@ -62,6 +62,16 @@ export interface Suceso {
   n: number;
 }
 
+/** Lo que hay en la calle: pasos con semáforo o sin él, alguien en doble fila en el carril bus y ciclistas. */
+export interface EnCalle {
+  i: number;
+  que: 'semaforo' | 'paso' | 'doble' | 'bici';
+  tipo?: 'verde' | 'rojo' | 'cambia';
+  /** Gente que cruza, y por qué lado sale. Las bicis de la derecha van por su carril; las otras, por el del autobús. */
+  n: number;
+  lado: 1 | -1;
+}
+
 /** Puntos hasta el último tramo: 1,8 km. El destino queda un poco después. */
 const LARGO = 450;
 /** Un cruce: puntos de campo llano que ocupa, los de antes de abrirse y los que los dos lados son iguales. */
@@ -70,9 +80,13 @@ const ANTES = 14;
 export const ABRE = 32;
 /** Puntos de puerto, sin contar el túnel. */
 const MONTE = 135;
-const RECTAS: readonly Zona[] = ['pueblo', 'tunel', 'atasco'];
+const RECTAS: readonly Zona[] = ['pueblo', 'tunel', 'atasco', 'ciudad'];
 /** Hasta dónde se puede uno separar del centro: aceras y paredes no son campo. */
-export const TOPES: Record<Zona, number> = { campo: 9, vacas: 9, atasco: 9, costa: 8, puerto: 7, pueblo: 6, tunel: 4.6 };
+export const TOPES: Record<Zona, number> = { campo: 9, vacas: 9, atasco: 9, costa: 8, puerto: 7, pueblo: 6, tunel: 4.6, ciudad: 6 };
+/** Lo que se corre la parada a la derecha en la ciudad, con el carril bus. */
+export const CORRE = 3.5;
+/** Puntos de más del destino por detrás de la marquesina. */
+const COLA = 24;
 
 /** Puntos de un pueblo, si no se dice otra cosa, y de carretera antes del primero. */
 const PUEBLO = 40;
@@ -88,6 +102,8 @@ export class Ruta {
   readonly paradas: Parada[] = [];
   readonly sucesos: Suceso[] = [];
   readonly cruces: Cruce[] = [];
+  /** Semáforos, pasos de cebra, doble fila y bicis de las ciudades. */
+  readonly calle: EnCalle[] = [];
   /** Lo que solo hay en el último rodeo: gente haciendo autoestop (punto y cuántos) o vacas. */
   autoestop: { i: number; n: number } | null = null;
   extra: Suceso | null = null;
@@ -98,6 +114,7 @@ export class Ruta {
   /** Primer punto y último de la montaña, si la hay. */
   private monte: readonly [number, number] | null = null;
   private costas: Tramo[] = [];
+  private ciudades: Tramo[] = [];
   /** Tramos que son un cruce. */
   private abren: Tramo[] = [];
 
@@ -128,9 +145,12 @@ export class Ruta {
     const tunel = r() < 0.7 ? 20 + Math.floor(r() * 9) : 0;
     const largos = lugares.map((l) => (l.zona === 'puerto' ? MONTE + tunel : (l.puntos ?? PUEBLO)));
     const huecos = entre.map((e) => e.sin ?? CRUCE);
-    const salida = SALIDA + Math.floor(r() * 5);
+    const fin = rec.destino;
+    // Una ciudad de destino empieza antes, para que dé tiempo a cruzarla.
+    const hasta = LARGO + 20 + COLA - (fin.puntos ?? 20 + COLA);
+    const salida = (rec.ciudad?.puntos ?? 0) + (rec.ciudad ? 12 : SALIDA) + Math.floor(r() * 5);
     const suma = (l: readonly number[]) => l.reduce((a, b) => a + b, 0);
-    let sobra = LARGO - salida - suma(largos) - suma(huecos);
+    let sobra = hasta - salida - suma(largos) - suma(huecos);
     const caben = entre.flatMap((e, j) => (e.zonas?.length ? [j] : []));
     const extra = sobra >= 40 && caben.length ? { j: uno(caben), puntos: Math.min(sobra, 55 + Math.floor(r() * 20)) } : null;
     if (extra) sobra -= extra.puntos;
@@ -139,7 +159,8 @@ export class Ruta {
     const van = reciben.length ? reciben : entre.flatMap((e, j) => (e.sin === 0 ? [] : [j]));
     van.forEach((j, k) => (huecos[j] += Math.floor(sobra / van.length) + (k < sobra % van.length ? 1 : 0)));
 
-    pon('campo', salida, rec.titulo, rec.sale);
+    if (rec.ciudad) pon('ciudad', rec.ciudad.puntos!, rec.titulo, rec.sale, { casas: rec.ciudad.casas, hitos: enPuntos(rec.ciudad.hitos, rec.ciudad.puntos!) });
+    pon('campo', salida - i, rec.ciudad ? '' : rec.titulo, rec.sale);
     lugares.forEach((l, j) => {
       const e = entre[j];
       if (l.zona === 'puerto') {
@@ -168,13 +189,15 @@ export class Ruta {
       }
       if (!antes) zona();
     });
-    const fin = rec.destino;
-    pon(fin.zona ?? 'pueblo', 44, fin.nombre, fin.paisaje ?? entre[entre.length - 1].paisaje, { casas: fin.casas, via: fin.via, hitos: enPuntos(fin.hitos, 44) });
+    const ultimo = fin.puntos ?? 20 + COLA;
+    pon(fin.zona ?? 'pueblo', ultimo, fin.nombre, fin.paisaje ?? entre[entre.length - 1].paisaje, { casas: fin.casas, via: fin.via, hitos: enPuntos(fin.hitos, ultimo) });
     this.paradas.push({ i: LARGO + 20, nombre: fin.nombre, esperan: 0, dice: '' });
     pon('campo', 1e9, '', fin.paisaje ?? entre[entre.length - 1].paisaje);
     this.costas = this.tramos.filter((t) => t.zona === 'costa');
+    this.ciudades = this.tramos.filter((t) => t.zona === 'ciudad');
     this.clima = (['dia', 'tarde', 'gris', 'dia', 'noche'] as const)[Math.floor(r() * 5)];
     this.ponSucesos(r);
+    for (const t of this.ciudades) this.ponCalle(t, r);
   }
 
   /** La misma ruta, yéndose por el lado malo del cruce `n`: un rodeo, y luego todo lo demás igual. */
@@ -198,6 +221,8 @@ export class Ruta {
       sucesos: this.sucesos.map((x) => ({ ...x, s: lejos(x.s / PASO) * PASO })),
       cruces: this.cruces.map((x, m) => (m === n ? { ...x, lado: -x.bueno as 1 | -1 } : { ...x, i: lejos(x.i) })),
       fotos: this.fotos.map(lejos),
+      calle: this.calle.map((x) => ({ ...x, i: lejos(x.i) })),
+      ciudades: tramos.filter((t) => t.zona === 'ciudad'),
       monte: this.monte && ([lejos(this.monte[0]), lejos(this.monte[1])] as const),
       costas: tramos.filter((t) => t.zona === 'costa'),
       autoestop: q.gente ? { i: medio, n: q.gente } : null,
@@ -207,6 +232,25 @@ export class Ruta {
   /** El cruce en el que está el punto `i`, contando la recta de antes y hasta `luego` puntos después. */
   cruceEn(i: number, luego = 56): Cruce | undefined {
     return this.cruces.find((q) => i >= q.i - 10 && i < q.i + luego);
+  }
+
+  /** Cada cien metros, un paso: siempre alguno con semáforo y alguno sin él. Entre medias, alguien estorbando. */
+  private ponCalle(t: Tramo, r: () => number): void {
+    const fin = Math.min(t.hasta, this.paradas[this.destino].i - 4) - 12;
+    const desde = Math.max(t.desde, 8) + 16;
+    const n = Math.max(2, Math.floor((fin - desde) / 22) + 1);
+    const hueco = (fin - desde) / Math.max(1, n - 1);
+    const luces = (['rojo', 'cambia', 'verde'] as const).map((tipo) => [r(), tipo] as const).sort((a, b) => a[0] - b[0]);
+    const sinLuz = Math.floor(r() * n);
+    const lado = () => (r() < 0.5 ? 1 : -1);
+    for (let j = 0, k = 0; j < n; j++) {
+      const i = Math.round(desde + j * hueco + (r() - 0.5) * 4);
+      this.calle.push(j === sinLuz ? { i, que: 'paso', n: 1 + Math.floor(r() * 3), lado: lado() } : { i, que: 'semaforo', tipo: luces[k++ % 3][1], n: 2 + Math.floor(r() * 3), lado: lado() });
+      // En el carril bus, a mitad de manzana: una furgoneta que «es un momento», o una bici que se ha colado.
+      if (j < n - 1) this.calle.push({ i: Math.round(i + hueco * (0.45 + r() * 0.12)), que: r() < 0.72 ? 'doble' : 'bici', n: 1, lado: -1 });
+    }
+    for (let i = desde - 6; i < fin; i += 9 + Math.floor(r() * 9)) this.calle.push({ i, que: 'bici', n: 1, lado: 1 });
+    this.calle.sort((a, b) => a.i - b.i);
   }
 
   private ponSucesos(r: () => number): void {
@@ -260,6 +304,18 @@ export class Ruta {
     let l = suave((i - a) / 26) * suave((b - i) / 26);
     for (const q of this.cruces) l *= 1 - suave((i - q.i + 40) / 26) * suave((q.i + ABRE + 50 - i) / 26);
     return l;
+  }
+  /** Cuánto se ha ensanchado ya la calle con el carril bus, de 0 a 1. Al empezar la ruta ya está. */
+  ensanche(i: number): number {
+    let e = 0;
+    for (const t of this.ciudades) e = Math.max(e, (t.desde ? suave((i - t.desde - 3) / 8) : 1) * suave((t.hasta - i) / 18));
+    return e;
+  }
+  /** Por dónde va el carril bici: por la acera, y por detrás de las marquesinas. */
+  bici(i: number): number {
+    let e = 0;
+    for (const p of this.paradas) e = Math.max(e, 1 - suave((Math.abs(p.i - i) - 2) / 3));
+    return 10.6 + 2 * e;
   }
   /** Cuánto mar hay a la izquierda, de 0 a 1. */
   mar(i: number): number {

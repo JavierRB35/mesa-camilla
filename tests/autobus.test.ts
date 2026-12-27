@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { azar } from '../src/autobus/azar';
+import { SALTO } from '../src/autobus/calle';
 import { Camino } from '../src/autobus/camino';
 import { Carretera, PASO, RADIO } from '../src/autobus/carretera';
 import { arruga, estado, multa, parte } from '../src/autobus/danos';
-import { type Ayuda, AYUDAS, type Autobus, CARRIL, enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
+import { ANCHO, type Ayuda, AYUDAS, type Autobus, CARRIL, CARRIL_BUS, enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
 import { acomoda, aprende, arriba, centrar, esAdelante, leer, type Vec } from '../src/autobus/inclinacion';
 import { cruce, distancia, DISGUSTO, elegido, faena, frase, protesta, recarga, reloj, VIBRA } from '../src/autobus/gps';
 import { Linea, PLAZAS, SEGUNDOS } from '../src/autobus/linea';
@@ -12,7 +13,7 @@ import { trozo } from '../src/autobus/malla';
 import { RECORRIDOS } from '../src/autobus/recorridos';
 import { Medidas } from '../src/autobus/medidas';
 import { ABRE, Ruta, TOPES } from '../src/autobus/ruta';
-import { type Cosa, type Lance, Trafico } from '../src/autobus/trafico';
+import { type Cosa, type Lance, MORRO, Trafico } from '../src/autobus/trafico';
 import { esEnvio } from '../src/autobus/volante';
 
 const RAD = Math.PI / 180;
@@ -236,7 +237,7 @@ describe('ruta', () => {
     expect(que(12)).toBe(que(12));
     expect(new Set(SEMILLAS.map(que)).size).toBe(SEMILLAS.length);
     const salen = new Set(SEMILLAS.flatMap((n) => new Ruta(n).tramos.map((t) => t.zona)));
-    expect([...salen].sort()).toEqual(['atasco', 'campo', 'costa', 'pueblo', 'puerto', 'tunel', 'vacas']);
+    expect([...salen].sort()).toEqual(['atasco', 'campo', 'ciudad', 'costa', 'pueblo', 'puerto', 'tunel', 'vacas']);
     expect(new Set(SEMILLAS.map((n) => new Ruta(n).clima)).size).toBe(4);
   });
   it('los pueblos van siempre en su orden, y todo lo demás cambia', () => {
@@ -326,7 +327,7 @@ describe('ruta', () => {
 describe('choques', () => {
   const escena = (o: Partial<Cosa>, bus: Partial<Autobus> = {}) => {
     const b = { ...nuevoAutobus(), v: 20, ...bus };
-    const r = new Ruta(3);
+    const r = new Ruta(3, 'segovia');
     r.sucesos.length = 0;
     const t = new Trafico(r);
     t.cosas.push({ tipo: 'coche', s: b.s + 9, x: CARRIL, v: 0, largo: 4.2, ancho: 1.7, color: 0, de: -1, ...o });
@@ -392,12 +393,12 @@ describe('choques', () => {
 });
 
 /** Conduce un turno entero, con el volante 150 ms tarde. `prudente` esquiva y frena; si no, embiste. */
-const turno = (n: number, gas: number, o: { ayuda?: Ayuda; para?: (p: number) => boolean; prudente?: boolean; loco?: number; ponen?: number; pica?: boolean } = {}) => {
-  const { ayuda = 'poca', para = () => true, prudente = true, loco = 0, ponen = 0, pica = false } = o;
+const turno = (n: number, gas: number, o: { cual?: string; ayuda?: Ayuda; para?: (p: number) => boolean; prudente?: boolean; loco?: number; ponen?: number; pica?: boolean } = {}) => {
+  const { ayuda = 'poca', para = () => true, prudente = true, loco = 0, ponen = 0, pica = false, cual } = o;
   const rnd = azar(n + 77);
   let puestos = 0;
   let dano = 0;
-  let ruta = new Ruta(n);
+  let ruta = new Ruta(n, cual);
   let rodeos = 0;
   const m0 = new Camino(ruta);
   const [b, t, l] = [nuevoAutobus(), new Trafico(ruta), new Linea(ruta, ayuda === 'mucha')];
@@ -426,6 +427,18 @@ const turno = (n: number, gas: number, o: { ayuda?: Ayuda; para?: (p: number) =>
       if (lento.length) x = libre ? -1.8 : lento[0].tipo === 'valla' ? 0.1 : x;
       const vaca = t.cosas.some((o) => o.tipo === 'vaca' && o.v !== 0 && Math.abs(o.x) < 6.5 && o.s > b.s + 4 && o.s - b.s < 10 + b.v * 1.2);
       if (b.v > 1 && (vaca || (!libre && lento.some((o) => o.tipo !== 'valla' && o.s - b.s > 6 && o.s - b.s < 12 + b.v * 1.4 && b.v > o.v)))) pedal = -1;
+    }
+    if (b.ancho > 1.5) {
+      // Ciudad: por el carril bus, esquivando a quien estorbe, y en los pasos se para.
+      if (prudente) {
+        x = b.ancho < 3.9 && b.s > 60 ? CARRIL : CARRIL_BUS;
+        pedal = Math.min(gas, b.v > 17 ? 0 : 1);
+        const estorba = [...t.cosas.filter((o) => o.tipo === 'furgo' && o.golpe === undefined), ...t.calle.vecinos.filter((o) => o.bici && o.x < 8.6 && o.salto === undefined)].some((o) => o.s > b.s - 9 && o.s < b.s + 45);
+        if (estorba) x = 4.9;
+        const delante = t.cosas.find((o) => o.v >= 0 && o.golpe === undefined && o.s > b.s + 5 && o.s - b.s < 10 + (b.v * b.v) / 14 && Math.abs(o.x - b.x) < 2.2 && b.v > o.v);
+        const d = Math.min(...t.calle.pasos.filter((p) => p.s - b.s > 5.5 && ((p.luz && p.luz !== 'verde') || (!p.luz && t.calle.vecinos.some((v) => v.de === p && v.salto === undefined && v.x > -3 && v.x < 8.8)))).map((p) => p.s - b.s));
+        if ((delante && b.v > 6) || d < 9 + (b.v * b.v) / 15) pedal = -1;
+      }
     }
     // Al cruce se llega por el lado que toca.
     const quiere = viene && viene.d < 60 ? viene.q.bueno * (pica ? -1 : 1) : 0;
@@ -530,7 +543,7 @@ describe('la línea', () => {
       // La ruta de los demás turnos no cambia.
       expect(r.sucesos).toHaveLength(hay);
     }
-    const r = new Ruta(3);
+    const r = new Ruta(3, 'segovia');
     r.sucesos.length = 0;
     const t = new Trafico(r);
     const b = { ...nuevoAutobus(), v: 20 };
@@ -718,5 +731,103 @@ describe('envíos y medidas', () => {
     const r = m.resumen();
     expect(r.fps).toBe(58);
     expect(r).toMatchObject({ lentos: 1, peor: 80, retraso: 13, parones: 1 });
+  });
+});
+
+describe('la ciudad', () => {
+  const CON = ['mediterraneo', 'andalucia', 'mancha', 'ademuz'];
+  const calle = (b: Autobus, t: Trafico, seg: number, pedal = 0) => {
+    const van: Lance[] = [];
+    for (let i = 0; i < seg * 60; i++) {
+      t.avanza(b, 1 / 60);
+      paso(b, { giro: 0, pedal }, 0, 1 / 60);
+      van.push(...t.novedades());
+    }
+    return van;
+  };
+  /** Un paso de cebra delante del autobús, sin nada más en la calle. */
+  const cruce = (tipo?: 'rojo' | 'verde') => {
+    const r = new Ruta(3, 'mancha');
+    r.calle.length = 0;
+    const t = new Trafico(r);
+    const b = { ...nuevoAutobus(), s: 60, x: CARRIL_BUS, v: 14 };
+    t.avanza(b, 1 / 60);
+    t.cosas.length = 0;
+    t.calle.pon({ i: 27, que: tipo ? 'semaforo' : 'paso', tipo, n: 3, lado: 1 }, r);
+    return { b, t };
+  };
+  it('cuatro rutas pasan por una capital, con su carril bus, semáforos, un paso de cebra y alguien en doble fila', () => {
+    for (const cual of CON)
+      for (const n of PRUEBA) {
+        const r = new Ruta(n, cual);
+        const t = r.tramos.find((x) => x.zona === 'ciudad')!;
+        expect(r.ensanche((t.desde + t.hasta) / 2)).toBe(1);
+        expect(r.ensanche(t.hasta)).toBe(0);
+        const que = r.calle.map((x) => x.que);
+        expect(que).toContain('semaforo');
+        expect(que.filter((q) => q === 'paso')).toHaveLength(1);
+        for (const x of r.calle) {
+          expect(r.tramo(x.i).zona).toBe('ciudad');
+          if (x.que !== 'bici') for (const p of r.paradas) expect(Math.abs(p.i - x.i)).toBeGreaterThan(9);
+        }
+        expect(r.tramos.at(-2)!.hasta).toBeGreaterThan(r.paradas[r.destino].i);
+        // Sin huecos ni tramos encimados.
+        r.tramos.forEach((x, j) => j && expect(x.desde).toBe(r.tramos[j - 1].hasta));
+        for (const x of r.tramos) expect(x.hasta).toBeGreaterThan(x.desde);
+      }
+  });
+  it('por el carril bus se adelanta a la fila sin salirse a la acera', () => {
+    const r = new Ruta(5, 'mancha');
+    const t = new Trafico(r);
+    const b = { ...nuevoAutobus(), s: 40, x: CARRIL_BUS, v: 14 };
+    calle(b, t, 0.1);
+    expect(enCampo(b)).toBe(false);
+    expect(enCampo({ ...b, x: 9.5 })).toBe(true);
+    const fila = t.cosas.filter((c) => c.urbano);
+    expect(fila.length).toBeGreaterThan(8);
+    for (const c of fila) expect(Math.abs(c.x - b.x)).toBeGreaterThan(ANCHO + c.ancho / 2 + 0.5);
+  });
+  it('a quien cruza no se le atropella nunca: salta a un lado, protesta y cuesta tiempo', () => {
+    const { b, t } = cruce();
+    const van = calle(b, t, 4, 1);
+    expect(van).toContain('peaton');
+    for (const v of t.calle.vecinos.filter((o) => o.salto !== undefined)) expect(Math.abs(v.cae! - v.sale!)).toBeGreaterThan(0.5);
+    expect(DISGUSTO.peaton).toBeGreaterThan(0);
+    expect([arruga('peaton'), multa('peaton', false)]).toEqual([0, 0]);
+  });
+  it('nadie acaba debajo del autobús, vaya como vaya', () => {
+    for (const cual of CON)
+      for (const n of PRUEBA.slice(0, 6)) {
+        const r = new Ruta(n, cual);
+        const t = new Trafico(r);
+        const tr = r.tramos.find((x) => x.zona === 'ciudad')!;
+        const b = { ...nuevoAutobus(), s: Math.max(40, tr.desde * PASO + 50), x: n % 2 ? CARRIL_BUS : CARRIL, v: 12 + n * 3 };
+        for (let i = 0; i < 60 * 12; i++) {
+          b.v = 12 + n * 3;
+          t.avanza(b, 1 / 60);
+          paso(b, { giro: Math.sin(i / 40) * 0.2, pedal: 1 }, 0, 1 / 60);
+          t.novedades();
+          for (const v of t.calle.vecinos) if (v.salto === undefined || v.salto > SALTO) expect(Math.abs(v.s - b.s) < MORRO - 0.3 && Math.abs(v.x - b.x) < ANCHO - 0.1).toBe(false);
+        }
+      }
+  });
+  it('en rojo se espera poco; saltárselo cuesta un punto y sale en la factura', () => {
+    const espera = cruce('rojo');
+    calle(espera.b, espera.t, 7, -1);
+    expect(espera.b.s).toBeLessThan(108);
+    expect(espera.t.calle.pasos[0].luz).toBe('verde');
+    const { b, t } = cruce('rojo');
+    expect(calle(b, t, 3, 1)).toContain('rojo');
+    expect(multa('rojo', false)).toBe(1);
+    expect(parte({ rojo: 1 }, 0, 0)).toContain('un semáforo en rojo');
+  });
+  it('los coches también paran en rojo, y la calle nunca se queda atascada', () => {
+    for (const cual of CON) for (const n of PRUEBA.slice(0, 8)) expect(turno(n, 1, { cual }).peor).toBeLessThan(7);
+  });
+  it('en Barcelona y en Sevilla se llega a la marquesina, al otro lado del carril bus', () => {
+    for (const cual of ['mediterraneo', 'andalucia']) {
+      const van = PRUEBA.slice(0, 12).map((n) => turno(n, 1, { cual }));
+      expect(van.filter((v) => v.l.fin === 'destino').length).toBeGreaterThan(8);
+    }
   });
 });

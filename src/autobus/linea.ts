@@ -5,7 +5,7 @@
  */
 import { azar } from './azar';
 import { type Autobus, enCampo } from './fisica';
-import { PASO, type Ruta } from './ruta';
+import { CORRE, PASO, type Ruta } from './ruta';
 
 export const SEGUNDOS = 120;
 export const PLAZAS = 12;
@@ -115,7 +115,7 @@ export class Linea {
         return { color: Math.floor(r() * 6), baja, animo: 1, pasado: false };
       }),
     );
-    this.esperan.forEach((cola, p) => cola.forEach((v, j) => this.gente.push({ s: this.metros(p) + 3 - j * 1.1, x: X_COLA + (j % 2) * 0.5, color: v.color, parada: p })));
+    this.esperan.forEach((cola, p) => cola.forEach((v, j) => this.gente.push({ s: this.metros(p) + 3 - j * 1.1, x: X_COLA + this.corre(p) + (j % 2) * 0.5, color: v.color, parada: p })));
   }
 
   /** Se ha ido por el lado malo de un cruce: todo lo de más allá queda más lejos. */
@@ -162,6 +162,10 @@ export class Linea {
     this.sucesos.push({ que: 'autoestop', suben: suben.length });
   }
 
+  /** En la ciudad la marquesina está más a la derecha: en medio va el carril bus. */
+  private corre(p = this.sigue): number {
+    return CORRE * this.ruta.ensanche(this.ruta.paradas[p].i);
+  }
   private metros(p: number): number {
     return this.ruta.paradas[p].i * PASO;
   }
@@ -228,7 +232,7 @@ export class Linea {
       const vale = d < ANTES && pedal < -0.2;
       this.arrimando = vale && b.v < 9;
       if (this.arrimando) {
-        b.x += (X_PARADA - b.x) * Math.min(1, dt * 1.6);
+        b.x += (X_PARADA + this.corre() - b.x) * Math.min(1, dt * 1.6);
         b.h *= 1 - Math.min(1, dt * 3);
         if (b.v < 0.5) return this.abre(p);
       }
@@ -238,7 +242,7 @@ export class Linea {
     if (d < ARRIMA && (pedal < -0.2 || p === this.destino)) this.arrimando = true;
     else if (pedal > 0.3) this.arrimando = false;
     if (!this.arrimando) return { pedal, v: Infinity };
-    b.x += (X_PARADA - b.x) * Math.min(1, dt * 1.6);
+    b.x += (X_PARADA + this.corre() - b.x) * Math.min(1, dt * 1.6);
     b.h *= 1 - Math.min(1, dt * 3);
     if (b.v < 0.5 && d < 6) return this.abre(p);
     return { pedal: 0, v: d < 0.4 ? 0 : Math.sqrt(2 * 7 * d) };
@@ -254,7 +258,7 @@ export class Linea {
     if (this.parado < ENGRANA) return { pedal: -1, v: Infinity };
     b.atras = ATRAS;
     b.s -= ATRAS * dt;
-    b.x += (X_PARADA - b.x) * Math.min(1, dt * 1.2);
+    b.x += (X_PARADA + this.corre() - b.x) * Math.min(1, dt * 1.2);
     b.h *= 1 - Math.min(1, dt * 3);
     return { pedal: -1, v: 0 };
   }
@@ -290,11 +294,11 @@ export class Linea {
         this.entregados++;
         if (contento) this.contentos++;
         this.han.bajan++;
-        this.gente.push({ s: b.s + 3, x: X_PUERTA, color: v.color, salta: contento, va: { s: b.s + 2 - this.han.bajan * 1.1, x: 6.7 + (this.han.bajan % 2) * 0.4 }, parada: p });
+        this.gente.push({ s: b.s + 3, x: X_PUERTA + this.corre(p), color: v.color, salta: contento, va: { s: b.s + 2 - this.han.bajan * 1.1, x: 6.7 + this.corre(p) + (this.han.bajan % 2) * 0.4 }, parada: p });
       } else if (this.esperan[p].length && this.aBordo.length < PLAZAS) {
         this.aBordo.push(this.esperan[p].shift()!);
         this.han.suben++;
-        const uno = this.gente.find((g) => g.parada === p && !g.va && g.x < 6.5);
+        const uno = this.gente.find((g) => g.parada === p && !g.va && g.x < 6.5 + this.corre(p));
         if (uno) uno.va = { s: b.s + 3, x: X_PUERTA - 0.6 };
       } else {
         if (p === this.destino) return this.acaba('destino');

@@ -13,8 +13,8 @@ import { focusFirst } from '../ui/nav';
 import { Camino } from './camino';
 import { FLECHA_GPS, VOLANTE } from './dibujo';
 import { arruga, DICE_ESTADO, enEuros, estado as chapa, multa, parte, taller } from './danos';
-import { type Ayuda, AYUDAS, enCampo, nuevoAutobus, paso } from './fisica';
-import { cruce, DE_VUELTA, DISGUSTO, distancia, elegido, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
+import { type Ayuda, AYUDAS, CARRIL_BUS, enCampo, nuevoAutobus, paso } from './fisica';
+import { cruce, DE_VUELTA, EN_CIUDAD, DISGUSTO, distancia, elegido, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
 import { Linea, PLAZAS } from './linea';
 import { Medidas } from './medidas';
 import { RECORRIDOS } from './recorridos';
@@ -384,7 +384,7 @@ export function autobusScreen(app: App): Screen {
     panel.hidden = false;
     // Un solo fotograma: en reposo la tele no dibuja nada.
     requestAnimationFrame(() => {
-      if (fase !== 'marcha') vista.dibuja(camino.c, bus, 0.001, trafico.cosas, linea.gente, camino.ramas(), camino.buena);
+      if (fase !== 'marcha') vista.dibuja(camino.c, bus, 0.001, trafico.cosas, linea.gente, camino.ramas(), camino.buena, trafico.calle);
     });
     avisa();
     setTimeout(focusFirst, 30);
@@ -394,6 +394,8 @@ export function autobusScreen(app: App): Screen {
     ruta = base;
     camino = new Camino(ruta);
     bus = nuevoAutobus();
+    // Si se sale de una ciudad, ya en su carril.
+    if (ruta.ensanche(bus.s / PASO)) bus.x = CARRIL_BUS;
     trafico = new Trafico(ruta);
     linea = new Linea(ruta, ayuda === 'mucha');
     vista.nueva(ruta.clima, ruta.recorrido.fondo);
@@ -531,7 +533,7 @@ export function autobusScreen(app: App): Screen {
       pita = t + 800;
       play('xylo');
     }
-    vista.dibuja(camino.c, bus, dt, trafico.cosas, linea.gente, camino.ramas(), camino.buena);
+    vista.dibuja(camino.c, bus, dt, trafico.cosas, linea.gente, camino.ramas(), camino.buena, trafico.calle);
     volante.style.transform = `rotate(${(bus.giro * 100).toFixed(1)}deg)`;
     // La barra sube en verde al acelerar y baja en rojo al frenar.
     aguja.style.transform = `scaleY(${(-mando.pedal).toFixed(2)})`;
@@ -555,7 +557,7 @@ export function autobusScreen(app: App): Screen {
       const quita = linea.golpe(DISGUSTO[x], multa(x, !!trafico.culpable));
       const era = chapa(dano);
       dano += arruga(x);
-      if (arruga(x)) dados = { ...dados, [x]: (dados[x] ?? 0) + 1 };
+      if (arruga(x) || x === 'rojo') dados = { ...dados, [x]: (dados[x] ?? 0) + 1 };
       if (quita) {
         setText(resta, `−${quita}`);
         quitaResta = t + 1800;
@@ -563,6 +565,12 @@ export function autobusScreen(app: App): Screen {
       }
       if (x === 'despega') play('bell');
       else if (x === 'pelos') play('swish');
+      else if (x === 'peaton' || x === 'bici' || x === 'rojo') {
+        play(x === 'rojo' ? 'clonc' : x === 'bici' ? 'whistle' : 'swish');
+        golpes++;
+        vibra = VIBRA[x];
+        avisa();
+      }
       else {
         play(x === 'vaca' ? 'thud' : x === 'valla' ? 'clonc' : x === 'lado' ? 'zas' : 'slam');
         if (x === 'coche' || x === 'frente') play('glass');
@@ -635,6 +643,7 @@ export function autobusScreen(app: App): Screen {
     animo.dataset.mal = linea.animo < 0.5 ? 'si' : 'no';
     if (t0.n !== visitado) {
       visitado = t0.n;
+      if (t0.zona === 'ciudad' && t0.desde) di(EN_CIUDAD);
       if (t0.letrero) {
         setText(cartel, t0.letrero);
         delete cartel.dataset.fuera;
@@ -655,7 +664,8 @@ export function autobusScreen(app: App): Screen {
       quita = 0;
       cartel.dataset.fuera = '';
     }
-    const orilla = t0.zona === 'pueblo' ? '¡Por la acera no!' : t0.zona === 'tunel' ? '¡Que rozas la pared!' : '¡Por el campo no, que se marean!';
+    const orilla = t0.zona === 'pueblo' || t0.zona === 'ciudad' ? '¡Por la acera no!' : t0.zona === 'tunel' ? '¡Que rozas la pared!' : '¡Por el campo no, que se marean!';
+    const calle = trafico.calle.aviso(bus);
     const cerca = linea.distancia(bus) < linea.frenar(bus) + 25 && (bajan || suben) && p !== ruta.destino;
     const texto = linea.fin
       ? linea.fin === 'destino'
@@ -669,10 +679,14 @@ export function autobusScreen(app: App): Screen {
             ? 'Suben y bajan…'
             : enCampo(bus)
               ? orilla
+              : bus.x > 4.3 && bus.ancho > 1 && ruta.ensanche(bus.s / PASO + 9) < 0.7
+                ? 'Se acaba el carril bus: a la izquierda'
               : linea.pasada(bus)
                 ? bus.atras ? 'Marcha atrás…' : 'Te has pasado: sigue frenando'
               : trafico.delante === 'vaca'
                 ? '¡Cuidado, vacas!'
+              : calle
+                ? calle === 'rojo' ? '¡Semáforo en rojo! Frena' : '¡Gente cruzando! Frena'
                 : linea.autoestop(bus) < 130
                   ? 'Van a dedo: pasa despacio'
                   : linea.foto(bus) < 130
@@ -685,8 +699,10 @@ export function autobusScreen(app: App): Screen {
                     ? premio
                     : trafico.delante === 'valla'
                       ? '¡Obras! Pasa por la izquierda'
+                      : trafico.delante === 'furgo'
+                        ? '¡Doble fila! Pasa por la izquierda'
                       : trafico.delante
-                        ? 'Atasco: frena, o adelanta'
+                        ? t0.zona === 'ciudad' ? 'Atasco: ve por el carril bus' : 'Atasco: frena, o adelanta'
                         : '';
     if (texto) setText(aviso, texto);
     aviso.hidden = !texto;

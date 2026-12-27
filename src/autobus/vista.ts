@@ -3,6 +3,7 @@
  * que la gráfica de la tele (Mali-G31) solo tenga que rellenar.
  */
 import type { Rama } from './camino';
+import { type Calle, SALTO } from './calle';
 import type { Carretera } from './carretera';
 import type { Autobus } from './fisica';
 import type { Persona } from './linea';
@@ -11,6 +12,7 @@ import { alfombra, apanos, autobus, BYTES, chispa, cielo, coche, humo, LUCES, Ma
 import type { Recorrido } from './recorridos';
 import { PASO, type Clima, type Ruta } from './ruta';
 import { escribe, type Letrero, letrerosDe } from './letreros';
+import { ciclista, CUELGA, foco, furgo, LUCES_SEMAFORO, TRAS_PASO } from './urbe';
 import { ALFOMBRA, type Cosa, type Lance, MORRO, PEGADA } from './trafico';
 
 const LEJOS = 430;
@@ -82,6 +84,9 @@ export class Vista {
   private personas: Pieza[];
   private alfombras: Pieza[];
   private valla: Pieza;
+  private furgo: Pieza;
+  private foco: Pieza;
+  private ciclistas: Pieza[];
   /** Luz sobre los vehículos: baja poco a poco dentro del túnel. */
   private luz = 1;
   private reloj = 0;
@@ -137,6 +142,9 @@ export class Vista {
     this.nueva('dia');
     this.alfombras = [0, 1].map((c) => this.sube(alfombra(c)));
     this.valla = this.sube(valla());
+    this.furgo = this.sube(furgo());
+    this.foco = this.sube(foco());
+    this.ciclistas = [0, 1, 2, 3, 4, 5].map((c) => this.sube(ciclista(c)));
     this.coches = [0, 1, 2, 3, 4].map((c) => this.sube(coche(c)));
     this.tractor = this.sube(tractor());
     this.personas = [0, 1, 2, 3, 4, 5].map((c) => this.sube(persona(c)));
@@ -182,12 +190,12 @@ export class Vista {
 
   /** Se nota el golpe: sacudida, una maleta que vuela y algo más que se rompe. */
   golpe(que: Lance, b: Autobus): void {
-    const fuerza = { vaca: 0.55, coche: 1, frente: 1.3, lado: 0.35, valla: 0.5, pelos: 0, despega: 0 }[que];
+    const fuerza = { vaca: 0.55, coche: 1, frente: 1.3, lado: 0.35, valla: 0.5, pelos: 0, despega: 0, peaton: 0.12, bici: 0.12, rojo: 0 }[que];
     if (!fuerza) return;
     this.sacude = Math.max(this.sacude, fuerza);
     this.balV += (Math.random() < 0.5 ? -1 : 1) * fuerza * 1.6;
     this.dano += arruga(que);
-    if (que === 'lado') return;
+    if (que === 'lado' || que === 'peaton' || que === 'bici') return;
     const m = this.maletas[this.suelta];
     if (!m) return;
     this.suelta++;
@@ -247,7 +255,7 @@ export class Vista {
   }
 
   /** `ramas`: las carreteras que se ven. `de`: aquella por la que van las cosas y la gente. */
-  dibuja(c: Carretera, b: Autobus, dt: number, cosas: readonly Cosa[] = [], gente: readonly Persona[] = [], ramas: readonly Rama[] = [{ c, desde: 0 }], de: Carretera = c): void {
+  dibuja(c: Carretera, b: Autobus, dt: number, cosas: readonly Cosa[] = [], gente: readonly Persona[] = [], ramas: readonly Rama[] = [{ c, desde: 0 }], de: Carretera = c, calle?: Calle): void {
     const gl = this.gl;
     const p = c.en(b.s);
     const lejos = c.en(b.s + 24);
@@ -363,11 +371,14 @@ export class Vista {
       const sube = Math.atan2(de.en(o.s + 3).y - q.y, 3) * (o.tipo === 'vaca' ? 0 : o.v < 0 ? -1 : 1);
       // Las vacas dan saltitos al andar.
       const salto = o.tipo === 'vaca' && o.v ? Math.abs(Math.sin(o.x * 3)) * 0.12 : 0;
-      const pieza = o.tipo === 'valla' ? this.valla : o.tipo === 'vaca' ? this.vacas[o.color % 2] : o.tipo === 'tractor' ? this.tractor : this.coches[o.color % 5];
+      const pieza = o.tipo === 'furgo' ? this.furgo : o.tipo === 'valla' ? this.valla : o.tipo === 'vaca' ? this.vacas[o.color % 2] : o.tipo === 'tractor' ? this.tractor : this.coches[o.color % 5];
       // Una valla golpeada acaba tumbada; un coche solo bota.
       const tumba = o.tipo === 'valla' && o.golpe !== undefined;
       this.pinta(pieza, sitio(salto + (o.y ?? 0) + (tumba ? 0.1 : 0), mira + (o.tipo === 'coche' ? g0 * 0.12 : g0 * 0.3), tumba ? Math.PI / 2 + g0 : sube, o.tipo === 'coche' ? Math.sin(g0) * 0.2 : 0), l);
+      // Los cuatro intermitentes: «es un momento».
+      if (o.tipo === 'furgo' && this.reloj % 0.9 < 0.45 && o.s > b.s) for (const z of [-0.82, 0.82]) this.pinta(this.foco, mul(sitio((o.y ?? 0) + 0.62, 0), mul(lugar(z, 0, 2.62), escala(0.34, 0.34, 1))), [1, 0.62, 0.1]);
     }
+    if (calle) this.barrio(calle, de, b, cam, [cx, cy, cz]);
     for (const g of gente) {
       // Más lejos son un par de puntos.
       if (g.s < b.s - 14 || g.s > b.s + 150) continue;
@@ -388,6 +399,42 @@ export class Vista {
     gl.uniform2f(this.u.rango, 1e6, 0);
     const g = 600;
     this.pinta(this.cielo, mul(cam, new Float32Array([g, 0, 0, 0, 0, g, 0, 0, 0, 0, g, 0, 0, 0, 0, 1])), [1, 1, 1]);
+  }
+
+  /** La gente de la ciudad: los que cruzan, los que van en bici, los que pasean por la acera y los semáforos. */
+  private barrio(calle: Calle, de: Carretera, b: Autobus, cam: M4, [cx, cy, cz]: readonly [number, number, number]): void {
+    const pon = (p: Pieza, s: number, x: number, alto: number, mira: number, luz = this.sol, dentro?: M4) => {
+      const q = de.en(s);
+      const m = mul(cam, lugar(q.x + Math.cos(q.rumbo) * x - cx, q.y + alto - cy, q.z + Math.sin(q.rumbo) * x - cz, q.rumbo + mira));
+      this.pinta(p, dentro ? mul(m, dentro) : m, luz);
+    };
+    const r = this.reloj;
+    for (const v of calle.vecinos) {
+      if (v.s < b.s - 14 || v.s > b.s + 170) continue;
+      const pieza = v.bici ? this.ciclistas[v.color] : this.personas[v.color];
+      if (v.salto !== undefined) {
+        // Voltereta por encima de la acera, y luego se queda mirando al autobús.
+        const t = Math.min(1, v.salto / SALTO);
+        const gira = t < 1 ? t * Math.PI * 2 : 0;
+        pon(pieza, v.s, v.x, 6 * t * (1 - t) + (t < 1 ? 0.6 : 0), t < 1 ? 0 : Math.atan2(b.x - v.x, b.s - v.s) + Math.sin(r * 14) * 0.2, this.sol, mul(lugar(0, 0, 0, 0, 0, v.cae! > v.sale! ? gira : -gira), lugar(0, t < 1 ? -0.6 : 0, 0)));
+      } else pon(pieza, v.s, v.x, v.bici ? 0 : Math.abs(Math.sin(r * 9 + v.color)) * 0.09, v.bici ? 0 : (Math.sign(v.va) * Math.PI) / 2);
+    }
+    // De paseo por las aceras: solo se ven, no se les puede alcanzar.
+    const { ruta } = de;
+    const cada = 13;
+    for (let k = Math.max(0, Math.floor((b.s - 20) / cada)); k * cada < b.s + 110; k++)
+      for (const lado of [-1, 1]) {
+        const q = Math.abs(Math.sin(k * 12.99 + lado * 4.1) * 43758.5) % 1;
+        const va = q < 0.5 ? 1 : -1;
+        const s = k * cada + ((r * (0.9 + q) + q * 90) % cada) * va;
+        if (ruta.ensanche(s / PASO) < 1 || ruta.calle.some((x) => x.que === 'semaforo' && Math.abs(x.i * PASO - s) < 7)) continue;
+        pon(this.personas[Math.floor(q * 97) % 6], s, lado > 0 ? 13.7 + q : -7.6 - q * 0.4, Math.abs(Math.sin(r * 8 + k)) * 0.07 - 0.3, va > 0 ? 0 : Math.PI);
+      }
+    for (const p of calle.pasos) {
+      if (!p.luz || p.s < b.s - 12 || p.s > b.s + 300) continue;
+      const brilla = p.luz === 'rojo' ? ([1, 0.16, 0.1] as const) : p.luz === 'ambar' ? ([1, 0.75, 0.1] as const) : ([0.25, 0.95, 0.4] as const);
+      for (const x of CUELGA) pon(this.foco, p.s, x, LUCES_SEMAFORO[p.luz], 0, brilla, mul(lugar(0, 0, TRAS_PASO + 0.14), escala(0.72, 0.72, 1)));
+    }
   }
 
   /** Los letreros que se ven, en su sitio. */

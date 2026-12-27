@@ -40,6 +40,8 @@ export interface Recorrido {
   clave: string;
   titulo: string;
   sale: Paisaje;
+  /** Se sale desde dentro de una ciudad. */
+  ciudad?: Pick<Lugar, 'puntos' | 'casas' | 'hitos'>;
   lugares: readonly Lugar[];
   /** Uno después de cada lugar; el último lleva al destino. */
   entre: readonly Entre[];
@@ -56,6 +58,8 @@ const N340: Via = ['N-340', 'rojo'];
 const N630: Via = ['N-630', 'rojo'];
 const TF: Via = ['TF-21', 'naranja'];
 
+/** Se sale por delante de las torres de Serranos. */
+const VALENCIA: Recorrido['ciudad'] = { puntos: 74, casas: 'color', hitos: [['serranos', -1, 0.62]] };
 const AZAHAR = ['costa', 'Costa del Azahar'] as const;
 const DORADA = ['costa', 'Costa Dorada'] as const;
 const ATASCO = ['atasco', 'Atasco'] as const;
@@ -73,12 +77,13 @@ export const RECORRIDOS: readonly Recorrido[] = [
       { nombre: 'Roda de Berà', zona: 'campo', puntos: 30, paisaje: 'vina', via: N340, hitos: [['arco', 1, 0.8]], parada: 0.45, dice: 'El arco de Berà. Dos mil años viendo pasar coches.', cerca: [['Valls', 'pueblo']] },
     ],
     entre: [{ paisaje: 'naranjos', zonas: [AZAHAR, ATASCO] }, { paisaje: 'olivar', zonas: [['costa', 'Delta del Ebro']] }, { paisaje: 'pinar', zonas: [DORADA] }, { paisaje: 'vina', zonas: [ATASCO, DORADA] }],
-    destino: { nombre: 'Barcelona', casas: 'color', via: N340, hitos: [['sagrada', -1, 0.8]], dice: '', cerca: [['Montserrat', 'campo'], ['Sitges', 'pueblo']] },
+    destino: { nombre: 'Barcelona', zona: 'ciudad', puntos: 100, casas: 'color', via: N340, hitos: [['sagrada', -1, 0.8]], dice: '', cerca: [['Montserrat', 'campo'], ['Sitges', 'pueblo']] },
   },
   {
     clave: 'mancha',
     titulo: 'De Valencia a Toledo',
     sale: 'naranjos',
+    ciudad: VALENCIA,
     lugares: [
       { nombre: 'Almansa', casas: 'mancha', via: ['A-31', 'azul'], hitos: [['penon', -1, 0.9]], dice: 'Castillo arriba y zapatos abajo: aquí se hacen muchos.' },
       { nombre: 'Albacete', casas: 'color', via: ['A-31', 'azul'], hitos: [['navaja', -1, 0.8]], parada: 0.5, dice: 'Albacete: feria en septiembre y navajas todo el año.', cerca: [['Chinchilla', 'pueblo'], ['Alcalá del Júcar', 'pueblo']] },
@@ -99,7 +104,7 @@ export const RECORRIDOS: readonly Recorrido[] = [
       { nombre: 'Pola de Lena', puntos: 38, casas: 'color', paisaje: 'verde', via: N630, hitos: [['horreo', -1, 0.8]], dice: 'Eso con patas es un hórreo. Las patas son para que no suban los ratones.' },
       { nombre: 'Oviedo', casas: 'color', paisaje: 'verde', via: N630, hitos: [['oviedo', -1, 0.8]], dice: 'La catedral tiene una sola torre. Para la otra no llegó el dinero.', cerca: [['Langreo', 'pueblo'], ['Grado', 'vacas']] },
     ],
-    entre: [{ paisaje: 'castilla' }, { paisaje: 'verde', sin: 0 }, { paisaje: 'verde', zonas: [VACAS], hitos: [['horreo', 1, 0.95]] }, { paisaje: 'verde', zonas: [VACAS] }],
+    entre: [{ paisaje: 'castilla' }, { paisaje: 'verde', sin: 0 }, { paisaje: 'verde', zonas: [VACAS], hitos: [['horreo', 1, 0.95]] }, { paisaje: 'verde', zonas: [VACAS, ATASCO] }],
     destino: { nombre: 'Gijón', zona: 'costa', paisaje: 'verde', casas: 'color', via: N630, hitos: [['elogio', -1, 0.75]], dice: '', cerca: [['Avilés', 'pueblo'], ['Villaviciosa', 'vacas']] },
     fondo: { alto: 1.5, color: '#8fa7a4' },
   },
@@ -113,7 +118,7 @@ export const RECORRIDOS: readonly Recorrido[] = [
       { nombre: 'Puerto de Navacerrada', zona: 'puerto', via: ['M-601', 'naranja'], dice: 'Arriba del todo: a un lado Madrid y al otro Segovia.' },
       { nombre: 'La Granja', puntos: 38, casas: 'color', paisaje: 'pinar', via: ['CL-601', 'naranja'], hitos: [['granja', -1, 0.95]], dice: 'La Granja: palacio, fuentes y judiones. No por ese orden.' },
     ],
-    entre: [{ paisaje: 'castilla' }, { paisaje: 'pinar', sin: 8 }, { paisaje: 'pinar', sin: 8 }, { paisaje: 'castilla', zonas: [VACAS] }],
+    entre: [{ paisaje: 'castilla', zonas: [ATASCO] }, { paisaje: 'pinar', sin: 8 }, { paisaje: 'pinar', sin: 8 }, { paisaje: 'castilla', zonas: [VACAS] }],
     destino: { nombre: 'Segovia', casas: 'piedra', via: ['CL-601', 'naranja'], hitos: [['segovia', 1, 0.95]], dice: '', cerca: [['Riofrío', 'campo'], ['Torrecaballeros', 'pueblo']] },
     fondo: { alto: 1.6 },
   },
@@ -124,17 +129,18 @@ export const RECORRIDOS: readonly Recorrido[] = [
     lugares: [
       { nombre: 'Antequera', casas: 'cal', via: A92, hitos: [['enamorados', -1, 0.95]], dice: 'Esa montaña con cara es la Peña de los Enamorados. Duerme: no pite.' },
       { nombre: 'Mollina', casas: 'cal', via: A92, hitos: [['barriles', 1, 0.85]], parada: 0.55, dice: 'Mollina, tierra de viñas y de vino. Usted no, que conduce.', cerca: [['Humilladero', 'pueblo'], ['Fuente de Piedra', 'pueblo']] },
-      { nombre: 'Sierra de Yeguas', casas: 'cal', puntos: 42, hitos: [['esparragos', 1, 0.62]], parada: 0.28, dice: 'Sierra de Yeguas: casas blancas, olivos y espárragos con feria propia.', cerca: [['Campillos', 'pueblo'], ['Alameda', 'pueblo']] },
+      { nombre: 'Sierra de Yeguas', casas: 'cal', puntos: 42, hitos: [['esparragos', 1, 0.62]], parada: 0.47, dice: 'Sierra de Yeguas: casas blancas, olivos y espárragos con feria propia.', cerca: [['Campillos', 'pueblo'], ['Alameda', 'pueblo']] },
       { nombre: 'Osuna', casas: 'cal', via: A92, hitos: [['osuna', -1, 0.9]], dice: 'Arriba, la Colegiata y la universidad antigua. Abajo, nosotros.', cerca: [['Estepa', 'pueblo'], ['El Saucejo', 'pueblo']] },
     ],
     entre: [{ paisaje: 'vina', zonas: [ATASCO] }, { paisaje: 'olivar', zonas: [['costa', 'Laguna de Fuente de Piedra', 'laguna']] }, { paisaje: 'esparragos', zonas: [VACAS] }, { paisaje: 'olivar', zonas: [VACAS, ATASCO] }],
-    destino: { nombre: 'Sevilla', casas: 'cal', via: A92, hitos: [['giralda', -1, 0.8]], dice: '', cerca: [['Marchena', 'pueblo'], ['Carmona', 'pueblo']] },
+    destino: { nombre: 'Sevilla', zona: 'ciudad', puntos: 100, casas: 'cal', via: A92, hitos: [['giralda', -1, 0.8]], dice: '', cerca: [['Marchena', 'pueblo'], ['Carmona', 'pueblo']] },
     fondo: { alto: 0.8, color: '#b7a88f' },
   },
   {
     clave: 'ademuz',
     titulo: 'De Valencia a Teruel',
     sale: 'naranjos',
+    ciudad: VALENCIA,
     lugares: [
       { nombre: 'La Pobla de Vallbona', puntos: 50, casas: 'color', via: CV, hitos: [['iglesia', -1, 0.26], ['chalets', 1, 0.72]], parada: 0.62, dice: 'La Pobla de Vallbona: naranjos, huerta y la sierra Calderona detrás.' },
       { nombre: 'Llíria', puntos: 36, casas: 'color', via: CV, hitos: [['musica', -1, 0.8]], dice: 'Llíria, Ciudad de la Música. Aquí hasta los baches van a compás.', cerca: [['Benisanó', 'pueblo'], ['Olocau', 'pueblo']] },

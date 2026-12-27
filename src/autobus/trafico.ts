@@ -5,11 +5,12 @@
  * Nunca se acaba la partida por un golpe. Sin DOM: se prueba en `tests/autobus.test.ts`.
  */
 import { azar } from './azar';
-import { ANCHO, type Autobus, CARRIL } from './fisica';
-import { ABRE, PASO, type Ruta, type Suceso, TOPES } from './ruta';
+import { Calle, type Susto } from './calle';
+import { ANCHO, type Autobus, CARRIL, ENSANCHE } from './fisica';
+import { ABRE, PASO, type Ruta, type EnCalle, type Suceso, TOPES } from './ruta';
 
 export interface Cosa {
-  tipo: 'coche' | 'tractor' | 'vaca' | 'valla';
+  tipo: 'coche' | 'tractor' | 'vaca' | 'valla' | 'furgo';
   s: number;
   x: number;
   /** Velocidad por la carretera (negativa, de frente). Las vacas van de lado: positiva, a la derecha. */
@@ -20,6 +21,8 @@ export interface Cosa {
   color: number;
   /** Suceso que la puso. */
   de: number;
+  /** Coche de ciudad: va despacio, en fila y respeta los semáforos. */
+  urbano?: boolean;
   /** Lado al que se aparta un coche golpeado de frente. */
   aparta?: number;
   /** Vaca que está dejando pasar al autobús. */
@@ -40,7 +43,7 @@ export interface Cosa {
 }
 
 /** Lo que cuenta la carretera: golpes, sustos y vacas que se despegan. */
-export type Lance = 'vaca' | 'coche' | 'frente' | 'lado' | 'valla' | 'pelos' | 'despega';
+export type Lance = 'vaca' | 'coche' | 'frente' | 'lado' | 'valla' | 'pelos' | 'despega' | Susto;
 
 /** Medio largo del autobús. */
 export const MORRO = 5;
@@ -48,6 +51,13 @@ export const MORRO = 5;
 export const VISTA = 420;
 const DE_FRENTE = 14;
 const TRACTOR = 3.5;
+/** Lo que corre la fila en la ciudad, y al salir de ella. */
+const EN_FILA = 5.5;
+const SE_VA = 24;
+/** Metros antes de salir de la ciudad en los que la fila se despeja: ahí se acaba el carril bus. */
+const CLAREA = 100;
+/** Dónde se para quien «es un momento»: medio subido a la acera. */
+const X_DOBLE = 7.4;
 /** Lo que tarda el tractor en meterse en su campo desde que llegas. */
 const PACIENCIA = 5;
 const VACA = 2.2;
@@ -73,6 +83,10 @@ export class Trafico {
   private rnd: () => number;
   private puestos = 0;
   private luego = 4;
+  readonly calle: Calle;
+  private enCalle = 0;
+  /** Tramos de ciudad que ya tienen sus coches. */
+  private llenas = new Set<string>();
   /** Segundos desde que se llegó a cada atasco. */
   private espera = new Map<number, number>();
 
@@ -83,16 +97,21 @@ export class Trafico {
   desvia(ruta: Ruta, s: number, metros: number): void {
     this.ruta = ruta;
     for (const c of this.cosas) if (c.s > s && c.plana !== 'pegada') c.s += metros;
+    this.calle.desvia(s, metros);
     if (ruta.extra) this.suceso(ruta.extra, 900);
   }
 
   constructor(private ruta: Ruta) {
     this.rnd = azar(ruta.semilla * 31 + 99);
+    this.calle = new Calle(azar(ruta.semilla * 37 + 5));
   }
 
   /** Lo que ha pasado desde la última vez. */
   novedades(): Lance[] {
-    return this.lances.splice(0);
+    return [...this.lances.splice(0), ...this.calle.novedades().map((x) => {
+      this.culpable = '';
+      return x;
+    })];
   }
 
   /** Un jugador pone algo delante del autobús. Si no hay sitio, no lo pone. */
@@ -104,7 +123,7 @@ export class Trafico {
       if (ruta.cruces.some((q) => s > q.i * PASO - 50 && s < (q.i + ABRE) * PASO)) continue;
       if (z === 'tunel' || ruta.zonaEn(s + 30) === 'tunel' || ruta.zonaEn(s - 40) === 'tunel') continue;
       // Ni encima de una parada ni de otra cosa: que siempre se pueda pasar.
-      if (ruta.paradas.some((p) => p.i * PASO > s - 60 && p.i * PASO < s + 45) || this.cosas.some((c) => c.v >= 0 && c.golpe === undefined && c.s > s - 60 && c.s < s + 60)) continue;
+      if (ruta.paradas.some((p) => p.i * PASO > s - 60 && p.i * PASO < s + 45) || this.cosas.some((c) => c.v >= 0 && !c.urbano && c.golpe === undefined && c.s > s - 60 && c.s < s + 60)) continue;
       const de = 1000 + this.autores.size;
       this.autores.set(de, quien);
       const hay = this.cosas.length;
@@ -120,14 +139,17 @@ export class Trafico {
   }
 
   avanza(b: Autobus, dt: number): void {
+    b.ancho = ENSANCHE * this.ruta.ensanche(b.s / PASO);
     this.pon(b, dt);
+    this.calle.avanza(b, this.ruta, dt);
+    const cortes = this.calle.cortes();
     for (const c of this.cosas) {
       if (c.golpe !== undefined) c.golpe += dt;
       if (c.vy !== undefined) this.vuela(c, dt);
-      else if (c.tipo === 'valla') continue;
+      else if (c.tipo === 'valla' || (c.tipo === 'furgo' && c.aparta === undefined)) continue;
       else if (c.tipo === 'vaca') this.vaca(c, b, dt);
-      else if (c.v < 0 || c.aparta !== undefined) this.deFrente(c, b, dt);
-      else this.cola(c, b, dt);
+      else if (c.v < 0 || c.aparta !== undefined) this.deFrente(c, b, dt, cortes);
+      else this.cola(c, b, dt, cortes);
     }
     this.cosas = this.cosas.filter((c) => c.s > b.s - 40 && c.s < b.s + VISTA + 250);
     this.toca(b);
@@ -137,16 +159,39 @@ export class Trafico {
   private pon(b: Autobus, dt: number): void {
     const { sucesos } = this.ruta;
     while (this.puestos < sucesos.length && sucesos[this.puestos].s < b.s + VISTA) this.suceso(sucesos[this.puestos], this.puestos++);
+    const { calle } = this.ruta;
+    while (this.enCalle < calle.length && calle[this.enCalle].i * PASO < b.s + VISTA) this.enLaCalle(calle[this.enCalle++]);
+    for (const t of this.ruta.tramos) if (t.zona === 'ciudad' && !this.llenas.has(t.letrero) && t.desde * PASO < b.s + VISTA) this.llena(t.letrero, Math.max(b.s + 22, (t.desde + 6) * PASO), t.hasta * PASO);
     this.luego -= dt;
     if (this.luego <= 0) {
-      this.luego = 6 + this.rnd() * 8;
+      // En la ciudad vienen muchos más.
+      this.luego = this.ruta.zonaEn(b.s + VISTA) === 'ciudad' ? 1.4 + this.rnd() * 2.4 : 6 + this.rnd() * 8;
       this.cosas.push({ tipo: 'coche', s: b.s + VISTA, x: -CARRIL, v: -DE_FRENTE, largo: 4.2, ancho: 1.7, color: Math.floor(this.rnd() * 5), de: -1 });
     }
   }
 
+  /** La fila de coches del carril de al lado del carril bus, con algún hueco para cambiarse. */
+  private llena(cual: string, desde: number, hasta: number): void {
+    this.llenas.add(cual);
+    for (let s = desde, j = 0; s < hasta - 30; j++) {
+      this.cosas.push({ tipo: 'coche', s, x: CARRIL - 0.1, v: EN_FILA, largo: 4.2, ancho: 1.7, color: Math.floor(this.rnd() * 5), de: -2, urbano: true });
+      s += j % 4 === 3 ? 34 + this.rnd() * 14 : 9 + this.rnd() * 5;
+    }
+  }
+  private enLaCalle(x: EnCalle): void {
+    if (x.que === 'doble') this.cosas.push({ tipo: 'furgo', s: x.i * PASO, x: X_DOBLE, v: 0, largo: 5, ancho: 1.9, color: 0, de: -2 });
+    else this.calle.pon(x, this.ruta);
+  }
+
   private suceso(x: Suceso, de: number): void {
-    if (x.que === 'vacas') for (let j = 0; j < x.n; j++) this.cosas.push({ tipo: 'vaca', s: x.s + (j % 2) * 3.5, x: x.lado * (7 + j * 1.9), v: 0, largo: 1.2, ancho: 2.4, color: Math.floor(this.rnd() * 2), de });
-    if (x.que === 'obras') for (let j = 0; j < 3; j++) this.cosas.push({ tipo: 'valla', s: x.s + j * 5, x: 3.6 - j * 0.45, v: 0, largo: 0.5, ancho: 2.6, color: 0, de });
+    // En la ciudad está el carril bus: las obras lo cortan, y en vez de un tractor hay furgonetas en doble fila.
+    const mas = ENSANCHE * this.ruta.ensanche(x.s / PASO);
+    if (x.que === 'atasco' && mas) {
+      for (let j = 0; j < 2; j++) this.cosas.push({ tipo: 'furgo', s: x.s + j * 7, x: X_DOBLE - 0.3, v: 0, largo: 5, ancho: 1.9, color: 0, de });
+      return;
+    }
+    if (x.que === 'vacas') for (let j = 0; j < x.n; j++) this.cosas.push({ tipo: 'vaca', s: x.s + (j % 2) * 3.5, x: x.lado * (7 + j * 1.9) + (x.lado > 0 ? mas : 0), v: 0, largo: 1.2, ancho: 2.4, color: Math.floor(this.rnd() * 2), de });
+    if (x.que === 'obras') for (let j = 0; j < 3; j++) this.cosas.push({ tipo: 'valla', s: x.s + j * 5, x: 3.6 + mas * 0.9 - j * 0.45, v: 0, largo: 0.5, ancho: 2.6, color: 0, de });
     if (x.que === 'atasco') {
       let { s } = x;
       this.cosas.push({ tipo: 'tractor', s, x: CARRIL, v: 0, largo: 7, ancho: 2.1, color: 0, de });
@@ -170,8 +215,12 @@ export class Trafico {
     c.vuelta = 0;
     if (c.tipo === 'valla') c.v = 0;
   }
+  /** Adónde se aparta uno que ha recibido por detrás: al arcén, o a la acera si hay carril bus. */
+  private arcen(c: Cosa): number {
+    return 7 + ENSANCHE * this.ruta.ensanche(c.s / PASO);
+  }
 
-  private deFrente(c: Cosa, b: Autobus, dt: number): void {
+  private deFrente(c: Cosa, b: Autobus, dt: number, cortes: number[]): void {
     if (c.aparta !== undefined) {
       c.x += (c.aparta - c.x) * Math.min(1, dt * 3);
       c.v += (0 - c.v) * Math.min(1, dt * 2);
@@ -182,12 +231,13 @@ export class Trafico {
     const vaca = this.cosas.some((o) => o.tipo === 'vaca' && o.v !== 0 && !o.plana && Math.abs(o.x) < 5.5 && c.s - o.s > 0 && c.s - o.s < 16);
     // Si el autobús está parado, pasa: puede que lo esté esperando.
     const para = this.cede && b.v > 3 && c.s > this.cede && c.s < this.cede + 25;
-    c.v = vaca || para ? Math.min(-0.01, c.v + 12 * dt) : Math.max(-DE_FRENTE, c.v - 4 * dt);
+    const rojo = cortes.some((s) => c.s - s > 4 && c.s - s < 17) || this.cosas.some((o) => o !== c && o.v < 0 && o.v > -5 && o.aparta === undefined && c.s - o.s > 0 && c.s - o.s < 14);
+    c.v = vaca || para || rojo ? Math.min(-0.01, c.v + 12 * dt) : Math.max(-DE_FRENTE, c.v - 4 * dt);
     c.s += c.v * dt;
   }
 
   /** Los del atasco: cada uno sigue al de delante, y el primero es un tractor. */
-  private cola(c: Cosa, b: Autobus, dt: number): void {
+  private cola(c: Cosa, b: Autobus, dt: number, cortes: number[]): void {
     if (c.tipo === 'tractor') {
       const ultimo = Math.min(...this.cosas.filter((o) => o.de === c.de).map((o) => o.s));
       const antes = this.espera.get(c.de) ?? 0;
@@ -201,10 +251,14 @@ export class Trafico {
       c.s += c.v * dt;
       return;
     }
+    const ciudad = !!c.urbano && this.ruta.zonaEn(c.s + CLAREA) === 'ciudad';
+    // Hasta que no llega el autobús no avanzan: si no, se encontraría la calle vacía.
+    if (ciudad && c.s - b.s > 150) return;
     // Rodea las obras por la izquierda.
     const obras = this.cosas.some((o) => o.tipo === 'valla' && o.golpe === undefined && o.s > c.s - 8 && o.s < c.s + 30);
-    c.x += Math.max(-2 * dt, Math.min(2 * dt, (obras ? -0.4 : CARRIL) - c.x)) * Math.min(1, c.v / 3);
-    let quiere = DE_FRENTE;
+    c.x += Math.max(-2 * dt, Math.min(2 * dt, (obras && !ciudad ? -0.4 : CARRIL) - c.x)) * Math.min(1, c.v / 3);
+    let quiere = ciudad ? EN_FILA : c.urbano ? SE_VA : DE_FRENTE;
+    if (ciudad) for (const s of cortes) if (s - c.s > 3.5 && s - c.s < 30) quiere = Math.min(quiere, Math.max(0, (s - c.s - 7) * 0.7));
     const mira = (s: number, x: number, v: number, medio: number) => {
       const hueco = s - c.s - medio - c.largo / 2;
       if (s > c.s && hueco < 50 && Math.abs(x - c.x) < 2.1) quiere = Math.min(quiere, Math.max(0, v + (hueco - 2.5) * 0.7));
@@ -225,7 +279,7 @@ export class Trafico {
         c.plana = 'alfombra';
         c.x += b.x;
         // Cae bastante por delante: que dé tiempo a verle la cara al pasar.
-        const cuneta = Math.min(6.6, TOPES[this.ruta.zonaEn(b.s + 30)] - 0.6);
+        const cuneta = Math.min(6.6, TOPES[this.ruta.zonaEn(b.s + 30)] - 0.6) + ENSANCHE * this.ruta.ensanche(b.s / PASO + 7);
         c.v = b.v + (MORRO + 12 + b.v * 0.9) / ALFOMBRA;
         c.vx = (cuneta - c.x) / ALFOMBRA;
       } else if (c.plana === 'alfombra') {
@@ -309,7 +363,10 @@ export class Trafico {
           if (c.tipo === 'coche') {
             // Se queda en el arcén, pensando en el parte.
             this.lanza(c, antes + rapido * 0.7, 1, 3.5);
-            c.aparta = 7;
+            c.aparta = this.arcen(c);
+          } else if (c.tipo === 'furgo') {
+            this.lanza(c, rapido * 0.35, 1.5, 3);
+            c.aparta = this.arcen(c);
           }
           c.golpe = 0;
           b.v = antes + rapido * 0.15;

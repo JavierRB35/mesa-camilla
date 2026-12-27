@@ -7,7 +7,7 @@ Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús i
 - Cada uno entra con su móvil y su nombre (hasta 8). Se conduce **por turnos de dos minutos**, todos por la misma ruta y con la misma gente esperando.
 - El GPS dice en voz alta cuál es la siguiente parada, quién baja y quién sube. Hay cuatro paradas y un destino, y 12 plazas.
 - Para recoger gente se frena junto a la marquesina. Con el gas se cierran las puertas antes de tiempo. Si te pasas por poco, sigue frenando: ya parado, el autobús vuelve marcha atrás hasta la parada. A más de 25 metros, la parada se pierde.
-- **Un punto por pasajero entregado y otro si baja contento.** Los golpes, las curvas deprisa, los frenazos y el campo quitan ánimo. Quien se queda sin su parada baja en la siguiente, y no baja contento.
+- **Un punto por pasajero entregado y otro si baja contento.** Los golpes, los sustos a los peatones, las curvas deprisa, los frenazos y el campo quitan ánimo. Quien se queda sin su parada baja en la siguiente, y no baja contento.
 - Los que siguen dentro al acabarse el tiempo no cuentan.
 - **Las rutas son de verdad, en pequeño**, y cada partida es distinta (`src/autobus/recorridos.ts` y `ruta.ts`): cambian las distancias, los cruces, lo que se cruza (vacas, obras, atascos) y la hora (día, tarde, nublado o noche).
 - **Los choques son de dibujos animados** (`src/autobus/trafico.ts`). Nunca acaban la partida: quitan velocidad, ánimo y **puntos** (uno, o dos si es contra un coche; como mucho uno si lo ha puesto otro jugador). No se baja de cero ni se queda nada a deber. La vaca se queda pegada a la luneta hecha una alfombra, sale volando y mira mal desde la cuneta; los coches saltan y se apartan; las vallas y las maletas vuelan. «Por los pelos» sale solo al pasar rozando sin tocar.
@@ -31,6 +31,15 @@ Cada pueblo tiene su cartel, con la carretera y sus colores de verdad, y algo qu
 Al Teide suben turistas: se marean antes en las curvas y piden fotos en los miradores. Pasando despacio, se alegran; deprisa, sale movida.
 
 **Carteles personales**: están todos en `src/autobus/guinos.ts`. Con la lista vacía desaparecen.
+
+### La ciudad
+
+A Barcelona y a Sevilla se entra por el centro, y de Valencia se sale por el centro, camino de Toledo o de Teruel (`src/autobus/calle.ts`, `trafico.ts` y `urbe.ts`):
+
+- El **carril bus** es el rojo y va libre, al lado de una fila de coches que avanza a paso de tortuga. Libre del todo no: hay furgonetas en doble fila y alguna bici que se ha colado.
+- Hay semáforos y un paso de cebra sin semáforo. Los demás coches los respetan. Saltarse uno en rojo cuesta un punto y sale en la factura.
+- **A peatones y ciclistas nunca se les atropella**: si el autobús se les echa encima, saltan a un lado con una voltereta y un grito. Cuesta velocidad y ánimo, no puntos.
+- Los atascos que ponen los demás aquí son dos furgonetas en doble fila, y las obras cortan el carril bus.
 
 ### Empezar
 
@@ -120,7 +129,7 @@ Al terminar: `adb uninstall app.mesacamilla.tv.autobus`.
 
 ## Sin comprobar
 
-- La fluidez en la Xiaomi con las rutas, que llevan más dibujo. Con 94c465d, una ronda entera: 60 fotogramas por segundo, 4,75 % lentos, p99 de 40 ms.
+- La fluidez en la Xiaomi con las rutas y con la ciudad, que mueve más cosas a la vez. Con 94c465d, una ronda entera: 60 fotogramas por segundo, 4,75 % lentos, p99 de 40 ms.
 - Turnos con varios móviles de verdad: solo con tres simulados.
 - Un iPhone: que Safari acepte el certificado y dé el permiso.
 - Cuánto tarda cada navegador en volver a enseñar el aviso.

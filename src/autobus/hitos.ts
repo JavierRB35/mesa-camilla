@@ -165,6 +165,28 @@ const DIBUJOS = {
     m.caja(x - 5.4, x + 5.4, 9.2, 11, -1.7, 1.7, ARENISCA);
     for (const k of [-4.6, -2.6, 2.6, 4.6]) m.caja(x + k - 0.25, x + k + 0.25, 0.6, 8, 1.7, 1.95, CAL);
   },
+  /** Valencia: las torres de Serranos. */
+  serranos(m, l) {
+    const x = l * 21;
+    m.caja(x - 4, x + 4, -1, 13, -5, 1, ARENISCA);
+    hueco(m, x - 1.8, x + 1.8, 0, 5, 1.05);
+    m.tri([x - 1.8, 5, 1.05], [x + 1.8, 5, 1.05], [x, 7, 1.05], NEGRO, 1);
+    for (const y of [9.4, 11]) hueco(m, x - 3.2, x + 3.2, y, y + 0.5, 1.06, mezcla(ARENISCA, TRONCO, 0.4));
+    for (const k of [-7.4, 7.4]) {
+      torre(m, x + k, -1, 4.6, 4.3, -1, 13.5, ARENISCA, 8);
+      torre(m, x + k, -1, 5, 5, 13.5, 14.6, mezcla(ARENISCA, CAL, 0.25), 8);
+      torre(m, x + k, -1, 4.2, 4.2, 14.6, 18, ARENISCA, 8);
+      for (let j = 0; j < 8; j++) {
+        const a = (j / 8) * Math.PI * 2;
+        const [px, pz] = [x + k + Math.cos(a) * 3.6, -1 + Math.sin(a) * 3.6];
+        m.caja(px - 0.6, px + 0.6, 18, 19.1, pz - 0.6, pz + 0.6, ARENISCA);
+      }
+    }
+    // La senyera, en lo alto.
+    m.caja(x - 0.08, x + 0.08, 13, 21, -2.08, -1.92, POSTE);
+    for (let j = 0; j < 5; j++) m.cuad([x + 0.1, 18.4 + j * 0.45, -2], [x + 3.4, 18.4 + j * 0.45, -2], [x + 3.4, 18.85 + j * 0.45, -2], [x + 0.1, 18.85 + j * 0.45, -2], j % 2 ? FIESTA[0] : FIESTA[1], 1);
+    m.cuad([x + 0.1, 18.4, -1.98], [x + 0.9, 18.4, -1.98], [x + 0.9, 20.65, -1.98], [x + 0.1, 20.65, -1.98], AZUL, 1);
+  },
   /** Barcelona: torres en mazorca, con las grúas. */
   sagrada(m, l) {
     const x = l * 30;
@@ -498,7 +520,7 @@ export const hito = (m: Malla, que: Hito, lado: number, noche: boolean): void =>
 
 /** Puntos de carretera a cada lado en los que no caben casas ni árboles. */
 export const HUECO_HITO: Record<Hito, number> = {
-  iglesia: 4, fadri: 3, penyiscola: 9, acueducto: 2, arco: 2, sagrada: 6, penon: 5, navaja: 2, molinos: 6, consuegra: 7, toledo: 8, horreo: 2, oviedo: 4, elogio: 5, granja: 4, segovia: 1,
+  iglesia: 4, fadri: 3, penyiscola: 9, acueducto: 2, arco: 2, serranos: 4, sagrada: 6, penon: 5, navaja: 2, molinos: 6, consuegra: 7, toledo: 8, horreo: 2, oviedo: 4, elogio: 5, granja: 4, segovia: 1,
   enamorados: 3, barriles: 3, esparragos: 2, osuna: 6, giralda: 5, musica: 3, ladera: 7, mudejar: 2, margarita: 4, caseta: 2, roques: 5, teleferico: 4, chalets: 0,
 };
 

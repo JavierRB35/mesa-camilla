@@ -5,11 +5,11 @@
 import type { Lance } from './trafico';
 
 /** Puntos que quita cada choque. Lo que ponen los que miran quita uno como mucho. */
-const MULTA: Record<Lance, number> = { pelos: 0, despega: 0, lado: 1, valla: 1, vaca: 1, coche: 2, frente: 2 };
+const MULTA: Record<Lance, number> = { pelos: 0, despega: 0, lado: 1, valla: 1, vaca: 1, coche: 2, frente: 2, peaton: 0, bici: 0, rojo: 1 };
 export const multa = (x: Lance, puesto: boolean): number => (puesto ? Math.min(1, MULTA[x]) : MULTA[x]);
 
 /** Lo que arruga cada uno, y desde cuánto se pasa al siguiente estado. */
-const ARRUGA: Record<Lance, number> = { pelos: 0, despega: 0, lado: 0.6, valla: 1, vaca: 1, coche: 1.6, frente: 2.6 };
+const ARRUGA: Record<Lance, number> = { pelos: 0, despega: 0, lado: 0.6, valla: 1, vaca: 1, coche: 1.6, frente: 2.6, peaton: 0, bici: 0, rojo: 0 };
 const ESTADOS = [0.5, 2.5, 5, 8, 11.5];
 export const arruga = (x: Lance): number => ARRUGA[x];
 /** De 0 (como nuevo) a 5 (chatarra con ruedas). */
@@ -23,6 +23,7 @@ const COSAS: [Lance, string, string, number][] = [
   ['frente', 'un choque de frente', 'choques de frente', 980],
   ['valla', 'una valla', 'vallas', 85],
   ['lado', 'un rascón', 'rascones', 120],
+  ['rojo', 'un semáforo en rojo', 'semáforos en rojo', 200],
 ];
 const NUM = ['', 'un', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
 const REMATES = [
