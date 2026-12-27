@@ -1,8 +1,11 @@
 /**
  * Carretera sin fin: se inventa por delante y se olvida por detrás. Siempre la misma para la misma
- * semilla. Sin DOM: se prueba en `tests/autobus.test.ts`.
+ * ruta. Sin DOM: se prueba en `tests/autobus.test.ts`.
  */
-import { recta, subida } from './ruta';
+import { azar } from './azar';
+import { PASO, Ruta } from './ruta';
+
+export { PASO };
 
 export interface Punto {
   x: number;
@@ -14,24 +17,8 @@ export interface Punto {
   k: number;
 }
 
-/** Metros entre un punto y el siguiente. */
-export const PASO = 4;
 /** La curva más cerrada. */
 export const RADIO = 62;
-
-/** Azar repetible (mulberry32). */
-export function azar(semilla: number): () => number {
-  let a = semilla >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-const altura = (s: number) => subida(s / PASO) + 4 * Math.sin(s / 95) + 2 * Math.sin(s / 41 + 1) - 2 * Math.sin(1);
 
 export class Carretera {
   /** Número del primer punto que se recuerda. */
@@ -42,8 +29,8 @@ export class Carretera {
   private meta = 0;
   private quedan = 25;
 
-  constructor(semilla = 7) {
-    this.rnd = azar(semilla);
+  constructor(readonly ruta = new Ruta()) {
+    this.rnd = azar(ruta.semilla);
   }
 
   /** Punto número `i` (cada PASO metros). */
@@ -75,13 +62,14 @@ export class Carretera {
     // La curva entra y sale poco a poco, como en las de verdad.
     const cambio = (1 / RADIO) * (PASO / 44);
     // Se endereza un poco antes de llegar a las casas, al túnel o al atasco.
-    const tope = recta(this.desde + this.puntos.length + 12) || recta(this.desde + this.puntos.length) ? 1 / 320 : 1 / RADIO;
+    const i0 = this.desde + this.puntos.length;
+    const tope = Math.min(1 / RADIO, this.ruta.curva(i0), this.ruta.curva(i0 + 12));
     const meta = Math.min(tope, Math.max(-tope, this.meta));
     const k = a.k + Math.min(cambio, Math.max(-cambio, meta - a.k));
     const rumbo = a.rumbo + ((a.k + k) / 2) * PASO;
     const medio = (a.rumbo + rumbo) / 2;
     const i = this.desde + this.puntos.length;
-    this.puntos.push({ x: a.x + Math.sin(medio) * PASO, y: altura(i * PASO), z: a.z - Math.cos(medio) * PASO, rumbo, k });
+    this.puntos.push({ x: a.x + Math.sin(medio) * PASO, y: this.ruta.altura(i * PASO), z: a.z - Math.cos(medio) * PASO, rumbo, k });
   }
 
   private tramo(rumbo: number): void {

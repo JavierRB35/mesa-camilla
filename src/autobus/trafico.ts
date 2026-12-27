@@ -1,14 +1,15 @@
 /**
- * Lo que se mueve por la carretera además del autobús: coches de frente, un atasco detrás de un tractor
- * y vacas que cruzan. Nada hace daño: el autobús frena solo si tiene algo delante, y un roce lo aparta.
- * Sin DOM: se prueba en `tests/autobus.test.ts`.
+ * Lo que se mueve por la carretera además del autobús: coches de frente, atascos detrás de un tractor,
+ * vacas que cruzan y obras. Se choca de verdad, pero como en los dibujos animados: la vaca se queda
+ * pegada al autobús hecha una alfombra, sale volando por encima, cae en la cuneta y mira mal; los coches y las vallas salen volando.
+ * Nunca se acaba la partida por un golpe. Sin DOM: se prueba en `tests/autobus.test.ts`.
  */
-import { azar, PASO } from './carretera';
+import { azar } from './azar';
 import { ANCHO, type Autobus, CARRIL } from './fisica';
-import { tramo } from './ruta';
+import { type Ruta, type Suceso, TOPES } from './ruta';
 
 export interface Cosa {
-  tipo: 'coche' | 'tractor' | 'vaca';
+  tipo: 'coche' | 'tractor' | 'vaca' | 'valla';
   s: number;
   x: number;
   /** Velocidad por la carretera (negativa, de frente). Las vacas van de lado: positiva, a la derecha. */
@@ -17,84 +18,127 @@ export interface Cosa {
   ancho: number;
   /** Color del coche o pelaje de la vaca. */
   color: number;
-  /** Tramo que la puso. */
+  /** Suceso que la puso. */
   de: number;
-  /** Lado al que se aparta un coche rozado o el tractor. */
+  /** Lado al que se aparta un coche golpeado de frente. */
   aparta?: number;
   /** Vaca que está dejando pasar al autobús. */
   cede?: boolean;
+  /** Vaca que ya ha cruzado. */
+  cruzada?: boolean;
+  /** Vaca atropellada: pegada al autobús, alfombra voladora y otra vez en pie, mirando. */
+  plana?: 'pegada' | 'alfombra' | 'enfadada';
+  /** Segundos desde el último golpe. */
+  golpe?: number;
+  /** Lo que sale volando: altura, velocidades y vueltas. */
+  y?: number;
+  vy?: number;
+  vx?: number;
+  vuelta?: number;
+  /** Lo más cerca que ha pasado sin tocarse. */
+  hueco?: number;
 }
 
+/** Lo que cuenta la carretera: golpes, sustos y vacas que se despegan. */
+export type Lance = 'vaca' | 'coche' | 'frente' | 'lado' | 'valla' | 'pelos' | 'despega';
+
 /** Medio largo del autobús. */
-const MORRO = 5;
+export const MORRO = 5;
 /** De lejos no se ve nada: ahí aparecen las cosas. */
 export const VISTA = 420;
 const DE_FRENTE = 14;
 const TRACTOR = 3.5;
 /** Lo que tarda el tractor en meterse en su campo desde que llegas. */
-const PACIENCIA = 9;
+const PACIENCIA = 5;
 const VACA = 2.2;
+/** Por debajo de esta diferencia de velocidad es un toque, no un golpe. */
+const TOQUE = 3;
+/** Segundos que la vaca va pegada y los que vuela por encima del autobús hasta la cuneta. */
+export const PEGADA = 1.7;
+export const ALFOMBRA = 0.8;
 
 export class Trafico {
   cosas: Cosa[] = [];
-  /** Qué está frenando al autobús, si hay algo. */
+  /** Qué hay delante, para avisar. */
   delante: Cosa['tipo'] | null = null;
-  /** Segundos que quedan del último roce. */
-  roce = 0;
-  private rnd = azar(99);
-  private hecho = -1;
+  private lances: Lance[] = [];
+  private rnd: () => number;
+  private puestos = 0;
   private luego = 4;
   /** Segundos desde que se llegó a cada atasco. */
   private espera = new Map<number, number>();
 
-  /** Mueve todo y devuelve lo más rápido que puede ir el autobús sin llevarse nada por delante. */
-  avanza(b: Autobus, dt: number): number {
+  constructor(private ruta: Ruta) {
+    this.rnd = azar(ruta.semilla * 31 + 99);
+  }
+
+  /** Lo que ha pasado desde la última vez. */
+  novedades(): Lance[] {
+    return this.lances.splice(0);
+  }
+
+  avanza(b: Autobus, dt: number): void {
     this.pon(b, dt);
-    this.roce = Math.max(0, this.roce - dt);
     for (const c of this.cosas) {
-      if (c.tipo === 'vaca') this.vaca(c, b, dt);
-      else if (c.v < 0) this.deFrente(c, dt);
+      if (c.golpe !== undefined) c.golpe += dt;
+      if (c.vy !== undefined) this.vuela(c, dt);
+      else if (c.tipo === 'valla') continue;
+      else if (c.tipo === 'vaca') this.vaca(c, b, dt);
+      else if (c.v < 0 || c.aparta !== undefined) this.deFrente(c, dt);
       else this.cola(c, b, dt);
     }
     this.cosas = this.cosas.filter((c) => c.s > b.s - 40 && c.s < b.s + VISTA + 250);
     this.toca(b);
-    return this.libre(b);
+    this.mira(b);
   }
 
   private pon(b: Autobus, dt: number): void {
-    const t = tramo(Math.floor((b.s + VISTA) / PASO));
-    const s0 = t.desde * PASO;
-    if (t.n > this.hecho) {
-      this.hecho = t.n;
-      const largo = (t.hasta - t.desde) * PASO;
-      if (t.zona === 'vacas')
-        for (const [sitio, lado] of [[0.35, 1], [0.8, -1]])
-          for (let j = 0; j < 3; j++) this.cosas.push({ tipo: 'vaca', s: s0 + largo * sitio + (j % 2) * 3.5, x: lado * (7 + j * 2.4), v: 0, largo: 1.2, ancho: 2.4, color: j % 2, de: t.n });
-      if (t.zona === 'atasco') {
-        let s = s0 + 135;
-        this.cosas.push({ tipo: 'tractor', s, x: CARRIL, v: 0, largo: 7, ancho: 2.1, color: 0, de: t.n });
-        for (let j = 0; j < 8; j++) {
-          s -= (j ? 7.5 : 9) + this.rnd() * 2;
-          this.cosas.push({ tipo: 'coche', s, x: CARRIL + (this.rnd() - 0.5) * 0.5, v: 0, largo: 4.2, ancho: 1.7, color: j % 5, de: t.n });
-        }
-      }
-    }
+    const { sucesos } = this.ruta;
+    while (this.puestos < sucesos.length && sucesos[this.puestos].s < b.s + VISTA) this.suceso(sucesos[this.puestos], this.puestos++);
     this.luego -= dt;
     if (this.luego <= 0) {
-      this.luego = 7 + this.rnd() * 8;
+      this.luego = 6 + this.rnd() * 8;
       this.cosas.push({ tipo: 'coche', s: b.s + VISTA, x: -CARRIL, v: -DE_FRENTE, largo: 4.2, ancho: 1.7, color: Math.floor(this.rnd() * 5), de: -1 });
     }
+  }
+
+  private suceso(x: Suceso, de: number): void {
+    if (x.que === 'vacas') for (let j = 0; j < x.n; j++) this.cosas.push({ tipo: 'vaca', s: x.s + (j % 2) * 3.5, x: x.lado * (7 + j * 1.9), v: 0, largo: 1.2, ancho: 2.4, color: Math.floor(this.rnd() * 2), de });
+    if (x.que === 'obras') for (let j = 0; j < 3; j++) this.cosas.push({ tipo: 'valla', s: x.s + j * 5, x: 3.6 - j * 0.45, v: 0, largo: 0.5, ancho: 2.6, color: 0, de });
+    if (x.que === 'atasco') {
+      let { s } = x;
+      this.cosas.push({ tipo: 'tractor', s, x: CARRIL, v: 0, largo: 7, ancho: 2.1, color: 0, de });
+      for (let j = 0; j < x.n; j++) {
+        s -= (j ? 7.5 : 9) + this.rnd() * 2;
+        this.cosas.push({ tipo: 'coche', s, x: CARRIL + (this.rnd() - 0.5) * 0.5, v: 0, largo: 4.2, ancho: 1.7, color: j % 5, de });
+      }
+    }
+  }
+
+  private vuela(c: Cosa, dt: number): void {
+    c.vy! -= 16 * dt;
+    c.y = (c.y ?? 0) + c.vy! * dt;
+    c.s += c.v * dt;
+    c.x += (c.vx ?? 0) * dt;
+    c.vuelta = (c.vuelta ?? 0) + dt * 7;
+    if (c.y > 0) return;
+    // Un coche vuelve a rodar; una valla se queda tirada.
+    c.y = 0;
+    c.vy = undefined;
+    c.vuelta = 0;
+    if (c.tipo === 'valla') c.v = 0;
   }
 
   private deFrente(c: Cosa, dt: number): void {
     if (c.aparta !== undefined) {
       c.x += (c.aparta - c.x) * Math.min(1, dt * 3);
-      c.v += (-4 - c.v) * Math.min(1, dt * 3);
+      c.v += (0 - c.v) * Math.min(1, dt * 2);
+      c.s += c.v * dt;
+      return;
     }
-    // Si hay vacas cruzando, también espera.
-    const vaca = this.cosas.some((o) => o.tipo === 'vaca' && o.v !== 0 && Math.abs(o.x) < 5.5 && c.s - o.s > 0 && c.s - o.s < 16);
-    if (vaca) c.v = Math.min(-0.01, c.v + 12 * dt);
-    else if (c.aparta === undefined) c.v = Math.max(-DE_FRENTE, c.v - 4 * dt);
+    // Si hay vacas cruzando, espera.
+    const vaca = this.cosas.some((o) => o.tipo === 'vaca' && o.v !== 0 && !o.plana && Math.abs(o.x) < 5.5 && c.s - o.s > 0 && c.s - o.s < 16);
+    c.v = vaca ? Math.min(-0.01, c.v + 12 * dt) : Math.max(-DE_FRENTE, c.v - 4 * dt);
     c.s += c.v * dt;
   }
 
@@ -112,12 +156,15 @@ export class Trafico {
       c.s += c.v * dt;
       return;
     }
+    // Rodea las obras por la izquierda.
+    const obras = this.cosas.some((o) => o.tipo === 'valla' && o.golpe === undefined && o.s > c.s - 8 && o.s < c.s + 30);
+    c.x += Math.max(-2 * dt, Math.min(2 * dt, (obras ? -0.4 : CARRIL) - c.x)) * Math.min(1, c.v / 3);
     let quiere = DE_FRENTE;
     const mira = (s: number, x: number, v: number, medio: number) => {
       const hueco = s - c.s - medio - c.largo / 2;
       if (s > c.s && hueco < 50 && Math.abs(x - c.x) < 2.1) quiere = Math.min(quiere, Math.max(0, v + (hueco - 2.5) * 0.7));
     };
-    for (const o of this.cosas) if (o !== c && o.v >= 0 && o.tipo !== 'vaca') mira(o.s, o.x, o.v, o.largo / 2);
+    for (const o of this.cosas) if (o !== c && o.v >= 0 && o.aparta === undefined && (o.tipo === 'coche' || o.tipo === 'tractor')) mira(o.s, o.x, o.v, o.largo / 2);
     mira(b.s, b.x, b.v, MORRO);
     c.v += Math.min(2.5 * dt, Math.max(-9 * dt, quiere - c.v));
     c.v = Math.max(0, c.v);
@@ -125,66 +172,125 @@ export class Trafico {
   }
 
   private vaca(c: Cosa, b: Autobus, dt: number): void {
+    if (c.plana) {
+      if (c.plana === 'pegada') {
+        // Va pegada a la luneta, resbalando.
+        c.s = b.s - MORRO;
+        if (c.golpe! < PEGADA) return;
+        c.plana = 'alfombra';
+        c.x += b.x;
+        // Cae bastante por delante: que dé tiempo a verle la cara al pasar.
+        const cuneta = Math.min(6.6, TOPES[this.ruta.zonaEn(b.s + 30)] - 0.6);
+        c.v = b.v + (MORRO + 12 + b.v * 0.9) / ALFOMBRA;
+        c.vx = (cuneta - c.x) / ALFOMBRA;
+      } else if (c.plana === 'alfombra') {
+        c.s += c.v * dt;
+        c.x += c.vx! * dt;
+        if (c.golpe! < PEGADA + ALFOMBRA) return;
+        c.plana = 'enfadada';
+        c.v = 0;
+        this.lances.push('despega');
+      }
+      return;
+    }
     if (c.v === 0) {
-      if (Math.abs(c.x) < 14 && c.s - b.s < 75 && c.s > b.s && !this.cruzada.has(c)) c.v = -Math.sign(c.x) * VACA;
+      if (!c.cruzada && c.s - b.s < 75 && c.s > b.s) c.v = -Math.sign(c.x) * VACA;
       return;
     }
     const x = c.x + c.v * dt;
-    // No se mete contra el costado del autobús: lo deja pasar. Si ya está delante, acaba de cruzar.
+    // No se mete contra el costado del autobús: lo deja pasar.
     const cerca = ANCHO + c.ancho / 2 + 0.2;
-    c.cede = Math.abs(c.s - b.s) < MORRO + 2 && Math.abs(x - b.x) < cerca && Math.abs(c.x - b.x) >= cerca;
+    c.cede = c.s - b.s < MORRO - 0.9 && c.s > b.s - MORRO - 1 && Math.abs(x - b.x) < cerca && Math.abs(x - b.x) < Math.abs(c.x - b.x);
     if (c.cede) return;
     c.x = x;
-    if (c.x * Math.sign(c.v) > 9 + c.color * 2) {
+    if (c.x * Math.sign(c.v) > 12.2 + c.color * 2) {
       c.v = 0;
-      this.cruzada.add(c);
+      c.cruzada = true;
     }
   }
-  private cruzada = new WeakSet<Cosa>();
 
   private toca(b: Autobus): void {
     for (const c of this.cosas) {
+      // Los que ya se han apartado no estorban más.
+      if (c.plana || c.vy !== undefined || c.aparta !== undefined) continue;
       const [ds, dx] = [c.s - b.s, b.x - c.x];
       const [largo, ancho] = [MORRO + c.largo / 2, ANCHO + c.ancho / 2];
-      if (Math.abs(ds) >= largo || Math.abs(dx) >= ancho) continue;
-      if (c.v < 0 && c.tipo === 'coche') {
-        // De frente: el coche se va a su cuneta y el autobús se lleva un susto, no un accidente.
-        if (c.aparta === undefined) {
-          c.aparta = -6.6;
-          b.v *= 0.35;
-          this.roce = 1.6;
+      const rapido = b.v - (c.tipo === 'vaca' ? 0 : c.v);
+      if (Math.abs(ds) >= largo || Math.abs(dx) >= ancho) {
+        if (Math.abs(ds) < largo) c.hueco = Math.min(c.hueco ?? 9, Math.abs(dx) - ancho);
+        else if (ds < 0 && c.hueco !== undefined) {
+          // Ha pasado rozando sin tocar: eso sí es por los pelos.
+          if (c.hueco < 0.6 && rapido > 10 && c.golpe === undefined) this.lances.push('pelos');
+          c.hueco = undefined;
         }
         continue;
       }
-      // Alcanzado por detrás, se queda pegado a él; de costado, se aparta.
-      if (ds > largo - 1.5) {
-        b.s = c.s - largo;
-        b.v = Math.min(b.v, c.tipo === 'vaca' ? 0 : c.v);
-      } else if (c.tipo !== 'vaca') {
-        b.x = c.x + (dx < 0 ? -1 : 1) * ancho;
-        this.roce = Math.max(this.roce, 1);
+      const lado = dx < 0 ? -1 : 1;
+      if (c.tipo === 'valla') {
+        if (c.golpe !== undefined) continue;
+        this.lances.push('valla');
+        this.lanza(c, b.v * 0.9 + 3, -lado * 4, 7);
+        b.v *= 0.72;
+      } else if (c.tipo === 'vaca') {
+        if (b.v > TOQUE) {
+          this.lances.push('vaca');
+          c.plana = 'pegada';
+          c.golpe = 0;
+          c.v = 0;
+          c.x = Math.max(-0.5, Math.min(0.5, -dx));
+          b.v *= 0.6;
+        } else if (ds > largo - 1.5) this.frena(b, c, largo, 0);
+        else c.x = b.x - lado * ancho;
+      } else if (c.v < 0) {
+        this.lances.push('frente');
+        c.aparta = c.x < 0 ? -7 : 7;
+        this.lanza(c, 2, Math.sign(c.aparta) * 3, 5);
+        b.v *= 0.2;
+      } else if (ds > largo - 1.5) {
+        // Por detrás: si va deprisa lo manda de un salto hacia delante.
+        const antes = c.v;
+        if (rapido > TOQUE && (c.golpe ?? 9) > 0.8) {
+          this.lances.push('coche');
+          if (c.tipo === 'coche') {
+            // Se queda en el arcén, pensando en el parte.
+            this.lanza(c, antes + rapido * 0.7, 1, 3.5);
+            c.aparta = 7;
+          }
+          c.golpe = 0;
+          b.v = antes + rapido * 0.15;
+        }
+        this.frena(b, c, largo, antes + rapido * 0.15);
+      } else {
+        b.x = c.x + lado * ancho;
+        if ((c.golpe ?? 9) > 1 && b.v > 4) {
+          this.lances.push('lado');
+          b.v *= 0.9;
+        }
+        c.golpe = 0;
       }
     }
   }
+  private frena(b: Autobus, c: Cosa, largo: number, v: number): void {
+    b.s = Math.min(b.s, c.s - largo);
+    b.v = Math.min(b.v, Math.max(0, v));
+  }
+  private lanza(c: Cosa, v: number, vx: number, vy: number): void {
+    c.golpe = 0;
+    c.v = v;
+    c.vx = vx;
+    c.vy = vy;
+    c.y = 0.01;
+  }
 
-  private libre(b: Autobus): number {
-    let v = Infinity;
+  private mira(b: Autobus): void {
     this.delante = null;
+    let cerca = 95;
     for (const c of this.cosas) {
       const ds = c.s - b.s;
-      if (ds <= 0 || ds > 95 || (c.v < 0 && c.tipo === 'coche')) continue;
-      const dx = Math.abs(c.x - b.x);
-      const ancho = ANCHO + c.ancho / 2 + 0.3;
-      // Una vaca que viene hacia el autobús cuenta desde antes de ponerse delante.
-      const viene = c.tipo === 'vaca' && c.v !== 0 && !c.cede && Math.sign(c.v) === Math.sign(b.x - c.x) && dx < ancho + 4;
-      if ((dx >= ancho || c.cede) && !viene) continue;
-      const hueco = Math.max(0, ds - MORRO - c.largo / 2 - 2);
-      const tope = (c.tipo === 'vaca' ? 0 : c.v) + Math.sqrt(2 * 6.5 * hueco);
-      if (tope < v) {
-        v = tope;
-        this.delante = tope < 14 ? c.tipo : null;
-      }
+      if (ds < MORRO || ds > cerca || c.golpe !== undefined || (c.tipo === 'vaca' ? !c.v : c.v < 0)) continue;
+      if (c.tipo !== 'vaca' && Math.abs(c.x - b.x) > ANCHO + c.ancho / 2) continue;
+      cerca = ds;
+      this.delante = c.tipo;
     }
-    return v;
   }
 }

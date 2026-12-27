@@ -37,6 +37,12 @@ public class VolantePlugin extends Plugin implements ServidorVolante.Tele {
     }
 
     @PluginMethod
+    public synchronized void estado(PluginCall call) {
+        if (servidor != null) servidor.estado(call.getString("texto", ""));
+        call.resolve();
+    }
+
+    @PluginMethod
     public void cerrar(PluginCall call) {
         cerrar();
         call.resolve();

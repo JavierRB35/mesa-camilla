@@ -32,6 +32,8 @@ function mesaLocalDev(): Plugin {
         res.end(d.body);
       });
       // Prueba del autobús: igual que `ServidorVolante`, contesta al momento y pasa la posición a la tele.
+      let estado = '';
+      server.ws.on('mc:volante-estado', (d: string) => (estado = d));
       server.middlewares.use('/v1/volante', (req, res) => {
         if (req.method !== 'POST') {
           res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -42,8 +44,8 @@ function mesaLocalDev(): Plugin {
         req.on('data', (c: Buffer) => (cuerpo += c.toString('utf8')));
         req.on('end', () => {
           if (cuerpo.length <= 1024) server.ws.send('mc:volante', { cuerpo, t: Date.now() });
-          res.statusCode = 204;
-          res.end();
+          res.statusCode = estado ? 200 : 204;
+          res.end(estado);
         });
       });
       server.middlewares.use('/v1', (req, res) => {

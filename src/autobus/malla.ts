@@ -1,7 +1,8 @@
 /** Formas sencillas de colores planos para la carretera y el autobús. La luz va ya en el color. */
-import { azar, PASO, type Carretera } from './carretera';
+import { azar } from './azar';
+import type { Carretera } from './carretera';
 import { MEDIA } from './fisica';
-import { nieve, tramo } from './ruta';
+import type { Clima } from './ruta';
 
 export type Color = readonly [number, number, number];
 type V = readonly [number, number, number];
@@ -117,6 +118,11 @@ const TEJA = hex('#bf6a45');
 
 const NIEVE = hex('#e2e8f1');
 const ROCA = [hex('#8b8791'), hex('#7d7a86')];
+/** Ventanas encendidas: pasado por la luz de la noche, un amarillo cálido. */
+const LUZ: Color = [255, 226, 96];
+const MAR = [hex('#3f93b8'), hex('#4a9dc0')];
+const ARENA = [hex('#ecd6a0'), hex('#e6ce95')];
+const PALMA = [hex('#4f8f4a'), hex('#5f9f50')];
 const PASTO = [hex('#8fae55'), hex('#86a650')];
 const ACERA = [hex('#cfc7b8'), hex('#c6bdad')];
 const PINO = hex('#3d5f52');
@@ -141,7 +147,7 @@ function cara(m: Malla, lado: number, d: number, y0: number, y1: number, z0: num
 }
 
 /** Casa de pueblo pegada a la acera. `q` la hace distinta de las demás. */
-function casa(m: Malla, lado: number, largo: number, q: number, q2: number): void {
+function casa(m: Malla, lado: number, largo: number, q: number, q2: number, noche: boolean): void {
   const [d, fondo, alto] = [8.3, 8, 5.4 + Math.floor(q * 3) * 1.1];
   const [z0, z1] = [-largo / 2, largo / 2];
   const pared = FACHADAS[Math.floor(q2 * FACHADAS.length)];
@@ -157,10 +163,12 @@ function casa(m: Malla, lado: number, largo: number, q: number, q2: number): voi
   m.cuad([x1 + 0.4, alto - 0.1, z1], [x1 + 0.4, alto - 0.1, z0], [medio, alto + 2, z0], [medio, alto + 2, z1], TEJA);
   const puerta = PUERTAS[Math.floor(q * 97) % PUERTAS.length];
   const h = q2 < 0.5 ? -1 : 1;
+  // De noche, luz en unas cuantas ventanas.
+  const vidrio = (j: number) => (noche && (q * 31 + q2 * 17 + j * 0.37) % 1 < 0.6 ? LUZ : puerta);
   cara(m, lado, d - 0.08, 0, 2.3, h * 2.6 - 0.65, h * 2.6 + 0.65, puerta, 0.95);
-  for (const z of [-h * 0.6, -h * 3.6]) cara(m, lado, d - 0.08, 1.1, 2.3, z - 0.6, z + 0.6, puerta, 0.75);
+  for (const z of [-h * 0.6, -h * 3.6]) cara(m, lado, d - 0.08, 1.1, 2.3, z - 0.6, z + 0.6, vidrio(z), noche ? 1 : 0.75);
   for (const z of [-3.6, 0, 3.6]) {
-    cara(m, lado, d - 0.08, 3.5, 4.9, z - 0.6, z + 0.6, puerta, 0.75);
+    cara(m, lado, d - 0.08, 3.5, 4.9, z - 0.6, z + 0.6, vidrio(z + 5), noche ? 1 : 0.75);
     // Geranios en el balcón.
     if (z !== 3.6 * h) cara(m, lado, d - 0.3, 3.2, 3.6, z - 0.75, z + 0.75, FIESTA[0], 0.95);
   }
@@ -198,6 +206,106 @@ export function vaca(m: Malla, pelo: number, come = false): void {
   m.caja(-0.2, 0.2, y, y + 0.25, z - 0.14, z, hex('#e3a79a'));
   for (const l of [-1, 1]) m.tri([l * 0.18, y + 0.5, z + 0.35], [l * 0.18 + 0.12, y + 0.5, z + 0.35], [l * 0.42, y + 0.8, z + 0.35], POSTE, 1);
 }
+
+/** Marquesina con su poste, a la derecha de la carretera. */
+function marquesina(m: Malla, destino: boolean, noche: boolean): void {
+  const [x0, x1] = [6.1, 7.5];
+  const AMARILLO = hex('#f3c33c');
+  // Suelo, y la bahía pintada de amarillo.
+  m.caja(4.9, x1 + 0.2, -0.6, 0.06, -5, 4.5, ACERA[0]);
+  for (let z = -7; z < 7; z += 2) m.cuad([4.05, 0.04, z + 1.3], [4.3, 0.04, z + 1.3], [4.3, 0.04, z], [4.05, 0.04, z], AMARILLO, 1);
+  for (const z of [-2.4, 2.4]) for (const x of [x0 + 0.1, x1 - 0.1]) m.caja(x - 0.06, x + 0.06, 0, 2.6, z - 0.06, z + 0.06, NEGRO);
+  m.caja(x0 - 0.3, x1 + 0.1, 2.6, 2.8, -2.8, 2.8, AZUL);
+  m.cuad([x1, 0.4, -2.4], [x1, 0.4, 2.4], [x1, 2.4, 2.4], [x1, 2.4, -2.4], hex('#bcd6de'), 1);
+  m.caja(x1 - 0.6, x1 - 0.15, 0.45, 0.55, -1.8, 1.8, TRONCO);
+  // Poste con la señal, que se ve de lejos.
+  m.caja(5.3, 5.42, 0, 3.6, 3.7, 3.82, NEGRO);
+  m.cuad([4.6, 3.1, 3.9], [6.1, 3.1, 3.9], [6.1, 4.6, 3.9], [4.6, 4.6, 3.9], destino ? FIESTA[0] : AZUL, 1);
+  m.cuad([4.85, 3.5, 3.95], [5.85, 3.5, 3.95], [5.85, 4.3, 3.95], [4.85, 4.3, 3.95], RAYA, 1);
+  for (const x of [5.0, 5.4]) m.cuad([x, 3.85, 3.98], [x + 0.3, 3.85, 3.98], [x + 0.3, 4.18, 3.98], [x, 4.18, 3.98], destino ? FIESTA[0] : AZUL, 1);
+  if (!destino) return;
+  // El destino: el edificio grande al que va todo el mundo.
+  const ROSA = hex('#f2b8a8');
+  m.caja(13, 27, -1.5, 9, -16, 10, ROSA);
+  m.caja(12.6, 27.4, 9, 9.6, -16.4, 10.4, CAL);
+  m.caja(17, 23, 9.6, 13, -6, 2, ROSA);
+  m.caja(16.6, 23.4, 13, 13.5, -6.4, 2.4, CAL);
+  for (let z = -14; z < 10; z += 3.4) for (const y of [1, 5.2]) cara(m, 1, 12.95, y, y + 2.4, z - 0.8, z + 0.8, noche ? LUZ : AZUL, noche ? 1 : 0.9);
+  for (let x = 14.5; x < 27; x += 3) for (const y of [1, 5.2]) m.cuad([x - 0.7, y, 10.05], [x + 0.7, y, 10.05], [x + 0.7, y + 2.4, 10.05], [x - 0.7, y + 2.4, 10.05], noche ? LUZ : AZUL, noche ? 1 : 0.9);
+}
+
+/** Alguien de pie, mirando hacia −z. */
+export function persona(color: number): Malla {
+  const m = new Malla(200);
+  const ropa = [hex('#d8453b'), hex('#3f8fc4'), hex('#f3c33c'), hex('#4fa15a'), hex('#8a5fb0'), hex('#ef8a4a')][color];
+  const PIEL = hex(color % 2 ? '#e0a982' : '#c98f68');
+  for (const l of [-1, 1]) m.caja(l * 0.13 - 0.09, l * 0.13 + 0.09, 0, 0.75, -0.1, 0.1, NEGRO);
+  m.caja(-0.28, 0.28, 0.75, 1.4, -0.16, 0.16, ropa);
+  for (const l of [-1, 1]) m.caja(l * 0.35 - 0.07, l * 0.35 + 0.07, 0.8, 1.38, -0.09, 0.09, ropa);
+  m.caja(-0.17, 0.17, 1.42, 1.8, -0.17, 0.17, PIEL);
+  m.caja(-0.2, 0.2, 1.72, 1.9, -0.2, 0.2, color % 3 ? hex('#4a3528') : hex('#d9d4cc'));
+  return m;
+}
+
+/** La vaca hecha una alfombra, plana sobre el suelo y vista desde arriba, con la cabeza hacia −z. */
+export function alfombra(pelo: number): Malla {
+  const [c, mancha] = pelo ? [hex('#b9763f'), hex('#8c5330')] : [hex('#fbf7ee'), hex('#34302f')];
+  const m = new Malla(400);
+  let y = 0.06;
+  // Capas muy finas, de abajo arriba.
+  const plano = (pts: readonly (readonly [number, number])[], col: Color) => {
+    y += 0.012;
+    const [cx, cz] = [pts.reduce((a, p) => a + p[0], 0) / pts.length, pts.reduce((a, p) => a + p[1], 0) / pts.length];
+    for (let i = 0; i < pts.length; i++) {
+      const [p, q] = [pts[i], pts[(i + 1) % pts.length]];
+      m.tri([p[0], y, p[1]], [q[0], y, q[1]], [cx, y, cz], col, 1);
+      m.tri([q[0], y, q[1]], [p[0], y, p[1]], [cx, y, cz], col, 1);
+    }
+  };
+  const ovalo = (x: number, z: number, a: number, b: number, col: Color, n = 10) => plano(Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * a, z + Math.sin((i / n) * Math.PI * 2) * b] as const), col);
+  for (const lx of [-1, 1])
+    for (const lz of [-1, 1]) {
+      ovalo(lx * 0.95, lz * 0.85, 0.42, 0.24, c, 8);
+      ovalo(lx * 1.27, lz * 0.95, 0.16, 0.2, NEGRO, 6);
+    }
+  ovalo(0.1, 1.35, 0.07, 0.4, mancha, 6);
+  ovalo(0, 0, 0.85, 1.2, c, 12);
+  ovalo(-0.4, 0.45, 0.3, 0.42, mancha, 7);
+  ovalo(0.42, -0.2, 0.28, 0.46, mancha, 7);
+  ovalo(-0.25, -0.65, 0.2, 0.22, mancha, 6);
+  for (const l of [-1, 1]) {
+    ovalo(l * 0.62, -1.42, 0.26, 0.13, mancha, 7);
+    plano([[l * 0.2, -1.75], [l * 0.52, -2.05], [l * 0.4, -1.7]], POSTE);
+  }
+  ovalo(0, -1.45, 0.46, 0.46, c, 10);
+  ovalo(0, -1.18, 0.36, 0.22, hex('#eeb0a4'), 8);
+  for (const l of [-1, 1]) {
+    ovalo(l * 0.14, -1.16, 0.05, 0.06, NEGRO, 5);
+    ovalo(l * 0.19, -1.58, 0.15, 0.17, POSTE, 8);
+    ovalo(l * 0.16, -1.53, 0.07, 0.08, NEGRO, 6);
+    // Cejas de enfado.
+    plano([[l * 0.02, -1.66], [l * 0.36, -1.86], [l * 0.38, -1.76], [l * 0.03, -1.58]], NEGRO);
+  }
+  ovalo(0, -0.86, 0.16, 0.18, FIESTA[1], 6);
+  return m;
+}
+
+/** Valla de obra, a rayas. */
+export function valla(): Malla {
+  const m = new Malla(200);
+  for (const x of [-1.05, 1.05]) m.caja(x - 0.06, x + 0.06, 0, 1.75, -0.06, 0.06, NEGRO);
+  for (const y of [0.45, 1.2]) for (let j = 0; j < 6; j++) m.caja(-1.3 + j * 0.434, -1.3 + (j + 1) * 0.434, y, y + 0.46, -0.05, 0.05, j % 2 ? RAYA : FIESTA[0]);
+  for (const x of [-1.05, 1.05]) m.caja(x - 0.12, x + 0.12, 1.75, 2.05, -0.12, 0.12, FIESTA[1]);
+  return m;
+}
+
+/** Colores de cada hora: cielo por arriba, horizonte y luz sobre todo lo demás. */
+export const LUCES: Record<Clima, { alto: Color; bajo: Color; luz: Color }> = {
+  dia: { alto: [104, 164, 214], bajo: [226, 222, 205], luz: [1, 1, 1] },
+  tarde: { alto: [122, 112, 168], bajo: [252, 190, 128], luz: [1, 0.84, 0.68] },
+  gris: { alto: [142, 154, 166], bajo: [204, 208, 210], luz: [0.82, 0.86, 0.9] },
+  noche: { alto: [14, 20, 50], bajo: [62, 72, 114], luz: [0.5, 0.55, 0.78] },
+};
 
 const SOMBRA = hex('#4c4a4f');
 
@@ -262,6 +370,7 @@ const ruido = (i: number, j: number) => azar((i * 73856093) ^ (j * 19349663))();
 /** Un trozo de carretera con su campo, en coordenadas relativas a su primer punto. */
 export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
   const m = new Malla(9000);
+  const { ruta } = c;
   const i0 = n * TROZO;
   const o = c.punto(i0);
   const origen: V = [o.x, o.y, o.z];
@@ -278,7 +387,10 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
     const caida = [0, 0, -0.5, -0.12, 0, 0, 0][j];
     const llano = j === 0 ? ruido(i >> 2, lado * 7) * 16 - 3 : j === 1 ? ruido(i >> 1, lado * 5) * 3 - 0.8 : 0;
     // En el puerto, monte a la derecha y barranco a la izquierda.
-    const n0 = nieve(i);
+    const n0 = ruta.nieve(i);
+    // En la costa, a la izquierda, playa y mar.
+    const mar = lado < 0 && j < 3 ? ruta.mar(i) : 0;
+    if (mar) return sitio(i, (LADOS[j] + (j ? 0 : 260 * mar)) * lado, (caida + llano * cabe * cabe) * (1 - mar) + [-5.5, -5.2, -1.6][j] * mar);
     const ladera = n0 && j < 3 ? (lado > 0 ? [44 + 22 * ruido(i >> 2, 71), 15 + 7 * ruido(i >> 1, 73), 2.6][j] : [-30 + 14 * ruido(i >> 2, 75), -12 + 5 * ruido(i >> 1, 77), -2.4][j]) : 0;
     return sitio(i, LADOS[j] * lado, caida + (llano * (1 - n0) + ladera * n0) * cabe * cabe);
   };
@@ -292,9 +404,10 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
 
   for (let i = i0; i < i0 + TROZO; i++) {
     const p = c.punto(i);
-    const aqui = tramo(i);
+    const aqui = ruta.tramo(i);
     const { zona } = aqui;
-    const n1 = nieve(i);
+    const n1 = ruta.nieve(i);
+    const mar = ruta.mar(i);
     const tunel = zona === 'tunel';
     const pueblo = zona === 'pueblo';
     const aqui0 = marcoEn(sitio(i, 0), p.rumbo);
@@ -358,10 +471,11 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
       const campo = mezcla(cultivo, ruido(i >> 1, lado * 79) < 0.22 ? ROCA[i % 2] : NIEVE, n1);
       const surco = 0.95 + 0.08 * (i % 2);
       const orilla = pueblo ? ACERA[(i >> 1) % 2] : mezcla(CUNETA[i % 2], NIEVE, n1);
-      const tono = [campo, mezcla(cultivo, NIEVE, n1), orilla, pueblo ? ACERA[1] : mezcla(ARCEN, NIEVE, n1), RAYA, ASFALTO[(i >> 1) % 2]];
+      const playa = lado < 0 ? mar : 0;
+      const tono = [mezcla(campo, MAR[(i >> 1) % 2], playa), mezcla(mezcla(cultivo, NIEVE, n1), ARENA[i % 2], playa), mezcla(orilla, ARENA[i % 2], playa), pueblo ? ACERA[1] : mezcla(ARCEN, NIEVE, n1), RAYA, ASFALTO[(i >> 1) % 2]];
       for (let j = 0; j < LADOS.length - 1; j++) {
         const [a, b, d, e] = [suelo(i, j, lado), suelo(i, j + 1, lado), suelo(i + 1, j + 1, lado), suelo(i + 1, j, lado)];
-        const luz = j === 0 || (n1 > 0.5 && j < 3) ? undefined : j === 1 ? surco : 1;
+        const luz = playa > 0.5 && j < 3 ? 1 : j === 0 || (n1 > 0.5 && j < 3) ? undefined : j === 1 ? surco : 1;
         if (lado < 0) m.cuad(a, b, d, e, tono[j], luz);
         else m.cuad(b, a, e, d, tono[j], luz);
       }
@@ -370,11 +484,19 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
     const w = LADOS[LADOS.length - 1];
     m.cuad(sitio(i, -w), sitio(i, w), sitio(i + 1, w), sitio(i + 1, -w), i % 4 < 2 ? RAYA : ASFALTO[(i >> 1) % 2], tunel ? 0.7 : 1);
     if (tunel) continue;
+    const parada = ruta.paradas.findIndex((q) => q.i === i);
+    if (parada >= 0) {
+      m.marco = aqui0;
+      marquesina(m, parada === ruta.destino, ruta.clima === 'noche');
+      m.marco = null;
+    }
+    // Por delante de la marquesina no se planta nada.
+    const libre = ruta.paradas.some((q) => Math.abs(q.i - i) < 3);
     // Hitos de la cuneta: son los que dan la sensación de velocidad.
     if (n1 > 0.4) {
       // En el puerto, palos altos para la nieve y quitamiedos en el barranco.
       if (i % 4 === 0)
-        for (const lado of [-1, 1]) {
+        for (const lado of libre ? [-1] : [-1, 1]) {
           const [x, y, z] = sitio(i, 6.3 * lado, -0.2);
           for (let h0 = 0; h0 < 3; h0++) m.caja(x - 0.08, x + 0.08, y + h0 * 0.8, y + h0 * 0.8 + 0.8, z - 0.08, z + 0.08, h0 % 2 ? POSTE : FIESTA[0]);
         }
@@ -384,13 +506,13 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
       m.cuad(s(b, 0.4), s(a, 0.4), s(a, 0.8), s(b, 0.8), hex('#c3c8cf'), 0.8);
     } else if (pueblo) {
       if (i % 5 === 0)
-        for (const lado of [-1, 1]) {
+        for (const lado of libre ? [-1] : [-1, 1]) {
           const [x, y, z] = sitio(i, 6.3 * lado, -0.2);
           m.caja(x - 0.07, x + 0.07, y, y + 4, z - 0.07, z + 0.07, NEGRO);
           m.caja(x - 0.22, x + 0.22, y + 4, y + 4.5, z - 0.22, z + 0.22, hex('#ffe9a8'));
         }
     } else if (i % 4 === 0)
-      for (const lado of [-1, 1]) {
+      for (const lado of libre ? [-1] : [-1, 1]) {
         const [x, y, z] = sitio(i, 6.2 * lado, -0.2);
         m.caja(x - 0.09, x + 0.09, y, y + 0.8, z - 0.09, z + 0.09, POSTE);
         m.caja(x - 0.1, x + 0.1, y + 0.8, y + 1.05, z - 0.1, z + 0.1, NEGRO);
@@ -414,7 +536,7 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
     }
     // Triángulo de peligro unos 60 m antes de cada curva cerrada: se la ve venir.
     const luego = (j: number) => Math.abs(c.punto(i + j).k) > 1 / 130;
-    if (luego(16) && !luego(15) && !luego(8)) {
+    if (!libre && luego(16) && !luego(15) && !luego(8)) {
       const [x, y, z] = sitio(i, 6.6, -0.2);
       const r = [Math.cos(p.rumbo), Math.sin(p.rumbo)];
       const e = (a: number, h: number, atras: number): V => [x + r[0] * a - r[1] * atras, y + h, z + r[1] * a + r[0] * atras];
@@ -435,7 +557,7 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
         const plaza = lado < 0 && k >= 27 && k < 36;
         m.marco = aqui0;
         if (plaza && k === 31) iglesia(m, lado);
-        else if (!plaza && k % 3 === 1 && k > 3 && k < final - 3 && ruido(i, lado * 53) > 0.1) casa(m, lado, 12.1, ruido(i, lado * 57), ruido(i, lado * 59));
+        else if (!plaza && k % 3 === 1 && k > 3 && k < final - 3 && ruido(i, lado * 53) > 0.1) casa(m, lado, 12.1, ruido(i, lado * 57), ruido(i, lado * 59), ruta.clima === 'noche');
         m.marco = null;
       }
       // Banderines de fiesta de lado a lado, por encima de la cámara.
@@ -461,11 +583,34 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
         }
       continue;
     }
+    if (mar > 0.5 && zona === 'costa') {
+      const q = ruido(i, 83);
+      // Palmeras junto a la carretera y sombrillas en la arena.
+      if (i % 5 === 2) {
+        const [x, y, z] = sitio(i, -8.2, -0.6);
+        const alto = 5 + q * 2;
+        m.caja(x - 0.17, x + 0.17, y, y + alto, z - 0.17, z + 0.17, TRONCO);
+        for (let h0 = 0; h0 < 7; h0++) {
+          const g = (h0 / 7) * Math.PI * 2 + q;
+          const [cx, cz] = [Math.cos(g), Math.sin(g)];
+          const punta: V = [x + cx * 2.5, y + alto - 0.9, z + cz * 2.5];
+          const [u, w]: V[] = [[x + cx - cz * 0.45, y + alto + 0.35, z + cz + cx * 0.45], [x + cx + cz * 0.45, y + alto + 0.35, z + cz - cx * 0.45]];
+          m.cuad([x, y + alto, z], u, punta, w, PALMA[h0 % 2], 1);
+          m.cuad([x, y + alto, z], w, punta, u, PALMA[h0 % 2], 0.8);
+        }
+      }
+      if (q < 0.45) {
+        const [x, y, z] = apoya(i, -1, 19 + q * 45);
+        m.caja(x - 0.05, x + 0.05, y, y + 2.1, z - 0.05, z + 0.05, POSTE);
+        m.copa(x, y + 1.8, z, 1.5, 0, 0.7, FIESTA[Math.floor(q * 100) % 4], 7);
+        if (q < 0.25) m.caja(x + 1.2, x + 2, y, y + 0.12, z - 0.9, z + 0.9, FIESTA[Math.floor(q * 57) % 4]);
+      }
+    }
     if (zona === 'vacas') {
       for (const lado of [-1, 1]) {
-        const q = ruido(i, lado * 61);
+        const q = libre && lado > 0 ? 0.5 : ruido(i, lado * 61);
         // Valla de madera, encinas sueltas y vacas a lo suyo.
-        if (i % 2 === 0) {
+        if (i % 2 === 0 && !(libre && lado > 0)) {
           const [a, b] = [sitio(i, 7.4 * lado, -0.2), sitio(i + 2, 7.4 * lado, -0.2)];
           m.caja(a[0] - 0.07, a[0] + 0.07, a[1], a[1] + 1.15, a[2] - 0.07, a[2] + 0.07, TRONCO);
           for (const alto of [0.45, 0.9]) {
@@ -487,7 +632,9 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
       continue;
     }
     // Olivos en hilera, algún ciprés y alguna casa.
-    for (const lado of [-1, 1]) {
+    for (const lado of mar > 0.05 ? [1] : [-1, 1]) {
+      // Junto al destino, tampoco.
+      if (lado > 0 && Math.abs(ruta.paradas[ruta.destino].i - i) < 6) continue;
       const cabe = p.k * lado > 0 ? 0.7 / Math.abs(p.k) : 1e9;
       const q = ruido(i, lado * 31);
       const zona = ruido(Math.floor(i / 40), lado * 17);
@@ -515,7 +662,7 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
 }
 
 /** El autobús de línea, mirando hacia −z, con el suelo en y = 0. Los pilotos van aparte: se encienden. */
-export function autobus(): { chasis: Malla; caja: Malla; pilotos: Malla; sombra: Malla } {
+export function autobus(): { chasis: Malla; caja: Malla; pilotos: Malla; sombra: Malla; parachoques: Malla; maletas: { malla: Malla; en: V }[] } {
   const ROJO = hex('#c22f35');
   const CREMA = hex('#f6e8c9');
   const CRISTAL = hex('#33485a');
@@ -555,13 +702,21 @@ export function autobus(): { chasis: Malla; caja: Malla; pilotos: Malla; sombra:
   for (const [x0, x1] of [[-0.95, -0.05], [0.05, 0.95]]) caja.cuad([x0, 1.6, z], [x1, 1.6, z], [x1 - 0.03, 2.3, z], [x0 + 0.03, 2.3, z], CRISTAL, 1.1);
   caja.cuad([-0.36, 0.72, z], [0.36, 0.72, z], [0.36, 0.95, z], [-0.36, 0.95, z], POSTE, 1);
   caja.cuad([-0.28, 0.79, z + 0.01], [0.28, 0.79, z + 0.01], [0.28, 0.88, z + 0.01], [-0.28, 0.88, z + 0.01], NEGRO, 1);
-  caja.caja(-w, w, 0.4, 0.56, atras, atras + 0.14, CROMO);
   for (const x of [0.72, 1.02]) caja.caja(x - 0.03, x + 0.03, 1, 3.1, atras + 0.04, atras + 0.1, CROMO);
   for (let y = 1.15; y < 3; y += 0.3) caja.caja(0.72, 1.02, y, y + 0.05, atras + 0.05, atras + 0.09, CROMO);
   // Baca con las maletas.
   caja.caja(-0.95, 0.95, 3, 3.08, -2.6, 4.4, CROMO);
-  const maletas: [number, number, number, number, number, string][] = [[-0.85, -0.05, 3.2, 4.2, 0.62, '#8a5a34'], [0.05, 0.85, 3, 4.1, 0.45, '#2f6f73'], [-0.8, 0.1, 1.7, 2.9, 0.42, '#d99a3a'], [0.2, 0.85, 1.6, 2.6, 0.7, '#7c3b4b'], [-0.7, 0.6, 0, 1.3, 0.5, '#a9764a'], [-0.6, 0.7, -2, -0.6, 0.55, '#4b6a8a']];
-  for (const [x0, x1, z0, z1, alto, c] of maletas) caja.caja(x0, x1, 3.08, 3.08 + alto, z0, z1, hex(c));
+  const bultos: [number, number, number, number, number, string][] = [[-0.85, -0.05, 3.2, 4.2, 0.62, '#8a5a34'], [0.05, 0.85, 3, 4.1, 0.45, '#2f6f73'], [-0.8, 0.1, 1.7, 2.9, 0.42, '#d99a3a'], [0.2, 0.85, 1.6, 2.6, 0.7, '#7c3b4b'], [-0.7, 0.6, 0, 1.3, 0.5, '#a9764a'], [-0.6, 0.7, -2, -0.6, 0.55, '#4b6a8a']];
+  // Cada maleta va suelta, alrededor de su centro: con los golpes salen volando.
+  const maletas = bultos.map(([x0, x1, z0, z1, alto, c]) => {
+    const malla = new Malla(40);
+    const [a, b] = [(x1 - x0) / 2, (z1 - z0) / 2];
+    malla.caja(-a, a, -alto / 2, alto / 2, -b, b, hex(c));
+    malla.caja(-0.12, 0.12, alto / 2, alto / 2 + 0.08, -0.05, 0.05, NEGRO);
+    return { malla, en: [(x0 + x1) / 2, 3.08 + alto / 2, (z0 + z1) / 2] as V };
+  });
+  const parachoques = new Malla(40);
+  parachoques.caja(-w, w, 0.4, 0.56, atras, atras + 0.14, CROMO);
 
   const pilotos = new Malla(60);
   for (const l of [-1, 1]) {
@@ -571,11 +726,13 @@ export function autobus(): { chasis: Malla; caja: Malla; pilotos: Malla; sombra:
 
   const sombra = new Malla(6);
   sombra.cuad([-1.75, 0.03, 5.3], [1.35, 0.03, 5.3], [1.35, 0.03, -5.2], [-1.75, 0.03, -5.2], [30, 26, 34], 1);
-  return { chasis, caja, pilotos, sombra };
+  return { chasis, caja, pilotos, sombra, parachoques, maletas };
 }
 
 /** Cielo y sierra, alrededor de la cámara (radio 1: siempre queda detrás de todo). */
-export function cielo(alto: Color, bajo: Color): Malla {
+export function cielo(clima: Clima): Malla {
+  const { alto, bajo, luz } = LUCES[clima];
+  const tine = (c: Color) => c.map((x, j) => x * luz[j]) as unknown as Color;
   const m = new Malla(1500);
   const N = 48;
   const p = (i: number, y: number, r = 1): V => [Math.sin((i / N) * Math.PI * 2) * r, y * r, -Math.cos((i / N) * Math.PI * 2) * r];
@@ -583,14 +740,14 @@ export function cielo(alto: Color, bajo: Color): Malla {
   const banda = (y0: number, y1: number, c0: Color, c1: Color) => {
     for (let i = 0; i < N; i++) m.degradado(p(i, y0), p(i + 1, y0), p(i + 1, y1), p(i, y1), c0, c1);
   };
-  banda(-0.7, 0, CUNETA[0], bajo);
+  banda(-0.7, 0, tine(CUNETA[0]), bajo);
   banda(0, 0.2, bajo, medio);
   banda(0.2, 0.8, medio, alto);
   // Dos sierras, cada una un poco más cerca para que no se peleen por el mismo sitio.
   for (const [k, base, amp, c] of [[1, 0.05, 0.05, hex('#b9c0d2')], [2, 0.022, 0.035, hex('#a3a9b4')]] as [number, number, number, Color][]) {
     const r = 1 - k * 0.06;
     const y = (i: number) => base + amp * ruido(i % N, k * 13);
-    for (let i = 0; i < N; i++) m.cuad(p(i, -0.03, r), p(i + 1, -0.03, r), p(i + 1, y(i + 1), r), p(i, y(i), r), c, 1);
+    for (let i = 0; i < N; i++) m.cuad(p(i, -0.03, r), p(i + 1, -0.03, r), p(i + 1, y(i + 1), r), p(i, y(i), r), tine(c), 1);
   }
   return m;
 }

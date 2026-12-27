@@ -46,10 +46,12 @@ final class ServidorVolante {
 
     private final Tele tele;
     private final Set<Socket> abiertas = ConcurrentHashMap.newKeySet();
-    private final ExecutorService hilos = new ThreadPoolExecutor(0, 40, 30, TimeUnit.SECONDS, new SynchronousQueue<>());
+    private final ExecutorService hilos = new ThreadPoolExecutor(0, 80, 30, TimeUnit.SECONDS, new SynchronousQueue<>());
     private ServerSocket normal;
     private ServerSocket seguro;
     private final String ip;
+    /** Lo que la tele cuenta a los móviles (JSON): va en la respuesta de cada envío. */
+    private volatile byte[] estado = new byte[0];
 
     ServidorVolante(Tele tele, String ip) {
         this.tele = tele;
@@ -67,6 +69,10 @@ final class ServidorVolante {
         }
         atender(normal, "volante-http");
         atender(seguro, "volante-https");
+    }
+
+    void estado(String texto) {
+        estado = texto.getBytes(StandardCharsets.UTF_8);
     }
 
     String url() {
@@ -175,7 +181,9 @@ final class ServidorVolante {
                     return sigue;
                 }
                 tele.volante(new String(cuerpo, StandardCharsets.UTF_8), System.currentTimeMillis());
-                responder(out, 204, null, new byte[0], false, sigue);
+                byte[] e = estado;
+                if (e.length == 0) responder(out, 204, null, e, false, sigue);
+                else responder(out, 200, "application/json; charset=utf-8", e, false, sigue);
             } else {
                 byte[] b = ("{\"segura\":\"" + urlSegura() + "\"}").getBytes(StandardCharsets.UTF_8);
                 responder(out, 200, "application/json; charset=utf-8", b, false, sigue);

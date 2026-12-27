@@ -3,15 +3,13 @@
  * que la gráfica de la tele (Mali-G31) solo tenga que rellenar.
  */
 import type { Carretera } from './carretera';
-import { PASO } from './carretera';
 import type { Autobus } from './fisica';
-import { autobus, BYTES, cielo, coche, Malla, tractor, TROZO, trozo, vaca } from './malla';
-import { tramo } from './ruta';
-import type { Cosa } from './trafico';
+import type { Persona } from './linea';
+import { alfombra, autobus, BYTES, cielo, coche, LUCES, Malla, persona, tractor, TROZO, trozo, vaca, valla } from './malla';
+import { PASO, type Clima } from './ruta';
+import { ALFOMBRA, type Cosa, type Lance, MORRO, PEGADA } from './trafico';
 
 const LEJOS = 430;
-const BRUMA = [226, 222, 205] as const;
-const AZUL = [104, 164, 214] as const;
 
 type M4 = Float32Array;
 
@@ -30,6 +28,8 @@ function lugar(x: number, y: number, z: number, rumbo = 0, cabeceo = 0, balanceo
   return mul(mul(yaw, pitch), roll);
 }
 
+const escala = (x: number, y: number, z: number): M4 => new Float32Array([x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1]);
+
 const VS = `attribute vec3 p;attribute vec3 c;uniform mat4 m;uniform vec3 bruma;uniform vec2 rango;uniform vec3 tinte;varying vec3 v;
 void main(){gl_Position=m*vec4(p,1.);float f=clamp((gl_Position.w-rango.x)*rango.y,0.,1.);v=mix(c*tinte,bruma,f);}`;
 const FS = `precision mediump float;varying vec3 v;uniform float a;void main(){gl_FragColor=vec4(v,a);}`;
@@ -44,13 +44,24 @@ export class Vista {
   private u: Record<'m' | 'bruma' | 'rango' | 'tinte' | 'a', WebGLUniformLocation | null>;
   private trozos = new Map<number, Pieza & { origen: readonly [number, number, number] }>();
   private libres: WebGLBuffer[] = [];
-  private bus: Record<'chasis' | 'caja' | 'pilotos' | 'sombra', Pieza>;
+  private bus: Record<'chasis' | 'caja' | 'pilotos' | 'sombra' | 'parachoques', Pieza>;
+  /** Maletas de la baca: las que se han soltado van por el aire (posición y velocidad en la carretera). */
+  private maletas: { p: Pieza; en: readonly [number, number, number]; vuela?: { s: number; x: number; y: number; v: number; vx: number; vy: number; t: number } }[];
+  private suelta = 0;
+  /** Lo que queda de sacudida, y golpes fuertes que ha dado (el parachoques se descuelga). */
+  private sacude = 0;
+  private roto = 0;
+  private sol: readonly [number, number, number] = [1, 1, 1];
   private cielo: Pieza;
   private coches: Pieza[];
   private tractor: Pieza;
   private vacas: Pieza[];
+  private personas: Pieza[];
+  private alfombras: Pieza[];
+  private valla: Pieza;
   /** Luz sobre los vehículos: baja poco a poco dentro del túnel. */
   private luz = 1;
+  private reloj = 0;
   /** Rumbo de la cámara: sigue al autobús con un poco de pereza. */
   private rumbo: number | null = null;
   /** Balanceo y cabeceo de la carrocería, con su muelle. */
@@ -87,17 +98,48 @@ export class Vista {
     gl.enable(gl.CULL_FACE);
     gl.depthFunc(gl.LEQUAL);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.uniform3f(this.u.bruma, BRUMA[0] / 255, BRUMA[1] / 255, BRUMA[2] / 255);
     const b = autobus();
-    this.bus = { chasis: this.sube(b.chasis), caja: this.sube(b.caja), pilotos: this.sube(b.pilotos), sombra: this.sube(b.sombra) };
-    this.cielo = this.sube(cielo(AZUL, BRUMA));
+    this.bus = { chasis: this.sube(b.chasis), caja: this.sube(b.caja), pilotos: this.sube(b.pilotos), sombra: this.sube(b.sombra), parachoques: this.sube(b.parachoques) };
+    this.maletas = b.maletas.map((m) => ({ p: this.sube(m.malla), en: m.en }));
+    this.cielo = this.sube(cielo('dia'));
+    this.nueva('dia');
+    this.alfombras = [0, 1].map((c) => this.sube(alfombra(c)));
+    this.valla = this.sube(valla());
     this.coches = [0, 1, 2, 3, 4].map((c) => this.sube(coche(c)));
     this.tractor = this.sube(tractor());
+    this.personas = [0, 1, 2, 3, 4, 5].map((c) => this.sube(persona(c)));
     this.vacas = [0, 1].map((c) => {
       const m = new Malla(400);
       vaca(m, c);
       return this.sube(m);
     });
+  }
+
+  /** Otro viaje: otra carretera, otra luz y el autobús como nuevo. */
+  nueva(clima: Clima): void {
+    for (const t of this.trozos.values()) this.libres.push(t.buf);
+    this.trozos.clear();
+    for (const m of this.maletas) m.vuela = undefined;
+    this.suelta = this.sacude = this.roto = this.bal = this.balV = this.cab = 0;
+    this.rumbo = null;
+    const { bajo, luz } = LUCES[clima];
+    this.sol = luz;
+    this.gl.uniform3f(this.u.bruma, bajo[0] / 255, bajo[1] / 255, bajo[2] / 255);
+    this.cielo = this.sube(cielo(clima), this.cielo.buf);
+  }
+
+  /** Se nota el golpe: sacudida, una maleta que vuela y el parachoques colgando. */
+  golpe(que: Lance, b: Autobus): void {
+    const fuerza = { vaca: 0.55, coche: 1, frente: 1.3, lado: 0.35, valla: 0.5, pelos: 0, despega: 0 }[que];
+    if (!fuerza) return;
+    this.sacude = Math.max(this.sacude, fuerza);
+    this.balV += (Math.random() < 0.5 ? -1 : 1) * fuerza * 1.6;
+    if (que === 'lado') return;
+    if (que !== 'vaca' && que !== 'valla') this.roto++;
+    const m = this.maletas[this.suelta];
+    if (!m) return;
+    this.suelta++;
+    m.vuela = { s: b.s - m.en[2], x: b.x + m.en[0], y: m.en[1], v: b.v * 0.55, vx: (m.en[0] || 1) * 3.5, vy: 6.5, t: 0 };
   }
 
   get ancho(): number {
@@ -118,7 +160,7 @@ export class Vista {
     return { buf, n: m.n };
   }
 
-  private pinta(p: Pieza, m: M4, tinte: readonly [number, number, number] = [1, 1, 1], alfa = 1): void {
+  private pinta(p: Pieza, m: M4, tinte: readonly [number, number, number] = this.sol, alfa = 1): void {
     const gl = this.gl;
     gl.uniformMatrix4fv(this.u.m, false, m);
     gl.uniform3f(this.u.tinte, tinte[0], tinte[1], tinte[2]);
@@ -149,7 +191,7 @@ export class Vista {
     return [...this.trozos.keys()].filter((k) => k <= ultimo).sort((a, b) => a - b);
   }
 
-  dibuja(c: Carretera, b: Autobus, dt: number, cosas: readonly Cosa[] = []): void {
+  dibuja(c: Carretera, b: Autobus, dt: number, cosas: readonly Cosa[] = [], gente: readonly Persona[] = []): void {
     const gl = this.gl;
     const p = c.en(b.s);
     const lejos = c.en(b.s + 24);
@@ -165,9 +207,12 @@ export class Vista {
 
     const quiere = rumbo + (lejos.rumbo - p.rumbo) * 0.45;
     this.rumbo = this.rumbo === null ? quiere : this.rumbo + (quiere - this.rumbo) * (1 - Math.exp(-dt / 0.2));
-    const cx = x - Math.sin(this.rumbo) * 15;
-    const cz = z + Math.cos(this.rumbo) * 15;
-    const cy = p.y + 5.8;
+    this.reloj += dt;
+    this.sacude = Math.max(0, this.sacude - dt * 2.2);
+    const [ta, tb] = [Math.sin(this.reloj * 61) * this.sacude * 0.45, Math.sin(this.reloj * 47 + 1) * this.sacude * 0.5];
+    const cx = x - Math.sin(this.rumbo) * 15 + Math.cos(this.rumbo) * ta;
+    const cz = z + Math.cos(this.rumbo) * 15 + Math.sin(this.rumbo) * ta;
+    const cy = p.y + 5.8 + tb;
 
     // Cámara: todo se dibuja respecto a ella, para no perder precisión al alejarse del principio.
     const [n, f] = [1, 700];
@@ -186,23 +231,82 @@ export class Vista {
     const base = [x - cx, p.y - cy, z - cz] as const;
     const chasis = mul(cam, lugar(base[0], base[1], base[2], rumbo, cuesta));
     const caja = mul(cam, mul(lugar(base[0], base[1], base[2], rumbo, cuesta), lugar(0, 0, 0, 0, this.cab, this.bal)));
-    const dentro = (s: number) => tramo(Math.floor(s / PASO)).zona === 'tunel';
+    const dentro = (s: number) => c.ruta.zonaEn(s) === 'tunel';
     this.luz += ((dentro(b.s) ? 0.68 : 1) - this.luz) * Math.min(1, dt * 6);
-    const tinte = [this.luz, this.luz, this.luz] as const;
+    // En el túnel ya no hay sol: da igual la hora.
+    const l0 = (this.luz - 0.68) / 0.32;
+    const [r0, g0, b0] = this.sol;
+    const tinte = [0.68 + (r0 - 0.68) * l0, 0.68 + (g0 - 0.68) * l0, 0.68 + (b0 - 0.68) * l0] as const;
     this.pinta(this.bus.caja, caja, tinte);
     this.pinta(this.bus.pilotos, caja, b.frena ? [1, 0.16, 0.1] : [0.5 * this.luz, 0.07, 0.07]);
     this.pinta(this.bus.chasis, chasis, tinte);
+    const cuelga = Math.min(2, this.roto);
+    this.pinta(this.bus.parachoques, cuelga ? mul(caja, lugar(0, -0.12 * cuelga, 0, 0, 0, 0.05 + 0.05 * cuelga)) : caja, tinte);
+    for (const m of this.maletas) {
+      const w = m.vuela;
+      if (!w) {
+        this.pinta(m.p, mul(caja, lugar(m.en[0], m.en[1], m.en[2])), tinte);
+        continue;
+      }
+      w.t += dt;
+      if (w.t > 4 || w.s < b.s - 16) continue;
+      w.s += w.v * dt;
+      w.x += w.vx * dt;
+      w.y += w.vy * dt;
+      w.vy -= 16 * dt;
+      if (w.y < 0.25) {
+        w.y = 0.25;
+        w.vy = Math.abs(w.vy) * 0.35;
+        w.v *= 0.5;
+        w.vx *= 0.5;
+      }
+      const q = c.en(w.s);
+      const g = w.y > 0.4 ? w.t * 8 : 0;
+      this.pinta(m.p, mul(cam, lugar(q.x + Math.cos(q.rumbo) * w.x - cx, q.y + w.y - cy, q.z + Math.sin(q.rumbo) * w.x - cz, q.rumbo + g * 0.4, g, g * 0.6)), tinte);
+    }
     for (const o of cosas) {
       if (o.s < b.s - 25 || o.s > b.s + LEJOS) continue;
       const q = c.en(o.s);
+      const l = dentro(o.s) ? ([0.68, 0.68, 0.68] as const) : this.sol;
+      if (o.plana === 'pegada') {
+        // Despachurrada contra la luneta: aparece de golpe y va resbalando.
+        const t = o.golpe ?? 0;
+        const pum = 1 + 0.35 * Math.exp(-t * 9) * Math.cos(t * 30);
+        this.pinta(this.alfombras[o.color % 2], mul(mul(caja, lugar(o.x, 1.95 - 0.18 * t * t, MORRO + 0.1, 0, Math.PI / 2, Math.sin(t * 5) * 0.07)), escala(0.95 * pum, 1, 0.8 * pum)), l);
+        continue;
+      }
+      const sitio = (alto: number, rumbo: number, cab = 0, bal = 0) => mul(cam, lugar(q.x + Math.cos(q.rumbo) * o.x - cx, q.y + alto - cy, q.z + Math.sin(q.rumbo) * o.x - cz, q.rumbo + rumbo, cab, bal));
+      if (o.plana === 'alfombra') {
+        // Por encima del autobús, dando vueltas como una tortita.
+        const t = ((o.golpe ?? 0) - PEGADA) / ALFOMBRA;
+        this.pinta(this.alfombras[o.color % 2], sitio(1.9 * (1 - t) + 18 * t * (1 - t), t * 5, Math.PI / 2 - t * 8), l);
+        continue;
+      }
+      if (o.plana) {
+        // Se hincha de golpe, da un bote y sigue al autobús con la mirada.
+        const t = (o.golpe ?? 0) - PEGADA - ALFOMBRA;
+        const e = 1 - Math.exp(-t * 7) * Math.cos(t * 16);
+        this.pinta(this.vacas[o.color % 2], mul(sitio(Math.max(0, Math.sin(Math.min(1, t * 2.2) * Math.PI)) * 0.8, Math.atan2(b.x - o.x, b.s - o.s) + Math.sin(t * 9) * 0.25 * Math.exp(-t)), escala(2 - e, Math.max(0.06, e), 2 - e)), l);
+        continue;
+      }
+      const g0 = o.vuelta ?? 0;
       const gira = o.tipo === 'vaca' ? (o.v || -o.x) * 9 : 0;
       const mira = o.tipo === 'vaca' ? Math.sign(gira) * (Math.PI / 2) : o.v < 0 ? Math.PI : 0;
       const sube = Math.atan2(c.en(o.s + 3).y - q.y, 3) * (o.tipo === 'vaca' ? 0 : o.v < 0 ? -1 : 1);
       // Las vacas dan saltitos al andar.
       const salto = o.tipo === 'vaca' && o.v ? Math.abs(Math.sin(o.x * 3)) * 0.12 : 0;
-      const pieza = o.tipo === 'vaca' ? this.vacas[o.color % 2] : o.tipo === 'tractor' ? this.tractor : this.coches[o.color % 5];
-      const l = dentro(o.s) ? 0.68 : 1;
-      this.pinta(pieza, mul(cam, lugar(q.x + Math.cos(q.rumbo) * o.x - cx, q.y + salto - cy, q.z + Math.sin(q.rumbo) * o.x - cz, q.rumbo + mira, sube)), [l, l, l]);
+      const pieza = o.tipo === 'valla' ? this.valla : o.tipo === 'vaca' ? this.vacas[o.color % 2] : o.tipo === 'tractor' ? this.tractor : this.coches[o.color % 5];
+      // Una valla golpeada acaba tumbada; un coche solo bota.
+      const tumba = o.tipo === 'valla' && o.golpe !== undefined;
+      this.pinta(pieza, sitio(salto + (o.y ?? 0) + (tumba ? 0.1 : 0), mira + (o.tipo === 'coche' ? g0 * 0.12 : g0 * 0.3), tumba ? Math.PI / 2 + g0 : sube, o.tipo === 'coche' ? Math.sin(g0) * 0.2 : 0), l);
+    }
+    for (const g of gente) {
+      // Más lejos son un par de puntos.
+      if (g.s < b.s - 14 || g.s > b.s + 150) continue;
+      const q = c.en(g.s);
+      const mira = g.va ? Math.atan2(g.va.x - g.x, g.va.s - g.s) : -Math.PI / 2;
+      const bote = g.salta && !g.va ? Math.abs(Math.sin(this.reloj * 7 + g.s * 3)) * 0.45 : 0;
+      this.pinta(this.personas[g.color % 6], mul(cam, lugar(q.x + Math.cos(q.rumbo) * g.x - cx, q.y + 0.06 + bote - cy, q.z + Math.sin(q.rumbo) * g.x - cz, q.rumbo + mira)));
     }
     for (const k of this.prepara(c, b.s)) {
       const t = this.trozos.get(k)!;
@@ -215,7 +319,7 @@ export class Vista {
     gl.disable(gl.BLEND);
     gl.uniform2f(this.u.rango, 1e6, 0);
     const e = 600;
-    this.pinta(this.cielo, mul(cam, new Float32Array([e, 0, 0, 0, 0, e, 0, 0, 0, 0, e, 0, 0, 0, 0, 1])));
+    this.pinta(this.cielo, mul(cam, new Float32Array([e, 0, 0, 0, 0, e, 0, 0, 0, 0, e, 0, 0, 0, 0, 1])), [1, 1, 1]);
   }
 
   destruir(): void {

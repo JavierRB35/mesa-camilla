@@ -1,6 +1,28 @@
-# Prueba: conducir un autobús inclinando el móvil
+# Prueba: el autobús de línea
 
-Prueba pedida por Javi el 27-12-2026 para saber si el juego del autobús merece la pena. Hay un autobús, una carretera y un móvil. **No hay juego todavía**: ni pasajeros, ni obstáculos, ni puntos. Si no convence, se borra la rama y no queda nada.
+Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús inclinando el móvil; ahora es un juego: **gana quien más pasajeros lleva**. Sigue en una aplicación aparte, sin mezclarse con La Mesa Camilla.
+
+## Cómo se juega
+
+- Cada uno entra con su móvil y su nombre (hasta 8). Se conduce **por turnos de dos minutos**, todos por la misma ruta y con la misma gente esperando.
+- El GPS dice en voz alta cuál es la siguiente parada, quién baja y quién sube. Hay cinco paradas y un destino, y 12 plazas.
+- Para recoger gente se frena junto a la marquesina. Con el gas se cierran las puertas antes de tiempo.
+- **Un punto por pasajero entregado y otro si baja contento.** Los golpes, las curvas deprisa, los frenazos y el campo quitan ánimo. Quien se queda sin su parada baja en la siguiente, y no baja contento.
+- Los que siguen dentro al acabarse el tiempo no cuentan.
+- **La ruta se inventa en cada partida** (`src/autobus/ruta.ts`): qué tramos salen y en qué orden (campo, pueblo, vacas, puerto nevado, túnel, costa y atasco), las paradas, lo que se cruza (vacas, obras, atascos) y la hora (día, tarde, nublado o noche).
+- **Los choques son de dibujos animados** (`src/autobus/trafico.ts`). Nunca acaban la partida: quitan velocidad y ánimo. La vaca se queda pegada a la luneta hecha una alfombra, sale volando y mira mal desde la cuneta; los coches saltan y se apartan; las vallas y las maletas vuelan. «Por los pelos» sale solo al pasar rozando sin tocar.
+
+### Ayuda
+
+Se cambia en la primera pantalla y también en la pausa, y se recuerda.
+
+| Ayuda | Curvas | Paradas | Al soltar el volante |
+| --- | --- | --- | --- |
+| Mucha | Las toma casi solo | Al frenar cerca, para solo en su sitio | Se endereza y vuelve al carril |
+| **Poca** (de serie) | Las toma quien conduce | Frena quien conduce; vale parar hasta 16 m antes o 12 después | Solo se endereza |
+| Nada | Las toma quien conduce | Igual que con poca | Sigue girado hacia donde iba |
+
+Con ninguna frena solo por vacas ni por coches. En el destino sí se para solo: ahí acaba el turno.
 
 ## Leer la inclinación del móvil
 
@@ -25,9 +47,10 @@ El certificado se crea en la tele la primera vez (`Certificado.java`), vale para
 - **Inclinación** (`src/autobus/inclinacion.ts`): se calcula desde «dónde está arriba», así que vale en los dos apaisados y aunque la página se gire sola. Antes de arrancar, quien conduce enseña dos gestos (a la derecha y hacia delante) y de ahí salen los signos. La primera versión los adivinaba por el lado más alto del móvil y, con el móvil casi plano, salían al revés.
 - **Tele** (`ServidorVolante.java`, `VolantePlugin.java`): puertos 8790 (`http`) y 8791 (`https`), distintos del 8787 de los juegos.
 - **Dibujo** (`src/autobus/vista.ts`): WebGL sin texturas. Empieza a 1920 × 1080 y, si la tele no llega, baja a 1600, 1280 y 960 de ancho. Al parar no dibuja nada.
-- **Conducción** (`src/autobus/fisica.ts`): de feria. El autobús sigue la carretera solo; el volante lo mueve a los lados y al soltarlo se endereza y vuelve al carril. Sin tocar nada va de paseo (45 km/h) y no se sale. A 108 km/h las curvas empujan y hay que llevarlo. Con algo delante frena solo.
-- **Ruta** (`src/autobus/ruta.ts`): una vuelta de 2,2 km (unos dos minutos) con campo, un pueblo, vacas, un puerto nevado con túnel y un atasco. En la vuelta siguiente cambian los nombres y las casas.
-- **Tráfico** (`src/autobus/trafico.ts`): coches de frente, el atasco detrás de un tractor y vacas que cruzan. Nada hace daño: a las vacas no se las puede atropellar, un coche de frente se aparta y un roce solo empuja.
+- **Conducción** (`src/autobus/fisica.ts`): de feria. Sin tocar los pedales va de paseo (45 km/h). A fondo (108 km/h) no se pueden tomar las curvas más cerradas: hay que levantar el pie.
+- **Línea** (`src/autobus/linea.ts`) y **GPS** (`src/autobus/gps.ts`): pasajeros, tiempo, puntos y frases.
+- **Turnos**: la tele contesta a cada envío del móvil con quién conduce y los puntos. Así cada móvil sabe si le toca, si hay pausa o si se ha dado un golpe (vibra).
+- **Equilibrio**: `tests/autobus.test.ts` conduce turnos enteros por decenas de rutas. Parando en todas y a fondo se suele llegar con algunos segundos; de paseo no da tiempo.
 
 La aplicación normal no cambia: todo esto solo entra al compilar con `MESA_PRUEBA=autobus`.
 
@@ -46,18 +69,19 @@ Para probar en el ordenador: `npm run dev` y abrir `http://localhost:5173/?autob
 
 ## Probar en la tele
 
-1. Abrir «Prueba: autobus» en la tele y escanear el QR con el móvil, en el mismo wifi.
-2. Tocar «Conducir inclinando el móvil», leer lo que va a pasar y aceptar el aviso.
-3. Sujetar el móvil tumbado, tocar la pantalla y hacer los dos gestos que pide. Girar como un volante; adelante acelera, atrás frena.
-4. A los dos minutos, tocar «Parar». La tele enseña las medidas.
-5. Repetir con «Con los dedos en la pantalla» para comparar.
+1. Abrir «Prueba: autobus» en la tele y escanear el QR con cada móvil, en el mismo wifi.
+2. Escribir el nombre y elegir cómo conducir. Inclinando hay que aceptar el aviso y hacer los dos gestos que pide.
+3. Pulsar «Empezar» en la tele. A quien le toque, toca su móvil para arrancar.
+4. Atrás en el mando, o «Parar» en el móvil, pone la pausa. Ahí se ven las medidas y se cambia la ayuda.
+5. Al acabar la ronda, «Otra vez» inventa otra ruta.
 
-Qué se espera para seguir adelante: 50 fotogramas por segundo o más, retraso del móvil por debajo de 60 ms y menos de 120 en los peores momentos. Y lo que no mide la tele: si apetece dar otra vuelta.
+Qué se espera: 50 fotogramas por segundo o más y retraso del móvil por debajo de 60 ms.
 
 Al terminar: `adb uninstall app.mesacamilla.tv.autobus`.
 
 ## Sin comprobar
 
-- La fluidez en la Xiaomi con la ruta nueva. Antes de la ruta (27-12), con el móvil de Javi inclinando: 60 fotogramas por segundo a 1280 × 720, 0,1 % lentos y 9 ms de retraso (23 en el peor momento).
+- La fluidez en la Xiaomi con esta versión. Con la anterior (8bb0a66), a fondo dos minutos: 60 fotogramas por segundo a 1600 × 900, ninguno lento y 7 a 9 ms de retraso del móvil.
+- Turnos con varios móviles de verdad: solo con tres simulados.
 - Un iPhone: que Safari acepte el certificado y dé el permiso.
 - Cuánto tarda cada navegador en volver a enseñar el aviso.

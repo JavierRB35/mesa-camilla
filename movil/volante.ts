@@ -1,6 +1,7 @@
 /**
- * Prueba del autobús: el móvil hace de volante. Dos maneras: inclinándolo (solo en la página segura) o
- * con los dedos: se arrastra a los lados para girar y hay dos pedales (siempre).
+ * El autobús de línea en el móvil: se entra con un nombre, se elige cómo conducir y se espera el turno.
+ * Dos maneras: inclinando el móvil (solo en la página segura) o con los dedos: se arrastra a los lados
+ * para girar y hay dos pedales (siempre). A quién le toca lo dice la tele en cada respuesta.
  */
 import './compat';
 import '@fontsource/atkinson-hyperlegible/400.css';
@@ -9,7 +10,7 @@ import '@fontsource/lora/700.css';
 import './volante.css';
 import { VOLANTE } from '../src/autobus/dibujo';
 import { aprende, arriba, centrar, esAdelante, GESTO, inclinado, leer, VUELTO, type Postura, type Vec } from '../src/autobus/inclinacion';
-import type { Envio } from '../src/autobus/volante';
+import type { Envio, Estado } from '../src/autobus/volante';
 
 const app = document.getElementById('app')!;
 const RUTA = '/v1/volante';
@@ -40,9 +41,17 @@ function rueda(): HTMLElement {
 const gira = (r: HTMLElement, grados: number) => ((r.firstElementChild as SVGElement).style.transform = `rotate(${grados.toFixed(1)}deg)`);
 
 // ---------- Envíos a la tele ----------
-const id = Math.random().toString(36).slice(2, 12);
-const mando = { e: 'hola' as Envio['e'], c: 0, m: 'dedo' as Envio['m'], g: 0, a: 0 };
-let n = 0;
+// Al pasar a la página segura, la identidad y el nombre van en la dirección: allí no se ve lo guardado aquí.
+const viene = new URLSearchParams(location.hash.slice(1));
+const id = viene.get('i') || Math.random().toString(36).slice(2, 12);
+const NOMBRE = 'mc.volante.nombre';
+const LARGO = 12;
+let nombre = (viene.get('q') || localStorage.getItem(NOMBRE) || '').slice(0, LARGO);
+/** Lo último que ha dicho la tele. */
+let tele: Estado | null = null;
+// Las cuentas empiezan en la hora: la página segura sigue donde lo dejó la otra.
+const mando = { e: 'hola' as Envio['e'], c: Date.now(), m: 'dedo' as Envio['m'], g: 0, a: 0 };
+let n = Date.now();
 let rtt = 0;
 let volando = 0;
 let ultimo = 0;
@@ -54,12 +63,13 @@ async function manda(): Promise<void> {
   volando++;
   const corta = new AbortController();
   const reloj = setTimeout(() => corta.abort(), 1500);
-  const envio: Envio = { i: id, n: ++n, ...mando, g: Math.round(mando.g * 1000) / 1000, a: Math.round(mando.a * 1000) / 1000, r: Math.round(rtt * 10) / 10 };
+  const envio: Envio = { i: id, n: ++n, ...mando, g: Math.round(mando.g * 1000) / 1000, a: Math.round(mando.a * 1000) / 1000, r: Math.round(rtt * 10) / 10, ...(nombre && { q: nombre }) };
   try {
     const r = await fetch(RUTA, { method: 'POST', body: JSON.stringify(envio), cache: 'no-store', signal: corta.signal });
     if (r.ok) {
       bien = performance.now();
       rtt = bien - t;
+      if (r.status === 200) tele = JSON.parse(await r.text()) as Estado;
     }
   } catch {
     // Sin red: se verá en `bien`. Se reintenta con calma.
@@ -72,14 +82,27 @@ async function manda(): Promise<void> {
 setInterval(() => {
   const hace = performance.now() - ultimo;
   if (mando.e !== 'marcha') {
-    if (hace > 1000 && !volando) void manda();
+    if (hace > (mando.e === 'listo' ? 350 : 1000) && !volando) void manda();
   } else if (hace >= CADA_MS && (volando === 0 || (volando === 1 && hace > TARDA_MS))) void manda();
 }, 8);
 const sinTele = () => performance.now() - bien > 1500;
 
 // ---------- Conducir ----------
+/** Una manera de conducir ya preparada: `sube` pone los mandos y devuelve cómo quitarlos. */
+interface Forma {
+  m: Envio['m'];
+  consejo: string;
+  sube(): () => void;
+  quita(): void;
+}
+let forma: Forma | null = null;
 let despierto: { release(): Promise<void> } | null = null;
+/** Quita lo que hay en pantalla (mandos, relojes). */
 let deja: (() => void) | null = null;
+const limpia = () => {
+  deja?.();
+  deja = null;
+};
 
 async function pantallaEntera(): Promise<void> {
   try {
@@ -91,6 +114,7 @@ async function pantallaEntera(): Promise<void> {
   }
 }
 async function noDuermas(): Promise<void> {
+  if (despierto) return;
   try {
     despierto = (await (navigator as unknown as { wakeLock?: { request(t: string): Promise<{ release(): Promise<void> }> } }).wakeLock?.request('screen')) ?? null;
   } catch {
@@ -98,29 +122,88 @@ async function noDuermas(): Promise<void> {
   }
 }
 
-function empieza(m: Envio['m'], quita: () => void): void {
-  mando.m = m;
+/** Preparado: se queda en la sala hasta que la tele diga que le toca. */
+function preparado(f: Forma): void {
+  forma = f;
+  mando.m = f.m;
+  void noDuermas();
+  sala();
+}
+
+const mio = () => tele?.id === id && (tele.f === 'turno' || tele.f === 'pausa');
+
+function sala(): void {
+  limpia();
+  mando.e = 'listo';
+  mando.g = mando.a = 0;
+  let antes = '';
+  const pinta = () => {
+    const f = tele?.f;
+    const toca = mio();
+    const puntos = tele?.p[id];
+    const titulo = sinTele()
+      ? 'No llego a la tele'
+      : toca
+        ? f === 'pausa' ? 'En pausa' : `¡Te toca, ${tele!.n}!`
+        : f === 'final'
+          ? puntos === undefined ? 'Fin de la ronda' : puntos === 1 ? 'Has hecho 1 punto' : `Has hecho ${puntos} puntos`
+          : f && f !== 'espera' ? `Conduce ${tele!.n}` : `Listo, ${nombre}`;
+    const texto = sinTele()
+      ? 'Mira que el móvil siga en el wifi de casa.'
+      : toca
+        ? `${forma!.consejo} Toca la pantalla para ${f === 'pausa' ? 'seguir' : 'arrancar'}.`
+        : f === 'final'
+          ? 'Para repetir, «Otra vez» en la tele.'
+          : f && f !== 'espera' ? (puntos === undefined ? 'Mira la tele, que luego vas tú.' : `Tú ya tienes ${puntos}. A ver si te gana.`) : 'Cuando estéis todos, «Empezar» en la tele.';
+    if (antes === titulo + texto) return;
+    antes = titulo + texto;
+    if (toca && f === 'turno') navigator.vibrate?.([60, 60, 60]);
+    const r = rueda();
+    const vista = el('div', `conduce sala${toca ? ' toca' : ''}`, r, el('div', '', el('h1', '', titulo), el('p', '', texto)), boton('Cambiar', 'sec', () => inicio()));
+    if (toca)
+      vista.addEventListener('click', (e) => {
+        if (!(e.target as Element).closest('button')) void arranca();
+      });
+    app.replaceChildren(vista);
+  };
+  pinta();
+  const t = setInterval(pinta, 150);
+  deja = () => clearInterval(t);
+}
+
+async function arranca(): Promise<void> {
+  if (!mio()) return;
+  const { v } = tele!;
+  let { g } = tele!;
+  limpia();
+  const baja = forma!.sube();
   mando.g = mando.a = 0;
   mando.c++;
   mando.e = 'marcha';
-  void noDuermas();
-  deja = quita;
+  let visto = false;
+  // La tele manda: si para el turno o le toca a otro, se suelta el volante.
+  const t = setInterval(() => {
+    if (!tele) return;
+    if (tele.g > g) navigator.vibrate?.([70, 40, 110]);
+    g = tele.g;
+    if (tele.v === v && tele.f === 'marcha') visto = true;
+    else if (tele.v !== v || visto) sala();
+  }, 60);
+  deja = () => {
+    clearInterval(t);
+    baja();
+  };
+  await pantallaEntera();
 }
 
-function para(aviso = ''): void {
-  if (mando.e === 'marcha') {
-    mando.e = 'para';
-    void manda();
-  }
-  deja?.();
-  deja = null;
-  void despierto?.release().catch(() => undefined);
-  despierto = null;
-  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-  inicio(aviso);
+/** Soltar el volante a mitad: la tele se queda en pausa y se sigue tocando. */
+function para(): void {
+  if (mando.e !== 'marcha') return;
+  mando.e = 'para';
+  void manda().then(sala);
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && mando.e === 'marcha') para();
+  if (document.hidden) para();
 });
 
 function conLinea(vista: HTMLElement, linea: HTMLElement, texto: () => string): () => void {
@@ -151,7 +234,7 @@ async function inclinando(): Promise<void> {
   };
   window.addEventListener('deviceorientation', oye);
   const reloj = setTimeout(() => {
-    if (!v) para('Este móvil no dice cómo está inclinado. Conduce con los dedos.');
+    if (!v) inicio('Este móvil no dice cómo está inclinado. Conduce con los dedos.');
   }, 2000);
   const quita = () => {
     clearTimeout(reloj);
@@ -159,11 +242,11 @@ async function inclinando(): Promise<void> {
   };
   deja = quita;
 
-  // Antes de arrancar, dos gestos: así aprende cuál es su derecha y cuál su «adelante».
+  // La primera vez, dos gestos: así aprende cuál es su derecha y cuál su «adelante».
   const paso = (dibujo: string, titulo: string, texto: string) => {
     const d = el('div', 'gesto');
     d.innerHTML = dibujo;
-    const vista = el('div', 'conduce aprende', d, el('div', '', el('h1', '', titulo), el('p', '', texto)), boton('Volver', 'sec', () => para()));
+    const vista = el('div', 'conduce aprende', d, el('div', '', el('h1', '', titulo), el('p', '', texto)), boton('Volver', 'sec', () => inicio()));
     app.replaceChildren(vista);
     return vista;
   };
@@ -183,6 +266,7 @@ async function inclinando(): Promise<void> {
         alMover = (a) => {
           if (!esAdelante(a, centro, d)) return;
           hecho();
+          alMover = null;
           conduce(aprende(centro, d, a));
         };
       };
@@ -191,25 +275,36 @@ async function inclinando(): Promise<void> {
 
   const conduce = (inicial: Postura) => {
     let postura = inicial;
-    const r = rueda();
-    const linea = el('div', 'linea');
-    const vista = el('div', 'conduce inclina', boton('Centrar', 'sec', () => (postura = centrar(postura, v!))), boton('Parar', '', () => para()), r, linea);
-    const calla = conLinea(vista, linea, () => (mando.a > 0.05 ? 'ACELERAS' : mando.a < -0.05 ? 'FRENAS' : 'De paseo'));
-    alMover = (x) => {
-      const l = leer(x, postura);
-      mando.g = l.giro;
-      mando.a = l.pedal;
-      gira(r, l.grados);
-      // Toda la pantalla cambia de color y el móvil da un toque: se nota sin mirarlo.
-      const pisa = l.pedal > 0.05 ? 'gas' : l.pedal < -0.05 ? 'freno' : '';
-      if (vista.dataset.pisa !== pisa) {
-        if (pisa) navigator.vibrate?.(pisa === 'gas' ? 25 : [25, 40, 25]);
-        vista.dataset.pisa = pisa;
-      }
-    };
-    empieza('inclina', () => {
-      calla();
-      quita();
+    // Lo de escuchar al móvil sigue mientras se espera: ya no lo quita la pantalla, sino cambiar de mando.
+    deja = null;
+    preparado({
+      m: 'inclina',
+      consejo: 'Sujeta el móvil como vayas a conducir.',
+      quita,
+      sube: () => {
+        // Cada turno empieza con la postura del momento.
+        postura = centrar(postura, v!);
+        const r = rueda();
+        const linea = el('div', 'linea');
+        const vista = el('div', 'conduce inclina', boton('Centrar', 'sec', () => (postura = centrar(postura, v!))), boton('Parar', '', para), r, linea);
+        const calla = conLinea(vista, linea, () => (mando.a > 0.05 ? 'ACELERAS' : mando.a < -0.05 ? 'FRENAS' : 'De paseo'));
+        alMover = (x) => {
+          const l = leer(x, postura);
+          mando.g = l.giro;
+          mando.a = l.pedal;
+          gira(r, l.grados);
+          // Toda la pantalla cambia de color y el móvil da un toque: se nota sin mirarlo.
+          const pisa = l.pedal > 0.05 ? 'gas' : l.pedal < -0.05 ? 'freno' : '';
+          if (vista.dataset.pisa !== pisa) {
+            if (pisa) navigator.vibrate?.(pisa === 'gas' ? 25 : [25, 40, 25]);
+            vista.dataset.pisa = pisa;
+          }
+        };
+        return () => {
+          alMover = null;
+          calla();
+        };
+      },
     });
   };
 }
@@ -221,6 +316,10 @@ const MOVIL = (dentro: string) => `<svg viewBox="-98 -80 196 116" aria-hidden="t
 
 async function conDedo(): Promise<void> {
   await pantallaEntera();
+  preparado({ m: 'dedo', consejo: 'Izquierda, para girar; derecha, los pedales.', quita: () => undefined, sube: subeDedo });
+}
+
+function subeDedo(): () => void {
   const linea = el('div', 'linea');
   // Se arrastra el dedo a los lados en cualquier punto de la zona: no hay que mirar dónde se toca.
   const bola = el('i');
@@ -274,21 +373,46 @@ async function conDedo(): Promise<void> {
     p.addEventListener('pointercancel', alza);
     return p;
   };
-  const vista = el('div', 'conduce dedo', linea, boton('Parar', '', () => para()), zona, el('div', 'pedales', pedal('Freno', '', -1), pedal('Gas', 'gas', 1)));
-  empieza('dedo', conLinea(vista, linea, () => 'Arrastra el dedo a los lados para girar'));
+  const vista = el('div', 'conduce dedo', linea, boton('Parar', '', para), zona, el('div', 'pedales', pedal('Freno', '', -1), pedal('Gas', 'gas', 1)));
+  return conLinea(vista, linea, () => 'Arrastra el dedo a los lados para girar');
 }
 
 // ---------- Antes de conducir ----------
 function inicio(aviso = ''): void {
+  limpia();
+  forma?.quita();
+  forma = null;
+  mando.e = 'hola';
+  mando.g = mando.a = 0;
+  void despierto?.release().catch(() => undefined);
+  despierto = null;
+  if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  const campo = el('input');
+  Object.assign(campo, { maxLength: LARGO, value: nombre, placeholder: 'Tu nombre', autocomplete: 'off', enterKeyHint: 'done' });
+  campo.setAttribute('aria-label', 'Tu nombre');
+  const mal = el('p', 'mal', aviso);
+  mal.hidden = !aviso;
+  const con = (fn: () => void) => () => {
+    const x = campo.value.trim();
+    if (!x) {
+      mal.textContent = 'Escribe antes tu nombre.';
+      mal.hidden = false;
+      return campo.focus();
+    }
+    nombre = x;
+    localStorage.setItem(NOMBRE, x);
+    fn();
+  };
   app.replaceChildren(
     el(
       'section',
       'hoja',
-      el('h1', '', 'El volante del autobús'),
-      ...(aviso ? [el('p', 'mal', aviso)] : []),
-      boton('Conducir inclinando el móvil', '', () => (window.isSecureContext ? void inclinando() : void explica())),
-      boton('Con los dedos en la pantalla', 'sec', () => void conDedo()),
-      el('p', 'nota', 'El autobús sigue la carretera solo y va de paseo. Tú lo llevas de un lado a otro, aceleras y frenas.'),
+      el('h1', '', 'El autobús de línea'),
+      mal,
+      campo,
+      boton('Conducir inclinando el móvil', '', con(() => void (window.isSecureContext ? inclinando() : explica()))),
+      boton('Con los dedos en la pantalla', 'sec', con(() => void conDedo())),
+      el('p', 'nota', 'Sin tocar los pedales va de paseo. Para recoger gente, frena junto a las paradas.'),
     ),
   );
 }
@@ -305,7 +429,7 @@ async function explica(): Promise<void> {
   const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
   const pasos = apple ? ['Toca «Mostrar detalles».', 'Toca «visitar este sitio web» y confírmalo.', 'Cuando pregunte por el movimiento y la orientación, toca «Permitir».'] : ['Toca «Avanzado» o «Configuración avanzada».', `Toca «Acceder a ${new URL(segura).hostname} (sitio no seguro)».`];
   const sigue = el('a', 'boton', 'Entendido, seguir');
-  sigue.href = segura;
+  sigue.href = `${segura}#${new URLSearchParams({ i: id, q: nombre })}`;
   app.replaceChildren(
     el(
       'section',
