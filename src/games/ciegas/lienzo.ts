@@ -40,9 +40,14 @@ export class Lienzo {
   private guion: Guion = { pasos: [], total: 0 };
   private i = 0;
 
-  constructor(private w: number, private hh: number, private grosor: number, cls = '') {
-    this.el = h('canvas', { width: w, height: hh, class: cls, 'aria-hidden': 'true' });
+  /**
+   * `res`: puntos del lienzo por cada píxel de pantalla. Mientras el dibujo avanza, cada fotograma
+   * copia el lienzo entero aunque solo cambie la punta: a la mitad, son cuatro veces menos puntos.
+   */
+  constructor(private w: number, private hh: number, private grosor: number, res = 1) {
+    this.el = h('canvas', { width: Math.round(w * res), height: Math.round(hh * res), style: `width:${w}px;height:${hh}px`, 'aria-hidden': 'true' });
     this.c = this.el.getContext('2d');
+    this.c?.scale(res, res);
   }
 
   /** Papel en blanco. `marco`: papel cuadrado del lápiz loco, con su borde. */

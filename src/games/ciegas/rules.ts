@@ -9,6 +9,8 @@
  * Ronda especial, «El lápiz loco»: por turnos, cada uno dibuja mirando la tele, pero el lápiz va en
  * espejo, del revés, girado o con retraso. Mientras, los demás adivinan.
  *
+ * Se puede jugar también solo a ciegas o solo con el lápiz loco (varios turnos, los mismos para todos).
+ *
  * Al final, la galería: todos votan el dibujo más desastroso (no el suyo), que suma 1 punto.
  */
 import { cuentaPuntos, descodifica, codifica, LADO, MAX_PUNTOS, valido } from './trazos';
@@ -42,9 +44,11 @@ export interface Dibujo {
 
 export interface CState {
   n: number;
-  /** Rondas a ciegas; la especial va después. */
+  /** Rondas a ciegas; la especial va después. Cero: solo el lápiz loco. */
   rondas: number;
   loco: boolean;
+  /** Turnos de cada uno con el lápiz loco. Sin nada, uno. */
+  vueltas?: number;
   nivel: Nivel | 'mezcla';
   /** Segundos para dibujar a ciegas. */
   seg: number;
@@ -70,7 +74,7 @@ export interface CState {
 /** De dónde salen las palabras: la pantalla evita las de las últimas partidas. */
 export type Saco = (fuera: string[]) => string;
 
-export function create(n: number, o: { rondas: number; loco: boolean; nivel: Nivel | 'mezcla'; seg: number }, seed: number): CState {
+export function create(n: number, o: { rondas: number; loco: boolean; vueltas?: number; nivel: Nivel | 'mezcla'; seg: number }, seed: number): CState {
   return {
     n, ...o, semilla: Math.abs(Math.floor(seed)) % 1000, fase: 'prep', ronda: 1,
     listos: Array(n).fill(false), cambiado: Array(n).fill(false), dibujos: [], cola: [], pos: 0, votos: Array(n).fill(null), desastres: [],
@@ -78,6 +82,8 @@ export function create(n: number, o: { rondas: number; loco: boolean; nivel: Niv
 }
 
 export const especial = (s: CState): boolean => s.ronda > s.rondas;
+/** Turnos de lápiz loco en toda la partida: los mismos para cada uno. */
+const turnos = (s: CState): number => s.n * (s.vueltas ?? 1);
 /** El dibujo que se está enseñando o haciendo en la tele. */
 export function actual(s: CState): Dibujo | null {
   return s.fase === 'ensena' || s.fase === 'solucion' || s.fase === 'turno' || s.fase === 'loco' ? (s.dibujos[s.cola[s.pos]] ?? null) : null;
@@ -159,7 +165,9 @@ export function recoger(s: CState): CState {
 
 function turnoLoco(s: CState, pos: number, saco: Saco): CState {
   const autor = pos % s.n;
-  const d = nuevo(autor, saco(usadas(s)), TRUCOS[(s.semilla + pos) % TRUCOS.length]);
+  // Con jugadores pares se corre uno en cada vuelta: así a nadie le toca siempre el mismo truco.
+  const corre = s.n % 2 ? 0 : Math.floor(pos / s.n);
+  const d = nuevo(autor, saco(usadas(s)), TRUCOS[(s.semilla + pos + corre) % TRUCOS.length]);
   return { ...s, fase: 'turno', dibujos: [...s.dibujos, d], cola: [...s.cola.slice(0, pos), s.dibujos.length], pos };
 }
 
@@ -212,12 +220,12 @@ export function abrirLoco(s: CState, saco: Saco): CState {
 /** Después de la respuesta (o si se salta un turno): el siguiente dibujo, ronda, o la galería. */
 export function seguir(s: CState, saco: Saco): CState {
   if (s.fase !== 'solucion' && s.fase !== 'turno') return s;
-  if (especial(s)) return s.pos + 1 < s.n ? turnoLoco(s, s.pos + 1, saco) : otraRonda(s);
+  if (especial(s)) return s.pos + 1 < turnos(s) ? turnoLoco(s, s.pos + 1, saco) : otraRonda(s);
   return s.pos + 1 < s.cola.length ? { ...s, fase: 'ensena', pos: s.pos + 1 } : otraRonda(s);
 }
 
 /** ¿Acaba aquí la ronda? */
-export const ultimo = (s: CState): boolean => s.pos + 1 >= (especial(s) ? s.n : s.cola.length);
+export const ultimo = (s: CState): boolean => (especial(s) ? (s.pos + 1) % s.n === 0 : s.pos + 1 >= s.cola.length);
 
 // ---------- La galería ----------
 
