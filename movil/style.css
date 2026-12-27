@@ -1407,6 +1407,7 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
 /* Para qué sirve una entrada: manda el texto. */
 .ho-card.ho-leccion { flex-grow: 2; }
 .ho-leccion strong { font-size: 23px; }
+@media (orientation: landscape) { .ho-card.ho-leccion { padding-block: 4px; } .ho-leccion p { line-height: 1.15; } .ho-leccion strong { font-size: 21px; line-height: 1.15; } }
 .ho-card.foto { gap: 6px; overflow: hidden; }
 .ho-card.foto > * { flex: none; }
 .ho-card.foto .ho-photo { flex: 1 1 0; min-height: 60px; width: 100%; max-height: 270px; margin: 0; }

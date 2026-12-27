@@ -1477,7 +1477,8 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const own = this.owners(t);
     const kids = [
       h('h3', {}, `${this.town(t)} es de ${lista(own.map((i) => this.name(i)))}`),
-      this.doorNote(door, own.length > 1),
+      // Si se lo ha quedado el cuñado, cobra él: no se dice que cobre el dueño.
+      this.kept(t) ? '' : this.doorNote(door, own.length > 1),
       h('div', { class: `ho-from-to${own.length > 1 ? ' dos' : ''}` }, this.face(seat, 'duerme aquí'), h('div', { class: 'ho-lane noches' }, h('em', {}, 'Cada noche'), h('strong', {}, money(k)), h('span', {}, 'pesetas')), h('div', { class: 'ho-owners' }, ...(this.kept(t) ? [this.inLaw()] : own.map((i) => this.face(i, own.length > 1 ? 'a medias' : 'cobra'))))),
       // Con dos socios y entrada el cartel ya es alto, y el letrero dice lo del dado.
       door >= 0 && own.length > 1 ? '' : h('p', { class: 'ho-foot' }, 'El dado dice cuántas noches se queda.'),
