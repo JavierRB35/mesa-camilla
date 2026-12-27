@@ -2704,7 +2704,7 @@ export const HOTEL: GameDef<HState> = {
   name: 'Pensión completa',
   min: 2,
   max: 6,
-  create: (cfg, seed) => create(cfg.seats.length, { laps: cfg.variants.partida === 'uno' ? 0 : cfg.quick ? 2 : Number(cfg.variants.vueltas ?? 3), rise: cfg.quick ? RISE_FROM_QUICK : RISE_FROM, partners: cfg.variants.socios !== 'no', race: cfg.variants.movil === 'si', plus: true, perNight: true, doors: true, inspector: true, clock: true, dear: true, raw: cfg.variants.crudo !== 'no', dirty: cfg.variants.corrupcion !== 'no', teach: cfg.variants.explica !== 'no', folk: cfg.variants.retos === 'no' ? undefined : cfg.seats.flatMap((x, i) => (x.kind === 'persona' ? [i] : [])) }, seed),
+  create: (cfg, seed) => create(cfg.seats.length, { laps: cfg.variants.partida === 'uno' ? 0 : cfg.quick ? 2 : Number(cfg.variants.vueltas ?? 3), rise: cfg.quick ? RISE_FROM_QUICK : RISE_FROM, partners: cfg.variants.socios !== 'no', race: cfg.variants.movil === 'si', plus: true, perNight: true, doors: true, inspector: true, clock: true, dear: true, raw: cfg.variants.crudo !== 'no', loans: cfg.variants.crudo !== 'no', dirty: cfg.variants.corrupcion !== 'no', teach: cfg.variants.explica !== 'no', folk: cfg.variants.retos === 'no' ? undefined : cfg.seats.flatMap((x, i) => (x.kind === 'persona' ? [i] : [])) }, seed),
   summary,
   thumb,
   view: HotelView,

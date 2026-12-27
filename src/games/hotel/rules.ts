@@ -345,7 +345,7 @@ export const NEWS: { text: string; k: number; per: 'cabeza' | 'pueblo' | 'estrel
 ];
 /** Lo que decide el inspector. */
 export type Ruling = 'sube' | 'baja' | 'cierra';
-export type Phase = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'event' | 'inspect' | 'prank' | 'home' | 'bribe' | 'nights' | 'sell' | 'door' | 'over';
+export type Phase = 'turn' | 'buy' | 'auction' | 'bus' | 'trade' | 'partner' | 'event' | 'inspect' | 'prank' | 'home' | 'bribe' | 'nights' | 'sell' | 'door' | 'credit' | 'terms' | 'short' | 'over';
 
 export interface Offer {
   from: number;
@@ -356,6 +356,49 @@ export interface Offer {
   get: number | null;
   /** Dinero que pone quien propone; negativo si lo pide. */
   cash: number;
+}
+
+/** Un préstamo sin devolver. */
+export interface Loan {
+  /** Quién lo ha dado (-1: el banco). */
+  by: number;
+  k: number;
+  /** El aval: un pueblo solo suyo. */
+  town: number;
+  /** Lo que se paga en cada turno, los plazos que quedan y la ronda en la que se cobró (o se pidió) por última vez. */
+  each: number;
+  left: number;
+  on: number;
+}
+/** Lo que se le ha pedido a otro jugador. `pct`: el interés que quiere, cuando ya lo ha dicho. */
+export interface Plea {
+  from: number;
+  to: number;
+  k: number;
+  town: number;
+  pct?: number;
+}
+/** Los préstamos de la partida. */
+export interface Bank {
+  /** El de cada uno: como mucho, uno a la vez. */
+  debts: (Loan | null)[];
+  /** Quien ha dejado de pagar uno: el banco ya no le fía. */
+  bad: boolean[];
+  plea: Plea | null;
+  /** En este turno ya ha pedido a un jugador. */
+  asked: boolean;
+  /** No llega para la cuenta: las noches que debe, mientras decide si pide un préstamo. */
+  short: { nights: number } | null;
+  /** Avales que se queda el banco y salen a subasta: de quién eran. */
+  seized: { town: number; from: number }[];
+  /** Mientras se subasta uno: por dónde sigue luego la partida. */
+  hammer?: 'end' | 'begin';
+  /** Letra pequeña por salir. */
+  print: number[];
+  /** Para el diploma: los intereses que ha cobrado cada uno. */
+  gained: number[];
+  /** A quién se le pidió y dijo que no: quién, a quién y en qué ronda. Las máquinas no insisten. */
+  snubs: [number, number, number][];
 }
 
 /** Un pueblo que su dueño saca a subasta: quién vende y el precio de salida. */
@@ -386,7 +429,7 @@ export type Step = { c: number[] } & (
   | { t: 'crash'; seat: number; town: number; k: number; die: number }
   /** `lot`: quién saca a subasta un pueblo suyo y desde cuánto (si no, vende el banco). */
   | { t: 'lot'; seat: number; town: number; min: number }
-  | { t: 'bids'; town: number; bids: number[]; winner: number; k: number; lot?: Lot }
+  | { t: 'bids'; town: number; bids: number[]; winner: number; k: number; lot?: Lot; seized?: number }
   /** Quien vende ha visto la mejor puja y decide: `to` es quien la ha hecho. */
   | { t: 'sold'; seat: number; to: number; town: number; k: number; ok: boolean }
   /** Hacienda: lo que ha declarado cada uno (-1: no juega), lo que llevaba, lo que paga y a quién le ha tocado la inspección. */
@@ -437,6 +480,19 @@ export type Step = { c: number[] } & (
   | { t: 'front'; seat: number; town: number; yes: boolean; k: number; die: number; kept: boolean }
   | { t: 'coast'; seat: number; town: number; bribe: number; die: number; down: boolean }
   | { t: 'amnesty'; hid: number[]; back: number[] }
+  /** Pide dinero a otro jugador; el otro dice que no, o con qué interés; y el préstamo, cuando se cierra. `print`: la letra pequeña. */
+  | { t: 'plea'; seat: number; to: number; town: number; k: number }
+  | { t: 'snub'; seat: number; to: number; pct: number }
+  | { t: 'terms'; seat: number; to: number; pct: number; k: number; each: number }
+  | { t: 'loan'; seat: number; by: number; town: number; k: number; pct: number; each: number; print?: number }
+  /** Paga un plazo; `left`: los que quedan. */
+  | { t: 'quota'; seat: number; by: number; k: number; left: number }
+  /** No puede pagarlo (o se arruina): pierde el aval. */
+  | { t: 'seize'; seat: number; by: number; town: number; k: number; ruin?: true }
+  /** Se arruina quien prestó: lo que falta se le paga al banco. */
+  | { t: 'cede'; seat: number; from: number }
+  /** No le llega para las noches: puede pedir un préstamo o que el banco le compre cosas. */
+  | { t: 'short'; seat: number; town: number; nights: number; each: number; due: number }
 );
 
 export interface HState {
@@ -532,6 +588,8 @@ export interface HState {
   lessons?: string[];
   /** Con las noches caras (las partidas nuevas). */
   dear?: true;
+  /** Préstamos. No está en partidas guardadas de antes ni sin «capitalismo descarnado». */
+  bank?: Bank;
 }
 
 export type Act =
@@ -562,7 +620,14 @@ export type Act =
   | { t: 'price'; k: number }
   | { t: 'rule'; what: Ruling }
   | { t: 'prank'; prop: number }
-  | { t: 'vote'; who: number };
+  | { t: 'vote'; who: number }
+  /** Pide un préstamo al banco (`from` a -1) o a otro jugador, con un pueblo de aval. */
+  | { t: 'borrow'; from: number; k: number; town: number }
+  /** Contesta a quien le pide: el interés, o 0 para decir que no. */
+  | { t: 'lend'; pct: number }
+  | { t: 'accept'; yes: boolean }
+  /** No le llega para la cuenta: pide `k` al banco o, con 0, que le compre cosas a mitad de precio. */
+  | { t: 'rescue'; k: number; town: number };
 
 export const r10 = (x: number): number => Math.round(x / 10) * 10;
 export const starCost = (t: number): number => r10(TOWNS[t].price * 0.6);
@@ -639,8 +704,51 @@ export const townsOf = (s: Pick<HState, 'owner' | 'half'>, i: number): number[] 
 export const soleOf = (s: Pick<HState, 'owner' | 'half'>, i: number): number[] => TOWNS.map((_, t) => t).filter((t) => s.owner[t] === i && s.half[t] < 0);
 /** Patrimonio: dinero, parcelas y estrellas a precio de compra (la mitad de lo que está a medias). */
 export function worth(s: HState, i: number): number {
-  return s.cash[i] + townsOf(s, i).reduce((a, t) => a + invested(s, t) / (s.half[t] >= 0 ? 2 : 1), 0);
+  return s.cash[i] + townsOf(s, i).reduce((a, t) => a + invested(s, t) / (s.half[t] >= 0 ? 2 : 1), 0) - owes(s, i) + owed(s, i);
 }
+// ---------- Préstamos ----------
+
+/** Lo que se puede pedir (con las noches caras se mueve el doble de dinero), en cuántos turnos se devuelve y el interés del banco, en tanto por ciento. */
+export const LOANS = [2000, 4000];
+export const TERMS = 5;
+export const BANK_RATE = 25;
+/** Lo que puede cobrar otro jugador. */
+export const RATES = Array.from({ length: 10 }, (_, k) => (k + 1) * 10);
+/** En las últimas rondas de la corta no se presta: no daría tiempo a devolverlo. */
+export const LOAN_STOP = 3;
+/** La letra pequeña del banco: lo que cuesta (o regala). El orden no se cambia: va en las partidas guardadas. */
+export const SMALL_PRINT: { text: string; k: number }[] = [
+  { text: 'Incluye un seguro de vida para el coche', k: -100 },
+  { text: 'Le regalan una vajilla de doce piezas. La vajilla se paga', k: -100 },
+  { text: 'Le regalan un calendario de pared. Del año pasado', k: 0 },
+  { text: 'Tiene que domiciliar la nómina, el gas y a su suegra', k: 0 },
+  { text: 'Comisión por estudiar la comisión', k: -50 },
+  { text: 'Se lleva una sartén antiadherente. Se pega', k: 0 },
+  { text: 'El director le tiene cariño y le invita a merendar', k: 50 },
+  { text: 'Gastos de bolígrafo. El bolígrafo sigue atado con una cadenita', k: -50 },
+  { text: 'Regalan un jamón al cliente un millón. Era el anterior, pero queda el hueso', k: 0 },
+  { text: 'Se han equivocado de cuenta, y a su favor. Que nadie diga nada', k: 100 },
+];
+/** Lo que cuesta cada plazo. */
+export const quota = (k: number, pct: number): number => (k * (100 + pct)) / 100 / TERMS;
+export const debtOf = (s: Pick<HState, 'bank'>, i: number): Loan | null => s.bank?.debts[i] ?? null;
+/** Lo que le falta por devolver, y lo que le deben a él. */
+export const owes = (s: Pick<HState, 'bank'>, i: number): number => {
+  const d = debtOf(s, i);
+  return d ? d.each * d.left : 0;
+};
+export const owed = (s: Pick<HState, 'bank'>, i: number): number => (s.bank?.debts ?? []).reduce((a, d) => a + (d?.by === i ? d.each * d.left : 0), 0);
+/** ¿Está de aval? No se puede vender, cambiar ni poner a medias. */
+export const pledged = (s: Pick<HState, 'bank'>, t: number): boolean => !!s.bank?.debts.some((d) => d?.town === t);
+/** ¿Puede pedir un préstamo ahora? Uno a la vez, con un pueblo de aval y con tiempo para devolverlo. */
+export const canOwe = (s: HState, i: number): boolean =>
+  !!s.bank && !isOut(s, i) && !s.bank.debts[i] && !finale(s) && !lastRound(s) && (!s.laps || s.round <= s.laps * LAP_ROUNDS - LOAN_STOP) && soleOf(s, i).length > 0;
+/** El banco no fía a quien ya le ha dejado de pagar a alguien. */
+export const bankLends = (s: HState, i: number): boolean => canOwe(s, i) && !s.bank?.bad[i];
+/** A quién se le pueden pedir `k` pesetas. */
+export const lenders = (s: HState, i: number, k: number): number[] => alive(s).filter((j) => j !== i && s.cash[j] >= k);
+/** Lo que puede pedirle al banco para salir de un apuro: lo que cubra la cuenta entera. */
+export const rescues = (s: HState, i: number, due: number): number[] => (bankLends(s, i) ? LOANS.filter((k) => s.cash[i] + k >= due) : []);
 export const leaders = (s: HState): number[] => {
   const w = s.cash.map((_, i) => (isOut(s, i) ? -1 : worth(s, i)));
   const m = Math.max(...w);
@@ -684,7 +792,7 @@ export const topPurse = (s: HState, i: number): number => Math.max(0, ...alive(s
 /** Pueblos que `i` puede sacar ahora a subasta: solo suyos, con alguien que llegue al precio del banco. */
 export function sellable(s: HState, i: number): number[] {
   if (!s.raw || s.phase !== 'turn' || s.done || (s.works ?? -1) >= 0 || isOut(s, i) || lastRound(s)) return [];
-  return soleOf(s, i).filter((t) => (s.unsold?.[t] ?? -1) !== seasonNo(s) && bankPrice(s, t) <= topPurse(s, i));
+  return soleOf(s, i).filter((t) => !pledged(s, t) && (s.unsold?.[t] ?? -1) !== seasonNo(s) && bankPrice(s, t) <= topPurse(s, i));
 }
 /** Los hoteles de lujo terminados de `i`, y lo que paga por ellos al pasar por la Salida: una noche normal de cada uno (a medias, la mitad). */
 export const grand = (s: Pick<HState, 'owner' | 'half' | 'stars'>, i: number): number[] => townsOf(s, i).filter((t) => TOWNS[t].rank === 2 && s.stars[t] === MAX_STARS);
@@ -739,6 +847,8 @@ export interface HOpts {
   teach?: boolean;
   /** Con las noches caras. */
   dear?: boolean;
+  /** Con préstamos. */
+  loans?: boolean;
 }
 
 /** La corta acaba, como mucho, en esta ronda por cada vuelta: con un dado se puede ir muy despacio. */
@@ -778,6 +888,7 @@ export function create(n: number, o: HOpts, seed: number): HState {
     ...(o.clock ? { sky: { no: 0, ms: 0, turns: 0 } } : {}),
     ...(o.teach ? { lessons: [] } : {}),
     ...(o.dear ? { dear: true as const } : {}),
+    ...(o.loans ? { bank: { debts: z(0).map(() => null), bad: z(0).map(() => false), plea: null, asked: false, short: null, seized: [], print: [], gained: z(0), snubs: [] } } : {}),
     ...(o.folk ? { folk: o.folk } : {}),
     partners: o.partners && n >= 5,
     race: o.race,
@@ -820,7 +931,11 @@ export function pending(s: HState): number[] {
     case 'nights':
     case 'sell':
     case 'door':
+    case 'terms':
+    case 'short':
       return [s.turn];
+    case 'credit':
+      return s.bank?.plea ? [s.bank.plea.to] : [];
     case 'prank':
       return s.prank ? [s.prank.by] : [];
     case 'bribe':
@@ -847,7 +962,8 @@ const add = (s: HState, x: Loose): void => {
 /** Junta el dinero que falta vendiendo al banco a mitad de precio: medias, estrellas y parcelas, de menos a más. */
 function raise(s: HState, i: number, k: number): void {
   while (s.cash[i] < k) {
-    const own = townsOf(s, i);
+    // Lo que está de aval no es suyo del todo: el banco no lo compra.
+    const own = townsOf(s, i).filter((t) => !pledged(s, t));
     if (!own.length) return;
     const shared = own.find((t) => s.half[t] >= 0);
     if (shared !== undefined) {
@@ -892,10 +1008,89 @@ function forgive(s: HState, i: number, k: number): void {
     // Ya no le queda nada: al juntar el dinero, el banco se ha quedado con todos sus pueblos.
     s.out[i] = 1 + Math.max(...s.out);
     add(s, { t: 'out', seat: i, k, place: 1 + alive(s).length });
+    const d = debtOf(s, i);
+    if (d) seize(s, i, d, true);
+    // Lo que le debían a él se le paga ahora al banco.
+    s.bank?.debts.forEach((x, j) => {
+      if (x?.by !== i) return;
+      x.by = -1;
+      add(s, { t: 'cede', seat: i, from: j });
+    });
     return;
   }
   s.dishes[i]++;
   add(s, { t: 'dishes', seat: i, k });
+}
+
+/** Pierde el aval: se lo queda quien prestó, con sus estrellas y sus entradas; si es del banco, sale a subasta. Lo que faltaba se perdona. */
+function seize(s: HState, i: number, d: Loan, ruin = false): void {
+  const b = s.bank as Bank;
+  b.debts[i] = null;
+  b.bad[i] = true;
+  const mine = d.by >= 0 && !isOut(s, d.by);
+  const was = { ...s, owner: [...s.owner] };
+  s.owner[d.town] = mine ? d.by : -1;
+  if (!mine) b.seized.push({ town: d.town, from: i });
+  add(s, { t: 'seize', seat: i, by: mine ? d.by : -1, town: d.town, k: d.each * d.left, ...(ruin ? { ruin: true as const } : {}) });
+  if (mine) tellRoute(s, d.by, d.town, was);
+}
+/** Al empezar su turno se cobra el plazo. Si no lleva bastante encima, pierde el aval. */
+function dun(s: HState, i: number): void {
+  const b = s.bank;
+  const d = b?.debts[i];
+  if (!b || !d || d.on === s.round || isOut(s, i)) return;
+  d.on = s.round;
+  if (s.cash[i] < d.each) {
+    seize(s, i, d);
+    return;
+  }
+  s.cash[i] -= d.each;
+  d.left--;
+  if (d.by >= 0) {
+    s.cash[d.by] += d.each;
+    b.gained[d.by] += d.each - d.k / TERMS;
+  }
+  if (!d.left) b.debts[i] = null;
+  add(s, { t: 'quota', seat: i, by: d.by, k: d.each, left: d.left });
+}
+/** Deja un pueblo como al principio: sin dueño, estrellas ni entradas. */
+function clear(s: HState, t: number): void {
+  doorsOf(s, t).forEach((at) => (s.gates![at] = -1));
+  s.owner[t] = -1;
+  s.stars[t] = 0;
+  if (s.verdicts) s.verdicts[t] = null;
+  if (s.closed) s.closed[t] = 0;
+}
+/** El banco subasta los avales que se ha quedado, entre todos menos quien lo ha perdido. Dice si hay subasta. */
+function hammer(s: HState, then: 'end' | 'begin'): boolean {
+  const b = s.bank;
+  while (b?.seized.length) {
+    const { town, from } = b.seized[0];
+    s.secret = s.cash.map((c, i) => (i === from || isOut(s, i) ? -2 : c >= 10 ? -1 : 0));
+    if (s.secret.includes(-1)) {
+      b.hammer = then;
+      s.town = town;
+      s.phase = 'auction';
+      return true;
+    }
+    clear(s, town);
+    b.seized.shift();
+  }
+  return false;
+}
+/** Se cierra el préstamo: el dinero, ahora; el primer plazo, en su próximo turno. */
+function grant(s: HState, i: number, by: number, k: number, town: number, pct: number, rng: Rng, small = true): void {
+  const b = s.bank as Bank;
+  s.cash[i] += k;
+  if (by >= 0) s.cash[by] -= k;
+  let print: number | undefined;
+  if (by < 0 && small) {
+    if (!b.print.length) b.print = rng.shuffle(SMALL_PRINT.map((_, n) => n));
+    print = b.print.pop() as number;
+    s.cash[i] += SMALL_PRINT[print].k;
+  }
+  b.debts[i] = { by, k, town, each: quota(k, pct), left: TERMS, on: s.round };
+  add(s, { t: 'loan', seat: i, by, town, k, pct, each: quota(k, pct), ...(print !== undefined ? { print } : {}) });
 }
 
 /**
@@ -1143,8 +1338,11 @@ function closeEvent(s: HState, rng: Rng): void {
   else begin(s);
 }
 
-/** Empieza el turno de `s.turn`. Quien se ha arruinado también tira: es inspector. */
+/** Empieza (o sigue) el turno de `s.turn`: lo primero, el plazo del préstamo. Quien se ha arruinado también tira: es inspector. */
 function begin(s: HState): void {
+  if (hammer(s, 'begin')) return;
+  dun(s, s.turn);
+  if (hammer(s, 'begin')) return;
   s.phase = 'turn';
 }
 
@@ -1210,12 +1408,18 @@ function endTurn(s: HState, rng: Rng): void {
   s.offer = null;
   s.town = -1;
   s.ask = 0;
+  if (s.bank) {
+    s.bank.asked = false;
+    s.bank.plea = null;
+    s.bank.short = null;
+  }
   // Si solo queda uno en pie, ha ganado: en la larga y en la corta.
   if (alive(s).length < 2 || (s.laps && s.turn === s.n - 1 && lastRound(s))) {
     s.phase = 'over';
     s.turn = 0;
     return;
   }
+  if (hammer(s, 'end')) return;
   s.turn = (s.turn + 1) % s.n;
   const lap = s.turn === 0;
   const was = season(s);
@@ -1357,7 +1561,7 @@ function checkIn(s: HState, rng: Rng): void {
 /** Ya ha pagado: si puede, propone ir a medias; si no, acaba el turno. */
 function afterSleep(s: HState, t: number, rng: Rng): void {
   const i = s.turn;
-  if (s.partners && !shut(s, t) && s.stars[t] >= 1 && s.half[t] < 0 && s.owner[t] >= 0 && s.cash[i] >= halfPrice(s, t)) {
+  if (s.partners && !shut(s, t) && s.stars[t] >= 1 && s.half[t] < 0 && s.owner[t] >= 0 && !pledged(s, t) && s.cash[i] >= halfPrice(s, t)) {
     s.phase = 'partner';
     s.ask = 0;
     return;
@@ -1442,7 +1646,7 @@ function settle(s: HState, rng: Rng): void {
       s.cash[w] -= k;
       s.owner[s.town] = w;
     }
-    add(s, { t: 'bids', town: s.town, bids: [...s.secret], winner: w, k, ...(s.lot ? { lot: s.lot } : {}) });
+    add(s, { t: 'bids', town: s.town, bids: [...s.secret], winner: w, k, ...(s.lot ? { lot: s.lot } : {}), ...(s.bank?.hammer ? { seized: s.bank.seized[0].from } : {}) });
     const bids = s.secret;
     s.secret = s.secret.map(() => -2);
     if (s.lot) {
@@ -1454,6 +1658,17 @@ function settle(s: HState, rng: Rng): void {
       return;
     }
     if (w >= 0) tellRoute(s, w, s.town, { ...s, owner: s.owner.map((o, t) => (t === s.town ? -1 : o)) });
+    if (s.bank?.hammer) {
+      const then = s.bank.hammer;
+      delete s.bank.hammer;
+      s.bank.seized.shift();
+      if (w < 0) clear(s, s.town);
+      s.town = -1;
+      if (then === 'begin') {
+        begin(s);
+        return;
+      }
+    }
     endTurn(s, rng);
     return;
   }
@@ -1561,6 +1776,7 @@ export function checkOffer(s: HState, o: Offer): string | null {
   if (o.give === null && o.get === null) return 'En un trato tiene que haber al menos un pueblo.';
   if (o.give !== null && !soleOf(s, o.from).includes(o.give)) return 'Ese pueblo no es solo tuyo.';
   if (o.get !== null && !soleOf(s, o.to).includes(o.get)) return 'Ese pueblo no es solo suyo.';
+  if ((o.give !== null && pledged(s, o.give)) || (o.get !== null && pledged(s, o.get))) return 'Ese pueblo está de aval: no se toca hasta pagar el préstamo.';
   if (!Number.isInteger(o.cash) || o.cash % 10) return 'El dinero va de diez en diez.';
   if (o.cash > s.cash[o.from]) return 'No tienes tanto dinero.';
   if (-o.cash > s.cash[o.to]) return 'No tiene tanto dinero.';
@@ -1650,6 +1866,14 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
     case 'nights': {
       if (s.phase !== 'nights') return 'Ahora no hay noches que tirar.';
       const nights = rng.die();
+      const each = night(s, s.town);
+      if (!a.card && each * nights > s.cash[seat] && rescues(s, seat, each * nights).length) {
+        // No le llega: antes de malvender, puede pedir un préstamo.
+        (s.bank as Bank).short = { nights };
+        s.phase = 'short';
+        add(s, { t: 'short', seat, town: s.town, nights, each, due: each * nights });
+        break;
+      }
       if (a.card) {
         const d = s.dirty;
         if (!canCard(s, seat)) return d?.card[seat] ? 'Ya has gastado la tarjeta opaca.' : 'Aquí no aceptan tu tarjeta.';
@@ -1665,6 +1889,65 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
         if (fine) add(s, { t: 'fine', seat, k: fine });
       } else sleep(s, seat, s.town, nights, true);
       afterSleep(s, s.town, rng);
+      break;
+    }
+    case 'rescue': {
+      const short = s.bank?.short;
+      if (s.phase !== 'short' || !short) return 'Ahora no hace falta ningún préstamo.';
+      if (a.k) {
+        if (!rescues(s, seat, night(s, s.town) * short.nights).includes(a.k)) return 'El banco no te presta eso.';
+        if (!soleOf(s, seat).includes(a.town)) return 'El aval tiene que ser un pueblo solo tuyo.';
+        grant(s, seat, -1, a.k, a.town, BANK_RATE, rng, false);
+      }
+      (s.bank as Bank).short = null;
+      sleep(s, seat, s.town, short.nights);
+      afterSleep(s, s.town, rng);
+      break;
+    }
+    case 'borrow': {
+      const b = s.bank;
+      if (!b || s.phase !== 'turn') return 'Los préstamos se piden antes de tirar.';
+      if (isOut(s, seat)) return 'A los inspectores no les presta nadie.';
+      if (b.debts[seat]) return 'Primero devuelve el préstamo que tienes.';
+      if (!canOwe(s, seat)) return soleOf(s, seat).length ? 'Queda poca partida: ya no presta nadie.' : 'Hace falta un pueblo solo tuyo de aval.';
+      if (!LOANS.includes(a.k)) return 'Se piden 2.000 o 4.000 pesetas.';
+      if (!soleOf(s, seat).includes(a.town)) return 'El aval tiene que ser un pueblo solo tuyo.';
+      if (a.from < 0) {
+        if (b.bad[seat]) return 'El banco ya no te fía: estás en la lista de morosos.';
+        grant(s, seat, -1, a.k, a.town, BANK_RATE, rng);
+        break;
+      }
+      if (b.asked) return 'Ya has pedido dinero a alguien en este turno.';
+      if (!lenders(s, seat, a.k).includes(a.from)) return 'No tiene tanto dinero.';
+      b.asked = true;
+      b.plea = { from: seat, to: a.from, k: a.k, town: a.town };
+      s.phase = 'credit';
+      add(s, { t: 'plea', seat, to: a.from, town: a.town, k: a.k });
+      break;
+    }
+    case 'lend': {
+      const p = s.bank?.plea;
+      if (s.phase !== 'credit' || !s.bank || !p) return 'Ahora nadie te pide dinero.';
+      if (a.pct && !RATES.includes(a.pct)) return 'El interés va del 10 al 100 %.';
+      if (!a.pct) {
+        s.bank.snubs = [...s.bank.snubs.filter(([, , r]) => s.round - r < 6), [p.from, seat, s.round]];
+        s.bank.plea = null;
+        s.phase = 'turn';
+        add(s, { t: 'snub', seat: p.from, to: seat, pct: 0 });
+        break;
+      }
+      p.pct = a.pct;
+      s.phase = 'terms';
+      add(s, { t: 'terms', seat: p.from, to: seat, pct: a.pct, k: p.k, each: quota(p.k, a.pct) });
+      break;
+    }
+    case 'accept': {
+      const p = s.bank?.plea;
+      if (s.phase !== 'terms' || !s.bank || !p?.pct) return 'Ahora no hay ningún préstamo que firmar.';
+      s.bank.plea = null;
+      s.phase = 'turn';
+      if (a.yes && s.cash[p.to] >= p.k) grant(s, seat, p.to, p.k, p.town, p.pct, rng);
+      else add(s, { t: 'snub', seat, to: p.to, pct: p.pct });
       break;
     }
     case 'grease': {
@@ -1706,6 +1989,7 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
       if (lastRound(s)) return 'En la última ronda ya no hay subastas.';
       const t = a.town;
       if (!soleOf(s, seat).includes(t)) return holds(s, t, seat) ? 'Lo que está a medias no se subasta.' : 'Ese pueblo no es tuyo.';
+      if (pledged(s, t)) return 'Ese pueblo está de aval: no se toca hasta pagar el préstamo.';
       if ((s.unsold?.[t] ?? -1) === seasonNo(s)) return 'Ya salió a subasta: espera a la próxima temporada.';
       if (!Number.isInteger(a.k) || a.k % 10) return 'El precio va de diez en diez.';
       if (a.k < bankPrice(s, t)) return `El banco ya te daría ${bankPrice(s, t)} pesetas: no salgas por menos.`;
@@ -1897,5 +2181,5 @@ export function stop(s0: HState): HState {
     s.cash[s.dirty.pot.seat] += s.dirty.pot.k;
     delete s.dirty.pot;
   }
-  return { ...s, phase: 'over', offer: null, event: null, ...(s0.prank ? { prank: null } : {}), ...(s0.visit ? { visit: null } : {}), ...(s0.lot ? { lot: null } : {}), secret: s0.secret.map(() => -2), log: [], rev: s0.rev + 1 };
+  return { ...s, phase: 'over', offer: null, event: null, ...(s0.prank ? { prank: null } : {}), ...(s0.visit ? { visit: null } : {}), ...(s0.lot ? { lot: null } : {}), ...(s0.bank ? { bank: { ...s.bank as Bank, plea: null, short: null, seized: [] } } : {}), secret: s0.secret.map(() => -2), log: [], rev: s0.rev + 1 };
 }
