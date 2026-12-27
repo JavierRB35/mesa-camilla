@@ -10,7 +10,7 @@ import { ready, svgUrl } from '../../ui/bake';
 import { dieSvg, tokenSvg } from '../../ui/shapes';
 import { GULL, propUrl, TAPE } from './dibujos';
 import { CELL_FRAMES, SITES, SPRITES, TRACK, type XY } from './mapa';
-import { NC, SQUARES, TOWNS } from './rules';
+import { brief, NC, SQUARES, TOWNS } from './rules';
 import { Ahead, shield } from './rutas';
 
 const FILES = import.meta.glob<string>('./arte/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -38,10 +38,10 @@ export interface Look {
   route?: number[];
 }
 
-/** Benidorm sube: con las estrellas debajo, el letrero de los dados se las taparía. La Pobla de Vallbona ocupa dos líneas. */
-const TAG_OFF: Record<number, number> = { 6: 10, 7: -26 };
-/** Los rótulos de elegir son más altos: Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
-const PICK_OFF: Record<number, XY> = { 8: [0, -22], 9: [-78, 14] };
+/** Benidorm sube: con las estrellas debajo, el letrero de los dados se las taparía. La Pobla de Vallbona ocupa dos líneas. Marbella se aparta: el letrero le taparía el precio. */
+const TAG_OFF: Record<number, XY> = { 6: [0, 10], 7: [0, -26], 10: [-40, 0] };
+/** Los rótulos de elegir son más altos: La Pobla se aparta de Pedraza; Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
+const PICK_OFF: Record<number, XY> = { 6: [0, 14], 8: [0, -22], 9: [-78, 14] };
 
 /** De atrás hacia delante: lo de abajo tapa a lo de arriba. */
 const ORDER = TOWNS.map((_, t) => t).sort((a, b) => SITES[a].c[1] - SITES[b].c[1]);
@@ -190,7 +190,7 @@ export class HotelMap {
       const cost = h('i', {});
       const stars = h('s', {});
       const fame = h('em', {});
-      const el = h('div', { class: `ho-tag${long ? ' doble' : ''}`, style: `left:${SITES[t].label[0]}px;top:${SITES[t].label[1] + (TAG_OFF[t] ?? 0)}px` }, name, cost, fame, stars);
+      const el = h('div', { class: `ho-tag${long ? ' doble' : ''}`, style: `left:${SITES[t].label[0] + (TAG_OFF[t]?.[0] ?? 0)}px;top:${SITES[t].label[1] + (TAG_OFF[t]?.[1] ?? 0)}px` }, name, cost, fame, stars);
       this.tags.push({ el, name, cost, stars, fame, key: '' });
       this.labels.append(el);
     });
@@ -708,7 +708,7 @@ export class HotelMap {
     const first = Math.max(0, options.findIndex((o) => o.town === from));
     this.labels.classList.add('picking');
     const btns = options.map(({ town, note }, i) =>
-      h('button', { type: 'button', class: 'ho-pick focusable', style: `left:${Math.max(200, Math.min(1720, SITES[town].label[0] + (PICK_OFF[town]?.[0] ?? 0)))}px;top:${Math.min(980, SITES[town].label[1] + (PICK_OFF[town]?.[1] ?? 0))}px`, 'data-autofocus': i === first ? true : undefined, onclick: () => done(town) }, h('b', {}, TOWNS[town].name), h('i', {}, note)),
+      h('button', { type: 'button', class: 'ho-pick focusable', style: `left:${Math.max(200, Math.min(1720, SITES[town].label[0] + (PICK_OFF[town]?.[0] ?? 0)))}px;top:${Math.min(980, SITES[town].label[1] + (PICK_OFF[town]?.[1] ?? 0))}px`, 'data-autofocus': i === first ? true : undefined, onclick: () => done(town) }, h('b', {}, brief(TOWNS[town].name)), h('i', {}, note)),
     );
     options.forEach(({ town }) => (this.tags[town].el.style.visibility = 'hidden'));
     this.overlay.append(...btns);
