@@ -69,3 +69,90 @@ export class Medidas {
     };
   }
 }
+
+/** Anchos de dibujo, del que se usa siempre al último recurso. */
+export const ANCHOS = [1600, 1280, 960] as const;
+/** Fotogramas de cada tanda que se mira, y cuántos tarde (de más de 25 ms) ya se notan. */
+const TANDA = 240;
+const TARDE_MS = 25;
+const MAL = 0.07;
+const BIEN = 0.03;
+
+/**
+ * Con qué tamaño se dibuja. Solo baja si la tele va lenta dos tandas seguidas (un bache no cuenta), y si al
+ * bajar no va mejor, vuelve a subir y no lo intenta más: entonces lo lento no era el dibujo. Lo que se guarda
+ * es solo lo que ha servido, y tras un turno fluido se prueba otra vez el tamaño de antes.
+ */
+export class Tamano {
+  private k: number;
+  private n = 0;
+  private tarde = 0;
+  private malas: number[] = [];
+  /** Lo lento que iba antes de bajar, mientras se comprueba si ha servido. */
+  private antes = 0;
+  private rendido = false;
+  private turno = { n: 0, tarde: 0 };
+  /** Los tamaños por los que ha pasado este turno, para el resumen. */
+  pasos: number[] = [];
+
+  constructor(
+    guardado: number,
+    private cambia: (ancho: number) => void,
+    private guarda: (ancho: number) => void,
+  ) {
+    this.k = Math.max(0, ANCHOS.indexOf(guardado as (typeof ANCHOS)[number]));
+    this.pasos = [this.ancho];
+  }
+  get ancho(): number {
+    return ANCHOS[this.k];
+  }
+
+  /** Al empezar un turno: si el anterior fue fluido, un tamaño más. */
+  empieza(): void {
+    const { n, tarde } = this.turno;
+    if (this.k && n >= TANDA * 4 && tarde / n < BIEN) this.pon(this.k - 1, true);
+    this.turno = { n: 0, tarde: 0 };
+    this.pasos = [this.ancho];
+    this.corta();
+    this.antes = 0;
+  }
+  /** Una pausa: lo medido a medias no vale. */
+  corta(): void {
+    [this.n, this.tarde, this.malas] = [-60, 0, []];
+  }
+
+  cuadro(ms: number): void {
+    // Al arrancar y al cambiar de tamaño, los primeros no cuentan.
+    if (++this.n <= 0) return;
+    const llega = ms > TARDE_MS ? 1 : 0;
+    this.tarde += llega;
+    this.turno.n++;
+    this.turno.tarde += llega;
+    if (this.n < TANDA) return;
+    const va = this.tarde / this.n;
+    [this.n, this.tarde] = [0, 0];
+    this.malas.push(va);
+    if (this.malas.length < 2) return;
+    const media = (this.malas[0] + this.malas[1]) / 2;
+    if (this.antes) {
+      const sirve = media < this.antes * 0.7;
+      this.antes = 0;
+      if (sirve) this.guarda(this.ancho);
+      else {
+        this.rendido = true;
+        this.pon(this.k - 1);
+      }
+      this.malas = [];
+    } else if (!this.rendido && Math.min(...this.malas) > MAL && this.k < ANCHOS.length - 1) {
+      this.antes = media;
+      this.pon(this.k + 1);
+    } else this.malas.shift();
+  }
+  private pon(k: number, guarda = false): void {
+    this.k = k;
+    this.cambia(this.ancho);
+    this.pasos.push(this.ancho);
+    if (guarda) this.guarda(this.ancho);
+    this.corta();
+  }
+}

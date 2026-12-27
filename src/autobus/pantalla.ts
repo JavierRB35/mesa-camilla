@@ -16,7 +16,7 @@ import { type Ayuda, AYUDAS, CARRIL_BUS, enCampo, nuevoAutobus, paso } from './f
 import { cruce, DE_VUELTA, EN_CIUDAD, DISGUSTO, distancia, elegido, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
 import { Linea, PLAZAS } from './linea';
 import { guinoEn } from './malla';
-import { Medidas } from './medidas';
+import { ANCHOS, Medidas, Tamano } from './medidas';
 import { moviles } from './moviles';
 import { RECORRIDOS } from './recorridos';
 import { ABRE, PASO, Ruta, TOPES, type Tramo } from './ruta';
@@ -28,12 +28,8 @@ import { type Envio, type Estado, type Faena } from './volante';
 const PERDIDO_MS = 700;
 /** Y sin noticias durante este, se le da por ido (solo mientras se espera). */
 const IDO_MS = 6000;
-/** Anchos de dibujo: si la tele no llega a tiempo, baja al siguiente. */
-const ANCHOS = [1920, 1600, 1280, 960];
-/** Media que ya se nota: uno de cada quince fotogramas llega tarde. */
-const LENTO_MS = 17.8;
 /** El ancho que aguanta esta tele, para no empezar a tirones la próxima vez. */
-const ANCHO = 'mc.autobus.ancho';
+const ANCHO = 'mc.autobus.tamano';
 const FLECHAS = 'flechas';
 const MAX_JUGADORES = 8;
 /** Lo que se queda como poco en la tele el resultado de cada uno. */
@@ -78,7 +74,9 @@ function otraRuta(): Ruta {
 export function autobusScreen(app: App): Screen {
   const canvas = h('canvas');
   const el = h('div', { class: 'autobus', tabindex: '-1' }, canvas);
-  const vista = new Vista(canvas, ANCHOS.find((a) => a === Number(localStorage.getItem(ANCHO))) ?? ANCHOS[0]);
+  const vista = new Vista(canvas, ANCHOS[0]);
+  const tamano = new Tamano(Number(localStorage.getItem(ANCHO)), (a) => vista.tamano(a), (a) => localStorage.setItem(ANCHO, String(a)));
+  vista.tamano(tamano.ancho);
   setVoice('relata', false);
   setVolumes({ sfx: true, ambient: false, music: false, clear: false });
   unlockAudio();
@@ -100,7 +98,6 @@ export function autobusScreen(app: App): Screen {
   let cuenta: ((e: Estado) => void) | null = null;
   let raf = 0;
   let antes = 0;
-  let calma = 0;
   let frases = 0;
 
   // ---------- Quién juega ----------
@@ -269,7 +266,7 @@ export function autobusScreen(app: App): Screen {
   const medido = () => {
     const r = medidas.resumen();
     if (!r.fps) return '';
-    return h('p', { class: 'medido' }, `${r.fps} fps · ${String(r.lentos).replace('.', ',')} % lentos · peor ${r.peor} ms · ${vista.ancho} × ${canvas.height}${r.envios ? ` · móvil ${r.retraso} ms (${r.retrasoMalo})` : ''}`);
+    return h('p', { class: 'medido' }, `${r.fps} fps · ${String(r.lentos).replace('.', ',')} % lentos · peor ${r.peor} ms · ${tamano.pasos.join(' › ')} × ${canvas.height}${r.envios ? ` · móvil ${r.retraso} ms (${r.retrasoMalo})` : ''}`);
   };
 
   const resultado = (j: Jugador) => [h('h1', {}, `${j.nombre}: ${enPuntos(j)}`), cifras(j), factura(j), medido()];
@@ -370,6 +367,7 @@ export function autobusScreen(app: App): Screen {
     gastada = quien()?.envio?.c ?? -1;
     cancelAnimationFrame(raf);
     medidas.corta();
+    tamano.corta();
     void stop();
     encima.hidden = true;
     const ajuste = ajusteAyuda();
@@ -409,6 +407,7 @@ export function autobusScreen(app: App): Screen {
     linea = new Linea(ruta, ayuda === 'mucha');
     vista.nueva(ruta.clima, ruta.recorrido.fondo);
     medidas = new Medidas();
+    tamano.empieza();
     visitado = saludado = -1;
     faenas = {};
     listas.clear();
@@ -429,7 +428,6 @@ export function autobusScreen(app: App): Screen {
     if (fase === 'turno') nueva();
     fase = 'marcha';
     antes = 0;
-    calma = 0;
     teclas.clear();
     panel.hidden = true;
     encima.hidden = false;
@@ -445,6 +443,7 @@ export function autobusScreen(app: App): Screen {
     const j = quien();
     cancelAnimationFrame(raf);
     medidas.corta();
+    tamano.corta();
     if (!j) return espera();
     j.hecho = { puntos: linea.puntos, entregados: linea.entregados, contentos: linea.contentos, multa: linea.multa, taller: taller(dados), parte: parte(dados, dano, frases) };
     fase = 'turno';
@@ -525,7 +524,10 @@ export function autobusScreen(app: App): Screen {
     if (fase !== 'marcha') return;
     raf = requestAnimationFrame(cuadroNuevo);
     const ms = antes ? t - antes : 16.7;
-    if (antes) medidas.cuadro(ms);
+    if (antes) {
+      medidas.cuadro(ms);
+      tamano.cuadro(ms);
+    }
     antes = t;
     const dt = Math.min(0.05, ms / 1000);
 
@@ -618,16 +620,6 @@ export function autobusScreen(app: App): Screen {
       if (x.que === 'fin') despide = t + 2600;
     }
 
-    // Si no llega, menos puntos. Se mira cada dos segundos, con el arranque ya pasado.
-    calma += ms;
-    if (calma > 2500) {
-      calma = 500;
-      const k = ANCHOS.indexOf(vista.ancho);
-      if (medidas.media(120) > LENTO_MS && k < ANCHOS.length - 1) {
-        vista.tamano(ANCHOS[k + 1]);
-        localStorage.setItem(ANCHO, String(ANCHOS[k + 1]));
-      }
-    }
     if (t - ritmo > 100) {
       ritmo = t;
       setText(kmh, String(Math.round(bus.v * 3.6)));

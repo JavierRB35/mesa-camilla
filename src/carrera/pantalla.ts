@@ -8,7 +8,7 @@ import type { App, Screen } from '../app';
 import { play, setVolumes, type Sfx, unlockAudio } from '../core/audio';
 import { setVoice, speak, stop } from '../core/voice';
 import { qrSvg } from '../remote/qr';
-import { Medidas } from '../autobus/medidas';
+import { ANCHOS, Medidas, Tamano } from '../autobus/medidas';
 import { moviles } from '../autobus/moviles';
 import type { Envio, Estado, Piloto } from '../autobus/volante';
 import { button, fromHtml, h, setText } from '../ui/dom';
@@ -24,10 +24,7 @@ import { VistaCarrera } from './vista';
 /** Sin noticias del móvil durante este tiempo conduce la máquina, y durante este otro se le da por ido. */
 const PERDIDO_MS = 700;
 const IDO_MS = 6000;
-/** Los mismos anchos que el autobús: si la tele no llega a tiempo, se dibuja con menos puntos. */
-const ANCHOS = [1920, 1600, 1280, 960];
-const LENTO_MS = 17.8;
-const ANCHO = 'mc.carrera.ancho';
+const ANCHO = 'mc.carrera.tamano';
 const CUAL = 'mc.carrera.circuito';
 const VISTOS = 'mc.carrera.vistos';
 const NIVEL = 'mc.carrera.nivel';
@@ -73,7 +70,9 @@ function otroCircuito(): Clave {
 export function carreraScreen(app: App): Screen {
   const canvas = h('canvas');
   const el = h('div', { class: 'autobus carrera', tabindex: '-1' }, canvas);
-  const vista = new VistaCarrera(canvas, ANCHOS.find((a) => a === Number(localStorage.getItem(ANCHO))) ?? ANCHOS[0]);
+  const vista = new VistaCarrera(canvas, ANCHOS[0]);
+  const tamano = new Tamano(Number(localStorage.getItem(ANCHO)), (a) => vista.tamano(a), (a) => localStorage.setItem(ANCHO, String(a)));
+  vista.tamano(tamano.ancho);
   setVoice('relata', false);
   setVolumes({ sfx: true, ambient: false, music: false, clear: false });
   unlockAudio();
@@ -93,7 +92,6 @@ export function carreraScreen(app: App): Screen {
   let cuenta: ((e: Estado) => void) | null = null;
   let raf = 0;
   let antes = 0;
-  let calma = 0;
   let vuelta = 0;
   let frases = 0;
   /** Segundos parados al seguir después de una pausa. */
@@ -256,9 +254,9 @@ export function carreraScreen(app: App): Screen {
     prepara(otroCircuito(), quienes);
     vuelta++;
     medidas = new Medidas();
+    tamano.empieza();
     lanzan.clear();
     acaba = 0;
-    calma = 0;
     parado = 0;
     fichas.clear();
     for (const k of c.cacharros) {
@@ -289,6 +287,7 @@ export function carreraScreen(app: App): Screen {
     fase = 'pausa';
     cancelAnimationFrame(raf);
     medidas.corta();
+    tamano.corta();
     void stop();
     panel.className = 'panel paper corto';
     panel.replaceChildren(
@@ -307,13 +306,14 @@ export function carreraScreen(app: App): Screen {
 
   const medido = () => {
     const r = medidas.resumen();
-    return r.fps ? h('p', { class: 'medido' }, `${r.fps} fps · ${String(r.lentos).replace('.', ',')} % lentos · peor ${r.peor} ms · ${vista.ancho} × ${canvas.height}${r.envios ? ` · móvil ${r.retraso} ms (${r.retrasoMalo})` : ''}`) : '';
+    return r.fps ? h('p', { class: 'medido' }, `${r.fps} fps · ${String(r.lentos).replace('.', ',')} % lentos · peor ${r.peor} ms · ${tamano.pasos.join(' › ')} × ${canvas.height}${r.envios ? ` · móvil ${r.retraso} ms (${r.retrasoMalo})` : ''}`) : '';
   };
 
   function final(): void {
     fase = 'final';
     cancelAnimationFrame(raf);
     medidas.corta();
+    tamano.corta();
     // Un OK de más al cruzar la meta no empieza otra carrera.
     const sale = performance.now();
     const sin = (hace: () => void) => () => performance.now() - sale > 1500 && hace();
@@ -361,7 +361,10 @@ export function carreraScreen(app: App): Screen {
     if (fase !== 'marcha') return;
     raf = requestAnimationFrame(cuadro);
     const ms = antes ? t - antes : 16.7;
-    if (antes) medidas.cuadro(ms);
+    if (antes) {
+      medidas.cuadro(ms);
+      tamano.cuadro(ms);
+    }
     antes = t;
     const dt = Math.min(0.05, ms / 1000);
     if (parado > 0) parado = Math.max(0, parado - dt);
@@ -380,16 +383,6 @@ export function carreraScreen(app: App): Screen {
     if (nuevo) {
       lleva();
       avisa();
-    }
-    // Si no llega, menos puntos. Se mira cada dos segundos, con el arranque ya pasado.
-    calma += ms;
-    if (calma > 2500) {
-      calma = 500;
-      const k = ANCHOS.indexOf(vista.ancho);
-      if (medidas.media(120) > LENTO_MS && k < ANCHOS.length - 1) {
-        vista.tamano(ANCHOS[k + 1]);
-        localStorage.setItem(ANCHO, String(ANCHOS[k + 1]));
-      }
     }
     if (acaba && t > acaba) final();
   }

@@ -57,7 +57,7 @@ En la Xiaomi, los fotogramas lentos suben con los vértices que se dibujan: 4,75
 
 La salida de Valencia iba peor que el resto (9,56 % con a3229c9) con menos vértices: allí hay el doble de llamadas de dibujo. Por eso las maletas van en una sola pieza y no se dibujan los coches ni la gente que están lejos.
 
-El tamaño del dibujo baja solo si la tele no llega, y se recuerda para la próxima vez (`mc.autobus.ancho`).
+El tamaño del dibujo empieza en 1600 × 900. Baja solo si la tele va lenta ocho segundos seguidos y, si al bajar no va mejor, vuelve a subir: entonces lo lento no era el dibujo. Solo se recuerda lo que ha servido (`mc.autobus.tamano`), y tras un turno fluido se prueba otra vez el tamaño de antes. El resumen dice por qué tamaños ha pasado el turno: «1600 › 1280 × 720».
 
 ### Empezar
 
@@ -111,7 +111,7 @@ El certificado se crea en la tele la primera vez (`Certificado.java`), vale para
 - **Móvil** (`movil/volante.ts`): manda la posición del volante hasta 60 veces por segundo por una conexión que no se cierra. No usa WebSocket porque Safari no acepta bien los cifrados con un certificado propio.
 - **Inclinación** (`src/autobus/inclinacion.ts`): se calcula desde «dónde está arriba», así que vale en los dos apaisados y aunque la página se gire sola. Antes de arrancar, quien conduce enseña dos gestos (a la derecha y hacia delante) y de ahí salen los signos. La primera versión los adivinaba por el lado más alto del móvil y, con el móvil casi plano, salían al revés.
 - **Tele** (`ServidorVolante.java`, `VolantePlugin.java`): puertos 8790 (`http`) y 8791 (`https`), distintos del 8787 de los juegos.
-- **Dibujo** (`src/autobus/vista.ts`): WebGL sin texturas, salvo los letreros (`letreros.ts`), que se escriben al empezar la ruta. Empieza a 1920 × 1080 y, si la tele no llega, baja a 1600, 1280 y 960 de ancho. Al parar no dibuja nada.
+- **Dibujo** (`src/autobus/vista.ts`): WebGL sin texturas, salvo los letreros (`letreros.ts`), que se escriben al empezar la ruta. Empieza a 1600 × 900 y, si la tele no llega y bajar sirve, pasa a 1280 y 960 de ancho (`Tamano`, en `medidas.ts`). Al parar no dibuja nada.
 - **Conducción** (`src/autobus/fisica.ts`): de feria. Sin tocar los pedales va de paseo (45 km/h). A fondo (108 km/h) no se pueden tomar las curvas más cerradas: hay que levantar el pie.
 - **Cruces** (`src/autobus/camino.ts`): al acercarse hay dos carreteras abiertas, iguales y en espejo; el suelo de cada una llega hasta la línea del medio. Al coger el rodeo, la ruta se alarga ahí y todo lo demás queda más lejos (`Ruta.rodeo`). La carretera se inventa por delante y se olvida por detrás, así que no hace falta que los dos caminos se junten de verdad.
 - **Línea** (`src/autobus/linea.ts`) y **GPS** (`src/autobus/gps.ts`): pasajeros, tiempo, puntos y frases.

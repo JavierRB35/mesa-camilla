@@ -11,7 +11,7 @@ import { Linea, PLAZAS, SEGUNDOS } from '../src/autobus/linea';
 import { letrerosDe } from '../src/autobus/letreros';
 import { guinoEn, Malla, TROZO, trozo } from '../src/autobus/malla';
 import { RECORRIDOS } from '../src/autobus/recorridos';
-import { Medidas } from '../src/autobus/medidas';
+import { Medidas, Tamano } from '../src/autobus/medidas';
 import { ABRE, Ruta, TOPES } from '../src/autobus/ruta';
 import { type Cosa, type Lance, MORRO, Trafico } from '../src/autobus/trafico';
 import { esEnvio } from '../src/autobus/volante';
@@ -814,6 +814,46 @@ describe('envíos y medidas', () => {
     const r = m.resumen();
     expect(r.fps).toBe(58);
     expect(r).toMatchObject({ lentos: 1, peor: 80, retraso: 13, parones: 1 });
+  });
+
+  describe('el tamaño del dibujo', () => {
+    /** Una tele que deja caer `va(ancho)` de cada cien fotogramas. */
+    const tele = (guardado: number, va: (ancho: number) => number) => {
+      const visto: number[] = [];
+      const guarda: number[] = [];
+      const t = new Tamano(guardado, (a) => visto.push(a), (a) => guarda.push(a));
+      let n = 0;
+      const turno = (seg: number, mal = va) => {
+        t.empieza();
+        for (let i = 0; i < seg * 60; i++) t.cuadro((n = (n + 37) % 100) < mal(t.ancho) ? 34 : 16.7);
+      };
+      return { t, visto, guarda, turno };
+    };
+    it('un bache no lo baja, ni se queda guardado', () => {
+      const x = tele(0, () => 3);
+      x.t.empieza();
+      for (let i = 0; i < 60 * 60; i++) x.t.cuadro(i > 1200 && i < 1500 && i % 5 === 0 ? 40 : 16.7);
+      expect([x.t.ancho, x.visto, x.guarda]).toEqual([1600, [], []]);
+    });
+    it('si baja y va mejor, se queda y se guarda', () => {
+      const x = tele(0, (a) => (a > 1280 ? 20 : 2));
+      x.turno(60);
+      expect([x.t.ancho, x.guarda]).toEqual([1280, [1280]]);
+    });
+    it('si bajar no arregla nada, vuelve a subir y no lo intenta más', () => {
+      const x = tele(0, () => 12);
+      x.turno(120);
+      x.turno(120);
+      expect([x.t.ancho, x.visto, x.guarda]).toEqual([1600, [1280, 1600], []]);
+    });
+    it('tras un turno fluido prueba otra vez el tamaño de antes', () => {
+      const x = tele(960, () => 1);
+      x.turno(60);
+      expect(x.t.ancho).toBe(960);
+      x.turno(60);
+      x.turno(60);
+      expect([x.t.ancho, x.guarda]).toEqual([1600, [1280, 1600]]);
+    });
   });
 });
 
