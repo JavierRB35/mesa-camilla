@@ -1404,6 +1404,8 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
 .ho-photo.interior { background: radial-gradient(ellipse 46% 42% at 50% 60%, #b9c877 96%, #94a65a 100%, #ead08e 101%); }
 .ho-row > div { flex: 1; min-width: 0; }
 /* El precio, debajo: al lado no cabe con las entradas, la moda y la ruta. */
+/* Con noches de cuatro cifras, el precio no se sale de la ficha. */
+.ho-list:not(.anchas) > .ho-row b { white-space: normal; line-height: 1.1; }
 .ho-list:not(.anchas) .ho-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; }
 .ho-list:not(.anchas) .ho-photo { grid-row: 1 / 3; }
 /* Con pocos pueblos, fichas altas con la foto grande. */
@@ -1415,7 +1417,7 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
 .ho-empty { flex: 0 1 230px; min-height: 0; width: 100%; object-fit: contain; }
 /* Para qué sirve una entrada: manda el texto. */
 .ho-card.ho-leccion { flex-grow: 2; }
-.ho-leccion p { font-size: 23px; line-height: 1.3; }
+.ho-leccion p { font-size: 23px; line-height: 1.3; text-wrap: balance; }
 @media (orientation: landscape) { .ho-card.ho-leccion { padding-block: 4px; } .ho-leccion p { font-size: 20px; line-height: 1.2; } }
 .ho-card.foto { gap: 6px; overflow: hidden; }
 .ho-card.foto > * { flex: none; }
