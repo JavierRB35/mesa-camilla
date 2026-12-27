@@ -6,15 +6,21 @@
 .autobus .panel .qr { display: flex; gap: 32px; align-items: center; }
 .autobus .panel .qr svg { flex: none; border-radius: 12px; }
 .autobus .panel ol { margin: 0; padding-left: 52px; display: flex; flex-direction: column; gap: 14px; font-size: 38px; }
-.autobus .panel .dir { font-size: 38px; font-weight: 700; overflow-wrap: anywhere; }
+.autobus .panel .dir { font-size: 38px; font-weight: 700; white-space: nowrap; }
 .autobus .panel .abajo { margin-top: auto; display: flex; gap: 28px; flex-wrap: wrap; }
 .autobus .estado { font-weight: 700; color: #781820; }
 .autobus dl { display: grid; grid-template-columns: 1fr auto; gap: 14px 30px; margin: 0; font-size: 40px; }
 .autobus dd { margin: 0; font-weight: 700; text-align: right; }
 .autobus .cuadro { position: absolute; right: 96px; bottom: 54px; display: flex; align-items: center; gap: 28px; padding: 16px 32px 16px 20px; border-radius: 24px; background: rgba(43, 33, 27, .82); color: var(--crema); }
 .autobus .cuadro svg { width: 130px; height: 130px; display: block; }
-.autobus .cuadro .kmh { font-size: 84px; font-weight: 700; line-height: 1; min-width: 100px; text-align: right; }
-.autobus .cuadro small { font-size: 36px; }
+.autobus .cuadro .kmh { display: inline-block; font-size: 132px; font-weight: 700; line-height: 1; min-width: 236px; text-align: right; }
+.autobus .cuadro small { font-size: 40px; }
+.autobus .cuadro .barra { position: relative; width: 36px; height: 190px; border-radius: 10px; overflow: hidden; background: rgba(243, 233, 210, .22); }
+.autobus .cuadro .barra i { position: absolute; left: 0; right: 0; top: 50%; height: 50%; transform: scaleY(0); transform-origin: top; background: #ff6a55; }
+.autobus .cuadro[data-pisa="gas"] .barra i { background: #7ddc8a; }
+.autobus .cuadro .pedal { font-size: 48px; font-weight: 700; text-align: right; }
+.autobus .cuadro[data-pisa="gas"] .pedal { color: #8fe89b; }
+.autobus .cuadro[data-pisa="freno"] .pedal { color: #ff9c8b; }
 .autobus .datos { position: absolute; left: 96px; bottom: 54px; font-size: 36px; padding: 10px 24px; border-radius: 14px; background: rgba(43, 33, 27, .82); color: var(--crema); }
 .autobus .aviso { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); font-size: 48px; font-weight: 700; padding: 18px 40px; border-radius: 18px; background: var(--limon); color: var(--tinta); white-space: nowrap; }
 .autobus [hidden] { display: none; }

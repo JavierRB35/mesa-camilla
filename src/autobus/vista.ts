@@ -50,6 +50,7 @@ export class Vista {
   private bal = 0;
   private balV = 0;
   private cab = 0;
+  private campo = 48;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -156,7 +157,9 @@ export class Vista {
 
     // Cámara: todo se dibuja respecto a ella, para no perder precisión al alejarse del principio.
     const [n, f] = [1, 700];
-    const foco = 1 / Math.tan((52 * Math.PI) / 360);
+    // Al correr se abre el campo de visión: se nota la velocidad.
+    this.campo += (48 + b.v * 0.62 - this.campo) * Math.min(1, dt * 3);
+    const foco = 1 / Math.tan((this.campo * Math.PI) / 360);
     const proy = new Float32Array([(foco * 9) / 16, 0, 0, 0, 0, foco, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]);
     const mira = -0.2 + cuesta * 0.6;
     const [sr, cr, sm, cm] = [Math.sin(this.rumbo), Math.cos(this.rumbo), Math.sin(mira), Math.cos(mira)];

@@ -22,7 +22,7 @@ El certificado se crea en la tele la primera vez (`Certificado.java`), vale para
 ## Cómo está hecho
 
 - **Móvil** (`movil/volante.ts`): manda la posición del volante hasta 60 veces por segundo por una conexión que no se cierra. No usa WebSocket porque Safari no acepta bien los cifrados con un certificado propio.
-- **Inclinación** (`src/autobus/inclinacion.ts`): se calcula desde «dónde está arriba», así que vale en los dos apaisados y aunque la página se gire sola. Al empezar se toma la postura de quien conduce como centro.
+- **Inclinación** (`src/autobus/inclinacion.ts`): se calcula desde «dónde está arriba», así que vale en los dos apaisados y aunque la página se gire sola. Antes de arrancar, quien conduce enseña dos gestos (a la derecha y hacia delante) y de ahí salen los signos. La primera versión los adivinaba por el lado más alto del móvil y, con el móvil casi plano, salían al revés.
 - **Tele** (`ServidorVolante.java`, `VolantePlugin.java`): puertos 8790 (`http`) y 8791 (`https`), distintos del 8787 de los juegos.
 - **Dibujo** (`src/autobus/vista.ts`): WebGL sin texturas. Empieza a 1920 × 1080 y, si la tele no llega, baja a 1280 y a 960 de ancho. Al parar no dibuja nada.
 - Sin tocar nada el autobús va de paseo (45 km/h): así no hay que sostener el móvil inclinado todo el rato.
@@ -46,8 +46,8 @@ Para probar en el ordenador: `npm run dev` y abrir `http://localhost:5173/?autob
 
 1. Abrir «Prueba: autobus» en la tele y escanear el QR con el móvil, en el mismo wifi.
 2. Tocar «Conducir inclinando el móvil», leer lo que va a pasar y aceptar el aviso.
-3. Sujetar el móvil tumbado y tocar la pantalla. Girar como un volante; adelante acelera, atrás frena.
-4. A los dos minutos, tocar «Parar». La tele enseña las medidas (también salen por `adb logcat` con la palabra `AUTOBUS`).
+3. Sujetar el móvil tumbado, tocar la pantalla y hacer los dos gestos que pide. Girar como un volante; adelante acelera, atrás frena.
+4. A los dos minutos, tocar «Parar». La tele enseña las medidas.
 5. Repetir con «Volante y pedales en la pantalla» para comparar.
 
 Qué se espera para seguir adelante: 50 fotogramas por segundo o más, retraso del móvil por debajo de 60 ms y menos de 120 en los peores momentos. Y lo que no mide la tele: si apetece dar otra vuelta.
@@ -56,6 +56,6 @@ Al terminar: `adb uninstall app.mesacamilla.tv.autobus`.
 
 ## Sin comprobar
 
-- La fluidez en la Xiaomi y el retraso con el wifi de casa.
+- El retraso con el wifi de casa. La fluidez en la Xiaomi está medida con las flechas (27-12): 60 fotogramas por segundo a 1920 × 1080 y ninguno en reposo.
 - Un móvil de verdad. En iPhone, además, que Safari acepte el certificado y dé el permiso.
 - Cuánto tarda cada navegador en volver a enseñar el aviso.

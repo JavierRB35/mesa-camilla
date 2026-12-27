@@ -34,8 +34,17 @@ button.sec { background: var(--crema); color: var(--tinta); border: 2px solid va
 .conduce.inclina .rueda { grid-column: 1 / -1; min-height: 0; pointer-events: none; }
 .conduce.inclina .linea { grid-column: 1 / -1; min-height: 1.3em; }
 
-.conduce.listo { place-items: center; text-align: center; padding: 24px; }
-.conduce.listo p { font-size: 26px; font-weight: 700; max-width: 18em; }
+.conduce.inclina[data-pisa="gas"] { background: #1f7a43; }
+.conduce.inclina[data-pisa="freno"] { background: #8e1c24; }
+.conduce.inclina[data-pisa="freno"] button:not(.sec) { background: #5c1016; }
+.conduce.inclina .linea { font-size: 34px; }
+
+/* Enseñar los gestos. */
+.conduce.aprende { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+.conduce.aprende .gesto { min-height: 0; height: 100%; grid-row: 1 / -1; pointer-events: none; }
+.conduce.aprende .gesto svg { width: 100%; height: 100%; }
+.conduce.aprende h1 { font-size: 34px; }
+.conduce.aprende p { margin-top: 12px; font-size: 22px; }
 
 /* Con el dedo: el volante a la izquierda y los pedales a la derecha; de pie, uno encima de otro. */
 .conduce.dedo { grid-template: auto minmax(0, 1fr) / minmax(0, 1.4fr) minmax(0, 1fr); }
@@ -47,6 +56,8 @@ button.sec { background: var(--crema); color: var(--tinta); border: 2px solid va
 .pedal.gas { background: #2f7a4d; }
 .pedal.on { transform: scale(.97); box-shadow: inset 0 0 0 5px var(--oro); }
 @media (orientation: portrait) {
+  .conduce.aprende { grid-template: minmax(0, 1fr) auto auto / 1fr; text-align: center; }
+  .conduce.aprende .gesto { grid-row: auto; }
   .conduce.dedo { grid-template: auto minmax(0, 1fr) minmax(0, .7fr) / 1fr auto; }
   .conduce.dedo .rueda, .conduce.dedo .pedales { grid-column: 1 / -1; }
 }

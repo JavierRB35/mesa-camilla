@@ -1,20 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import { Carretera, PASO, RADIO } from '../src/autobus/carretera';
 import { enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
-import { arriba, centrar, leer, type Vec } from '../src/autobus/inclinacion';
+import { aprende, arriba, centrar, esAdelante, leer, type Vec } from '../src/autobus/inclinacion';
 import { Medidas } from '../src/autobus/medidas';
 import { esEnvio } from '../src/autobus/volante';
 
 const RAD = Math.PI / 180;
+type V = [number, number, number];
+const gira = (eje: V, grados: number, v: V): V => {
+  const [c, s] = [Math.cos(grados * RAD), Math.sin(grados * RAD)];
+  const d = eje[0] * v[0] + eje[1] * v[1] + eje[2] * v[2];
+  const x = [eje[1] * v[2] - eje[2] * v[1], eje[2] * v[0] - eje[0] * v[2], eje[0] * v[1] - eje[1] * v[0]];
+  return [0, 1, 2].map((i) => v[i] * c + x[i] * s + eje[i] * d * (1 - c)) as V;
+};
+const menos = (v: V): V => [-v[0], -v[1], -v[2]];
+
 /**
- * «Arriba» visto por un móvil sujeto con el lado `u` arriba, reclinado `rec` grados y girado `giro`
- * como un volante (a la derecha, positivo).
+ * Un móvil sujeto por una persona (x a su derecha, y hacia la tele, z arriba), pasado a los ángulos que
+ * da el navegador con las mismas cuentas que hace Chrome. `lado`: 0 de pie, 90 y 270 los dos apaisados.
+ * `rec`: 0 vertical, 90 plano, más de 90 con el borde de la tele caído. `sesgo`: ya torcido de lado.
  */
-function sujeto(u: [number, number], rec: number, giro: number): Vec {
-  const [c, s] = [Math.cos(giro * RAD), Math.sin(giro * RAD)];
-  const der = [u[1], -u[0]];
-  const p = Math.cos(rec * RAD);
-  return [p * (u[0] * c - der[0] * s), p * (u[1] * c - der[1] * s), Math.sin(rec * RAD)];
+function sujeto(lado: number, rec: number, sesgo: number, derecha: number, adelante: number, comoRueda = false): Vec {
+  let ejes: V[] = [[1, 0, 0], [0, 0, 1], [0, -1, 0]];
+  const todo = (eje: V, g: number) => (ejes = ejes.map((v) => gira(eje, g, v)));
+  todo([1, 0, 0], -rec - adelante);
+  todo([0, 1, 0], sesgo);
+  todo(comoRueda ? menos(ejes[2]) : [0, 1, 0], derecha);
+  const [der, alto, z] = ejes;
+  const [x, y] = lado === 90 ? [alto, menos(der)] : lado === 270 ? [menos(alto), der] : [der, alto];
+  const [r6, r7, r8] = [x[2], y[2], z[2]];
+  let beta = Math.asin(Math.max(-1, Math.min(1, r7)));
+  if (r8 < 0) beta = beta >= 0 ? Math.PI - beta : -Math.PI - beta;
+  return arriba(beta / RAD, Math.atan2(r8 < 0 ? r6 : -r6, Math.abs(r8)) / RAD);
 }
 
 describe('inclinación del móvil', () => {
@@ -26,25 +43,48 @@ describe('inclinación del móvil', () => {
     cerca(arriba(0, -90), [1, 0, 0]);
   });
 
-  for (const [nombre, u] of [['apaisado a un lado', [1, 0]], ['apaisado al otro', [-1, 0]], ['de pie', [0, 1]]] as [string, [number, number]][])
-    for (const rec of [10, 35, 55])
-      it(`${nombre}, reclinado ${rec}°: gira, acelera y frena sin mezclarse`, () => {
-        const p = centrar(sujeto(u, rec, 0));
-        const quieto = leer(sujeto(u, rec, 0), p);
-        expect([quieto.giro, quieto.pedal]).toEqual([0, 0]);
-        const der = leer(sujeto(u, rec, 25), p);
-        expect(der.giro).toBeGreaterThan(0.4);
-        expect(Math.abs(der.pedal)).toBeLessThan(0.15);
-        expect(leer(sujeto(u, rec, -25), p).giro).toBeCloseTo(-der.giro, 5);
-        const adelante = leer(sujeto(u, rec + 20, 0), p);
-        expect(adelante.pedal).toBeGreaterThan(0.7);
-        expect(adelante.giro).toBeCloseTo(0, 5);
-        expect(leer(sujeto(u, rec - 20, 0), p).pedal).toBeLessThan(-0.7);
-      });
+  // Casi plano (80 a 110) es como fallaba la primera versión.
+  for (const lado of [0, 90, 270])
+    for (const rec of [0, 30, 60, 80, 90, 100, 110])
+      for (const sesgo of [0, 20])
+        it(`pantalla a ${lado}°, reclinado ${rec}°, torcido ${sesgo}°: derecha gira a la derecha y delante acelera`, () => {
+          const en = (d: number, a: number) => sujeto(lado, rec, sesgo, d, a);
+          expect(esAdelante(en(0, 20), en(0, 0), en(20, 0))).toBe(true);
+          expect(esAdelante(en(-20, 0), en(0, 0), en(20, 0))).toBe(false);
+          const p = aprende(en(0, 0), en(20, 0), en(0, 18));
+          const quieto = leer(en(0, 0), p);
+          expect(quieto.giro).toBeCloseTo(0, 6);
+          expect(quieto.pedal).toBeCloseTo(0, 6);
+          expect(leer(en(22, 0), p).giro).toBeGreaterThan(0.5);
+          expect(leer(en(-22, 0), p).giro).toBeLessThan(-0.5);
+          expect(leer(en(0, 17), p).pedal).toBeGreaterThan(0.6);
+          expect(leer(en(0, -17), p).pedal).toBeLessThan(-0.6);
+          expect(Math.abs(leer(en(22, 0), p).pedal)).toBeLessThan(0.15);
+        });
+
+  it('girado como un volante, delante del cuerpo, también vale y no pisa los pedales', () => {
+    for (const lado of [90, 270])
+      for (const rec of [0, 25, 45]) {
+        const en = (d: number, a: number) => sujeto(lado, rec, 0, d, a, true);
+        const p = aprende(en(0, 0), en(25, 0), en(0, 18));
+        const v = leer(en(30, 0), p);
+        expect(v.giro).toBeGreaterThan(0.5);
+        // Los dos lados, casi iguales.
+        expect(Math.abs(leer(en(-30, 0), p).giro + v.giro)).toBeLessThan(0.12);
+        expect(Math.abs(v.pedal)).toBeLessThan(0.1);
+      }
+  });
+
+  it('«Centrar» cambia la postura cómoda y conserva la derecha y el adelante', () => {
+    const p = centrar(aprende(sujeto(90, 40, 0, 0, 0), sujeto(90, 40, 0, 20, 0), sujeto(90, 40, 0, 0, 18)), sujeto(90, 75, 0, 0, 0));
+    expect(leer(sujeto(90, 75, 0, 0, 0), p).pedal).toBeCloseTo(0, 6);
+    expect(leer(sujeto(90, 75, 0, 22, 0), p).giro).toBeGreaterThan(0.5);
+    expect(leer(sujeto(90, 75, 0, 0, 17), p).pedal).toBeGreaterThan(0.6);
+  });
 
   it('un temblor pequeño no hace nada', () => {
-    const p = centrar(sujeto([1, 0], 40, 0));
-    const v = leer(sujeto([1, 0], 43, 1.5), p);
+    const p = aprende(sujeto(90, 40, 0, 0, 0), sujeto(90, 40, 0, 20, 0), sujeto(90, 40, 0, 0, 18));
+    const v = leer(sujeto(90, 40, 0, 1.5, 3), p);
     expect([v.giro, v.pedal]).toEqual([0, 0]);
   });
 });

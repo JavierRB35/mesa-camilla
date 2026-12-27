@@ -46,7 +46,9 @@ export function autobusScreen(app: App): Screen {
   // ---------- Encima de la carretera ----------
   const volante = fromHtml<SVGElement>(VOLANTE);
   const kmh = h('span', { class: 'kmh' }, '0');
-  const cuadro = h('div', { class: 'cuadro', hidden: true }, volante, h('div', {}, kmh, h('small', {}, ' km/h')));
+  const aguja = h('i');
+  const pedal = h('div', { class: 'pedal' });
+  const cuadro = h('div', { class: 'cuadro', hidden: true }, volante, h('div', { class: 'barra' }, aguja), h('div', {}, kmh, h('small', {}, ' km/h'), pedal));
   const datos = h('div', { class: 'datos', hidden: true });
   const aviso = h('div', { class: 'aviso', hidden: true });
   const panel = h('div', { class: 'panel paper' });
@@ -65,7 +67,7 @@ export function autobusScreen(app: App): Screen {
         'ol',
         {},
         h('li', {}, 'Escanea el código con el móvil.'),
-        h('li', {}, 'Elige conducir inclinándolo o con los mandos en su pantalla.'),
+        h('li', {}, 'Elige conducir inclinándolo o con volante y pedales en su pantalla.'),
         h('li', {}, 'Si sale un aviso de seguridad, el móvil te explica qué tocar.'),
       ),
       estado,
@@ -79,8 +81,6 @@ export function autobusScreen(app: App): Screen {
   const pausa = () => {
     enPausa = true;
     const r = medidas.resumen();
-    // También al registro, para leerlo por adb.
-    console.info('AUTOBUS', JSON.stringify({ ...r, ancho: vista.ancho, modo: conMando ? 'flechas' : movil?.m }));
     panel.replaceChildren(
       h('h1', {}, 'Parada'),
       h(
@@ -157,6 +157,7 @@ export function autobusScreen(app: App): Screen {
   }
 
   let rotulos = 0;
+  let ritmo = 0;
   function cuadroNuevo(t: number): void {
     if (!rodando) return;
     raf = requestAnimationFrame(cuadroNuevo);
@@ -172,6 +173,13 @@ export function autobusScreen(app: App): Screen {
     carretera.olvida(bus.s - 60);
     vista.dibuja(carretera, bus, dt);
     volante.style.transform = `rotate(${(bus.giro * 100).toFixed(1)}deg)`;
+    // La barra sube en verde al acelerar y baja en rojo al frenar.
+    aguja.style.transform = `scaleY(${(-mando.pedal).toFixed(2)})`;
+    const pisa = mando.pedal > 0.05 ? 'gas' : mando.pedal < -0.05 ? 'freno' : '';
+    if (cuadro.dataset.pisa !== pisa) {
+      cuadro.dataset.pisa = pisa;
+      setText(pedal, pisa === 'gas' ? 'Acelera' : pisa ? 'Frena' : 'De paseo');
+    }
 
     // Si no llega, menos puntos. Se mira cada dos segundos, con el arranque ya pasado.
     calma += ms;
@@ -180,9 +188,12 @@ export function autobusScreen(app: App): Screen {
       const k = ANCHOS.indexOf(vista.ancho);
       if (medidas.media(100) > LENTO_MS && k < ANCHOS.length - 1) vista.tamano(ANCHOS[k + 1]);
     }
+    if (t - ritmo > 100) {
+      ritmo = t;
+      setText(kmh, String(Math.round(bus.v * 3.6)));
+    }
     if (t - rotulos > 250) {
       rotulos = t;
-      setText(kmh, String(Math.round(bus.v * 3.6)));
       const r = medidas.media(60);
       setText(datos, `${r ? Math.round(1000 / r) : '–'} fps · ${vista.ancho}${conMando || !movil?.r ? '' : ` · móvil ${Math.round(movil.r / 2)} ms`}`);
       const texto = perdido ? 'No me llega nada del móvil' : enCampo(bus) ? '¡Por el campo no, que se marean!' : '';
@@ -220,7 +231,7 @@ export function autobusScreen(app: App): Screen {
     (r) => {
       if (!el.isConnected) return r.cerrar();
       cerrar = r.cerrar;
-      codigo.replaceChildren(fromHtml(qrSvg(r.url, 330)), h('div', {}, h('p', {}, 'O escribe en su navegador:'), h('p', { class: 'dir' }, r.url)));
+      codigo.replaceChildren(fromHtml(qrSvg(r.url, 330)), h('div', {}, h('p', {}, 'O escribe en su navegador:'), h('p', { class: 'dir' }, r.url.replace(/^http:\/\/|\/$/g, ''))));
       setText(estado, 'Esperando al móvil…');
     },
     (e: Error) => setText(estado, e.message),

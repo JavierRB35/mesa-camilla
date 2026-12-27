@@ -8,7 +8,7 @@ import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lora/700.css';
 import './volante.css';
 import { VOLANTE } from '../src/autobus/dibujo';
-import { arriba, centrar, leer, type Postura, type Vec } from '../src/autobus/inclinacion';
+import { aprende, arriba, centrar, esAdelante, GESTO, inclinado, leer, VUELTO, type Postura, type Vec } from '../src/autobus/inclinacion';
 import type { Envio } from '../src/autobus/volante';
 
 const app = document.getElementById('app')!;
@@ -137,46 +137,87 @@ async function inclinando(): Promise<void> {
   try {
     // iPhone pregunta una vez; en Android no hace falta.
     const p = await (DeviceOrientationEvent as unknown as Permiso).requestPermission?.();
-    if (p && p !== 'granted') return inicio('Sin ese permiso no puedo leer la inclinación. Conduce con el dedo, o recarga la página para que lo pregunte otra vez.');
+    if (p && p !== 'granted') return inicio('Sin ese permiso no puedo leer la inclinación. Conduce con volante y pedales, o recarga la página para que lo pregunte otra vez.');
   } catch {
-    return inicio('Este móvil no me deja leer su inclinación. Conduce con el dedo.');
+    return inicio('Este móvil no me deja leer su inclinación. Conduce con volante y pedales.');
   }
   await pantallaEntera();
   let v: Vec | null = null;
-  let postura: Postura | null = null;
-  const r = rueda();
+  let alMover: ((v: Vec) => void) | null = null;
   const oye = (e: DeviceOrientationEvent) => {
     if (e.beta === null || e.gamma === null) return;
     v = arriba(e.beta, e.gamma);
-    if (!postura) return;
-    const x = leer(v, postura);
-    mando.g = x.giro;
-    mando.a = x.pedal;
-    gira(r, x.grados);
+    alMover?.(v);
   };
   window.addEventListener('deviceorientation', oye);
-  const quita = () => window.removeEventListener('deviceorientation', oye);
-  deja = quita;
-  const centra = () => (postura = centrar(v!, screen.orientation?.angle ?? 90));
-
-  const listo = el('div', 'conduce listo', el('p', '', 'Sujeta el móvil tumbado, como un volante. Cuando estés cómodo, toca la pantalla.'));
   const reloj = setTimeout(() => {
-    if (!v) para('Este móvil no dice cómo está inclinado. Conduce con el dedo.');
+    if (!v) para('Este móvil no dice cómo está inclinado. Conduce con volante y pedales.');
   }, 2000);
-  listo.addEventListener('click', () => {
-    if (!v) return;
+  const quita = () => {
     clearTimeout(reloj);
-    centra();
+    window.removeEventListener('deviceorientation', oye);
+  };
+  deja = quita;
+
+  // Antes de arrancar, dos gestos: así aprende cuál es su derecha y cuál su «adelante».
+  const paso = (dibujo: string, titulo: string, texto: string) => {
+    const d = el('div', 'gesto');
+    d.innerHTML = dibujo;
+    const vista = el('div', 'conduce aprende', d, el('div', '', el('h1', '', titulo), el('p', '', texto)), boton('Volver', 'sec', () => para()));
+    app.replaceChildren(vista);
+    return vista;
+  };
+
+  const uno = paso(MOVIL(''), 'Sujeta el móvil tumbado', 'Como un volante, con las dos manos. Cuando estés cómodo, toca la pantalla.');
+  uno.addEventListener('click', (e) => {
+    if (!v || (e.target as Element).closest('button')) return;
+    const centro = v;
+    paso(MOVIL(FLECHA(90, 18)), 'Inclínalo a la derecha', 'Como cuando quieras girar a la derecha.');
+    alMover = (d) => {
+      if (inclinado(d, centro) < GESTO) return;
+      hecho();
+      paso(MOVIL(''), 'Bien. Vuelve al centro', '');
+      alMover = (x) => {
+        if (inclinado(x, centro) > VUELTO) return;
+        paso(MOVIL(FLECHA(0)), 'Inclínalo hacia delante', 'Como si lo volcaras hacia la tele. Así se acelera.');
+        alMover = (a) => {
+          if (!esAdelante(a, centro, d)) return;
+          hecho();
+          conduce(aprende(centro, d, a));
+        };
+      };
+    };
+  });
+
+  const conduce = (inicial: Postura) => {
+    let postura = inicial;
+    const r = rueda();
     const linea = el('div', 'linea');
-    const vista = el('div', 'conduce inclina', boton('Centrar', 'sec', centra), boton('Parar', '', () => para()), r, linea);
-    const calla = conLinea(vista, linea, () => (mando.a > 0.05 ? 'Acelerando' : mando.a < -0.05 ? 'Frenando' : 'Adelante acelera · atrás frena'));
+    const vista = el('div', 'conduce inclina', boton('Centrar', 'sec', () => (postura = centrar(postura, v!))), boton('Parar', '', () => para()), r, linea);
+    const calla = conLinea(vista, linea, () => (mando.a > 0.05 ? 'ACELERAS' : mando.a < -0.05 ? 'FRENAS' : 'De paseo'));
+    alMover = (x) => {
+      const l = leer(x, postura);
+      mando.g = l.giro;
+      mando.a = l.pedal;
+      gira(r, l.grados);
+      // Toda la pantalla cambia de color y el móvil da un toque: se nota sin mirarlo.
+      const pisa = l.pedal > 0.05 ? 'gas' : l.pedal < -0.05 ? 'freno' : '';
+      if (vista.dataset.pisa !== pisa) {
+        if (pisa) navigator.vibrate?.(pisa === 'gas' ? 25 : [25, 40, 25]);
+        vista.dataset.pisa = pisa;
+      }
+    };
     empieza('inclina', () => {
       calla();
       quita();
     });
-  });
-  app.replaceChildren(listo);
+  };
 }
+
+const hecho = () => navigator.vibrate?.(40);
+const FLECHA = (g: number, lejos = 0) => `<g transform="rotate(${g}) translate(0 ${-lejos})"><path d="M0 -62V-34" stroke="#f7d046" stroke-width="9"/><path d="M-15 -56L0 -76L15 -56Z" fill="#f7d046"/></g>`;
+/** Un móvil tumbado visto por quien lo sujeta, con la flecha del gesto. */
+const MOVIL = (dentro: string) => `<svg viewBox="-98 -80 196 116" aria-hidden="true"><rect x="-46" y="-25" width="92" height="50" rx="8" fill="#2b211b" stroke="#f3e9d2" stroke-width="5"/><circle r="13" fill="none" stroke="#f3e9d2" stroke-width="4"/>${dentro}</svg>`;
 
 async function conDedo(): Promise<void> {
   await pantallaEntera();
@@ -249,7 +290,7 @@ async function explica(): Promise<void> {
   } catch {
     /* abajo */
   }
-  if (!segura) return inicio('La tele no ha podido preparar la página segura. Conduce con el dedo.');
+  if (!segura) return inicio('La tele no ha podido preparar la página segura. Conduce con volante y pedales.');
   const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
   const pasos = apple ? ['Toca «Mostrar detalles».', 'Toca «visitar este sitio web» y confírmalo.', 'Cuando pregunte por el movimiento y la orientación, toca «Permitir».'] : ['Toca «Avanzado» o «Configuración avanzada».', `Toca «Acceder a ${new URL(segura).hostname} (sitio no seguro)».`];
   const sigue = el('a', 'boton', 'Entendido, seguir');

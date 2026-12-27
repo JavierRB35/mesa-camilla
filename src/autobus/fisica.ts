@@ -24,7 +24,7 @@ export const TOPE = 13;
 export const ANCHO = 1.25;
 /** Sin tocar el pedal va de paseo: así no hay que sostener el móvil inclinado todo el rato. */
 export const PASEO = 12.5;
-export const MAXIMA = 25;
+export const MAXIMA = 30;
 const EN_CAMPO = 6;
 const LADO_MAX = 5.5;
 const RADIO_MIN = 14;
@@ -44,9 +44,9 @@ export function paso(b: Autobus, mando: { giro: number; pedal: number }, k: numb
   const campo = enCampo(b);
   let quiere = parar ? 0 : pide(mando.pedal);
   if (campo) quiere = Math.min(quiere, EN_CAMPO);
-  const freno = parar ? 5 : campo ? 6 : mando.pedal < 0 ? 3 + 5 * -mando.pedal : 2.5;
+  const freno = parar ? 5 : campo ? 6 : mando.pedal < 0 ? 4 + 6 * -mando.pedal : 2.5;
   const antes = b.v;
-  b.v += Math.min(3.2 * dt, Math.max(-freno * dt, quiere - b.v));
+  b.v += Math.min((3 + 3 * Math.max(0, mando.pedal)) * dt, Math.max(-freno * dt, quiere - b.v));
   b.frente = (b.v - antes) / dt;
 
   b.giro += (mando.giro - b.giro) * (1 - Math.exp(-dt / 0.07));
