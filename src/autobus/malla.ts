@@ -2,7 +2,7 @@
 import { azar } from './azar';
 import type { Carretera } from './carretera';
 import { ENSANCHE, MEDIA } from './fisica';
-import { ACERA, ARCEN, ARENA, ASFALTO, AZUL, CAL, CAMPOS, cara, CIPRES, type Color, CUNETA, FACHADAS, FIESTA, hex, LUZ, Malla, MAR, marcoEn, mezcla, NEGRO, NIEVE, OLIVO, PALMA, PASTO, PIEDRA, PINO, POSTE, PUERTAS, RAYA, ROCA, TEJA, TRONCO, type V } from './formas';
+import { ACERA, ARCEN, ARENA, ASFALTO, AZUL, CAL, CAMPOS, cara, CIPRES, type Color, CUNETA, FACHADAS, FIESTA, hex, LUZ, Malla, MAR, marcoEn, mezcla, NEGRO, NIEVE, type Ojo, OLIVO, PALMA, PASTO, PIEDRA, PINO, POSTE, PUERTAS, RAYA, ROCA, TEJA, TRONCO, type V } from './formas';
 export { BYTES, type Color, Malla } from './formas';
 import { casa, chalet, hito, HUECO_HITO, mirador } from './hitos';
 import { flamencos, nube, planta, SAL, SALADA, type Sitio, TIERRA } from './plantas';
@@ -201,18 +201,35 @@ function portico(m: Malla): void {
 
 /** Los monumentos de un tramo; en un pueblo sin nada propio, su iglesia. */
 const hitosDe = (t: Tramo): NonNullable<Tramo['hitos']> => t.hitos ?? (t.zona === 'pueblo' && t.hasta - t.desde >= 24 ? [['iglesia', -1, Math.round((t.hasta - t.desde) * 0.6)]] : []);
-/** En qué punto del pueblo está la casa del letrero (siempre a la derecha), y cuál es. */
-export function guinoEn(t: Tramo): { k: number; donde: 'cartel' | 'casa' | 'chalet'; texto: string } | null {
+/** En qué punto del pueblo está la casa del letrero, de qué lado, y cuál es. */
+export function guinoEn(t: Tramo): { k: number; lado: 1 | -1; donde: 'cartel' | 'casa' | 'chalet'; texto: string } | null {
   if (!t.guino) return null;
   const { donde, texto } = t.guino;
   const chalets = t.hitos?.find(([que]) => que === 'chalets')?.[2] ?? 0;
   // Las casas van cada tres puntos.
   const k = donde === 'cartel' ? 4 : donde === 'casa' ? 16 : chalets + ((1 - (chalets % 3) + 3) % 3);
-  return { k, donde, texto };
+  // El chalet, a la izquierda: por la derecha lo taparía el recuadro del GPS.
+  return { k, lado: donde === 'chalet' ? -1 : 1, donde, texto };
 }
 
+/** Desde estos puntos por detrás (y alguno por delante), y a estos metros del centro, se mira cada cosa. */
+const DETRAS = [1, 4, 0, 9, -3, 18, 36, 70, 105];
+const ANCHURA = [-7, 1, 9];
+
+export interface Trozo {
+  malla: Malla;
+  origen: V;
+}
 /** Un trozo de carretera con su campo, en coordenadas relativas a su primer punto. Antes de `desde` no pinta nada. */
-export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; origen: V } {
+export function trozo(c: Carretera, n: number, desde = 0): Trozo {
+  const poco = trozoPocoAPoco(c, n, desde);
+  for (;;) {
+    const { value, done } = poco.next();
+    if (done) return value;
+  }
+}
+/** Lo mismo, punto a punto: así se reparte entre varios fotogramas y ninguno se nota. */
+export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<void, Trozo> {
   const m = new Malla(9000);
   const { ruta } = c;
   const i0 = n * TROZO;
@@ -264,10 +281,39 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   };
 
+  /** Todos los sitios desde los que la cámara puede ver lo que hay en el punto `i`. */
+  const ojosDe = (i: number): Ojo[] =>
+    DETRAS.flatMap((d) => {
+      const j = i - d;
+      const p = c.punto(Math.max(0, j));
+      const [dx, dz] = [Math.sin(p.rumbo), -Math.cos(p.rumbo)];
+      const atras = Math.min(0, j) * 4;
+      const ojo = (x: number, z: number, dx: number, dz: number): Ojo => ({ x: x + dx * atras - o.x, y: p.y + 5.8 - o.y, z: z + dz * atras - o.z, dx, dz });
+      const l = ANCHURA.map((x) => ojo(p.x + Math.cos(p.rumbo) * x, p.z + Math.sin(p.rumbo) * x, dx, dz));
+      // Pasado un cruce, también desde el otro camino, que se abre igual hacia el otro lado.
+      const q = ruta.cruceEn(j);
+      if (!q || j <= q.i) return l;
+      const e = c.punto(q.i);
+      const [ax, az] = [Math.cos(e.rumbo), Math.sin(e.rumbo)];
+      const alOtro = (x: number, z: number): [number, number] => {
+        const w = 2 * (x * ax + z * az);
+        return [x - w * ax, z - w * az];
+      };
+      const [x, z] = alOtro(p.x - e.x, p.z - e.z);
+      const [hx, hz] = alOtro(dx, dz);
+      return [...l, ...ANCHURA.map((w) => ojo(e.x + x - hz * w, e.z + z + hx * w, hx, hz))];
+    });
+
   // Delante de un letrero no se planta nada: tiene que leerse.
   const lee = (i: number) => ruta.tramos.some((t) => t.desde && t.letrero && i > t.desde - 9 && i < t.desde + (t.guino ? 8 : 3));
 
+  let suelto = 0;
   for (let i = Math.max(i0, desde); i < i0 + TROZO; i++) {
+    if (suelto) {
+      m.poda(suelto, ojosDe(i - 1));
+      yield;
+    }
+    suelto = 0;
     const p = c.punto(i);
     const aqui = ruta.tramo(i);
     const { zona } = aqui;
@@ -368,6 +414,8 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
     const r = (k: number, l: number) => sitio(k, l * Math.min(w, cabeEn(k, l)));
     m.cuad(r(i, -1), r(i, 1), r(i + 1, 1), r(i + 1, -1), i % 4 < 2 ? RAYA : ASFALTO[(i >> 1) % 2], tunel ? 0.7 : 1);
     if (tunel) continue;
+    // Lo de aquí en adelante son cosas puestas encima: su espalda no la ve nadie.
+    suelto = m.n;
     const parada = ruta.paradas.findIndex((q) => q.i === i);
     if (parada >= 0) {
       const mas = CORRE * ruta.ensanche(i);
@@ -432,9 +480,10 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
     } else if (pueblo) {
       // Una farola delante del cartel de una casa no dejaría leerlo.
       const g = guinoEn(aqui);
-      const tapa = i - aqui.desde < 3 || (!!g && i - aqui.desde > g.k - 12 && i - aqui.desde < g.k + 3);
+      const tapa = i - aqui.desde < 3 || (!!g && i - aqui.desde > g.k - (g.lado > 0 ? 12 : 22) && i - aqui.desde < g.k + 3);
       if (i % 5 === 0)
-        for (const lado of libre || tapa ? [-1] : [-1, 1]) {
+        for (const lado of [-1, 1]) {
+          if ((libre && lado > 0) || (tapa && lado === (g?.lado ?? 1))) continue;
           const [x, y, z] = sitio(i, 6.3 * lado, -0.2);
           m.caja(x - 0.07, x + 0.07, y, y + 4, z - 0.07, z + 0.07, NEGRO);
           m.caja(x - 0.22, x + 0.22, y + 4, y + 4.5, z - 0.22, z + 0.22, hex('#ffe9a8'));
@@ -514,11 +563,12 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
       for (const lado of [-1, 1]) {
         if (ocupa(lado) || k % 3 !== 1 || k < 4 || k >= final - 3) continue;
         // La casa del letrero necesita que se la vea venir.
-        const suya = lado > 0 ? (guinoEn(aqui)?.k ?? -99) : -99;
+        const g = guinoEn(aqui);
+        const suya = g?.lado === lado ? g.k : -99;
         if (aqui.guino?.donde === 'cartel' && lado > 0 && k < suya + 4) continue;
-        if (k < suya && (k >= suya - 4 || aqui.guino?.donde === 'casa')) continue;
+        if (k < suya && (k >= suya - (lado > 0 ? 4 : 7) || aqui.guino?.donde === 'casa')) continue;
         m.marco = aqui0;
-        if (k >= calle - 9) chalet(m, lado, ruta.clima === 'noche', k === suya);
+        if (k >= calle - 9) chalet(m, lado, ruta.clima === 'noche', k === suya, g?.lado !== lado || k > suya);
         else if (k < calle - 11 && (k === suya || ruido(i, lado * 53) > 0.1)) casa(m, lado, 12.1, ruido(i, lado * 57), ruido(i, lado * 59), ruta.clima === 'noche', aqui.casas);
         m.marco = null;
       }
@@ -610,6 +660,7 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
       planta(m, aqui.paisaje, sitioDe(lado));
     }
   }
+  if (suelto) m.poda(suelto, ojosDe(i0 + TROZO - 1));
   return { malla: m, origen };
 }
 

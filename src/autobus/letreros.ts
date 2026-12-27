@@ -29,7 +29,7 @@ export function letrerosDe(ruta: Ruta): Letrero[] {
     // En dos líneas, para que se lea desde el sofá.
     const corte = g.texto.lastIndexOf(' ');
     const lineas = [g.texto.slice(0, corte), g.texto.slice(corte + 1)];
-    const donde = { cartel: { x0: 7, x1: 15.4, y0: 3.4, y1: 7.6, z: 0 }, casa: { x0: 8.8, x1: 15.8, y0: 1.5, y1: 5, z: 6.12 }, chalet: { x0: 11, x1: 18.4, y0: 1.9, y1: 5.6, z: 4.7 } }[g.donde];
+    const donde = { cartel: { x0: 7, x1: 15.4, y0: 3.4, y1: 7.6, z: 0 }, casa: { x0: 8.8, x1: 15.8, y0: 1.5, y1: 5, z: 6.12 }, chalet: { x0: -19.1, x1: -10.3, y0: 0.9, y1: 5.9, z: 4.7 } }[g.donde];
     l.push({ i: t.desde + g.k, ...donde, lineas, estilo: g.donde === 'cartel' ? 'pueblo' : 'azulejo' });
   }
   return l;

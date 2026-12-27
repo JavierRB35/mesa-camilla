@@ -16,6 +16,7 @@ import { arruga, DICE_ESTADO, enEuros, estado as chapa, multa, parte, taller } f
 import { type Ayuda, AYUDAS, CARRIL_BUS, enCampo, nuevoAutobus, paso } from './fisica';
 import { cruce, DE_VUELTA, EN_CIUDAD, DISGUSTO, distancia, elegido, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
 import { Linea, PLAZAS } from './linea';
+import { guinoEn } from './malla';
 import { Medidas } from './medidas';
 import { RECORRIDOS } from './recorridos';
 import { ABRE, PASO, Ruta, TOPES, type Tramo } from './ruta';
@@ -168,6 +169,8 @@ export function autobusScreen(app: App): Screen {
   const panel = h('div', { class: 'panel paper' });
   el.append(encima, panel);
   let visitado = -1;
+  /** Pueblo cuyo cartel de `guinos.ts` ya se ha enseñado arriba. */
+  let saludado = -1;
   let quita = 0;
   let quitaResta = 0;
   /** Golpes de este turno, de cada clase, y lo que han roto. */
@@ -400,7 +403,7 @@ export function autobusScreen(app: App): Screen {
     linea = new Linea(ruta, ayuda === 'mucha');
     vista.nueva(ruta.clima, ruta.recorrido.fondo);
     medidas = new Medidas();
-    visitado = -1;
+    visitado = saludado = -1;
     faenas = {};
     listas.clear();
     lio = 0;
@@ -650,6 +653,14 @@ export function autobusScreen(app: App): Screen {
         quita = t + 3500;
       }
     }
+    // El del chalet se repite arriba: yendo deprisa, en la pared dura poco.
+    const g = guinoEn(t0);
+    if (g?.donde === 'chalet' && saludado !== t0.n && (t0.desde + g.k) * PASO - bus.s < 95) {
+      saludado = t0.n;
+      setText(cartel, g.texto);
+      delete cartel.dataset.fuera;
+      quita = t + 4500;
+    }
     const v = camino.viene(bus);
     const senala = alCruce(v) && v.d > -25;
     if (senala) {
@@ -666,7 +677,7 @@ export function autobusScreen(app: App): Screen {
     }
     const orilla = t0.zona === 'pueblo' || t0.zona === 'ciudad' ? '¡Por la acera no!' : t0.zona === 'tunel' ? '¡Que rozas la pared!' : '¡Por el campo no, que se marean!';
     const calle = trafico.calle.aviso(bus);
-    const cerca = linea.distancia(bus) < linea.frenar(bus) + 25 && (bajan || suben) && p !== ruta.destino;
+    const cerca = linea.distancia(bus) < linea.frenar(bus) && (bajan || suben) && p !== ruta.destino;
     const texto = linea.fin
       ? linea.fin === 'destino'
         ? '¡Has llegado!'
@@ -692,9 +703,7 @@ export function autobusScreen(app: App): Screen {
                   : linea.foto(bus) < 130
                     ? '¡Foto! Pasa despacio'
                   : cerca
-                  ? linea.distancia(bus) < linea.frenar(bus)
-                    ? '¡Frena!'
-                    : 'Parada a la vista'
+                  ? '¡Frena!'
                   : quitaPremio > t
                     ? premio
                     : trafico.delante === 'valla'

@@ -593,7 +593,7 @@ const CREMA = hex('#f1e2c4');
  * Chalet de la urbanización: dos plantas en rojo teja, molduras claras en arco, rejas blancas, tejado a
  * cuatro aguas, porche de madera, seto y césped. Todos iguales; `suya` lleva piscina y pared para el letrero.
  */
-export function chalet(m: Malla, lado: number, noche: boolean, suya = false): void {
+export function chalet(m: Malla, lado: number, noche: boolean, suya = false, cipres = true): void {
   const d = suya ? 10 : 12.5;
   const [x0, x1] = lado > 0 ? [d, d + 9.4] : [-d - 9.4, -d];
   const alto = 6.2;
@@ -630,17 +630,18 @@ export function chalet(m: Malla, lado: number, noche: boolean, suya = false): vo
     m.caja(lado * 7.9 - 0.08, lado * 7.9 + 0.08, -0.3, 1.1, z1 - 2.3, z1 - 0.2, POSTE);
   };
   cesped(-6, suya ? 18 : 6);
-  // A la derecha no hay cipreses: taparían el letrero.
-  if (lado < 0) m.copa(-9.4, 1.4, -4.9, 0.8, 1.6, 4.4, CIPRES);
+  if (cipres) m.copa(lado * 9.4, 1.4, -4.9, 0.8, 1.6, 4.4, CIPRES);
   if (!suya) return;
   // La piscina, con su bordillo y una tumbona.
   const [a, b] = lado > 0 ? [9.3, 15.5] : [-15.5, -9.3];
   m.caja(a - 0.6, b + 0.6, -0.3, 0.12, 6.4, 16.6, CREMA);
   m.cuad([a, 0.16, 16], [b, 0.16, 16], [b, 0.16, 7], [a, 0.16, 7], AGUA, 1.08);
   for (let k = 0; k < 4; k++) m.cuad([a + 1 + k * 1.2, 0.18, 9 + k * 1.7], [a + 2.2 + k * 1.2, 0.18, 9 + k * 1.7], [a + 2.2 + k * 1.2, 0.18, 8.8 + k * 1.7], [a + 1 + k * 1.2, 0.18, 8.8 + k * 1.7], NIEVE, 1);
-  m.caja(b + 1.4, b + 2.3, 0.2, 0.4, 9, 11.6, POSTE);
-  torre(m, b + 1.8, 13.4, 0.08, 0.08, -0.2, 2.5, POSTE, 4);
-  m.copa(b + 1.8, 2.3, 13.4, 1.6, 0, 0.7, FIESTA[1], 8);
+  // Al fondo: más cerca, la sombrilla taparía el letrero.
+  const t = lado * 22.5;
+  m.caja(t - 0.45, t + 0.45, 0.2, 0.4, 9, 11.6, POSTE);
+  torre(m, t, 13.4, 0.08, 0.08, -0.2, 2.5, POSTE, 4);
+  m.copa(t, 2.3, 13.4, 1.6, 0, 0.7, FIESTA[1], 8);
 }
 
 /** Lo que crece en cada paisaje y no es un árbol corriente. */

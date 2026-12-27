@@ -8,7 +8,7 @@ import type { Carretera } from './carretera';
 import type { Autobus } from './fisica';
 import type { Persona } from './linea';
 import { arruga, estado } from './danos';
-import { alfombra, apanos, autobus, BYTES, chispa, cielo, coche, humo, LUCES, Malla, persona, tractor, TROZO, trozo, vaca, valla } from './malla';
+import { alfombra, apanos, autobus, BYTES, chispa, cielo, coche, humo, LUCES, Malla, persona, tractor, type Trozo, TROZO, trozoPocoAPoco, vaca, valla } from './malla';
 import type { Recorrido } from './recorridos';
 import { PASO, type Clima, type Ruta } from './ruta';
 import { escribe, type Letrero, letrerosDe } from './letreros';
@@ -28,10 +28,8 @@ function mul(a: M4, b: M4): M4 {
 /** Posición y giros (rumbo, cabeceo, balanceo) de un objeto que mira hacia −z. */
 function lugar(x: number, y: number, z: number, rumbo = 0, cabeceo = 0, balanceo = 0): M4 {
   const [sr, cr, sc, cc, sb, cb] = [Math.sin(rumbo), Math.cos(rumbo), Math.sin(cabeceo), Math.cos(cabeceo), Math.sin(balanceo), Math.cos(balanceo)];
-  const yaw = new Float32Array([cr, 0, sr, 0, 0, 1, 0, 0, -sr, 0, cr, 0, x, y, z, 1]);
-  const pitch = new Float32Array([1, 0, 0, 0, 0, cc, sc, 0, 0, -sc, cc, 0, 0, 0, 0, 1]);
-  const roll = new Float32Array([cb, -sb, 0, 0, sb, cb, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-  return mul(mul(yaw, pitch), roll);
+  // Los tres giros ya multiplicados: se hace decenas de veces por fotograma.
+  return new Float32Array([cr * cb + sr * sc * sb, -cc * sb, sr * cb - cr * sc * sb, 0, cr * sb - sr * sc * cb, cc * cb, sr * sb + cr * sc * cb, 0, -sr * cc, -sc, cr * cc, 0, x, y, z, 1]);
 }
 
 const escala = (x: number, y: number, z: number): M4 => new Float32Array([x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1]);
@@ -48,9 +46,21 @@ void main(){gl_FragColor=vec4(mix(texture2D(s,w).rgb*tinte,bruma,f),1.);}`;
 /** Desde aquí ya se distinguen. */
 const SE_LEE = 230;
 
+/** Los trozos que empiezan más allá van sin detalles: a esa distancia no llegan a dos puntos de pantalla. */
+const DE_CERCA = 130;
+/** Milisegundos por fotograma para ir preparando el trozo siguiente. */
+const RATO = 1.5;
+/** Si falta uno que ya está a menos de estos metros, se le dedica más. */
+const URGE = 260;
+const RATO_URGE = 8;
+
 interface Pieza {
   buf: WebGLBuffer;
+  /** Qué vértices van en cada triángulo. */
+  ind: WebGLBuffer;
+  /** Índices que se pintan, y los que bastan de lejos. */
   n: number;
+  lejos: number;
 }
 
 export class Vista {
@@ -65,7 +75,9 @@ export class Vista {
   private bruma: readonly [number, number, number] = [1, 1, 1];
   /** Trozos ya preparados, por carretera y número. */
   private trozos = new Map<string, Pieza & { id: number; k: number; origen: readonly [number, number, number] }>();
-  private libres: WebGLBuffer[] = [];
+  private libres: Pick<Pieza, 'buf' | 'ind'>[] = [];
+  /** Trozo a medio hacer. */
+  private obra: { clave: string; id: number; k: number; poco: Generator<void, Trozo> } | null = null;
   private bus: Record<'chasis' | 'caja' | 'pilotos' | 'sombra' | 'parachoques', Pieza>;
   /** Maletas de la baca: las que se han soltado van por el aire (posición y velocidad en la carretera). */
   private maletas: { p: Pieza; en: readonly [number, number, number]; vuela?: { s: number; x: number; y: number; v: number; vx: number; vy: number; t: number } }[];
@@ -157,8 +169,9 @@ export class Vista {
 
   /** Otro viaje: otra carretera, otra luz y el autobús como nuevo. */
   nueva(clima: Clima, fondo?: Recorrido['fondo']): void {
-    for (const t of this.trozos.values()) this.libres.push(t.buf);
+    this.libres.push(...this.trozos.values());
     this.trozos.clear();
+    this.obra = null;
     for (const m of this.maletas) m.vuela = undefined;
     this.suelta = this.sacude = this.dano = this.bal = this.balV = this.cab = 0;
     this.rumbo = null;
@@ -171,7 +184,7 @@ export class Vista {
     this.escritos.clear();
     this.bruma = [bajo[0] / 255, bajo[1] / 255, bajo[2] / 255];
     this.gl.uniform3f(this.u.bruma, ...this.bruma);
-    this.cielo = this.sube(cielo(clima, fondo), this.cielo.buf);
+    this.cielo = this.sube(cielo(clima, fondo), this.cielo);
   }
 
   /** De 0 (como nuevo) a 5 (chatarra). */
@@ -213,14 +226,17 @@ export class Vista {
     this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
   }
 
-  private sube(m: Malla, buf = this.gl.createBuffer()!): Pieza {
+  private sube(m: Malla, { buf, ind }: Pick<Pieza, 'buf' | 'ind'> = { buf: this.gl.createBuffer()!, ind: this.gl.createBuffer()! }): Pieza {
     const gl = this.gl;
+    const { v, i, lejos } = m.compacta();
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, m.datos(), gl.STATIC_DRAW);
-    return { buf, n: m.n };
+    gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ind);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i, gl.STATIC_DRAW);
+    return { buf, ind, n: i.length, lejos };
   }
 
-  private pinta(p: Pieza, m: M4, tinte: readonly [number, number, number] = this.sol, alfa = 1): void {
+  private pinta(p: Pieza, m: M4, tinte: readonly [number, number, number] = this.sol, alfa = 1, n = p.n): void {
     const gl = this.gl;
     gl.uniformMatrix4fv(this.u.m, false, m);
     gl.uniform3f(this.u.tinte, tinte[0], tinte[1], tinte[2]);
@@ -228,29 +244,42 @@ export class Vista {
     gl.bindBuffer(gl.ARRAY_BUFFER, p.buf);
     gl.vertexAttribPointer(0, 3, gl.FLOAT, false, BYTES, 0);
     gl.vertexAttribPointer(1, 3, gl.UNSIGNED_BYTE, true, BYTES, 12);
-    gl.drawArrays(gl.TRIANGLES, 0, p.n);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, p.ind);
+    gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, 0);
   }
 
-  /** Trozos de carretera que hacen falta: como mucho uno nuevo por fotograma, salvo al empezar. */
+  /** Trozos de carretera que hacen falta. Los de más allá se van haciendo poco a poco, antes de que se vean. */
   private prepara(ramas: readonly Rama[], s: number): (Pieza & { k: number; origen: readonly [number, number, number] })[] {
     const largo = TROZO * PASO;
     const primero = Math.max(0, Math.floor((s - 25) / largo));
     const ultimo = Math.floor((s + LEJOS) / largo);
     for (const [clave, t] of this.trozos)
       if (t.k < primero || t.k > ultimo + 2 || !ramas.some((r) => r.c.id === t.id)) {
-        this.libres.push(t.buf);
+        this.libres.push(t);
         this.trozos.delete(clave);
       }
-    let nuevos = this.trozos.size ? 1 : 99;
-    // Uno de más por delante: se prepara antes de que se vea.
+    if (this.obra && !ramas.some((r) => r.c.id === this.obra!.id)) this.obra = null;
+    const deprisa = !this.trozos.size;
+    const ahora = performance.now();
     for (let k = primero; k <= ultimo + 1; k++)
       for (const { c, desde } of ramas) {
         const clave = `${c.id}:${k}`;
-        if ((k + 1) * TROZO <= desde || this.trozos.has(clave) || nuevos <= 0) continue;
-        nuevos--;
-        const t = trozo(c, k, desde);
-        this.trozos.set(clave, { ...this.sube(t.malla, this.libres.pop()), id: c.id, k, origen: t.origen });
+        if ((k + 1) * TROZO <= desde || this.trozos.has(clave)) continue;
+        // Si ya tendría que verse, primero ese.
+        if (this.obra?.clave !== clave && (!this.obra || k <= ultimo)) this.obra = { clave, id: c.id, k, poco: trozoPocoAPoco(c, k, desde) };
+        const rato = k * TROZO * PASO < s + URGE ? RATO_URGE : RATO;
+        while (this.obra && (deprisa || performance.now() < ahora + rato)) {
+          const { value, done } = this.obra.poco.next();
+          if (!done) continue;
+          this.trozos.set(this.obra.clave, { ...this.sube(value.malla, this.libres.pop()), id: this.obra.id, k: this.obra.k, origen: value.origen });
+          this.obra = null;
+          if (!deprisa) return this.puestos(ultimo);
+        }
+        if (this.obra) return this.puestos(ultimo);
       }
+    return this.puestos(ultimo);
+  }
+  private puestos(ultimo: number): (Pieza & { k: number; origen: readonly [number, number, number] })[] {
     return [...this.trozos.values()].filter((t) => t.k <= ultimo).sort((a, b) => a.k - b.k);
   }
 
@@ -381,14 +410,14 @@ export class Vista {
     if (calle) this.barrio(calle, de, b, cam, [cx, cy, cz]);
     for (const g of gente) {
       // Más lejos son un par de puntos.
-      if (g.s < b.s - 14 || g.s > b.s + 150) continue;
+      if (g.s < b.s - 14 || g.s > b.s + 120) continue;
       const q = de.en(g.s);
       const mira = g.va ? Math.atan2(g.va.x - g.x, g.va.s - g.s) : -Math.PI / 2;
       const bote = g.salta && !g.va ? Math.abs(Math.sin(this.reloj * 7 + g.s * 3)) * 0.45 : 0;
       this.pinta(this.personas[g.color % 6], mul(cam, lugar(q.x + Math.cos(q.rumbo) * g.x - cx, q.y + 0.06 + bote - cy, q.z + Math.sin(q.rumbo) * g.x - cz, q.rumbo + mira)));
     }
     for (const t of this.prepara(ramas, b.s)) {
-      this.pinta(t, mul(cam, lugar(t.origen[0] - cx, t.origen[1] - cy, t.origen[2] - cz)));
+      this.pinta(t, mul(cam, lugar(t.origen[0] - cx, t.origen[1] - cy, t.origen[2] - cz)), this.sol, 1, t.k * TROZO * PASO > b.s + DE_CERCA ? t.lejos : t.n);
     }
     this.lee(ramas, b.s, cam, [cx, cy, cz]);
     gl.enable(gl.BLEND);
@@ -410,7 +439,7 @@ export class Vista {
     };
     const r = this.reloj;
     for (const v of calle.vecinos) {
-      if (v.s < b.s - 14 || v.s > b.s + 170) continue;
+      if (v.s < b.s - 14 || v.s > b.s + 130) continue;
       const pieza = v.bici ? this.ciclistas[v.color] : this.personas[v.color];
       if (v.salto !== undefined) {
         // Voltereta por encima de la acera, y luego se queda mirando al autobús.
@@ -422,7 +451,7 @@ export class Vista {
     // De paseo por las aceras: solo se ven, no se les puede alcanzar.
     const { ruta } = de;
     const cada = 13;
-    for (let k = Math.max(0, Math.floor((b.s - 20) / cada)); k * cada < b.s + 110; k++)
+    for (let k = Math.max(0, Math.floor((b.s - 20) / cada)); k * cada < b.s + 75; k++)
       for (const lado of [-1, 1]) {
         const q = Math.abs(Math.sin(k * 12.99 + lado * 4.1) * 43758.5) % 1;
         const va = q < 0.5 ? 1 : -1;
@@ -441,11 +470,17 @@ export class Vista {
   private lee(ramas: readonly Rama[], s: number, cam: M4, [cx, cy, cz]: readonly [number, number, number]): void {
     const gl = this.gl;
     let puesto = false;
+    /** El siguiente que habrá que escribir: uno por fotograma, antes de que se lea. */
+    let luego: Letrero | undefined;
     for (const { c, desde } of ramas) {
       let l = this.letreros.get(c.ruta);
       if (!l) this.letreros.set(c.ruta, (l = letrerosDe(c.ruta)));
       for (const x of l) {
-        if (x.i < desde || x.i * PASO < s - 12 || x.i * PASO > s + SE_LEE) continue;
+        if (x.i < desde || x.i * PASO < s - 12) continue;
+        if (x.i * PASO > s + SE_LEE) {
+          if (x.i * PASO < s + 2 * SE_LEE && !this.escritos.has(x.lineas.join())) luego ??= x;
+          continue;
+        }
         const e = this.escrito(x);
         if (!puesto) {
           puesto = true;
@@ -464,6 +499,7 @@ export class Vista {
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
     }
+    if (luego) this.escrito(luego);
     if (puesto) gl.useProgram(this.liso);
   }
   private escrito(x: Letrero): { tex: WebGLTexture; buf: WebGLBuffer } {

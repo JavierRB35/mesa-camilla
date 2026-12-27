@@ -30,7 +30,7 @@ Cada pueblo tiene su cartel, con la carretera y sus colores de verdad, y algo qu
 
 Al Teide suben turistas: se marean antes en las curvas y piden fotos en los miradores. Pasando despacio, se alegran; deprisa, sale movida.
 
-**Carteles personales**: están todos en `src/autobus/guinos.ts`. Con la lista vacía desaparecen.
+**Carteles personales**: están todos en `src/autobus/guinos.ts`. Con la lista vacía desaparecen. El del chalet va a la izquierda, sin nada delante, para que se vea entero desde unos 95 metros, y se repite arriba de la pantalla mientras se pasa. Un poco antes está la parada.
 
 ### La ciudad
 
@@ -40,6 +40,18 @@ A Barcelona y a Sevilla se entra por el centro, y de Valencia se sale por el cen
 - Hay semáforos y un paso de cebra sin semáforo. Los demás coches los respetan. Saltarse uno en rojo cuesta un punto y sale en la factura.
 - **A peatones y ciclistas nunca se les atropella**: si el autobús se les echa encima, saltan a un lado con una voltereta y un grito. Cuesta velocidad y ánimo, no puntos.
 - Los atascos que ponen los demás aquí son dos furgonetas en doble fila, y las obras cortan el carril bus.
+
+### Los avisos
+
+Los de «¡Frena!», «¡Cuidado, vacas!» o los golpes van abajo, pequeños, entre los dos recuadros: encima de la carretera tapaban lo que venía.
+
+### Que vaya fluido
+
+En la Xiaomi, los fotogramas lentos suben con los vértices que se dibujan: 4,75 % con 22.000 de media (94c465d), 5,96 % con 32.000 (Granada a Sevilla) y 6,73 % con 37.000 (Valencia a Barcelona). Por eso cada trozo de carretera:
+
+- no lleva las caras que nunca miran a la cámara (`Malla.poda`) ni vértices repetidos (`Malla.compacta`);
+- de lejos se dibuja sin lo que mide menos de un tercio de metro cuadrado;
+- se prepara a ratitos, en varios fotogramas, antes de que se vea (`trozoPocoAPoco`).
 
 ### Empezar
 
@@ -129,7 +141,7 @@ Al terminar: `adb uninstall app.mesacamilla.tv.autobus`.
 
 ## Sin comprobar
 
-- La fluidez en la Xiaomi con las rutas y con la ciudad, que mueve más cosas a la vez. Con 94c465d, una ronda entera: 60 fotogramas por segundo, 4,75 % lentos, p99 de 40 ms.
+- La fluidez en la Xiaomi con el dibujo aligerado, y la de la ciudad.
 - Turnos con varios móviles de verdad: solo con tres simulados.
 - Un iPhone: que Safari acepte el certificado y dé el permiso.
 - Cuánto tarda cada navegador en volver a enseñar el aviso.

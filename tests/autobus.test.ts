@@ -9,7 +9,7 @@ import { acomoda, aprende, arriba, centrar, esAdelante, leer, type Vec } from '.
 import { cruce, distancia, DISGUSTO, elegido, faena, frase, protesta, recarga, reloj, VIBRA } from '../src/autobus/gps';
 import { Linea, PLAZAS, SEGUNDOS } from '../src/autobus/linea';
 import { letrerosDe } from '../src/autobus/letreros';
-import { trozo } from '../src/autobus/malla';
+import { guinoEn, Malla, trozo } from '../src/autobus/malla';
 import { RECORRIDOS } from '../src/autobus/recorridos';
 import { Medidas } from '../src/autobus/medidas';
 import { ABRE, Ruta, TOPES } from '../src/autobus/ruta';
@@ -267,7 +267,7 @@ describe('ruta', () => {
   it('cada letrero está en la entrada de su sitio y cabe junto a la carretera', () => {
     for (const n of PRUEBA)
       for (const l of letrerosDe(new Ruta(n))) {
-        expect(l.x0).toBeGreaterThan(5);
+        expect(Math.min(Math.abs(l.x0), Math.abs(l.x1))).toBeGreaterThan(5);
         expect(l.x1 - l.x0).toBeLessThan(9);
         expect(l.y1).toBeGreaterThan(l.y0);
       }
@@ -281,6 +281,45 @@ describe('ruta', () => {
         for (let v = 0; v < malla.n; v += 7) expect(Number.isFinite(f[v * 4] + f[v * 4 + 1] + f[v * 4 + 2])).toBe(true);
         expect(malla.n).toBeLessThan(45000);
       }
+    }
+  });
+  it('se dibuja poco: ni vértices repetidos ni lo que nunca da la cara', () => {
+    for (const { clave } of RECORRIDOS) {
+      const c = new Carretera(new Ruta(5, clave));
+      const n = Array.from({ length: 20 }, (_, k) => {
+        const { v, i, lejos } = trozo(c, k).malla.compacta();
+        expect(Math.max(...i)).toBe(v.length / 4 - 1);
+        expect(lejos).toBeLessThanOrEqual(i.length);
+        return v.length / 4;
+      });
+      // Lo que se ve de una vez: cinco o seis trozos.
+      for (let k = 0; k < 15; k++) expect(n.slice(k, k + 6).reduce((a, b) => a + b, 0)).toBeLessThan(42000);
+    }
+  });
+  it('una caja vista de lejos se queda en las caras que se ven, con las mismas esquinas', () => {
+    const m = new Malla(100);
+    m.caja(2, 4, 0, 1, -1, 1, [200, 100, 50]);
+    const ojo = { x: 0, y: 5, z: 20, dx: 0, dz: -1 };
+    m.poda(0, [ojo]);
+    // De frente, el lado izquierdo y la tapa.
+    expect(m.n).toBe(18);
+    const { v, i } = m.compacta();
+    expect([v.length / 4, i.length]).toEqual([12, 18]);
+    const [suelto, junto] = [new Float32Array(m.datos().slice().buffer), new Float32Array(v.slice().buffer)];
+    i.forEach((k, j) => expect([...junto.subarray(k * 4, k * 4 + 3)]).toEqual([...suelto.subarray(j * 4, j * 4 + 3)]));
+    // Si ya se ha dejado atrás, da igual por dónde se mire.
+    m.poda(0, [{ ...ojo, z: -20 }]);
+    expect(m.n).toBe(0);
+  });
+  it('delante del chalet siempre se para: hay parada justo antes y alguien esperando', () => {
+    for (const n of SEMILLAS) {
+      const r = new Ruta(n, 'ademuz');
+      const t = r.tramos.find((x) => x.guino)!;
+      const p = r.paradas.findIndex((x) => x.i > t.desde && x.i < t.hasta);
+      const lejos = t.desde + guinoEn(t)!.k - r.paradas[p].i;
+      expect(lejos).toBeGreaterThan(3);
+      expect(lejos).toBeLessThan(9);
+      expect(new Linea(r).suben(p)).toBeGreaterThan(0);
     }
   });
   it('siempre hay un pueblo, de dos a cuatro cruces, cuatro paradas y destino, en sitios donde se puede parar', () => {

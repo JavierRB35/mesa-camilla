@@ -13,6 +13,23 @@ const SOL = (() => {
 /** Bytes por vértice: tres flotantes de posición y cuatro bytes de color. */
 export const BYTES = 16;
 
+/** Menos de esto, en metros cuadrados, de lejos no llega a verse. */
+const DETALLE = 0.34;
+
+export interface Compacta {
+  v: Uint32Array;
+  i: Uint16Array;
+  lejos: number;
+}
+/** Desde dónde se mira: el sitio y hacia dónde va la carretera. */
+export interface Ojo {
+  x: number;
+  y: number;
+  z: number;
+  dx: number;
+  dz: number;
+}
+
 /** Triángulos sueltos, listos para la gráfica. */
 export class Malla {
   n = 0;
@@ -28,6 +45,59 @@ export class Malla {
 
   datos(): Uint8Array {
     return this.b.subarray(0, this.n * BYTES);
+  }
+
+  /**
+   * Lo mismo, sin repetir vértices: las esquinas que comparten los dos triángulos de un cuadro van una
+   * sola vez. Primero lo grande y al final los detalles; `lejos`, los índices que bastan de lejos.
+   */
+  compacta(): Compacta {
+    const u = new Uint32Array(this.f.buffer, 0, this.n * 4);
+    const igual = (a: number, b: number) => u[a * 4] === u[b * 4] && u[a * 4 + 1] === u[b * 4 + 1] && u[a * 4 + 2] === u[b * 4 + 2] && u[a * 4 + 3] === u[b * 4 + 3];
+    const v = new Uint32Array(this.n * 4);
+    const i = new Uint16Array(this.n);
+    let [nv, ni, lejos] = [0, 0, 0];
+    for (const grandes of [true, false]) {
+      for (let k = 0; k < this.n; k += 3) {
+        const cuadro = k + 3 < this.n && igual(k, k + 3) && igual(k + 2, k + 4);
+        const lado = (a: number, b: number) => Math.hypot(this.f[b * 4] - this.f[a * 4], this.f[b * 4 + 1] - this.f[a * 4 + 1], this.f[b * 4 + 2] - this.f[a * 4 + 2]);
+        const [p, q, r] = [lado(k, k + 1), lado(k + 1, k + 2), lado(k, k + 2)];
+        const m = (p + q + r) / 2;
+        const area = Math.sqrt(Math.max(0, m * (m - p) * (m - q) * (m - r))) * (cuadro ? 2 : 1);
+        if (area >= DETALLE === grandes) {
+          v.set(u.subarray(k * 4, k * 4 + 12), nv * 4);
+          if (cuadro) v.set(u.subarray(k * 4 + 20, k * 4 + 24), nv * 4 + 12);
+          i.set(cuadro ? [nv, nv + 1, nv + 2, nv, nv + 2, nv + 3] : [nv, nv + 1, nv + 2], ni);
+          nv += cuadro ? 4 : 3;
+          ni += cuadro ? 6 : 3;
+        }
+        if (cuadro) k += 3;
+      }
+      if (grandes) lejos = ni;
+    }
+    return { v: v.subarray(0, nv * 4), i: i.subarray(0, ni), lejos };
+  }
+
+  /** Quita, desde el vértice `n0`, los triángulos que dan la espalda a todos los ojos que los tienen delante. */
+  poda(n0: number, ojos: readonly Ojo[]): void {
+    const { f } = this;
+    let sale = n0;
+    for (let k = n0; k < this.n; k += 3) {
+      const a = k * 4;
+      const [x, y, z] = [f[a], f[a + 1], f[a + 2]];
+      const [ux, uy, uz, wx, wy, wz] = [f[a + 4] - x, f[a + 5] - y, f[a + 6] - z, f[a + 8] - x, f[a + 9] - y, f[a + 10] - z];
+      const [nx, ny, nz] = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
+      const [mx, mz] = [x + (ux + wx) / 3, z + (uz + wz) / 3];
+      let seVe = false;
+      for (let j = 0; j < ojos.length && !seVe; j++) {
+        const o = ojos[j];
+        seVe = nx * (o.x - x) + ny * (o.y - y) + nz * (o.z - z) > 0 && (mx - o.x) * o.dx + (mz - o.z) * o.dz > -2;
+      }
+      if (!seVe) continue;
+      if (sale !== k) f.copyWithin(sale * 4, a, a + 12);
+      sale += 3;
+    }
+    this.n = sale;
   }
 
   private v(p: V, c: Color, luz: number): void {
