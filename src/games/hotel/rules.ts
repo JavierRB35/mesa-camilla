@@ -244,7 +244,48 @@ export const POSTCARDS: Postcard[] = [
   { text: 'Apuestas a que el agua no está fría. Está fría', k: -30 },
 ];
 
-export type EventKind = 'maleta' | 'puente' | 'boda' | 'ola' | 'culpa' | 'reto' | 'noticia' | 'hacienda';
+export type EventKind = 'maleta' | 'puente' | 'boda' | 'ola' | 'culpa' | 'reto' | 'noticia' | 'hacienda' | 'aeropuerto' | 'testaferro' | 'costas' | 'amnistia';
+/**
+ * Corrupción inmobiliaria (se quita en las reglas). El concejal de Urbanismo da una estrella por un sobre: esto
+ * por ciento de lo que vale. Con `BUSTED` o menos en el dado sale en el periódico: ni estrella ni sobre, y multa.
+ */
+export const ENVELOPE = 40;
+export const BUSTED = 1;
+/** El soplo: estrellas de regalo si era verdad, y cuántas veces de cada cien lo es. */
+export const SCOOP_STARS = 2;
+export const SCOOP_TRUE = 65;
+/** Aeropuerto sin aviones: lo que pone cada uno, y la ronda desde la que sale seguro al cambiar la temporada. */
+export const AIRPORT = 300;
+export const AIRPORT_ROUND = 7;
+/** Tarjeta opaca: si le pillan paga tantas veces la estancia. */
+export const TRIPLE = 3;
+/** A nombre del cuñado: lo que se ahorra (por ciento de lo pagado por el pueblo). Con `KEEPS` o menos se queda las noches hasta que acabe la ronda siguiente. */
+export const FRONT = 20;
+export const KEEPS = 2;
+/** Ley de Costas: la mordida, por ciento de una estrella. Con `COAST` o menos en el dado la cogen y derriban igual. */
+export const COAST_BRIBE = 40;
+export const COAST = 2;
+/** De estos tres sucesos salen dos en cada partida. */
+export const PLOT_ODDS = 0.4;
+export const PLOTS = ['testaferro', 'costas', 'amnistia'] as const;
+export interface Dirty {
+  /** El soplo de esta temporada: a quién se lo han dado, de qué pueblo y si es verdad. */
+  tip: { seat: number; town: number; real: boolean } | null;
+  /** Sucesos que aún pueden salir en esta partida, y si ya ha salido el aeropuerto. */
+  plots: EventKind[];
+  airport: boolean;
+  /** Quién se queda el dinero del aeropuerto y cuánto hay, mientras se vota. */
+  pot?: { seat: number; k: number };
+  /** Quién ha gastado ya su tarjeta opaca. */
+  card: boolean[];
+  /** Temporada en la que cada uno ha visto ya al concejal (-1: nunca): recibe una vez por temporada. */
+  met: number[];
+  /** El pueblo que se ha quedado un cuñado, y hasta qué ronda. */
+  front: { town: number; until: number } | null;
+  /** Lo que cada uno le ha escondido a Hacienda y las multas que ha pagado, desde la última amnistía. */
+  hid: number[];
+  fined: number[];
+}
 /** Hacienda se lleva esto (en tanto por ciento) de lo que declara cada uno. A quien inspecciona y ha mentido, `FINE` veces lo escondido. */
 export const TAX = 10;
 export const FINE = 2;
@@ -304,7 +345,7 @@ export type Step = { c: number[] } & (
   /** Pone una entrada de su pueblo en la casilla `at`. */
   | { t: 'door'; seat: number; town: number; at: number; k: number }
   /** `nights`: cuántas noches y a cuánto cada una; `rolled`, si han salido en el dado (en el puente, no). */
-  | { t: 'pay'; seat: number; town: number; k: number; due: number; to: [number, number][]; verdict?: Verdict; plain?: number; nights?: number; each?: number; rolled?: true }
+  | { t: 'pay'; seat: number; town: number; k: number; due: number; to: [number, number][]; verdict?: Verdict; plain?: number; nights?: number; each?: number; rolled?: true; free?: true; kept?: true }
   | { t: 'shut'; seat: number; town: number }
   | { t: 'sell'; seat: number; town: number; what: 'star' | 'lot' | 'half'; k: number }
   | { t: 'dishes'; seat: number; k: number }
@@ -347,6 +388,21 @@ export type Step = { c: number[] } & (
   | { t: 'news'; ask: number; paid: number[] }
   | { t: 'blame'; ask: number; picks: number[]; guilty: number[]; paid: number[] }
   | { t: 'contest'; ask: number; picks: number[]; winners: number[]; k: number }
+  /** El concejal: el sobre, el dado y, si le han pillado, la multa. */
+  | { t: 'grease'; seat: number; town: number; k: number; die: number; ok: boolean; fine: number }
+  /** A alguien le han dado un soplo; lo compra; y al cambiar la temporada se sabe si era verdad (`stars`: las que gana). */
+  | { t: 'tip'; seat: number; town: number }
+  | { t: 'scoop'; seat: number; town: number; k: number }
+  | { t: 'reveal'; seat: number; town: number; real: boolean; stars: number }
+  /** El aeropuerto: lo que ponen y, tras votar, quién se lo había quedado y si le han pillado. */
+  | { t: 'airport'; k: number }
+  | { t: 'planes'; picks: number[]; seat: number; caught: boolean; k: number; paid: number[] }
+  /** Tarjeta opaca: el dado de si cuela; sigue el pago de la estancia. */
+  | { t: 'card'; seat: number; town: number; nights: number; die: number; ok: boolean; k: number }
+  | { t: 'fine'; seat: number; k: number }
+  | { t: 'front'; seat: number; town: number; yes: boolean; k: number; die: number; kept: boolean }
+  | { t: 'coast'; seat: number; town: number; bribe: number; die: number; down: boolean }
+  | { t: 'amnesty'; hid: number[]; back: number[] }
 );
 
 export interface HState {
@@ -393,6 +449,8 @@ export interface HState {
   bites?: number[];
   flops?: number[];
   fines?: number[];
+  /** Corrupción inmobiliaria. No está en partidas guardadas de antes ni si se quita en las reglas. */
+  dirty?: Dirty;
   /** Se juega con sociedades (desde cinco jugadores). */
   partners: boolean;
   /** Hay móviles: puede salir «Maleta perdida», que es de rapidez. */
@@ -438,7 +496,13 @@ export interface HState {
 
 export type Act =
   | { t: 'roll'; n?: 1 | 2 }
-  | { t: 'nights' }
+  | { t: 'nights'; card?: boolean }
+  /** Le da un sobre al concejal por una estrella. */
+  | { t: 'grease'; town: number }
+  /** Compra desde donde esté el pueblo del soplo. */
+  | { t: 'scoop' }
+  /** Responde a un suceso que solo es suyo: el cuñado o la Ley de Costas. */
+  | { t: 'deal'; yes: boolean }
   /** Compra una entrada en la casilla `at` para `town`; con `at` a -1, ninguna. */
   | { t: 'door'; at: number; town: number }
   | { t: 'home'; yes: boolean; cheap?: boolean }
@@ -599,6 +663,8 @@ export interface HOpts {
   perNight?: boolean;
   /** Con entradas en las casillas de sucesos y precios por categorías. */
   doors?: boolean;
+  /** Con corrupción inmobiliaria. */
+  dirty?: boolean;
 }
 
 /** La corta acaba, como mucho, en esta ronda por cada vuelta: con un dado se puede ir muy despacio. */
@@ -624,12 +690,14 @@ export function create(n: number, o: HOpts, seed: number): HState {
   const z = (v: number) => Array.from({ length: n }, () => v);
   const owner: number[] = Array(NT).fill(-1);
   if (o.plus) deal(owner, n, rng);
+  const plots: EventKind[] = o.dirty ? rng.shuffle([...PLOTS]).slice(0, 2) : [];
   return {
     n,
     ...(o.plus ? { plus: true as const } : {}),
     ...(o.raw ? { raw: true as const } : {}),
     ...(o.perNight ? { perNight: true as const } : {}),
     ...(o.doors ? { gates: Array(NC).fill(-1), vogue: { up: -1, down: -1 } } : {}),
+    ...(o.dirty ? { dirty: { tip: null, plots, airport: false, card: z(0).map(() => false), met: z(-1), front: null, hid: z(0), fined: z(0) } } : {}),
     laps: o.laps,
     ...(o.laps ? {} : { rise: o.rise ?? RISE_FROM, out: z(0), verdicts: Array(NT).fill(null), closed: Array(NT).fill(0), stays: [] }),
     ...(o.folk ? { folk: o.folk } : {}),
@@ -784,7 +852,7 @@ function maintain(s: HState, i: number): void {
 }
 
 /** Paga lo que duerme en un pueblo de otro (a medias si es una sociedad): `nights` noches si se paga por noche. */
-function sleep(s: HState, i: number, t: number, nights = 1, rolled = false): void {
+function sleep(s: HState, i: number, t: number, nights = 1, rolled = false, free = false): void {
   if (shut(s, t)) {
     add(s, { t: 'shut', seat: i, town: t });
     return;
@@ -792,20 +860,23 @@ function sleep(s: HState, i: number, t: number, nights = 1, rolled = false): voi
   const each = night(s, t);
   const due = each * nights;
   const plain = night(s, t, s.stars[t], 0) * nights;
-  const paid = charge(s, i, due);
+  // Con la tarjeta opaca paga la empresa.
+  const paid = free ? due : charge(s, i, due);
+  const kept = s.dirty?.front?.town === t && s.round <= s.dirty.front.until;
   const o = s.owner[t];
   const h = s.half[t];
   // Siempre múltiplos de cinco: si la mitad no es exacta, el pico es del dueño.
   const mine = Math.ceil(paid / 10) * 5;
-  const to: [number, number][] = h >= 0 ? [[o, mine], [h, paid - mine]] : [[o, paid]];
+  // Si el cuñado se ha quedado el pueblo, el dinero también es para él.
+  const to: [number, number][] = kept ? [] : h >= 0 ? [[o, mine], [h, paid - mine]] : [[o, paid]];
   for (const [j, k] of to) {
     s.cash[j] += k;
     s.earned[j] += k;
   }
-  if (paid > 0 && (!s.top || paid > s.top.k)) s.top = { k: paid, seat: i, town: t };
+  if (!free && paid > 0 && (!s.top || paid > s.top.k)) s.top = { k: paid, seat: i, town: t };
   const verdict = s.verdicts?.[t];
-  (s.spent ??= s.cash.map(() => 0))[i] += paid;
-  add(s, { t: 'pay', seat: i, town: t, k: paid, due, to, ...(verdict ? { verdict, plain } : {}), ...(s.perNight ? { nights, each } : {}), ...(rolled ? { rolled } : {}) });
+  if (!free) (s.spent ??= s.cash.map(() => 0))[i] += paid;
+  add(s, { t: 'pay', seat: i, town: t, k: paid, due, to, ...(verdict ? { verdict, plain } : {}), ...(s.perNight ? { nights, each } : {}), ...(rolled ? { rolled } : {}), ...(free ? { free } : {}), ...(kept ? { kept } : {}) });
   forgive(s, i, due - paid);
 }
 
@@ -817,13 +888,22 @@ function eventOptions(s: HState): EventKind[] {
   if (alive(s).length >= VOTERS) out.push('culpa');
   if ((s.folk?.length ?? 0) >= VOTERS) out.push('reto');
   if (s.raw && alive(s).filter((i) => s.cash[i] >= 100).length >= 2) out.push('hacienda');
+  const d = s.dirty;
+  if (d) {
+    if (d.plots.includes('testaferro') && fronts(s).length) out.push('testaferro');
+    if (d.plots.includes('costas') && coasts(s).length) out.push('costas');
+    if (d.plots.includes('amnistia') && (d.hid.some(Boolean) || d.fined.some(Boolean))) out.push('amnistia');
+    if (airportOk(s)) out.push('aeropuerto');
+  }
   return out;
 }
 
 function startEvent(s: HState, from: 'square' | 'season', rng: Rng): void {
   const all = eventOptions(s);
   const fresh = all.filter((k) => k !== s.lastEvent);
-  const kind = rng.pick(fresh.length ? fresh : all);
+  // El aeropuerto sale una vez por partida, seguro.
+  const plots = all.filter((k) => s.dirty?.plots.includes(k));
+  const kind = from === 'season' && s.round >= AIRPORT_ROUND && airportOk(s) ? 'aeropuerto' : plots.length && rng.float() < PLOT_ODDS ? rng.pick(plots) : rng.pick(fresh.length ? fresh : all);
   s.lastEvent = kind;
   let options: number[] = [];
   // En el puente también van los inspectores, que duermen invitados pero hacen bulto.
@@ -846,9 +926,35 @@ function startEvent(s: HState, from: 'square' | 'season', rng: Rng): void {
   if (kind === 'boda') s.secret = s.secret.map((_, i) => (townsOf(s, i).length ? -1 : -2));
   // Quien no lleva ni diez pesetas no tiene nada que declarar.
   if (kind === 'hacienda') s.secret = s.cash.map((_, i) => (isOut(s, i) ? -2 : tens(s, i) ? -1 : 0));
+  if (s.dirty) s.dirty.plots = s.dirty.plots.filter((k) => k !== kind);
+  if (kind === 'testaferro' || kind === 'costas') {
+    // Es cosa de uno solo: en su turno, de quien ha caído; si no, de cualquiera.
+    const all = kind === 'costas' ? coasts(s) : fronts(s);
+    const mine = all.filter((t) => s.owner[t] === s.turn);
+    const t = rng.pick(from === 'square' && mine.length ? mine : all);
+    options = [t];
+    s.secret = s.secret.map((_, i) => (i === s.owner[t] ? -1 : -2));
+  }
+  if (kind === 'aeropuerto' && s.dirty) {
+    s.dirty.airport = true;
+    options = alive(s);
+  }
   s.event = { kind, from, options, ...(ask !== undefined ? { ask } : {}) };
   s.phase = 'event';
   add(s, { t: 'event', kind });
+  if (kind === 'aeropuerto' && s.dirty) {
+    const k = options.reduce((a, i) => {
+      const x = Math.min(AIRPORT, tens(s, i));
+      s.cash[i] -= x;
+      return a + x;
+    }, 0);
+    s.dirty.pot = { seat: rng.pick(options), k };
+    add(s, { t: 'airport', k });
+  }
+  if (kind === 'amnistia') {
+    amnesty(s);
+    closeEvent(s, rng);
+  }
   if (kind === 'noticia') {
     headline(s, rng);
     closeEvent(s, rng);
@@ -857,6 +963,76 @@ function startEvent(s: HState, from: 'square' | 'season', rng: Rng): void {
     s.heat = s.round + 1;
     add(s, { t: 'heat' });
     closeEvent(s, rng);
+  }
+}
+
+/** Pueblos que se pueden poner a nombre del cuñado y hoteles de playa que se pasan de la raya: de uno solo y con estrellas. */
+const fronts = (s: HState): number[] => alive(s).flatMap((i) => soleOf(s, i).filter((t) => s.stars[t] >= 1));
+const coasts = (s: HState): number[] => fronts(s).filter((t) => TOWNS[t].kind === 'p' && s.stars[t] >= 2);
+const airportOk = (s: HState): boolean => !!s.dirty && !s.dirty.airport && alive(s).length >= VOTERS && s.round > 2 && !finale(s);
+/** Lo que se ahorra quien pone un pueblo a nombre del cuñado, la mordida de Costas y el sobre del concejal. */
+export const frontSaves = (s: Pick<HState, 'stars' | 'gates'>, t: number): number => r10((invested(s, t) * FRONT) / 100);
+export const coastBribe = (t: number): number => r10((starCost(t) * COAST_BRIBE) / 100);
+export const envelope = (t: number): number => r10((starCost(t) * ENVELOPE) / 100);
+/** Dónde puede el concejal regalarle una estrella: en lo que es solo suyo y con dinero para el sobre. */
+export const greasable = (s: HState, i: number): number[] => (s.dirty && !isOut(s, i) && s.dirty.met[i] !== seasonNo(s) ? soleOf(s, i).filter((t) => s.stars[t] < MAX_STARS && s.cash[i] >= envelope(t)) : []);
+/** La tarjeta opaca, una vez por jugador. En la recta final ya no la acepta nadie: las noches valen demasiado. */
+export const canCard = (s: HState, i: number): boolean => !!s.dirty && !s.dirty.card[i] && !finale(s) && !isOut(s, i);
+/** ¿Puede comprar ahora el pueblo de su soplo? */
+export const canScoop = (s: HState, i: number): boolean => {
+  const tip = s.dirty?.tip;
+  return !!tip && tip.seat === i && !isOut(s, i) && s.owner[tip.town] < 0 && s.cash[i] >= TOWNS[tip.town].price;
+};
+
+/** Amnistía: se sabe quién escondió dinero, no pasa nada y se devuelven las multas. */
+function amnesty(s: HState): void {
+  const d = s.dirty as Dirty;
+  const back = d.fined.map((k, i) => (isOut(s, i) ? 0 : k));
+  back.forEach((k, i) => (s.cash[i] += k));
+  add(s, { t: 'amnesty', hid: [...d.hid], back });
+  d.hid = d.hid.map(() => 0);
+  d.fined = d.fined.map(() => 0);
+}
+
+/** Cambia la temporada: se sabe si el soplo era verdad y le dan otro a alguien, casi siempre a quien va último. */
+function rumour(s: HState, rng: Rng): void {
+  const d = s.dirty as Dirty;
+  if (d.tip) {
+    const { seat, town, real } = d.tip;
+    const was = s.stars[town];
+    if (real && s.owner[town] >= 0) s.stars[town] = Math.min(MAX_STARS, was + SCOOP_STARS);
+    add(s, { t: 'reveal', seat, town, real, stars: s.stars[town] - was });
+    d.tip = null;
+  }
+  if (finale(s) || lastRound(s) || (s.rise && s.round + SEASON_ROUNDS > s.rise)) return;
+  const all = alive(s);
+  const w = all.map((i) => worth(s, i));
+  const seat = rng.float() < 0.6 ? all[w.indexOf(Math.min(...w))] : rng.pick(all);
+  const free = TOWNS.map((_, t) => t).filter((t) => s.owner[t] < 0);
+  if (!free.length) return;
+  const town = rng.pick(free);
+  d.tip = { seat, town, real: rng.float() * 100 < SCOOP_TRUE };
+  add(s, { t: 'tip', seat, town });
+}
+
+/** Responde quien tiene el pueblo del suceso: al cuñado o a Costas. */
+function answerPlot(s: HState, yes: boolean, rng: Rng): void {
+  const ev = s.event as NonNullable<HState['event']>;
+  const t = ev.options[0];
+  const seat = s.owner[t];
+  const die = yes ? rng.die() : 0;
+  if (ev.kind === 'testaferro') {
+    const k = yes ? frontSaves(s, t) : 0;
+    const kept = yes && die <= KEEPS;
+    s.cash[seat] += k;
+    if (kept && s.dirty) s.dirty.front = { town: t, until: s.round + 1 };
+    add(s, { t: 'front', seat, town: t, yes, k, die, kept });
+  } else {
+    const bribe = yes ? Math.min(coastBribe(t), s.cash[seat]) : 0;
+    s.cash[seat] -= bribe;
+    const down = !yes || die <= COAST;
+    if (down) s.stars[t]--;
+    add(s, { t: 'coast', seat, town: t, bribe, die, down });
   }
 }
 
@@ -945,6 +1121,7 @@ function endTurn(s: HState, rng: Rng): void {
   const now = season(s);
   if (s.plus && s.laps && s.round === s.laps * LAP_ROUNDS) add(s, { t: 'last', seat: -1 });
   if (now !== was) add(s, { t: 'season', season: now });
+  if (now !== was && s.dirty) rumour(s, rng);
   if (now !== was && s.vogue) trend(s, rng);
   if (finale(s)) add(s, { t: 'rise', pct: Math.round(climb(s) * 100), first: s.round === s.rise });
   if (now !== was) {
@@ -1194,9 +1371,32 @@ function settle(s: HState, rng: Rng): void {
     for (const i of winners) s.cash[i] += each;
     add(s, { t: 'wedding', offers, winners, k: each });
   }
+  if (ev.kind === 'aeropuerto') planes(s);
+  if (ev.kind === 'testaferro' || ev.kind === 'costas') answerPlot(s, s.secret[s.owner[ev.options[0]]] === 1, rng);
   if (ev.kind === 'culpa' || ev.kind === 'reto') vote(s, ev.kind, ev.ask ?? 0);
   if (ev.kind === 'hacienda') taxes(s, rng);
   closeEvent(s, rng);
+}
+
+/** Se vota quién se ha quedado el dinero del aeropuerto. Si aciertan, lo devuelve y pone otro tanto de su bolsillo. */
+function planes(s: HState): void {
+  const d = s.dirty as Dirty;
+  const { seat, k } = d.pot as { seat: number; k: number };
+  delete d.pot;
+  const picks = [...s.secret];
+  const count = s.cash.map((_, i) => picks.filter((p) => p === i).length);
+  const m = Math.max(...count);
+  const caught = m >= 2 && count[seat] === m;
+  const was = [...s.cash];
+  if (!caught) s.cash[seat] += k;
+  else {
+    const others = alive(s).filter((i) => i !== seat);
+    const own = Math.min(k, s.cash[seat]);
+    s.cash[seat] -= own;
+    const each = Math.floor((k + own) / others.length / 10) * 10;
+    for (const i of others) s.cash[i] += each;
+  }
+  add(s, { t: 'planes', picks, seat, caught, k, paid: s.cash.map((c, i) => c - was[i]) });
 }
 
 /** Se cuentan los votos de «¿Quién ha sido?» o de un reto. */
@@ -1237,6 +1437,11 @@ function taxes(s: HState, rng: Rng): void {
   const fine = Math.min(FINE * hidden, s.cash[who]);
   s.cash[who] -= fine;
   if (fine) (s.fines ??= s.cash.map(() => 0))[who] += fine;
+  if (s.dirty) {
+    const d = s.dirty;
+    said.forEach((k, i) => k >= 0 && (d.hid[i] += Math.max(0, real[i] - k)));
+    d.fined[who] += fine;
+  }
   add(s, { t: 'tax', said, real, paid: was.map((c, i) => c - s.cash[i]), who, hidden, fine });
 }
 
@@ -1341,8 +1546,54 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
     }
     case 'nights': {
       if (s.phase !== 'nights') return 'Ahora no hay noches que tirar.';
-      sleep(s, seat, s.town, rng.die(), true);
+      const nights = rng.die();
+      if (a.card) {
+        const d = s.dirty;
+        if (!canCard(s, seat)) return d?.card[seat] ? 'Ya has gastado la tarjeta opaca.' : 'Aquí no aceptan tu tarjeta.';
+        (d as Dirty).card[seat] = true;
+        const die = rng.die();
+        const ok = die > BUSTED;
+        const k = night(s, s.town) * nights;
+        add(s, { t: 'card', seat, town: s.town, nights, die, ok, k });
+        sleep(s, seat, s.town, nights, true, ok);
+        // Si le pillan, además de la estancia paga el resto hasta el triple. Nadie se arruina por la multa.
+        const fine = ok ? 0 : Math.min((TRIPLE - 1) * k, s.cash[seat]);
+        s.cash[seat] -= fine;
+        if (fine) add(s, { t: 'fine', seat, k: fine });
+      } else sleep(s, seat, s.town, nights, true);
       afterSleep(s, s.town, rng);
+      break;
+    }
+    case 'grease': {
+      if (!s.dirty || s.phase !== 'turn') return 'Al concejal se le ve antes de tirar.';
+      if (s.done || (s.works ?? -1) >= 0) return 'En cada turno, obras, un trato, una subasta o el concejal.';
+      const t = a.town;
+      if (s.dirty.met[seat] === seasonNo(s)) return 'El concejal recibe una vez por temporada.';
+      if (!greasable(s, seat).includes(t)) return s.stars[t] >= MAX_STARS ? 'Ya es un Gran Hotel.' : soleOf(s, seat).includes(t) ? 'No te llega para el sobre.' : 'El concejal solo ayuda en lo que es solo tuyo.';
+      const k = envelope(t);
+      const die = rng.die();
+      const ok = die > BUSTED;
+      s.cash[seat] -= k;
+      const fine = ok ? 0 : Math.min(starCost(t), s.cash[seat]);
+      s.cash[seat] -= fine;
+      if (ok) s.stars[t]++;
+      s.done = true;
+      s.dirty.met[seat] = seasonNo(s);
+      add(s, { t: 'grease', seat, town: t, k, die, ok, fine });
+      break;
+    }
+    case 'scoop': {
+      if (s.phase !== 'turn' || !canScoop(s, seat)) return 'Ahora no puedes comprar ese pueblo.';
+      const t = (s.dirty as Dirty).tip!.town;
+      s.cash[seat] -= TOWNS[t].price;
+      s.owner[t] = seat;
+      add(s, { t: 'scoop', seat, town: t, k: TOWNS[t].price });
+      tellRoute(s, seat, t, s0);
+      break;
+    }
+    case 'deal': {
+      if (s.event?.kind !== 'testaferro' && s.event?.kind !== 'costas') return 'Ahora no hay nada que responder.';
+      moved = put(s, seat, a.yes ? 1 : 0, rng);
       break;
     }
     case 'auction': {
@@ -1523,7 +1774,7 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
       break;
     }
     case 'vote': {
-      if (s.event?.kind !== 'culpa' && s.event?.kind !== 'reto') return 'Ahora no se vota.';
+      if (s.event?.kind !== 'culpa' && s.event?.kind !== 'reto' && s.event?.kind !== 'aeropuerto') return 'Ahora no se vota.';
       if (a.who === seat) return 'No vale votarse a uno mismo.';
       if (!s.event.options.includes(a.who)) return 'Elige a uno de la lista.';
       moved = put(s, seat, a.who, rng);
@@ -1537,5 +1788,11 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
 
 /** Partida larga: se deja aquí y gana quien más tiene (lo pide la gente, o ya solo quedan máquinas). */
 export function stop(s0: HState): HState {
-  return { ...structuredClone(s0), phase: 'over', offer: null, event: null, ...(s0.prank ? { prank: null } : {}), ...(s0.visit ? { visit: null } : {}), ...(s0.lot ? { lot: null } : {}), secret: s0.secret.map(() => -2), log: [], rev: s0.rev + 1 };
+  const s = structuredClone(s0);
+  // El dinero del aeropuerto, para quien se lo había quedado.
+  if (s.dirty?.pot) {
+    s.cash[s.dirty.pot.seat] += s.dirty.pot.k;
+    delete s.dirty.pot;
+  }
+  return { ...s, phase: 'over', offer: null, event: null, ...(s0.prank ? { prank: null } : {}), ...(s0.visit ? { visit: null } : {}), ...(s0.lot ? { lot: null } : {}), secret: s0.secret.map(() => -2), log: [], rev: s0.rev + 1 };
 }

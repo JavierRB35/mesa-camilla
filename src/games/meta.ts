@@ -116,6 +116,7 @@ export const GAMES: GameMeta[] = [
       { key: 'partida', label: 'Cómo acaba', help: 'Por vueltas: corta y sin eliminados. Hasta que quede uno: larga, unos 40 minutos con cuatro y una hora con seis.', options: [{ value: 'vueltas', label: 'Por vueltas' }, { value: 'uno', label: 'Hasta que quede uno' }], def: 'vueltas' },
       { key: 'vueltas', label: 'Vueltas', help: 'La partida acaba cuando alguien completa estas vueltas y termina la ronda. Con tres, unos 35 minutos si sois cuatro.', options: [{ value: '3', label: 'Tres' }, { value: '2', label: 'Dos' }, { value: '4', label: 'Cuatro' }], def: '3', when: (_n, v) => v.partida !== 'uno' },
       { key: 'crudo', label: 'Capitalismo descarnado', help: 'Subastas de tus pueblos, si te gusta la puja, obras con becarios que a veces se caen, Hacienda y, en la larga, sobres al inspector.', options: SI_NO, def: 'si' },
+      { key: 'corrupcion', label: 'Corrupción inmobiliaria', help: 'Sobres al concejal, soplos, un aeropuerto sin aviones, tarjetas opacas y cuñados. Todo inventado. Alarga la partida unos minutos.', options: SI_NO, def: 'si' },
       { key: 'socios', label: 'Sociedades', help: 'Si duermes en el hotel de otro, puedes proponerle comprar la mitad: obras y noches, a medias.', options: SI_NO, def: 'si', when: (n) => n >= 5 },
       { key: 'retos', label: 'Retos en la mesa', help: 'De vez en cuando, todos imitáis algo y votáis al mejor. Hacen falta tres personas.', options: SI_NO, def: 'si', when: (n) => n >= 3 },
     ],

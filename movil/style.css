@@ -1347,6 +1347,12 @@ main.oca.hotel > .ho-vig { flex: 1 1 0; min-height: 0; width: 100%; object-fit: 
 .ho-rule .btn { font-size: 29px; }
 .ho-two.ho-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 main.oca.hotel .ho-two.ho-tres .btn { min-height: 62px; padding-inline: 2px; font-size: clamp(20px, 5.8vw, 23px); }
+/* Con el concejal son cuatro: dos y dos. */
+main.oca.hotel .ho-two.ho-tres.cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+main.oca.hotel .ho-two.ho-tres.cuatro .btn { min-height: 54px; }
+main.oca.hotel .ho-pie .btn { min-height: 58px; font-size: 21px; line-height: 1.1; }
+/* El soplo, a la vista mientras dure. */
+.ho-soplo { background: #f7d046; }
 .ho-next i { white-space: nowrap; }
 .ho-next:not(.bad) i { font-size: 14px; }
 .ho-bribe { flex-grow: 1.7; }
@@ -1427,6 +1433,10 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel > .ho-back { grid-column: 1 / -1; grid-row: 4; min-height: 48px; padding-block: 4px; }
   main.oca.hotel > .ho-dice + .ho-two.ho-tres { grid-template-columns: repeat(3, 1fr); }
   main.oca.hotel .ho-two.ho-tres .btn { min-height: 0; padding-inline: 2px; font-size: 18px; }
+  main.oca.hotel > .ho-dice + .ho-two.ho-tres.cuatro { gap: 6px 8px; }
+  main.oca.hotel .ho-two.ho-tres.cuatro .btn { min-height: 38px; padding-block: 2px; }
+  main.oca.hotel > .ho-two + .ho-pie { grid-column: 2; grid-row: 5; grid-template-columns: 1fr 1fr; }
+  main.oca.hotel .ho-pie .btn { min-height: 44px; padding-block: 2px; font-size: 17px; }
   main.oca.hotel > .ho-crew { grid-column: 1 / -1; grid-row: 3; grid-template-columns: 1fr 1fr; }
   main.oca.hotel > .ho-vig + .ho-two.ho-bribe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   main.oca.hotel .ho-bribe .btn { font-size: 23px; }

@@ -55,6 +55,12 @@ export const DARES: string[] = [
   'Dad las gracias por un regalo horrible',
 ];
 
+/** Corrupción inmobiliaria: gente inventada, sin partidos ni casos de verdad. */
+export const CONCEJAL = 'Don Honorio Ladrillo';
+/** Lo que se va a construir al lado del pueblo, según el soplo. Va por pueblo: así dice siempre lo mismo hasta que se sabe si es verdad. */
+const PLANES = ['un aeropuerto', 'una estación del AVE', 'un parque de atracciones', 'el museo mundial de la croqueta', 'un circuito de carreras', 'unos estudios de cine', 'una playa artificial', 'un casino'];
+export const proyecto = (town: number): string => PLANES[town % PLANES.length];
+
 type Pile = readonly string[];
 const PILES = {
   /** La moda: por qué se llena un pueblo y por qué se vacía otro («{p}»), de playa o de interior. */
@@ -96,6 +102,21 @@ const PILES = {
   multa: ['Y por el bigote falso, nada', 'Lo llevaba en el calcetín', 'Dice que era una errata', 'El asesor ha salido por la ventana', 'Dice que se le olvidó. No desgrava'],
   honrado: ['Han mirado hasta debajo del colchón', 'El inspector se va muy triste', 'Le han pedido un selfi, por lo raro', 'Hay gente para todo'],
   rositas: ['Los listos también pagan. Otro día', 'Hacienda somos casi todos', 'Con ese aplomo llegará a ministro'],
+  /** Corrupción inmobiliaria. */
+  concejal: ['El plano se ha firmado solo', 'Donde ponía “parque infantil” ahora pone “suite”', 'Todo legal. Desde esta mañana', 'El concejal estrena reloj', 'La licencia ha llegado antes que la solicitud'],
+  cazado: ['“Yo pasaba por allí”, declara', 'El sobre llevaba el membrete del hotel', 'El camarero era periodista', 'Lo han grabado con un ficus', 'El concejal dice que no le conoce de nada'],
+  soplo: ['Se lo ha contado un camarero', 'Lo ha oído en la sauna del ayuntamiento', 'Venía escrito en una servilleta', 'Se lo ha dicho el primo del aparejador'],
+  pelotazo: ['Qué ojo para los negocios. Qué casualidad', 'El terreno era un pedregal. Era', 'Dice que ha sido intuición', 'Ya le llaman visionario'],
+  humo: ['El primo del aparejador no coge el teléfono', 'Era una maqueta', 'Lo que iban a poner era un buzón', 'El que lo contó también vende enciclopedias'],
+  yate: ['Se ha comprado un barco y le ha puesto “Presupuesto”', 'Dice que es una herencia', 'Ha mandado una postal desde una isla sin teléfono', 'La torre de control era de cartón'],
+  devuelve: ['Dice que lo estaba guardando', 'Lo tenía en el falso techo', 'Llevaba puesto el chaleco de la obra', 'La oveja lo ha confesado todo'],
+  opaca: ['En el recibo pone “material de oficina”', 'Los de la empresa, encantados', 'Reunión de trabajo, dice. Con sauna', 'Ha pedido factura a nombre de nadie'],
+  triple: ['En contabilidad se han reído mucho', 'La tarjeta ponía “solo emergencias”', 'Han salido hasta los churros', 'Dice que creía que era la del gimnasio'],
+  cunado: ['“Tú tranquilo, que yo controlo”, dice el cuñado', 'Ha firmado con una equis', 'El cuñado ya se ha hecho tarjetas de visita', 'Lo saben él, tú y toda la peluquería'],
+  cunadoMalo: ['Se ha puesto la bata y no abre a nadie', 'Dice que siempre fue suyo', 'Ha cambiado la cerradura', 'Ya está enseñando la piscina a sus amigos'],
+  derribo: ['Las gaviotas aplauden', 'Ahora sí se ve el mar', 'El socorrista ha recuperado su silla', 'Queda precioso. Y más bajito'],
+  costero: ['El plano dice ahora que el mar está más lejos', 'Han movido la playa en el mapa', 'El hotel consta como “barco encallado”', 'Se clasifica como castillo de arena'],
+  amnistia: ['Los honrados piden que les devuelvan el disgusto', 'Se barre debajo de la alfombra', 'Borrón y cuenta corriente', 'Quien pagó en su día se siente un poco tonto'],
   ingrato: ['No le gusta ni lo bueno', 'Algo habría que quitarle', 'Tenía el día torcido', 'Se ha comido tres y aun así'],
   cierra: ['Precinto, llave y a otra cosa', 'Que no se escape el bicho', 'El cocinero ha salido por la ventana'],
   cerrado: ['Duerme en el coche, y gratis', 'Se lleva la almohada y ronca en el aparcamiento', 'Ha dormido con el bicho, pero no paga'],
