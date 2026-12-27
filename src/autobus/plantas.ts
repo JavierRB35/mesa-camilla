@@ -3,6 +3,7 @@ import { CAL, CAMPOS, CIPRES, type Color, FIESTA, hex, Malla, NEGRO, NIEVE, OLIV
 import { flamenco, naranjo } from './hitos';
 import { LAVA, palmera, torre } from './piezas';
 import type { Paisaje } from './ruta';
+import { bomboEn } from './tierras';
 
 const HUERTA = [hex('#8fae55'), hex('#b99a5e'), hex('#9db35f')];
 const ROJIZA = [hex('#b86a45'), hex('#c27d52'), hex('#ad7a4e')];
@@ -240,6 +241,8 @@ export function planta(m: Malla, que: Paisaje, s: Sitio): void {
       }, 0.15);
       return suelto(0.1, 30, 45, (p) => m.copa(p[0], p[1] + 1.5, p[2], 1, 1.4, 8, hex('#7fae4f')));
     case 'mancha':
+      if (hay(46, 20, 20)) return bomboEn(m, ...s.en(20), 0.95);
+      if (Math.abs((i % 46) - 20) < 3) return;
       if (s.azar(77 + Math.floor(i / 16)) < 2) {
         // Viñas en vaso, bajas y en hilera, donde la tierra es roja.
         if (Math.floor(i / 20) % 2 === 0) hilera([10, 14.5, 19, 25], ([x, y, z]) => m.copa(x, y + 0.35, z, 0.75, 0.3, 0.55, hex('#6f9444'), 5), 0.1);

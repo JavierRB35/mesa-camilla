@@ -39,6 +39,8 @@ export interface Entre {
   sin?: number;
   /** Nada más salir del sitio, un tramo de autovía: cómo se llama. */
   autovia?: string;
+  /** Lo que se ve desde ella. */
+  vistas?: Lugar['hitos'];
   /** Y justo antes del sitio siguiente, un túnel: cómo se llama. */
   tunel?: string;
   /** En lugar del cruce, siempre esto. */
@@ -98,8 +100,8 @@ export const RECORRIDOS: readonly Recorrido[] = [
       { nombre: 'Tarragona', casas: 'piedra', via: N340, hitos: [['acueducto', -1, 0.8]], dice: 'Ese acueducto lo hicieron los romanos. Y sin GPS.', cerca: [['Tortosa', 'pueblo'], ['Reus', 'pueblo']] },
       { nombre: 'Roda de Berà', zona: 'campo', puntos: 30, paisaje: 'vina', via: N340, hitos: [['arco', -1, 0.8]], parada: 0.45, dice: 'El arco de Berà. Dos mil años viendo pasar coches.', cerca: [['Valls', 'pueblo']] },
     ],
-    entre: [{ paisaje: 'naranjos', autovia: 'Autopista AP-7', zonas: [AZAHAR, ATASCO] }, { paisaje: 'olivar', zonas: [['costa', 'Delta del Ebro']] }, { paisaje: 'pinar', fijo: DORADA }, { paisaje: 'vina', zonas: [ATASCO] }],
-    destino: { nombre: 'Barcelona', zona: 'ciudad', puntos: 100, casas: 'color', via: N340, rotonda: ['espanya', 0.3, 'Plaça d’Espanya', 'Plaza de España. Rodéela por la derecha y siga por la Gran Vía.'], hitos: [['sagrada', -1, 0.8]], dice: '', cerca: [['Montserrat', 'campo'], ['Sitges', 'pueblo']] },
+    entre: [{ paisaje: 'naranjos', autovia: 'Autopista AP-7', zonas: [AZAHAR, ATASCO] }, { paisaje: 'olivar', luego: 'arrozal', zonas: [['costa', 'Delta del Ebro', 'laguna']] }, { paisaje: 'pinar', fijo: DORADA, hitos: [['tamarit', 1, 0.4]] }, { paisaje: 'vina', zonas: [ATASCO], hitos: [['sitges', 1, 0.9]] }],
+    destino: { nombre: 'Barcelona', zona: 'ciudad', puntos: 100, casas: 'color', via: N340, rotonda: ['espanya', 0.3, 'Plaça d’Espanya', 'Plaza de España. Rodéela por la derecha y siga por la Gran Vía.'], hitos: [['colom', 1, 0.5], ['sagrada', -1, 0.72], ['glories', 1, 0.88]], dice: '', cerca: [['Montserrat', 'campo'], ['Sitges', 'pueblo']] },
   },
   {
     clave: 'alicante',
@@ -140,13 +142,13 @@ export const RECORRIDOS: readonly Recorrido[] = [
     sale: 'naranjos',
     ciudad: VALENCIA,
     lugares: [
-      { nombre: 'Almansa', casas: 'mancha', via: ['A-31', 'azul'], hitos: [['penon', -1, 0.9]], dice: 'Castillo arriba y zapatos abajo: aquí se hacen muchos.' },
-      { nombre: 'Albacete', casas: 'color', via: ['A-31', 'azul'], hitos: [['navaja', -1, 0.8]], parada: 0.5, dice: 'Albacete: feria en septiembre y navajas todo el año.', cerca: [['Chinchilla', 'pueblo'], ['Alcalá del Júcar', 'pueblo']] },
-      { nombre: 'Campo de Criptana', casas: 'mancha', via: ['N-420', 'rojo'], hitos: [['molinos', 1, 0.88]], dice: 'Don Quijote vio gigantes. Son molinos, puede seguir.', cerca: [['El Toboso', 'pueblo'], ['Las Pedroñeras', 'pueblo']] },
-      { nombre: 'Consuegra', casas: 'mancha', via: ['CM-42', 'azul'], hitos: [['consuegra', -1, 0.9]], dice: 'Un castillo, doce molinos y el azafrán más caro que el autobús.', cerca: [['Puerto Lápice', 'pueblo']] },
+      { nombre: 'Almansa', puntos: 36, casas: 'mancha', via: ['A-31', 'azul'], hitos: [['penon', -1, 0.9]], dice: 'Castillo arriba y zapatos abajo: aquí se hacen muchos.' },
+      { nombre: 'Albacete', casas: 'color', via: ['A-31', 'azul'], hitos: [['feria', -1, 0.34], ['navaja', -1, 0.84]], parada: 0.56, dice: 'Albacete: feria en septiembre y navajas todo el año.', cerca: [['Chinchilla', 'pueblo'], ['Alcalá del Júcar', 'pueblo']] },
+      { nombre: 'Campo de Criptana', puntos: 36, casas: 'mancha', via: ['N-420', 'rojo'], hitos: [['molinos', 1, 0.88]], dice: 'Don Quijote vio gigantes. Son molinos, puede seguir.', cerca: [['El Toboso', 'pueblo'], ['Las Pedroñeras', 'pueblo']] },
+      { nombre: 'Consuegra', puntos: 36, casas: 'mancha', via: ['CM-42', 'azul'], hitos: [['consuegra', -1, 0.9]], dice: 'Un castillo, doce molinos y el azafrán más caro que el autobús.', cerca: [['Puerto Lápice', 'pueblo']] },
     ],
-    entre: [{ paisaje: 'secano', autovia: 'Autovía A-31', zonas: [ATASCO] }, { paisaje: 'mancha', zonas: [VACAS] }, { paisaje: 'mancha', zonas: [ATASCO, VACAS], hitos: [['molinos', 1, 0.9]] }, { paisaje: 'olivar', zonas: [ATASCO] }],
-    destino: { nombre: 'Toledo', casas: 'piedra', via: ['CM-42', 'azul'], hitos: [['toledo', -1, 0.95]], dice: '', cerca: [['Aranjuez', 'pueblo'], ['Orgaz', 'pueblo']] },
+    entre: [{ paisaje: 'secano', luego: 'mancha', autovia: 'Autovía A-31', vistas: [['chinchilla', -1, 0.72]], zonas: [ATASCO] }, { paisaje: 'mancha', luego: 'vina', zonas: [VACAS], hitos: [['bombo', 1, 0.9]] }, { paisaje: 'mancha', zonas: [ATASCO, VACAS], hitos: [['molinos', 1, 0.9]] }, { paisaje: 'olivar', zonas: [ATASCO] }],
+    destino: { nombre: 'Toledo', casas: 'piedra', puntos: 60, via: ['CM-42', 'azul'], hitos: [['alcantara', -1, 0.24], ['toledo', -1, 0.56], ['bisagra', -1, 0.86]], dice: '', cerca: [['Aranjuez', 'pueblo'], ['Orgaz', 'pueblo']] },
     fondo: { alto: 0.35, color: '#c3b79b' },
   },
   {
@@ -211,7 +213,7 @@ export const RECORRIDOS: readonly Recorrido[] = [
       { nombre: 'Ademuz', puntos: 36, casas: 'cal', via: ['N-330', 'rojo'], hitos: [['ladera', -1, 0.9]], dice: 'Ademuz es Valencia, pero no la toca por ningún lado.', cerca: [['Alpuente', 'pueblo'], ['Landete', 'pueblo']] },
     ],
     entre: [{ paisaje: 'naranjos', zonas: [ATASCO] }, { paisaje: 'naranjos', luego: 'bancal', zonas: [ATASCO] }, { paisaje: 'bancal', luego: 'pinar', zonas: [VACAS] }, { paisaje: 'manzanos', luego: 'paramo', zonas: [VACAS] }],
-    destino: { nombre: 'Teruel', casas: 'piedra', via: ['N-330', 'rojo'], hitos: [['torico', -1, 0.42], ['mudejar', 1, 0.8]], dice: '', cerca: [['Albarracín', 'pueblo'], ['Camarena', 'pueblo']] },
+    destino: { nombre: 'Teruel', casas: 'piedra', puntos: 52, via: ['N-330', 'rojo'], hitos: [['viaducto', -1, 0.12], ['torico', -1, 0.4], ['catedralteruel', -1, 0.64], ['mudejar', 1, 0.8]], dice: '', cerca: [['Albarracín', 'pueblo'], ['Camarena', 'pueblo']] },
     fondo: { alto: 1.25, color: '#9aa6b8' },
   },
   {

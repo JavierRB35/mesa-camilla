@@ -342,20 +342,22 @@ describe('ruta', () => {
         if (j) expect(p.i - r.paradas[j - 1].i).toBeGreaterThanOrEqual(30);
       });
       expect(new Set(r.paradas.map((p) => p.nombre)).size).toBe(5);
+      // Un cruce y sus dos caminos caben antes del pueblo siguiente.
+      for (const q of r.cruces) expect(r.tramos.find((t) => t.desde <= q.i && q.i < t.hasta)!.hasta).toBeGreaterThan(q.i + ABRE);
       for (const x of r.sucesos) expect(x.s).toBeGreaterThanOrEqual(160);
       for (const x of r.sucesos) for (const p of r.paradas) expect(Math.abs(p.i * PASO - x.s)).toBeGreaterThan(30);
     }
   });
   it('cada cosa queda en su lado de verdad según se avanza', () => {
     const lados = Object.fromEntries(
-      RECORRIDOS.map(({ clave, bajo = -1, ciudad, lugares, entre, destino }) => [clave, { bajo, ...Object.fromEntries([ciudad, ...lugares, ...entre, destino].flatMap((x) => x?.hitos ?? []).map(([que, lado]) => [que, lado])) }]),
+      RECORRIDOS.map(({ clave, bajo = -1, ciudad, lugares, entre, destino }) => [clave, { bajo, ...Object.fromEntries([ciudad, ...lugares, ...entre, ...entre.map((x) => ({ hitos: x.vistas })), destino].flatMap((x) => x?.hitos ?? []).map(([que, lado]) => [que, lado])) }]),
     );
     // Hacia Barcelona, al nordeste: el mar a la derecha.
-    expect(lados.mediterraneo).toMatchObject({ bajo: 1, fadri: 1, penyiscola: 1, acueducto: -1, sagrada: -1 });
+    expect(lados.mediterraneo).toMatchObject({ bajo: 1, fadri: 1, penyiscola: 1, acueducto: -1, sagrada: -1, tamarit: 1, sitges: 1, colom: 1, glories: 1 });
     // Hacia el sur, el mar a la izquierda; y de Málaga a Cádiz, también.
     expect(lados.alicante).toMatchObject({ bajo: -1, cullera: -1, ifach: -1, altea: 1, benidorm: -1, santabarbara: 1, explanada: -1 });
     expect(lados.cadiz).toMatchObject({ bajo: -1, farola: -1, alcazaba: 1, manquita: 1, gibraltar: -1, guzman: -1, vejer: -1, puentecadiz: 1, catedralcadiz: -1 });
-    expect(lados.mancha).toMatchObject({ serranos: -1, molinos: 1, consuegra: -1, toledo: -1 });
+    expect(lados.mancha).toMatchObject({ serranos: -1, molinos: 1, consuegra: -1, chinchilla: -1, alcantara: -1, toledo: -1 });
     expect(lados.pajares).toMatchObject({ bajo: -1, oviedo: -1, elogio: -1 });
     expect(lados.segovia).toMatchObject({ bajo: -1, alcala: -1, metropolis: -1, faro: 1, granja: 1, alcazar: -1 });
     expect(lados.andalucia).toMatchObject({ bajo: -1, enamorados: -1, osuna: -1, alhambra: -1, albaicin: 1, plazaespana: 1, torreoro: -1, giralda: 1 });

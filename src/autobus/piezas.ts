@@ -75,19 +75,23 @@ export function arcos(m: Malla, x0: number, n: number, paso: number, y0: number,
     }
   }
 }
-export function molino(m: Malla, x: number, y: number, z: number, g: number): void {
+/** Molino manchego: cal, caperuza negra y aspas de celosía, sin la lona. */
+export function molino(m: Malla, x: number, y: number, z: number, g: number, zocalo = true): void {
+  const NEGRA = hex('#3a3d42');
   torre(m, x, z, 2.9 * g, 2.5 * g, y - 3, y + 6.2 * g, CAL, 9);
-  torre(m, x, z, 2.95 * g, 2.92 * g, y - 3, y + 0.8, AZUL, 9);
-  torre(m, x, z, 3 * g, 0, y + 6.2 * g, y + 9 * g, hex('#6a5a50'), 9);
+  if (zocalo) torre(m, x, z, 2.95 * g, 2.92 * g, y - 3, y + 0.8, AZUL, 9);
+  torre(m, x, z, 3 * g, 0, y + 6.2 * g, y + 9.2 * g, NEGRA, 9);
   hueco(m, x - 0.6 * g, x + 0.6 * g, y, y + 2.2 * g, z + 2.95 * g, PUERTAS[2]);
-  // Aspas en equis, con su tela.
+  for (const k of [-1.2, 1.2]) hueco(m, x + (k - 0.25) * g, x + (k + 0.25) * g, y + 4.6 * g, y + 5.2 * g, z + 2.55 * g);
   const [cy, cz] = [y + 6.4 * g, z + 3.3 * g];
   for (let k = 0; k < 4; k++) {
     const a = Math.PI / 4 + (k * Math.PI) / 2 + 0.2;
     const [cs, sn] = [Math.cos(a), Math.sin(a)];
     const p = (l: number, w: number): V => [x + (cs * l - sn * w) * g, cy + (sn * l + cs * w) * g, cz];
-    m.cuad(p(0.2, -0.14), p(6.6, -0.14), p(6.6, 0.14), p(0.2, 0.14), TRONCO, 1);
-    m.cuad(p(1.6, 0.14), p(6.6, 0.14), p(6.6, 1.3), p(1.6, 1.3), POSTE, 1);
+    const liston = (l0: number, l1: number, w0: number, w1: number) => m.cuad(p(l0, w0), p(l1, w0), p(l1, w1), p(l0, w1), NEGRA, 1);
+    liston(0.2, 7, -0.13, 0.13);
+    for (const w of [-0.85, 0.85]) liston(1.6, 7, w - 0.08, w + 0.08);
+    for (let l = 1.6; l < 7.1; l += 1.35) liston(l - 0.08, l + 0.08, -0.85, 0.85);
   }
 }
 /** Casita suelta con tejado a dos aguas. */

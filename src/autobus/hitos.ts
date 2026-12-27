@@ -8,6 +8,7 @@ import { AGUA, almenado, arcos, ARENISCA, campanario, casita, castillo, cerro, c
 import type { Casas } from './recorridos';
 import { ROTONDAS } from './rotondas';
 import { HUECO_SITIO, SITIOS } from './sitios';
+import { HUECO_TIERRAS, TIERRAS } from './tierras';
 
 /** Iglesia de pueblo. */
 function iglesia(m: Malla, lado: number): void {
@@ -25,6 +26,7 @@ type Dibujo = (m: Malla, lado: number, noche: boolean) => void;
 const DIBUJOS = {
   ...SITIOS,
   ...COSTA,
+  ...TIERRAS,
   ...ROTONDAS,
   iglesia,
   /** Castellón: el Fadrí, ocho lados y solo en la plaza. */
@@ -141,7 +143,7 @@ const DIBUJOS = {
     const x = l * 54;
     cerro(m, x, -6, 40, 26, 15, hex('#b39a64'), 11);
     castillo(m, x + l * 6, 15, -10, 0.8, ARENISCA);
-    for (const [dx, z] of [[-17, 6], [-7, 11], [4, 12], [16, 7]]) molino(m, x + dx, 15, z, 1.05);
+    for (const [dx, z] of [[-17, 6], [-7, 11], [4, 12], [16, 7]]) molino(m, x + dx, 15, z, 1.05, false);
   },
   /** Toledo: el Alcázar arriba, la catedral y las casas cuesta abajo. */
   toledo(m, l) {
@@ -429,6 +431,7 @@ export const HUECO_HITO: Record<Hito, number> = {
   enamorados: 3, barriles: 3, esparragos: 2, osuna: 6, giralda: 5, musica: 3, ladera: 7, mudejar: 2, margarita: 4, caseta: 2, roques: 5, teleferico: 4, chalets: 0,
   ...HUECO_SITIO,
   ...HUECO_COSTA,
+  ...HUECO_TIERRAS,
   cibeles: 0, espanya: 0, puertadelmar: 0, luceros: 0,
 };
 

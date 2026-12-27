@@ -227,13 +227,13 @@ export class Ruta {
         const puntos = largos[j];
         para(l, pon(l.zona ?? 'pueblo', puntos, l.nombre, l.paisaje ?? e.paisaje, { casas: l.casas, via: l.via, hitos: enPuntos(l.hitos, puntos), guino: GUINOS.find((g) => g.lugar === l.nombre) }));
       }
-      if (e.autovia) pon('autovia', AUTOVIA, e.autovia, e.paisaje);
+      if (e.autovia) pon('autovia', AUTOVIA, e.autovia, e.paisaje, { hitos: enPuntos(e.vistas, AUTOVIA) });
       const mas = extra?.j === j ? uno(e.zonas!) : null;
       // Unas veces antes del cruce y otras después.
       const antes = r() < 0.5;
       const zona = () => mas && pon(mas[0], extra!.puntos, mas[1], mas[2] ?? e.paisaje);
       if (antes) zona();
-      if (e.fijo) pon(e.fijo[0], huecos[j], e.fijo[1], e.fijo[2] ?? e.paisaje);
+      if (e.fijo) pon(e.fijo[0], huecos[j], e.fijo[1], e.fijo[2] ?? e.paisaje, { hitos: enPuntos(e.hitos, huecos[j]) });
       else if (huecos[j]) {
         const t = pon('campo', huecos[j], '', e.paisaje, { hitos: enPuntos(e.hitos, huecos[j]), luego: e.luego, cambia: e.luego && i + (e.sin === undefined ? ANTES + 2 : huecos[j] >> 1) });
         if (e.sin === undefined) {
