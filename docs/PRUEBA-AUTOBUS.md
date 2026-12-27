@@ -53,6 +53,10 @@ En la Xiaomi, los fotogramas lentos suben con los vértices que se dibujan: 4,75
 - de lejos se dibuja sin lo que mide menos de un tercio de metro cuadrado;
 - se prepara a ratitos, en varios fotogramas, antes de que se vea (`trozoPocoAPoco`).
 
+La salida de Valencia iba peor que el resto (9,56 % con a3229c9) con menos vértices: allí hay el doble de llamadas de dibujo. Por eso las maletas van en una sola pieza y no se dibujan los coches ni la gente que están lejos.
+
+El tamaño del dibujo baja solo si la tele no llega, y se recuerda para la próxima vez (`mc.autobus.ancho`).
+
 ### Empezar
 
 Una pulsación de «Empezar» en la tele. Cada turno arranca solo tras una cuenta atrás de cinco segundos; entre turnos son siete, para leer el parte de daños del anterior. Quien quiera salir antes toca su móvil, y si su móvil no está, la tele espera.

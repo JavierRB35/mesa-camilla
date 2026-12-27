@@ -8,7 +8,7 @@ import type { Carretera } from './carretera';
 import type { Autobus } from './fisica';
 import type { Persona } from './linea';
 import { arruga, estado } from './danos';
-import { alfombra, apanos, autobus, BYTES, chispa, cielo, coche, humo, LUCES, Malla, persona, tractor, type Trozo, TROZO, trozoPocoAPoco, vaca, valla } from './malla';
+import { alfombra, apanos, autobus, baca, BYTES, chispa, cielo, coche, humo, LUCES, Malla, persona, tractor, type Trozo, TROZO, trozoPocoAPoco, vaca, valla } from './malla';
 import type { Recorrido } from './recorridos';
 import { PASO, type Clima, type Ruta } from './ruta';
 import { escribe, type Letrero, letrerosDe } from './letreros';
@@ -16,6 +16,9 @@ import { ciclista, CUELGA, foco, furgo, LUCES_SEMAFORO, TRAS_PASO } from './urbe
 import { ALFOMBRA, type Cosa, type Lance, MORRO, PEGADA } from './trafico';
 
 const LEJOS = 430;
+/** Más allá, un coche son cuatro puntos; en la ciudad hay muchos y se tapan unos a otros. */
+const COCHES = 330;
+const COCHES_CIUDAD = 210;
 
 type M4 = Float32Array;
 
@@ -82,6 +85,8 @@ export class Vista {
   /** Maletas de la baca: las que se han soltado van por el aire (posición y velocidad en la carretera). */
   private maletas: { p: Pieza; en: readonly [number, number, number]; vuela?: { s: number; x: number; y: number; v: number; vx: number; vy: number; t: number } }[];
   private suelta = 0;
+  /** Las que siguen en su sitio, todas en una pieza: se rehace al soltarse otra. */
+  private baca: Pieza;
   /** Lo que queda de sacudida, y lo que lleva roto en este turno. */
   private sacude = 0;
   private dano = 0;
@@ -150,6 +155,7 @@ export class Vista {
     const a = apanos();
     this.apanos = { grietas: this.sube(a.grietas), cinta: this.sube(a.cinta), piloto: this.sube(a.piloto), humo: this.sube(humo()), chispa: this.sube(chispa()) };
     this.maletas = b.maletas.map((m) => ({ p: this.sube(m.malla), en: m.en }));
+    this.baca = this.sube(baca(b.maletas));
     this.cielo = this.sube(cielo('dia'));
     this.nueva('dia');
     this.alfombras = [0, 1].map((c) => this.sube(alfombra(c)));
@@ -173,6 +179,7 @@ export class Vista {
     this.trozos.clear();
     this.obra = null;
     for (const m of this.maletas) m.vuela = undefined;
+    if (this.suelta) this.baca = this.sube(baca(autobus().maletas), this.baca);
     this.suelta = this.sacude = this.dano = this.bal = this.balV = this.cab = 0;
     this.rumbo = null;
     const { bajo, luz } = LUCES[clima];
@@ -212,6 +219,7 @@ export class Vista {
     const m = this.maletas[this.suelta];
     if (!m) return;
     this.suelta++;
+    this.baca = this.sube(baca(autobus().maletas.slice(this.suelta)), this.baca);
     m.vuela = { s: b.s - m.en[2], x: b.x + m.en[0], y: m.en[1], v: b.v * 0.55, vx: (m.en[0] || 1) * 3.5, vy: 6.5, t: 0 };
   }
 
@@ -347,12 +355,10 @@ export class Vista {
     }
     if (e > 2) this.pinta(this.apanos.cinta, caja, tinte);
     this.echa(b, e, chasis);
+    if (this.baca.n) this.pinta(this.baca, caja, tinte);
     for (const m of this.maletas) {
       const w = m.vuela;
-      if (!w) {
-        this.pinta(m.p, mul(caja, lugar(m.en[0], m.en[1], m.en[2])), tinte);
-        continue;
-      }
+      if (!w) continue;
       w.t += dt;
       if (w.t > 4 || w.s < b.s - 16) continue;
       w.s += w.v * dt;
@@ -370,7 +376,7 @@ export class Vista {
       this.pinta(m.p, mul(cam, lugar(q.x + Math.cos(q.rumbo) * w.x - cx, q.y + w.y - cy, q.z + Math.sin(q.rumbo) * w.x - cz, q.rumbo + g * 0.4, g, g * 0.6)), tinte);
     }
     for (const o of cosas) {
-      if (o.s < b.s - 25 || o.s > b.s + LEJOS) continue;
+      if (o.s < b.s - 25 || o.s > b.s + (calle && b.ancho > 1 ? COCHES_CIUDAD : COCHES)) continue;
       const q = de.en(o.s);
       const l = dentro(o.s) ? ([0.68, 0.68, 0.68] as const) : this.sol;
       if (o.plana === 'pegada') {
@@ -460,7 +466,7 @@ export class Vista {
         pon(this.personas[Math.floor(q * 97) % 6], s, lado > 0 ? 13.7 + q : -7.6 - q * 0.4, Math.abs(Math.sin(r * 8 + k)) * 0.07 - 0.3, va > 0 ? 0 : Math.PI);
       }
     for (const p of calle.pasos) {
-      if (!p.luz || p.s < b.s - 12 || p.s > b.s + 300) continue;
+      if (!p.luz || p.s < b.s - 12 || p.s > b.s + 190) continue;
       const brilla = p.luz === 'rojo' ? ([1, 0.16, 0.1] as const) : p.luz === 'ambar' ? ([1, 0.75, 0.1] as const) : ([0.25, 0.95, 0.4] as const);
       for (const x of CUELGA) pon(this.foco, p.s, x, LUCES_SEMAFORO[p.luz], 0, brilla, mul(lugar(0, 0, TRAS_PASO + 0.14), escala(0.72, 0.72, 1)));
     }

@@ -171,6 +171,13 @@ const FALDA = [0, 3.8, 7, 8.3, 16, 46, 130];
 const CUMBRE = { '1': [17, 17.6, 18.4, 19, 24, 37, 54], '-1': [17, 16.6, 16, 15.6, 12.5, 2, -22] };
 const cumbre = (j: number, lado: number): readonly [number, number] => [FALDA[j], CUMBRE[lado > 0 ? '1' : '-1'][j]];
 
+/** Las maletas que quedan en la baca, juntas. */
+export function baca(maletas: readonly { malla: Malla; en: V }[]): Malla {
+  const m = new Malla(600);
+  for (const { malla, en } of maletas) m.junta(malla, en);
+  return m;
+}
+
 /** Puntos de carretera de cada trozo. */
 export const TROZO = 24;
 const LADOS = [130, 46, 16, 5.6, MEDIA + 0.15, MEDIA - 0.13, 0.1];

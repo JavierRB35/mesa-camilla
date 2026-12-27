@@ -153,6 +153,17 @@ export class Malla {
     this.cuad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], c);
   }
 
+  /** Añade otra malla, con su origen en `en`. */
+  junta(o: Malla, en: V): void {
+    const f = new Float32Array((this.n + o.n) * 4);
+    f.set(this.f.subarray(0, this.n * 4));
+    f.set(o.f.subarray(0, o.n * 4), this.n * 4);
+    for (let i = this.n; i < this.n + o.n; i++) for (let j = 0; j < 3; j++) f[i * 4 + j] += en[j];
+    this.n += o.n;
+    this.f = f;
+    this.b = new Uint8Array(f.buffer);
+  }
+
   /** Mueve y tiñe lo ya pintado, vértice a vértice. */
   cambia(mueve: (p: V) => V, tine: (p: V, c: Color) => Color): void {
     for (let i = 0; i < this.n; i++) {

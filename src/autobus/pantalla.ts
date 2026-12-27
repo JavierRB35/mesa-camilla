@@ -30,7 +30,10 @@ const PERDIDO_MS = 700;
 const IDO_MS = 6000;
 /** Anchos de dibujo: si la tele no llega a tiempo, baja al siguiente. */
 const ANCHOS = [1920, 1600, 1280, 960];
-const LENTO_MS = 18.5;
+/** Media que ya se nota: uno de cada quince fotogramas llega tarde. */
+const LENTO_MS = 17.8;
+/** El ancho que aguanta esta tele, para no empezar a tirones la próxima vez. */
+const ANCHO = 'mc.autobus.ancho';
 const FLECHAS = 'flechas';
 const MAX_JUGADORES = 8;
 /** Lo que se queda como poco en la tele el resultado de cada uno. */
@@ -75,7 +78,7 @@ function otraRuta(): Ruta {
 export function autobusScreen(app: App): Screen {
   const canvas = h('canvas');
   const el = h('div', { class: 'autobus', tabindex: '-1' }, canvas);
-  const vista = new Vista(canvas, ANCHOS[0]);
+  const vista = new Vista(canvas, ANCHOS.find((a) => a === Number(localStorage.getItem(ANCHO))) ?? ANCHOS[0]);
   setVoice('relata', false);
   setVolumes({ sfx: true, ambient: false, music: false, clear: false });
   unlockAudio();
@@ -616,7 +619,10 @@ export function autobusScreen(app: App): Screen {
     if (calma > 2500) {
       calma = 500;
       const k = ANCHOS.indexOf(vista.ancho);
-      if (medidas.media(100) > LENTO_MS && k < ANCHOS.length - 1) vista.tamano(ANCHOS[k + 1]);
+      if (medidas.media(120) > LENTO_MS && k < ANCHOS.length - 1) {
+        vista.tamano(ANCHOS[k + 1]);
+        localStorage.setItem(ANCHO, String(ANCHOS[k + 1]));
+      }
     }
     if (t - ritmo > 100) {
       ritmo = t;
