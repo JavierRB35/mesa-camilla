@@ -31,6 +31,21 @@ function mesaLocalDev(): Plugin {
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(d.body);
       });
+      // Prueba del autobús: igual que `ServidorVolante`, contesta al momento y pasa la posición a la tele.
+      server.middlewares.use('/v1/volante', (req, res) => {
+        if (req.method !== 'POST') {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify({ segura: process.env.MESA_SEGURA ?? '' }));
+          return;
+        }
+        let cuerpo = '';
+        req.on('data', (c: Buffer) => (cuerpo += c.toString('utf8')));
+        req.on('end', () => {
+          if (cuerpo.length <= 1024) server.ws.send('mc:volante', { cuerpo, t: Date.now() });
+          res.statusCode = 204;
+          res.end();
+        });
+      });
       server.middlewares.use('/v1', (req, res) => {
         let body = '';
         req.on('data', (c: Buffer) => {
@@ -57,6 +72,7 @@ export default defineConfig({
   base: './',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __PRUEBA__: JSON.stringify(process.env.MESA_PRUEBA ?? ''),
     // Misma fórmula que android/app/build.gradle: 1.2.3 → 10203.
     __APP_VERSION_CODE__: String(maj * 10000 + min * 100 + pat),
   },

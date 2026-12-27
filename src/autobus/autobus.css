@@ -1,0 +1,20 @@
+/* Prueba del autobús: la carretera a pantalla completa y, encima, lo justo. */
+.autobus canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.autobus:focus { outline: none; }
+.autobus .panel { position: absolute; left: 96px; top: 54px; bottom: 54px; width: 900px; padding: 40px 52px; display: flex; flex-direction: column; gap: 24px; }
+.autobus .panel h1 { font-size: 64px; }
+.autobus .panel .qr { display: flex; gap: 32px; align-items: center; }
+.autobus .panel .qr svg { flex: none; border-radius: 12px; }
+.autobus .panel ol { margin: 0; padding-left: 52px; display: flex; flex-direction: column; gap: 14px; font-size: 38px; }
+.autobus .panel .dir { font-size: 38px; font-weight: 700; overflow-wrap: anywhere; }
+.autobus .panel .abajo { margin-top: auto; display: flex; gap: 28px; flex-wrap: wrap; }
+.autobus .estado { font-weight: 700; color: #781820; }
+.autobus dl { display: grid; grid-template-columns: 1fr auto; gap: 14px 30px; margin: 0; font-size: 40px; }
+.autobus dd { margin: 0; font-weight: 700; text-align: right; }
+.autobus .cuadro { position: absolute; right: 96px; bottom: 54px; display: flex; align-items: center; gap: 28px; padding: 16px 32px 16px 20px; border-radius: 24px; background: rgba(43, 33, 27, .82); color: var(--crema); }
+.autobus .cuadro svg { width: 130px; height: 130px; display: block; }
+.autobus .cuadro .kmh { font-size: 84px; font-weight: 700; line-height: 1; min-width: 100px; text-align: right; }
+.autobus .cuadro small { font-size: 36px; }
+.autobus .datos { position: absolute; left: 96px; bottom: 54px; font-size: 36px; padding: 10px 24px; border-radius: 14px; background: rgba(43, 33, 27, .82); color: var(--crema); }
+.autobus .aviso { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); font-size: 48px; font-weight: 700; padding: 18px 40px; border-radius: 18px; background: var(--limon); color: var(--tinta); white-space: nowrap; }
+.autobus [hidden] { display: none; }

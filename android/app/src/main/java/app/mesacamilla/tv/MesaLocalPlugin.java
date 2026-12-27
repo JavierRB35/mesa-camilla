@@ -139,7 +139,7 @@ public class MesaLocalPlugin extends Plugin {
     }
 
     /** IPv4 de la red de casa: primero cable, luego wifi, luego cualquiera privada. */
-    private static String findIp() {
+    static String findIp() {
         String best = "";
         int bestScore = -1;
         try {
