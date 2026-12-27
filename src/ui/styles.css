@@ -1224,9 +1224,11 @@ u.casas { background: #d0663a; }
 .ho-left u { display: block; height: 100%; background: #2f73b8; transform-origin: left; }
 .ho-left.poco u { background: var(--cereza); }
 .ho-box .ho-clima { margin-bottom: 8px; font-weight: 700; }
-.ho-box.ascenso { max-width: 860px; }
+/* Alto y con mucho texto: más arriba y con el dibujo pequeño, para que el letrero no tape la última línea. */
+.ho-box.ascenso { top: 505px; max-width: 860px; }
+.ho-box.ascenso .ho-vig { width: 260px; height: 150px; margin-bottom: 6px; }
 .ho-box.ascenso p + p { margin-top: 8px; }
-.ho-box.ascenso .ho-tit { font-size: 30px; }
+.ho-box.ascenso .ho-tit { font-size: 33px; }
 .ho-sea svg { width: 110px; height: 110px; }
 .ho-envs { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
 .ho-envs.cuatro { max-width: 410px; margin-inline: auto; }

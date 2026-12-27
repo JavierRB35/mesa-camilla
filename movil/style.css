@@ -1343,6 +1343,15 @@ main.oca.hotel .ho-step-row .btn { min-height: clamp(70px, 15vh, 120px); padding
 /* Lo último que le ha pasado a este jugador, mientras mira la tele. */
 .ho-news { margin: 0; padding: 10px 14px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; font: 700 19px/1.25 Lora, serif; text-align: center; }
 main.oca.hotel > .ho-vig { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; }
+/* Con el dinero en miles y dos botones, el nombre se quedaba en una letra. */
+@media (orientation: portrait) and (max-width: 430px) {
+  main.oca.hotel > .bar { padding-inline: 10px; gap: 6px; }
+  main.oca.hotel > .bar .chip { gap: 6px; }
+  main.oca.hotel > .bar .chip svg { width: 32px; height: 32px; }
+  main.oca.hotel > .bar .chip-txt span { display: none; }
+  main.oca.hotel > .bar .chip-txt strong { font-size: 19px; }
+  main.oca.hotel > .bar .pts { padding: 6px 9px; font-size: 16px; }
+}
 .ho-rule { flex: 1 1 0; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
 .ho-rule .btn { font-size: 29px; }
 .ho-two.ho-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -1472,6 +1481,7 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel > .ho-main.solo { grid-column: 1 / -1; }
   main.oca.hotel > .ho-vig { grid-column: 1; grid-row: 3 / 5; height: calc(100% - 5px); }
   main.oca.hotel > .ho-vig + .ho-two { grid-column: 2; grid-row: 3 / 5; grid-template-columns: 1fr; }
+  main.oca.hotel > .ho-rule.tres .btn { min-height: 0; padding-block: 2px; font-size: 25px; }
   main.oca.hotel > .ho-props { grid-column: 1 / -1; grid-row: 3 / 5; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; }
   .ho-props .btn { flex-direction: column; }
   main.oca.hotel > .ho-main + .ho-two { grid-row: 3; grid-template-columns: 1fr 1fr; }
@@ -1494,6 +1504,7 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   .ho-doors .ho-town strong { font-size: 19px; line-height: 1.05; }
   .ho-doors .ho-town small { font-size: 15px; line-height: 1.1; }
   .ho-doors .ho-town b { font-size: 18px; }
+  main.oca.hotel .ho-facts { font-size: 14px; line-height: 1.2; }
   .ho-list.anchas { grid-auto-rows: minmax(max-content, 1fr); align-content: stretch; gap: 6px 10px; }
   /* El nombre siempre entero, aunque la ruta ocupe dos líneas. */
   .ho-list.anchas .ho-row { min-height: 0; max-height: none; grid-template-columns: 25% minmax(0, 1fr); padding-block: 1px; gap: 0 10px; }

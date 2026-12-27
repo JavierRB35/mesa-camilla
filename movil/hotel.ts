@@ -161,7 +161,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
         } else if (screenIs === 'trato') parts.push(...trade(g, c, can, btn, head, stepper));
         else {
           if (g.out) {
-            parts.push(head('¡A inspeccionar!', 'Visitas el hotel donde caigas y decides: sube el precio, baja o se cierra.'), btn('Tirar los dados', 'claim gold ho-main solo', go({ t: 'roll' })));
+            parts.push(head('¡A inspeccionar!', 'Visitas el hotel donde caigas y decides: subes el precio, lo bajas o lo cierras.'), btn('Tirar los dados', 'claim gold ho-main solo', go({ t: 'roll' })));
             break;
           }
           const works = g.mine.some((m) => m.build > 0 || m.cheap > 0);
@@ -326,7 +326,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
 /** Tus pueblos, mientras miras la tele. */
 function hotels(g: HotelPhoneView, c: GameCtx): HTMLElement {
   const { el } = c;
-  const sea = `${g.season}: temporada alta en ${g.beach ? 'la playa' : 'el interior'}${g.soon ? '. Queda poco para que cambie' : ''}`;
+  const sea = `${g.season}: cobra más ${g.beach ? 'la playa' : 'el interior'}${g.soon ? '. Pronto cambia' : ''}`;
   if (g.out)
     return el(
       'div',
@@ -334,7 +334,7 @@ function hotels(g: HotelPhoneView, c: GameCtx): HTMLElement {
       el('div', { class: 'ho-card ho-press' }, g.news || 'Te has arruinado y ahora eres inspector de hoteles.'),
       g.over ? null : el('p', { class: 'ho-none' }, 'Ya no compras ni pagas, pero sigues jugando: en tu turno tiras y visitas el hotel donde caes. Te pasa algo, bueno o malo, y decides: subes el precio, lo bajas o, si es grave, lo cierras. En los puentes eliges destino y no pagas.'),
     );
-  const when = g.laps ? `Llevas ${g.lap} de ${g.laps} vueltas.` : g.finale ? `Recta final: las noches cuestan ${g.finale} veces lo normal.` : `Ronda ${g.round}.`;
+  const when = g.laps ? `Vuelta ${g.lap} de ${g.laps}.` : g.finale ? `Recta final: las noches cuestan ${g.finale} veces lo normal.` : `Ronda ${g.round}.`;
   return el(
     'div',
     { class: 'ho-mine' },
