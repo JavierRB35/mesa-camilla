@@ -78,14 +78,14 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
     };
     return el('div', { class: 'ho-two ho-rule ho-crew' }, one('Albañiles', full, 'Obra segura', 'claim gold', false), one('Becarios', cheap, 'Con 1 o 2 en el dado, se cae y pierdes el dinero', 'sec', true));
   };
-  const stepper = (min: number, max: number, label: (v: number) => string, step?: number) => {
+  const stepper = (min: number, max: number, label: (v: number) => string, step?: number, note = '') => {
     const [small, big] = step ? [10, step] : strides(min, max);
     const b = (d: number) => btn(`${d > 0 ? '+' : '−'}${Math.abs(d)}`, 'sec', () => {
       amount = Math.max(min, Math.min(max, amount + d));
       c.buzz(8);
       c.rerender();
     }, d > 0 ? amount >= max : amount <= min);
-    return el('div', { class: 'ho-stepper' }, el('output', {}, label(amount)), el('div', { class: 'ho-step-row' }, b(-big), b(-small), b(small), b(big)));
+    return el('div', { class: 'ho-stepper' }, el('output', {}, label(amount), note ? el('small', {}, note) : null), el('div', { class: 'ho-step-row' }, b(-big), b(-small), b(small), b(big)));
   };
 
   if (c.paused) parts.push(head('Mesa en pausa', 'Esperad a que la tele siga.', false), hotels(g, c));
@@ -137,9 +137,9 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
           parts.push(
             head('¿Qué negocio te traes?', `Tienes ${ptas(g.cash)}`),
             el('div', { class: 'ho-list ho-negocios' }, ...[
-              g.mine.some((x) => x.sale > 0) ? townBtn(c, 'Subastar un pueblo mío', 'Puja quien quiera', '', can, open('subasta'), c.seat.color) : null,
+              g.mine.some((x) => x.sale > 0) ? townBtn(c, 'Subastar un pueblo', 'Puja quien quiera', '', can, open('subasta'), c.seat.color) : null,
               g.loan ? townBtn(c, 'Pedir un préstamo', 'Con un pueblo de aval', '', can, open('prestamo'), c.seat.color) : null,
-              g.mine.some((x) => x.grease > 0) ? townBtn(c, 'Un café con el concejal', 'Un sobre por una estrella, si no te pillan', '', can, open('concejal'), c.seat.color) : null,
+              g.mine.some((x) => x.grease > 0) ? townBtn(c, 'Ver al concejal', 'Un sobre por una estrella, si no te pillan', '', can, open('concejal'), c.seat.color) : null,
             ]),
             btn('Volver', 'sec ho-back', open('')),
           );
@@ -226,9 +226,8 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
           const p = g.plea;
           parts.push(
             head(`${p.who} te pide ${ptas(p.k)}`, `De aval, ${p.town}${p.stars ? ` ${'★'.repeat(p.stars)}` : ''}, que vale ${ptas(p.value)} Si no te paga, es tuyo.`),
-            stepper(10, 100, (v) => `${v} %`, 50),
-            el('p', { class: 'ho-news' }, `Te devolvería ${ptas(quota(p.k, amount) * TERMS)} en ${TERMS === 5 ? 'cinco' : TERMS} turnos. El banco cobra un ${BANK_RATE} %.`),
-            el('div', { class: 'ho-two ho-bid' }, btn(`Prestar al ${amount} %`, 'claim gold', go({ t: 'lend', pct: amount })), btn('No le presto', 'sec', go({ t: 'lend', pct: 0 }))),
+            stepper(10, 100, (v) => `${v} %`, 50, `Te devolvería ${money(quota(p.k, amount) * TERMS)}. El banco cobra un ${BANK_RATE}\u00a0%`),
+            el('div', { class: 'ho-two ho-bid' }, btn(`Prestar al ${amount}\u00a0%`, 'claim gold', go({ t: 'lend', pct: amount })), btn('No le presto', 'sec', go({ t: 'lend', pct: 0 }))),
           );
         }
         break;
@@ -238,7 +237,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
           const each = quota(p.k, p.pct);
           parts.push(
             head(`${p.who} te presta ${ptas(p.k)}`, `Al ${p.pct} %. El banco cobra un ${BANK_RATE} %.`),
-            el('div', { class: 'ho-card' }, el('h2', {}, `${TERMS} plazos de ${money(each)}`), el('p', {}, `Devuelves ${ptas(each * TERMS)}`), el('strong', {}, `Si un turno no puedes pagar, pierdes ${p.town}`)),
+            el('div', { class: 'ho-card ho-pacto' }, el('h2', {}, `${TERMS} plazos de ${money(each)}`), el('p', {}, `Devuelves ${ptas(each * TERMS)}`), el('strong', {}, `Si un turno no puedes pagar, pierdes ${p.town}`)),
             yesNo('Firmar', go({ t: 'accept', yes: true }), 'No firmar', go({ t: 'accept', yes: false })),
           );
         }
@@ -249,7 +248,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
           parts.push(
             head('No te llega', `Debes ${ptas(g.loan.due)} y tienes ${ptas(g.cash)}`),
             el('img', { class: 'ho-vig', src: vig('banco'), alt: '' }),
-            yesNo('Pedir un préstamo', open('prestamo'), 'Vender cosas a mitad de precio', go({ t: 'rescue', k: 0 })),
+            yesNo('Pedir un préstamo', open('prestamo'), 'Vender a mitad de precio', go({ t: 'rescue', k: 0 })),
           );
         break;
       case 'bus':
@@ -347,7 +346,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
         parts.push(head(g.title, g.over ? g.result : g.last, false), hotels(g, c));
     }
 
-  const card = g.town ? parts.find((p) => p.classList.contains('ho-card')) : undefined;
+  const card = g.town && g.ask !== 'short' ? parts.find((p) => p.classList.contains('ho-card')) : undefined;
   if (card && g.town) photo(card, c, g.town).classList.add('foto');
 
   const right = el('div', { class: 'bar-right' }, el('div', { class: 'pts ho-cash' }, g.out ? 'Inspector' : ptas(g.cash)));
@@ -372,7 +371,7 @@ function hotels(g: HotelPhoneView, c: GameCtx): HTMLElement {
     { class: 'ho-mine' },
     g.tip && !g.over ? el('p', { class: 'ho-news ho-soplo' }, `Soplo secreto: harán ${g.tip.plan} junto a ${g.tip.town}. ${g.tip.gone ? 'El pueblo ya tiene dueño.' : `Si es verdad, ganará dos estrellas. En tu turno, tuyo por ${ptas(g.tip.price)}`}`) : null,
     g.news && !g.over ? el('p', { class: 'ho-news' }, g.news) : null,
-    g.debt && !g.over ? el('p', { class: 'ho-news' }, `Debes ${ptas(g.debt.each * g.debt.left)} ${g.debt.to ? `a ${g.debt.to}` : 'al banco'}: ${g.debt.left === 1 ? 'queda un plazo' : `quedan ${g.debt.left} plazos`} de ${money(g.debt.each)}. De aval, ${g.debt.town}.`) : null,
+    g.debt && !g.over ? el('p', { class: 'ho-news' }, `Debes ${ptas(g.debt.each * g.debt.left)} ${g.debt.to ? `a ${g.debt.to}` : 'al banco'}: ${g.debt.left === 1 ? 'un plazo' : `${g.debt.left} plazos`} de ${money(g.debt.each)}. De aval, ${g.debt.town}.`) : null,
     el('p', { class: 'ho-facts' }, `Patrimonio: ${ptas(g.worth)} ${when} ${sea}.`),
     el('div', { class: `ho-list${g.mine.length < 4 ? ' anchas' : ''}` }, ...(g.mine.length ? g.mine.map((m) => photo(row(c, m), c, m)) : [el('img', { class: 'ho-empty', src: vig('playa'), alt: '' }), el('p', { class: 'ho-none' }, 'Todavía no tienes ningún pueblo. Cae en uno libre y cómpralo.')])),
   );
@@ -431,7 +430,7 @@ function borrow(
   if (!loan.k)
     return [
       head('¿Cuánto pides?', who ? `${who.name} lleva ${ptas(who.cash)}` : l.due ? `Debes ${ptas(l.due)} y tienes ${ptas(g.cash)}` : `Se devuelve en ${five} turnos.`),
-      el('div', { class: 'ho-list' }, ...l.ks.filter((k) => (who ? who.cash >= k : backs(k).length > 0)).map((k) => townBtn(c, ptas(k), who ? `En ${five} plazos` : `${five.replace(/^./, (x) => x.toUpperCase())} plazos de ${money(quota(k, BANK_RATE))}`, '', can, next(() => (loan.k = k)), c.seat.color))),
+      el('div', { class: 'ho-list ho-negocios' }, ...l.ks.filter((k) => (who ? who.cash >= k : backs(k).length > 0)).map((k) => townBtn(c, ptas(k), who ? `En ${five} plazos` : `${five.replace(/^./, (x) => x.toUpperCase())} plazos de ${money(quota(k, BANK_RATE))}`, '', can, next(() => (loan.k = k)), c.seat.color))),
       btn('Volver', 'sec ho-back', l.due ? leave : next(() => (loan.from = null))),
     ];
   if (!town)
@@ -442,7 +441,7 @@ function borrow(
     ];
   return [
     head(who ? `¿Le pides ${ptas(loan.k)} a ${who.name}?` : `¿Firmas por ${ptas(loan.k)}?`, who ? 'Te dirá el interés, y entonces decides si firmas.' : 'Lee bien, que hay letra pequeña.'),
-    el('div', { class: 'ho-card' }, el('h2', {}, who ? `En ${five} plazos` : `${TERMS} plazos de ${money(quota(loan.k, BANK_RATE))}`), el('p', {}, 'Se cobran solos al empezar cada turno tuyo'), el('strong', {}, `Si no puedes pagar uno, pierdes ${town.name}`)),
+    el('div', { class: 'ho-card ho-pacto' }, el('h2', {}, who ? `En ${five} plazos` : `${TERMS} plazos de ${money(quota(loan.k, BANK_RATE))}`), el('p', {}, 'Se cobran solos al empezar cada turno tuyo'), el('strong', {}, `Si no puedes pagar uno, pierdes ${town.name}`)),
     btn(who ? 'Pedírselo' : 'Firmar', 'claim gold ho-main', l.due ? go({ t: 'rescue', k: loan.k, town: town.t }) : go({ t: 'borrow', from: loan.from, k: loan.k, town: town.t })),
     btn('Volver', 'sec ho-back', next(() => (chosen = -1))),
   ];

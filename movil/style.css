@@ -1335,6 +1335,13 @@ main.oca.hotel > .ho-dice { flex: 1 1 0; min-height: 96px; grid-template-columns
 .ho-deal strong { font: 700 26px/1.2 Lora, serif; }
 .ho-stepper { flex: none; display: flex; flex-direction: column; gap: 10px; }
 .ho-stepper output { padding: 10px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 20px; font: 700 48px/1.15 Lora, serif; text-align: center; }
+/* Lo que supone esa cantidad, debajo de ella. */
+.ho-stepper output small { display: block; font: 700 18px/1.2 'Atkinson Hyperlegible', system-ui, sans-serif; text-wrap: balance; }
+/* Lo que se firma en un préstamo tiene que leerse entero. */
+.ho-pacto { padding: 8px 12px; }
+.ho-pacto h2 { font-size: 30px; }
+.ho-pacto p { font-size: 18px; line-height: 1.2; }
+.ho-pacto strong { font-size: 22px; line-height: 1.15; text-wrap: balance; }
 .ho-step-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 main.oca.hotel .ho-step-row .btn { min-height: clamp(70px, 15vh, 120px); padding: 0; font-size: clamp(22px, 6.5vw, 26px); }
 .ho-mine { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -1358,8 +1365,8 @@ main.oca.hotel > .ho-vig { flex: 1 1 0; min-height: 0; width: 100%; object-fit: 
 main.oca.hotel .ho-two.ho-tres .btn { min-height: 62px; padding-inline: 2px; font-size: clamp(20px, 5.8vw, 23px); }
 main.oca.hotel > .ho-main:has(+ .ho-back) { flex-grow: .7; }
 .ho-negocios .btn.ho-town { flex: 0 1 150px; }
-.ho-negocios .ho-town strong { font-size: 27px; }
-.ho-negocios .ho-town small { font-size: 20px; }
+.ho-negocios .ho-town strong { font-size: 25px; line-height: 1.1; }
+.ho-negocios .ho-town small { font-size: 18px; line-height: 1.15; }
 main.oca.hotel .ho-pie .btn { min-height: 58px; font-size: 21px; line-height: 1.1; }
 /* Con el soplo hay una fila más: los dados ceden sitio para que se vean los doce destinos. */
 @media (orientation: portrait) {
@@ -1472,6 +1479,11 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel > .ho-card + .ho-main:has(+ .ho-back) { grid-row: 3; }
   main.oca.hotel > .ho-card + .ho-main + .ho-back { grid-column: 2; }
   .ho-negocios { grid-auto-rows: 1fr; align-content: stretch; }
+  .ho-negocios .btn.ho-town { min-height: 0; height: auto; padding-block: 2px; }
+  .ho-stepper output small { font-size: 16px; }
+  .ho-mine .ho-news { padding: 3px 10px; font-size: 16px; line-height: 1.15; }
+  .ho-mine { gap: 5px; }
+  .ho-stepper output:has(small) { padding: 4px; font-size: 38px; }
   main.oca.hotel > .ho-two + .ho-pie { grid-column: 2; grid-row: 5; grid-template-columns: 1fr 1fr; }
   main.oca.hotel .ho-pie .btn { min-height: 44px; padding-block: 2px; font-size: 17px; }
   main.oca.hotel > .ho-crew { grid-column: 1 / -1; grid-row: 3; grid-template-columns: 1fr 1fr; }

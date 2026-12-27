@@ -1768,7 +1768,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       case 'snub': {
         const o = this.name(x.to);
         this.sfx('nope');
-        this.say(x.pct ? `${w} no firma: al ${x.pct} %, ni hablar.` : `${o} no le presta nada a ${w}.`, saca(x.pct ? 'nofirma' : 'niega'), 'jugada');
+        this.say(x.pct ? `${w} no firma: al ${x.pct} %, ni hablar.` : `${o} no le presta nada a ${w}.`, saca(x.pct ? 'nofirma' : 'niega'));
         this.news[x.pct ? x.to : x.seat] = x.pct ? `${w} no ha querido tu préstamo al ${x.pct} %.` : `${o} no te presta nada. Prueba con el banco.`;
         await this.beat(1700);
         this.showBox();
@@ -1788,7 +1788,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         } else this.pleaBox(x.seat, x.by, x.k, x.town, `Firmado al ${x.pct} %. ${this.terms(x.k, x.pct)}.`, true);
         this.say(`${o} le presta ${pesetas(x.k)} a ${w}: ${lower(this.terms(x.k, x.pct))}. De aval, ${this.pawnText(x.town)}.`, x.by < 0 ? '' : saca('presta'));
         this.short(`${o} le presta ${pesetas(x.k)} a ${w}.`);
-        this.news[x.seat] = `${o} te ha prestado ${pesetas(x.k)}. Pagas ${pesetas(x.each)} al empezar cada uno de tus ${TERMS === 5 ? 'cinco' : TERMS} próximos turnos.`;
+        this.news[x.seat] = `${o} te ha prestado ${pesetas(x.k)}.${small?.k ? ` Letra pequeña: ${small.k > 0 ? '+' : '−'}${money(Math.abs(small.k))}.` : ''} El primer plazo, en tu próximo turno.`;
         if (x.by >= 0) this.news[x.by] = `Le has prestado ${pesetas(x.k)} a ${w}. Te pagará ${pesetas(x.each)} en cada turno.`;
         await this.map.coins(from, this.chipAt(x.seat), 5, this.dur(800));
         this.cash = x.c.map((c, i) => c - (i === x.seat && small ? small.k : 0));
@@ -1815,7 +1815,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         this.sfx('cascade');
         this.map.amount(`−${ptas(x.k)}`, this.chipAt(x.seat), this.dur(1500), true, true);
         if (x.by >= 0) void this.map.coins(this.chipAt(x.seat), this.chipAt(x.by), 3, this.dur(700));
-        this.say(x.left ? `${w} paga ${o} un plazo de ${pesetas(x.k)}. ${x.left === 1 ? 'Le queda uno' : `Le quedan ${x.left}`}.` : `${w} paga ${o} el último plazo. ¡Préstamo devuelto!`, x.left ? aVeces('plazo', 4) : saca('saldado'), 'jugada');
+        this.say(x.left ? `${w} paga ${o} un plazo de ${pesetas(x.k)}. ${x.left === 1 ? 'Le queda uno' : `Le quedan ${x.left}`}.` : `${w} paga ${o} el último plazo. ¡Préstamo devuelto!`, x.left ? aVeces('plazo', 4) : saca('saldado'), x.left ? 'jugada' : true);
         this.news[x.seat] = x.left ? `Has pagado ${o} un plazo de ${pesetas(x.k)}.` : 'Has devuelto el préstamo entero.';
         if (x.by >= 0) this.news[x.by] = `${w} te ha pagado un plazo de ${pesetas(x.k)}.`;
         show();
@@ -1875,9 +1875,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.showBox(title, this.envelopes((i) => out(i) ?? (x.bids[i] > 0 ? ptas(x.bids[i]) : 'Pasa'), x.winner >= 0 ? [x.winner] : []));
     await this.beat(900);
     if (x.winner < 0 && x.seized !== undefined) {
+      const built = this.look.stars[x.town] > 0;
       this.look.stars[x.town] = 0;
       this.unsell(x.town);
-      this.say(`Nadie puja: el banco derriba lo que había en ${this.town(x.town)} y queda en venta.`, '', 'jugada');
+      this.say(`Nadie puja: ${built ? `el banco derriba lo que había en ${this.town(x.town)} y` : this.town(x.town)} queda en venta.`, '', 'jugada');
       void this.map.sync(this.withRoutes());
     } else if (x.winner < 0) this.say(x.lot ? `Nadie lo quiere: ${this.town(x.town)} sigue siendo de ${this.name(x.lot.seat)}.` : `Nadie puja: ${this.town(x.town)} sigue en venta.`, x.lot ? saca('nadie') : '', 'jugada');
     else {
@@ -2443,16 +2444,16 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const k = await this.app.choose<number>('¿Cuánto pides?', ks.map((v) => ({ value: v, label: pesetas(v), sub: from < 0 ? lower(this.terms(v, BANK_RATE)) : `en ${TERMS === 5 ? 'cinco' : TERMS} plazos` })), { cancel: 'Volver' });
     if (gone()) return;
     if (k === null) return this.humanTurn('trato');
-    this.pickPawn(i, 'trato', from < 0 ? backs(s, i, k) : soleOf(s, i), (t) => (from < 0 ? this.sure(i, 'trato', `¿Firmas con el banco por ${pesetas(k)}?`, this.pact(k, t), 'Firmar', { t: 'borrow', from, k, town: t }) : this.sure(i, 'trato', `¿Le pides ${pesetas(k)} a ${this.name(from)}?`, `Te dirá que no o con qué interés, y entonces decides si firmas. Si algún turno no puedes pagar, se queda con ${this.town(t)}.`, 'Pedírselo', { t: 'borrow', from, k, town: t })));
+    this.pickPawn(i, 'trato', from < 0 ? backs(s, i, k) : soleOf(s, i), from < 0 ? k : 0, (t) => (from < 0 ? this.sure(i, 'trato', `¿Firmas con el banco por ${pesetas(k)}?`, this.pact(k, t), 'Firmar', { t: 'borrow', from, k, town: t }) : this.sure(i, 'trato', `¿Le pides ${pesetas(k)} a ${this.name(from)}?`, `Te dirá que no o con qué interés, y entonces decides si firmas. Si algún turno no puedes pagar, se queda con ${this.town(t)}.`, 'Pedírselo', { t: 'borrow', from, k, town: t })));
   }
   /** A lo que se compromete quien firma con el banco. */
   private pact(k: number, t: number): string {
     return `Pagas ${pesetas(quota(k, BANK_RATE))} al empezar cada uno de tus ${TERMS === 5 ? 'cinco' : TERMS} próximos turnos. Si alguno no puedes, pierdes ${this.town(t)}${this.s.stars[t] ? ' con sus estrellas' : ''}. Hasta entonces sigue siendo tuyo y cobra noches.`;
   }
-  /** Qué pueblo se deja de aval, sobre el mapa. */
-  private pickPawn(i: number, back: string, towns: number[], on: (t: number) => Promise<void>): void {
+  /** Qué pueblo se deja de aval, sobre el mapa. `k`: lo que presta el banco, que no acepta cualquiera. */
+  private pickPawn(i: number, back: string, towns: number[], k: number, on: (t: number) => Promise<void>): void {
     const s = this.s;
-    this.say(`${this.name(i)}, ¿qué pueblo dejas de aval?`, '', false);
+    this.say(`${this.name(i)}, ¿qué pueblo dejas de aval?${k ? ` Al banco le vale desde ${money(k / BACKING)}.` : ''}`, '', false);
     this.setActions([{ label: 'Volver', key: 'volver', onClick: () => void (s.phase === 'short' ? this.backTo(back) : this.cancelSelection()) }]);
     this.stopPick = this.map.pick(towns.map((t) => ({ town: t, note: `Vale ${ptas(invested(s, t))}` })), (t) => {
       this.stopPick?.();
@@ -2475,7 +2476,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     if (!this.alive || this.s.rev !== rev) return;
     if (k === null) return this.backTo('si');
     this.showBox();
-    this.pickPawn(i, 'si', backs(s, i, k), async (t) => {
+    this.pickPawn(i, 'si', backs(s, i, k), k, async (t) => {
       const yes = await this.app.confirm(`¿Firmas con el banco por ${pesetas(k)}?`, this.pact(k, t), 'Firmar', 'Volver');
       if (!this.alive || this.s.rev !== rev) return;
       if (yes) await this.perform(i, { t: 'rescue', k, town: t });
