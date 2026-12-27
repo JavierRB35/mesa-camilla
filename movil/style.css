@@ -1484,6 +1484,11 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel > .ho-card + .ho-main + .ho-back { grid-column: 2; }
   .ho-negocios { grid-auto-rows: 1fr; align-content: stretch; }
   .ho-negocios .btn.ho-town { min-height: 0; height: auto; padding-block: 2px; }
+  /* Hasta seis a quienes pedir: tres filas, con el nombre en una línea. */
+  .ho-quien { grid-auto-rows: max-content; gap: 3px 10px; padding-bottom: 4px; }
+  .ho-quien .btn.ho-town { min-height: 0; height: auto; padding-block: 0; }
+  .ho-quien .ho-town strong { font-size: 18px; line-height: 1; }
+  .ho-quien .ho-town small { font-size: 15px; line-height: 1; }
   .ho-stepper output small { font-size: 16px; }
   .ho-mine .ho-news { padding: 3px 10px; font-size: 16px; line-height: 1.15; }
   .ho-mine { gap: 5px; }

@@ -1719,10 +1719,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   // ---------- Préstamos ----------
 
   /** Quién pide, cuánto, a quién y con qué condiciones: se queda mientras el otro decide. */
-  private pleaBox(from: number, to: number, k: number, town: number, foot: string, pop = false): void {
+  private pleaBox(from: number, to: number, k: number, town: number, foot: string, pop = false, signed = false): void {
     const kids = [
-      h('h3', {}, `${this.name(from)} le pide un préstamo a ${this.name(to)}`),
-      h('div', { class: 'ho-from-to' }, this.face(from, 'pide'), h('div', { class: 'ho-lane noches' }, h('em', {}, `De aval, ${this.town(town)}`), h('strong', {}, money(k)), h('span', {}, 'pesetas')), this.face(to, 'presta')),
+      h('h3', {}, signed ? `${this.name(to)} le hace un préstamo a ${this.name(from)}` : `${this.name(from)} le pide un préstamo a ${this.name(to)}`),
+      h('div', { class: 'ho-from-to' }, this.face(from, signed ? 'recibe' : 'pide'), h('div', { class: 'ho-lane noches' }, h('em', {}, `De aval, ${this.town(town)}`), h('strong', {}, money(k)), h('span', {}, 'pesetas')), this.face(to, 'presta')),
       h('p', { class: 'ho-foot' }, foot),
     ];
     if (pop) this.popBox(...kids);
@@ -1798,7 +1798,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         if (x.by < 0) {
           this.popBox(pic('banco'), h('h3', {}, `El banco le presta ${pesetas(x.k)} a ${w}`), h('p', {}, `${this.terms(x.k, x.pct)}. De aval, ${this.pawnText(x.town)}.`));
           this.box.classList.add('visita');
-        } else this.pleaBox(x.seat, x.by, x.k, x.town, `Firmado al ${x.pct} %. ${this.terms(x.k, x.pct)}.`, true);
+        } else this.pleaBox(x.seat, x.by, x.k, x.town, `Firmado al ${x.pct} %. ${this.terms(x.k, x.pct)}.`, true, true);
         this.say(`${o} le presta ${pesetas(x.k)} a ${w}: ${lower(this.terms(x.k, x.pct))}. De aval, ${this.pawnText(x.town)}.`, x.by < 0 ? '' : saca('presta'));
         this.short(`${o} le presta ${pesetas(x.k)} a ${w}.`);
         this.news[x.seat] = `${o} te ha prestado ${pesetas(x.k)}.${small?.k ? ` Letra pequeña: ${small.k > 0 ? '+' : '−'}${money(Math.abs(small.k))}.` : ''} El primer plazo, en tu próximo turno.`;
@@ -2426,7 +2426,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       ...(sale ? [{ short: 'Subasta', label: 'Subastar un pueblo mío', sub: 'puja quien quiera', on: () => this.pickSale(i) }] : []),
       ...(trade ? [{ short: 'Trato', label: 'Proponer un trato', sub: 'a uno solo', on: () => void this.askTrade(i) }] : []),
       ...(this.canBorrow(i) ? [{ short: 'Préstamo', label: 'Pedir un préstamo', sub: 'con un pueblo de aval', on: () => void this.askLoan(i) }] : []),
-      ...(this.canGrease(i) ? [{ short: 'Concejal', label: 'Un café con el concejal', sub: 'un sobre por una estrella, si no le pillan', on: () => this.pickGrease(i) }] : []),
+      ...(this.canGrease(i) ? [{ short: 'Concejal', label: 'Un café con el concejal', sub: 'un sobre por una estrella, si no te pillan', on: () => this.pickGrease(i) }] : []),
     ];
   }
   private async askDeal(i: number, deals: { label: string; sub: string; on: () => void }[]): Promise<void> {

@@ -46,8 +46,9 @@ export interface Look {
   pawns?: number[];
 }
 
-/** Benidorm sube: con las estrellas debajo, el letrero de los dados se las taparía. Marbella se aparta: el letrero le taparía el precio. */
-const TAG_OFF: Record<number, XY> = { 7: [0, -26], 10: [-40, 0] };
+/** Benidorm sube: con las estrellas debajo, el letrero de los dados se las taparía. Marbella se aparta: el letrero le taparía el precio.
+ * Cudillero sube: los coches parados en la Salida taparían «Se vende». Hondarribia, también: su cartela tapaba los números de las casillas. */
+const TAG_OFF: Record<number, XY> = { 1: [-14, -20], 2: [0, -28], 7: [0, -26], 10: [-40, 0] };
 /** Los rótulos de elegir son más altos: Albarracín se aparta de Pedraza; Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
 const PICK_OFF: Record<number, XY> = { 6: [0, 14], 8: [0, -4], 9: [-78, 14] };
 /** Los rótulos de las casillas de sucesos que quedarían encima de otro. */

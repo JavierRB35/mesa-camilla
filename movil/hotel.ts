@@ -424,7 +424,7 @@ function borrow(
   if (loan.from === null)
     return [
       head('¿A quién le pides dinero?', l.bank ? 'Un jugador pone el interés que quiera, o te dice que no.' : l.bad ? 'El banco ya no te fía. Un jugador pone el interés que quiera.' : `El banco quiere un aval que valga al menos ${ptas(l.ks[0] / BACKING)} Un jugador pone el interés que quiera.`),
-      el('div', { class: 'ho-list' }, ...(l.bank ? [townBtn(c, 'Al banco', `${BANK_RATE} % de interés`, '', can, next(() => (loan.from = -1)))] : []), ...l.people.map((p) => townBtn(c, `A ${p.name}`, 'Lleva', ptas(p.cash), can, next(() => (loan.from = p.seat)), p.color))),
+      el('div', { class: 'ho-list ho-quien' }, ...(l.bank ? [townBtn(c, 'Al banco', `${BANK_RATE} % de interés`, '', can, next(() => (loan.from = -1)))] : []), ...l.people.map((p) => townBtn(c, `A ${p.name}`, `Lleva ${ptas(p.cash)}`, '', can, next(() => (loan.from = p.seat)), p.color))),
       btn('Volver', 'sec ho-back', leave),
     ];
   if (!loan.k)
