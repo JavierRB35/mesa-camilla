@@ -90,6 +90,17 @@ No tiene situaciones propias. La voz lee cada pregunta con sus respuestas (ahí 
 | `casi` | Un jugador consigue su quinta porción |
 | `victoria`, `ultimo`, `final` | Diploma |
 
+## A ciegas
+
+No tiene situaciones propias. La voz dice de quién es cada dibujo, quién lo acierta y qué era, y a quién le toca «El lápiz loco». Nunca dice el objeto antes de tiempo. Tras la respuesta hay como mucho un comentario del repertorio general.
+
+| Id | Evento real |
+|---|---|
+| `empieza` | Antes de la primera ronda |
+| `acierto` | Un dibujo lo acierta uno solo (una de cada tres veces) |
+| `lider`, `empate`, `remontada` | Cambia la cabeza por puntos al acabar una ronda |
+| `victoria`, `ultimo`, `final` | Diploma |
+
 ## Bromas recurrentes
 
 | Tema | Paso 1 | Paso 2 | Paso 3 |
@@ -102,10 +113,10 @@ No tiene situaciones propias. La voz lee cada pregunta con sus respuestas (ahí 
 
 ## Lo que no tiene equivalente o queda a medias
 
-- **`acierto` y `fallo` generales** solo se usan en Hundir la flota (y `acierto`, en La tarta del saber). En los demás juegos el acierto y el fallo ya tienen su frase propia.
+- **`acierto` y `fallo` generales** solo se usan en Hundir la flota (y `acierto`, en La tarta del saber y A ciegas). En los demás juegos el acierto y el fallo ya tienen su frase propia.
 - **`casi` (victoria cercana)** solo en el Cinquillo y en La tarta del saber, donde es un hecho público y exacto. En los juegos por puntos no hay un umbral que no sea inventado.
-- **`lider`, `empate` y `remontada`** solo donde la clasificación es por jugador y a la vista (Ahorcado por turnos, Pocha y La tarta del saber). Con parejas, banca o fichas de tablero no se usan.
-- **`ultimo`** solo en el Ahorcado por turnos y en La tarta del saber; los demás diplomas no dicen quién queda último.
+- **`lider`, `empate` y `remontada`** solo donde la clasificación es por jugador y a la vista (Ahorcado por turnos, Pocha, La tarta del saber y A ciegas). Con parejas, banca o fichas de tablero no se usan.
+- **`ultimo`** solo en el Ahorcado por turnos, La tarta del saber y A ciegas; los demás diplomas no dicen quién queda último.
 - **Bingo, Impostor** no cambian: ya tenían voz en cada fase y no hay jugadas que relatar una a una.
 - **Dominó** no tiene situaciones propias: se relata con sus avisos (ficha puesta, pasa, roba) y el aviso de turno.
 - Tres de las cinco bromas necesitan un empate en cabeza para su segundo paso. En las sesiones sin Ahorcado por turnos ni Pocha no llegarán a completarse; no se fuerzan.

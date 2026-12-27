@@ -7,7 +7,7 @@ import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lora/700.css';
 import './style.css';
-import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, EscobaPhoneView, CinquilloPhoneView, HotelPhoneView, SietePhoneView, BurroPhoneView, PochaPhoneView, AhorcadoPhoneView, TartaPhoneView, TodosPhoneView, ChinchonPhoneView, ImpostorPhoneView, FlotaPhoneView, TutePhoneView, ChinasPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
+import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, EscobaPhoneView, CinquilloPhoneView, HotelPhoneView, SietePhoneView, BurroPhoneView, PochaPhoneView, AhorcadoPhoneView, TartaPhoneView, CiegasPhoneView, TodosPhoneView, ChinchonPhoneView, ImpostorPhoneView, FlotaPhoneView, TutePhoneView, ChinasPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
 import { renderDomino } from './domino';
 import { renderOca } from './oca';
 import { renderRaya } from './raya';
@@ -24,6 +24,7 @@ import { renderBurro } from './burro';
 import { renderPocha } from './pocha';
 import { renderAhorcado } from './ahorcado';
 import { renderTarta } from './tarta';
+import { renderCiegas } from './ciegas';
 import { renderTodos } from './todos';
 import { renderChinchon } from './chinchon';
 import { renderImpostor } from './impostor';
@@ -131,7 +132,7 @@ function seatChip(s: SeatInfo, big = false): HTMLElement {
 
 function screen(...kids: Kids): void {
   // Las actualizaciones de la tele reconstruyen el DOM. Mantener a la vista las cartas y listas.
-  const lists = '.ci-mano,.ch-mano,.tu-mano,.im-votes,.sopa-list,.dom-act,.par-moves,.ho-list,.ho-grid';
+  const lists = '.ci-mano,.ch-mano,.tu-mano,.im-votes,.sopa-list,.dom-act,.par-moves,.ho-list,.ho-grid,.cg-mvotos';
   const offsets = Array.from(app.querySelectorAll<HTMLElement>(lists), node => [node.classList[0], node.scrollTop] as const);
   app.className = '';
   app.replaceChildren(...(kids.filter(Boolean) as Node[]));
@@ -651,6 +652,7 @@ function render(): void {
   else if (g.game === 'pocha') renderPocha(view.game as PochaPhoneView, ctx);
   else if (g.game === 'ahorcado') renderAhorcado(view.game as AhorcadoPhoneView, ctx);
   else if (g.game === 'tarta') renderTarta(view.game as TartaPhoneView, ctx);
+  else if (g.game === 'ciegas') renderCiegas(view.game as CiegasPhoneView, ctx);
   else if (g.game === 'todos') renderTodos(view.game as TodosPhoneView, ctx);
   else if (g.game === 'chinchon') renderChinchon(view.game as ChinchonPhoneView, ctx);
   else if (g.game === 'impostor') renderImpostor(view.game as ImpostorPhoneView, ctx);

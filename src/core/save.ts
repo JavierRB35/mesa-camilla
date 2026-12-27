@@ -12,6 +12,8 @@ export const SAVE_VERSION = 3;
 export const MAX_TABLES = 6;
 /** Preguntas ya vistas que se recuerdan (de sobra para todo el banco). */
 export const MAX_PREGUNTAS = 4000;
+/** Objetos de A ciegas que se recuerdan para no repetirlos: menos que los que hay en cada nivel. */
+export const MAX_DIBUJOS = 100;
 
 export interface Settings {
   speed: 'tranquila' | 'normal' | 'rapida';
@@ -71,6 +73,8 @@ export interface SaveData {
   tarde: Tarde | null;
   /** Preguntas de La tarta del saber que ya han salido, de la más antigua a la más reciente. */
   preguntas: string[];
+  /** Objetos de A ciegas que han salido en las últimas partidas, del más antiguo al más reciente. */
+  dibujos: string[];
 }
 
 export function emptySave(): SaveData {
@@ -84,6 +88,7 @@ export function emptySave(): SaveData {
     lastSession: { day: '', notes: {} },
     tarde: null,
     preguntas: [],
+    dibujos: [],
   };
 }
 
@@ -97,7 +102,7 @@ export const MIGRATIONS: Record<number, (d: Record<string, unknown>) => Record<s
   2: (d) => ({ ...d, version: 3, settings: isObj(d.settings) ? { ...d.settings, voice: d.settings.voice === false ? 'no' : 'relata' } : d.settings }),
 };
 
-const GAMES: GameId[] = ['parchis', 'oca', 'damas', 'domino', 'raya', 'bingo', 'mentiroso', 'partidas', 'mercado', 'diferencias', 'cuenta', 'oveja', 'entendedor', 'veo', 'tinta', 'intruso', 'cambio', 'sopa', 'poker', 'escoba', 'cinquillo', 'siete', 'burro', 'pocha', 'chinchon', 'impostor', 'ahorcado', 'tarta', 'flota', 'tute', 'chinas', 'hotel'];
+const GAMES: GameId[] = ['parchis', 'oca', 'damas', 'domino', 'raya', 'bingo', 'mentiroso', 'partidas', 'mercado', 'diferencias', 'cuenta', 'oveja', 'entendedor', 'veo', 'tinta', 'intruso', 'cambio', 'sopa', 'poker', 'escoba', 'cinquillo', 'siete', 'burro', 'pocha', 'chinchon', 'impostor', 'ahorcado', 'tarta', 'ciegas', 'flota', 'tute', 'chinas', 'hotel'];
 
 function isObj(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
@@ -180,6 +185,7 @@ export function sanitizeSave(raw: unknown): SaveData {
     out.lastSession = { day: d.lastSession.day, notes };
   }
   if (Array.isArray(d.preguntas)) out.preguntas = d.preguntas.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 24).slice(-MAX_PREGUNTAS);
+  if (Array.isArray(d.dibujos)) out.dibujos = d.dibujos.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 24).slice(-MAX_DIBUJOS);
   out.tarde = sanitizeTarde(d.tarde, (g): g is GameId => GAMES.includes(g as GameId));
   return out;
 }

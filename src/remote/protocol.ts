@@ -486,6 +486,44 @@ export interface TartaPhoneView {
   result: string;
 }
 
+// ---------- A ciegas ----------
+
+export interface CiegasPhoneView {
+  game: 'ciegas';
+  key: string;
+  fase: 'prep' | 'dibuja' | 'ensena' | 'solucion' | 'turno' | 'loco' | 'galeria' | 'premio' | 'fin';
+  /** «Ronda 1 de 3» o «Ronda especial». */
+  ronda: string;
+  especial: boolean;
+  /** Lo que le toca dibujar a este móvil. El de otro no viaja hasta que se ve en la tele. */
+  objeto: string | null;
+  /** En la solución: «Era una vaca.». */
+  era: string;
+  /** De quién es el dibujo de la tele. */
+  autor: string;
+  soyAutor: boolean;
+  /** Qué hace el lápiz loco. */
+  truco: string;
+  listo: boolean;
+  /** Aún puede pedir otro objeto (si no ha dibujado nada). */
+  cambiar: boolean;
+  /** Trazos suyos que ya tiene la tele: el siguiente lleva este número. */
+  trazos: number;
+  /** Se acabó el tiempo: se mandan los últimos trazos y no se dibuja más. */
+  cerrando: boolean;
+  /** Segundos que quedaban al mandar esta vista. */
+  restan: number;
+  /** En la solución: asientos que han acertado y lo que gana este. */
+  acertantes: number[];
+  gana: number;
+  rivales: { seat: number; name: string; color: string }[];
+  /** La galería: los cuadros que puede votar, con el número que llevan en la tele. */
+  cuadros: { i: number; num: number; que: string }[];
+  voto: number | null;
+  puntos: number;
+  final: string;
+}
+
 // ---------- La Pocha ----------
 
 export interface PochaPhoneView {

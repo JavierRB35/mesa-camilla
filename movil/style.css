@@ -1495,3 +1495,65 @@ main.tarta .dom-status.ask strong { font-size: 24px; color: #FFF8E7; text-wrap: 
   .ta-mas.two .ta-ma { font-size: 28px; }
   .ta-mas.two .ta-ma b { width: 54px; height: 54px; font-size: 34px; }
 }
+
+/* ---------- A ciegas: el papel ocupa todo lo que sobra; los botones, lo justo. ---------- */
+main.ciegas .dom-status span { text-wrap: balance; }
+main.ciegas.dibuja .dom-status strong { overflow-wrap: anywhere; }
+.cg-mt { min-width: 58px; text-align: center; font-weight: 700; }
+.cg-mt.prisa { background: #8E1C24; color: #fff; }
+.cg-mhoja { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.cg-mpad { position: relative; width: 100%; height: 100%; display: grid; place-items: center; border-radius: 14px; background: #FFFDF4; box-shadow: 0 5px 0 rgba(0, 0, 0, .35); color: #6B5A48; font-size: 20px; text-align: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cg-mpad span { pointer-events: none; }
+.cg-mpad.usado span { visibility: hidden; }
+.cg-mpad.quieto { opacity: .55; }
+.cg-mbtns { flex: none; display: flex; gap: 10px; }
+.cg-mbtns .btn { flex: 1 1 0; min-width: 0; min-height: 58px; margin: 0; padding: 6px 8px; font-size: 19px; line-height: 1.1; }
+.cg-mbtns .btn[hidden] { display: none; }
+.cg-mbtns .cg-mlisto { flex: 1.3 1 0; font-size: 23px; }
+.cg-mgo { flex: none; min-height: 96px; font-size: 28px; }
+.cg-mnadie { flex: none; min-height: 58px; }
+.cg-mnoms { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cg-mnoms.grande { flex: 1 1 0; min-height: 0; grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); gap: 10px; }
+.cg-mnom { min-width: 0; min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 4px 8px; border: 3px solid #2B211B; border-radius: 14px; background: #FFF8E7; color: #2B211B; font: 700 18px/1.05 'Atkinson Hyperlegible', system-ui, sans-serif; box-shadow: 0 4px 0 rgba(0, 0, 0, .35); touch-action: manipulation; }
+.cg-mnom i { flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--c); border: 2px solid #2B211B; }
+.cg-mnom span { min-width: 0; overflow-wrap: anywhere; }
+.cg-mnoms.grande .cg-mnom { font-size: 28px; min-height: 0; }
+.cg-mnoms.grande .cg-mnom i { width: 28px; height: 28px; }
+.cg-mnom.on { background: #F7D046; }
+.cg-mnom.cg-mborra { background: transparent; color: #FFF8E7; border-color: rgba(255, 248, 231, .6); box-shadow: none; }
+.cg-mnom:disabled { opacity: .5; }
+.cg-mvotos { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); grid-auto-rows: minmax(58px, max-content); align-content: start; gap: 9px; overflow-y: auto; padding-bottom: 6px; }
+.cg-mvoto { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 4px 8px; border: 3px solid #2B211B; border-radius: 14px; background: #FFF8E7; color: #2B211B; font: 700 18px/1.05 'Atkinson Hyperlegible', system-ui, sans-serif; text-align: left; }
+.cg-mvoto b { flex: none; min-width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: #173F34; color: #FFDFA3; font: 700 24px Lora, serif; }
+.cg-mvoto span { min-width: 0; overflow-wrap: anywhere; }
+.cg-mvoto.on { background: #F7D046; }
+/* Una partida larga cuelga hasta 24 dibujos: que quepan sin desplazar. */
+.cg-mvotos.muchos { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(46px, 1fr); gap: 6px; align-content: stretch; }
+.cg-mvotos.muchos .cg-mvoto { flex-direction: column; justify-content: center; gap: 2px; padding: 2px; font-size: 14px; text-align: center; border-radius: 11px; }
+.cg-mvotos.muchos .cg-mvoto b { min-width: 40px; height: 24px; border-radius: 8px; font-size: 19px; }
+.cg-mojo { flex: 1 1 0; min-height: 0; display: grid; place-items: center; }
+.cg-mojo svg { width: min(70%, 260px); height: auto; max-height: 100%; }
+main.ciegas.loco .cg-mhoja.cuadrada { container-type: size; }
+main.ciegas.loco .cg-mpad { width: min(100%, 60vh); height: auto; aspect-ratio: 1; }
+@supports (width: 1cqmin) {
+  main.ciegas.loco .cg-mpad { width: 100cqmin; height: 100cqmin; }
+}
+main.ciegas.loco .dom-status.mine strong, main.ciegas.dibuja .dom-status.mine strong { font-size: 28px; }
+@media (orientation: landscape) {
+  main.oca.ciegas { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px 16px; }
+  main.oca.ciegas > .bar { grid-column: 1 / -1; }
+  main.oca.ciegas > .dom-status { grid-column: 1; grid-row: 2; align-self: center; }
+  main.oca.ciegas > .cg-mhoja, main.oca.ciegas > .cg-mojo, main.oca.ciegas > .cg-mvotos, main.oca.ciegas > .cg-mnoms.grande { grid-column: 2; grid-row: 2 / 4; height: 100%; }
+  main.oca.ciegas > .cg-mbtns, main.oca.ciegas > .cg-mnoms, main.oca.ciegas > .cg-mnadie { grid-column: 1; grid-row: 3; }
+  main.oca.ciegas > .cg-mgo { grid-column: 2; grid-row: 2 / 4; align-self: center; }
+  .cg-mvotos.muchos { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(40px, 1fr); }
+  .cg-mvotos.muchos .cg-mvoto b { height: 21px; font-size: 17px; }
+  main.oca.ciegas.galeria { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); }
+  .cg-mbtns { flex-wrap: wrap; }
+  .cg-mbtns .btn { min-height: 48px; }
+  .cg-mbtns .cg-mlisto { flex: 1 0 100%; }
+  .cg-mnoms { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .cg-mnom { min-height: 44px; font-size: 16px; }
+  .cg-mnoms.grande { grid-template-columns: 1fr 1fr; }
+  .cg-mnoms.grande .cg-mnom { font-size: 22px; }
+}

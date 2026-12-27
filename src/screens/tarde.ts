@@ -158,6 +158,8 @@ function gamesScreen(app: App, d: TDraft): Screen {
         );
       }),
     );
+    // Con más de seis filas, fichas algo más bajas: que se vean todas sin desplazar.
+    grid.classList.toggle('lleno', ok.length > 30);
     const order = `Orden: ${d.games.map((g) => REGISTRY[g].name).join(' → ')}`;
     // El orden ya se ve en las fichas (1º, 2º…): con seis nombres largos va en una línea, sin pisar los botones.
     note.classList.toggle('una', !d.sobremesa && d.games.length > 0);

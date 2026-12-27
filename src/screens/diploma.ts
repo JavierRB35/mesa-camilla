@@ -35,6 +35,7 @@ const GAME_NAMES: Record<GameId, string> = {
   impostor: 'El Impostor',
   ahorcado: 'Ahorcado',
   tarta: 'La tarta del saber',
+  ciegas: 'A ciegas',
   flota: 'Hundir la flota',
   tute: 'Tute y Brisca',
   chinas: 'Damas chinas',

@@ -383,6 +383,23 @@ export const GAMES: GameMeta[] = [
     humansOnly: true,
   },
   {
+    id: 'ciegas',
+    family: 'salon',
+    name: 'A ciegas',
+    min: 3,
+    max: 6,
+    start: 4,
+    blurb: 'Dibuja sin ver lo que haces y que lo adivinen.',
+    quickHelp: () => 'Una ronda a ciegas y el lápiz loco. Unos 7 minutos si sois cuatro.',
+    variants: [
+      { key: 'rondas', label: 'Rondas', help: 'Cuántos dibujos hace cada uno a ciegas. Con tres, unos 12 minutos si sois cuatro.', options: [{ value: '3', label: 'Tres' }, { value: '2', label: 'Dos' }, { value: '1', label: 'Una' }], def: '3' },
+      { key: 'loco', label: 'El lápiz loco', help: 'Una ronda más: por turnos, cada uno dibuja mirando la tele, pero el lápiz no le obedece.', options: SI_NO, def: 'si' },
+      { key: 'nivel', label: 'Objetos', help: 'Fáciles: una casa, un gato, un paraguas. Difíciles: un botijo, una lavadora, un pirata.', options: [{ value: 'mezcla', label: 'Mezclados' }, { value: 'facil', label: 'Fáciles' }, { value: 'dificil', label: 'Difíciles' }], def: 'mezcla' },
+      { key: 'tiempo', label: 'Tiempo para dibujar', help: 'Si todos acaban antes, no hace falta esperar.', options: [{ value: '45', label: '45 segundos' }, { value: '30', label: '30 segundos' }, { value: '60', label: '60 segundos' }], def: '45' },
+    ],
+    humansOnly: true,
+  },
+  {
     id: 'ahorcado',
     family: 'salon',
     name: 'Ahorcado',

@@ -189,3 +189,18 @@ Aprobado por Javi el 23-12-2026: las dos partidas, primero la corta y después l
 - **Papeles:** los sucesos salen como portada de «El Eco del Hostelero», las postales de los clientes, con su sello, y al acabar una cuenta enseña a cada uno cuánto tiene en dinero y cuánto en hoteles.
 - **Con móviles** (`movil/hotel.ts`): el mapa se mira en la tele; el móvil es el mando y guarda los secretos (pujas, precios, destinos y votos) y cuenta lo último que le ha pasado a cada uno. Con un solo mando, los secretos se piden por turnos. La tele no enseña ninguna cifra hasta que confirman todos: dice «Ya estáis todos» y abre los sobres a la vez (subastas, boda y Hacienda). Cada hotel tuyo sale con su foto, y también el que puedes comprar.
 - **Pruebas:** `tests/hotel.test.ts` y `tests/hotel-movil.test.ts`.
+
+## 11. A ciegas (dibujar sin ver)
+
+Aprobado por Javi el 27-12-2026. De 3 a 6 personas, cada una con su móvil; sin máquinas. Id `ciegas`, código en `src/games/ciegas/` y `movil/ciegas.ts`.
+
+- **Nadie deja de mirar la tele.** Todos dibujan a la vez en su móvil, que se queda en blanco, un objeto distinto y secreto. Después la tele repite cada dibujo trazo a trazo y los demás lo adivinan en voz alta.
+- **Puntos:** el autor toca en su móvil el nombre de quien acierta. Vale 3 puntos hasta el 40 % del dibujo, 2 hasta el 80 % y 1 después; el autor suma lo mismo. Se perdona segundo y medio entre el grito y el toque. Mientras se ve la respuesta puede corregir o marcar a un segundo acertante. Si nadie acierta, no puntúa nadie.
+- **El lápiz loco:** ronda especial, por turnos. Se dibuja mirando la tele, pero el lápiz va en espejo, boca abajo, de lado o con 1,3 segundos de retraso. Los puntos, según los 50 segundos que hay.
+- **Galería:** se cuelgan todos los dibujos y cada uno vota en su móvil el más desastroso, que no puede ser suyo. Suma 1 punto; con empate, 1 para cada autor.
+- **Variantes:** rondas (3, 2 o 1), lápiz loco (sí o no), objetos (mezclados, fáciles o difíciles) y tiempo (45, 30 o 60 segundos). En partida rápida y en La tarde, una ronda y el lápiz loco.
+- **Objetos** (`palabras.ts`): 120 fáciles y 140 difíciles, de 11 letras como mucho para que quepan en la galería. Los 100 últimos se recuerdan en el guardado (`dibujos`) para no repetirlos.
+- **Trazos** (`trazos.ts`): papel de 1000 × 1000, cuatro caracteres por punto, 3.000 puntos por dibujo como mucho. El móvil los manda por partes; en pausa o sin wifi esperan en el móvil. La tele no guarda en cada trozo, sino en el siguiente cambio. Una partida guardada a medio dibujar con el lápiz loco repite ese turno.
+- **Secreto:** el objeto de cada uno solo viaja a su móvil (`viewFor`); a los demás, cuando ya se ve la respuesta.
+- **La tele nunca se queda parada:** a un móvil sin conexión no se le espera, y con el mando se puede terminar el dibujo, decir quién acierta, saltar un turno o cerrar la votación.
+- **Pruebas:** `tests/ciegas.test.ts`.

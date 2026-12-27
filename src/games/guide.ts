@@ -122,6 +122,13 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Con dos aciertos de un tema ganas su porción de la tarta. Fallar no quita nada.',
     'En la partida corta gana quien tenga más porciones. En la completa, quien junte las seis y acierte después una pregunta final.',
   ] },
+  ciegas: { title: 'A ciegas', steps: [
+    'Cada uno recibe en su móvil un objeto distinto y secreto, y todos lo dibujan a la vez. La pantalla se queda en blanco: nadie ve lo que hace.',
+    'La tele enseña los dibujos de uno en uno, trazo a trazo. Los demás dicen en voz alta qué es y el autor pulsa en su móvil el nombre de quien acierta.',
+    'Quien acierta suma 3 puntos al principio del dibujo, 2 hacia la mitad y 1 al final. El autor suma lo mismo. Si nadie acierta, nadie puntúa.',
+    'En la ronda especial, «El lápiz loco», cada uno dibuja mirando la tele, pero el lápiz va en espejo, girado o con retraso.',
+    'Al final votáis el dibujo más desastroso, que suma 1 punto. Gana quien más puntos tenga.',
+  ] },
   ahorcado: { title: 'Ahorcado', steps: [
     'La tele elige una palabra del tema. Cada uno, en su turno, dice una letra con el mando o con su móvil.',
     'Si está, se descubre y suma un punto por cada vez que sale. Si no, se dibuja una parte de la figura.',
