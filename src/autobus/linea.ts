@@ -72,6 +72,8 @@ export class Linea {
   gente: Persona[] = [];
   entregados = 0;
   contentos = 0;
+  /** Puntos perdidos por los golpes. */
+  multa = 0;
   puertas = false;
   arrimando = false;
   fin: 'destino' | 'tiempo' | null = null;
@@ -133,7 +135,7 @@ export class Linea {
     return this.ruta.paradas[p].i * PASO;
   }
   get puntos(): number {
-    return this.entregados + this.contentos;
+    return this.entregados + this.contentos - this.multa;
   }
   /** Ánimo medio de los que van dentro. */
   get animo(): number {
@@ -297,9 +299,12 @@ export class Linea {
     return { pedal: 0, v: 0 };
   }
 
-  /** Un golpe quita ánimo a todos los que van dentro. */
-  golpe(cuanto: number): void {
+  /** Un golpe quita ánimo a todos los que van dentro, y puntos si los hay: nunca se debe nada. Dice cuántos. */
+  golpe(cuanto: number, multa = 0): number {
+    const quita = Math.min(multa, this.puntos);
+    this.multa += quita;
     for (const v of this.aBordo) v.animo = Math.max(0, v.animo - cuanto);
+    return quita;
   }
 
   /** Lo que marea: curvas deprisa, frenazos e ir por el campo. Con calma se pasa un poco. */

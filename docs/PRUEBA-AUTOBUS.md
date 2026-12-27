@@ -10,7 +10,11 @@ Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús i
 - **Un punto por pasajero entregado y otro si baja contento.** Los golpes, las curvas deprisa, los frenazos y el campo quitan ánimo. Quien se queda sin su parada baja en la siguiente, y no baja contento.
 - Los que siguen dentro al acabarse el tiempo no cuentan.
 - **La ruta se inventa en cada partida** (`src/autobus/ruta.ts`): qué tramos salen y en qué orden (campo, pueblo, vacas, puerto nevado, túnel, costa y atasco), las paradas, lo que se cruza (vacas, obras, atascos) y la hora (día, tarde, nublado o noche).
-- **Los choques son de dibujos animados** (`src/autobus/trafico.ts`). Nunca acaban la partida: quitan velocidad y ánimo. La vaca se queda pegada a la luneta hecha una alfombra, sale volando y mira mal desde la cuneta; los coches saltan y se apartan; las vallas y las maletas vuelan. «Por los pelos» sale solo al pasar rozando sin tocar.
+- **Los choques son de dibujos animados** (`src/autobus/trafico.ts`). Nunca acaban la partida: quitan velocidad, ánimo y **puntos** (uno, o dos si es contra un coche; como mucho uno si lo ha puesto otro jugador). No se baja de cero ni se queda nada a deber. La vaca se queda pegada a la luneta hecha una alfombra, sale volando y mira mal desde la cuneta; los coches saltan y se apartan; las vallas y las maletas vuelan. «Por los pelos» sale solo al pasar rozando sin tocar.
+
+### El estropicio
+
+El autobús acumula los golpes de todo el turno (`src/autobus/danos.ts`): maletas que vuelan, parachoques que se descuelga y arrastra con chispas, piloto que cuelga del cable, luna rajada, cinta, chapa abollada y con óxido, humo, y al final chatarra con ruedas. Es solo a la vista: se conduce igual. Al acabar sale el parte de daños con la factura, y el siguiente turno empieza con el autobús nuevo.
 
 ### Los cruces
 

@@ -12,12 +12,13 @@ import { button, fromHtml, h, setText } from '../ui/dom';
 import { focusFirst } from '../ui/nav';
 import { Camino } from './camino';
 import { FLECHA_GPS, VOLANTE } from './dibujo';
+import { arruga, DICE_ESTADO, estado as chapa, multa, parte } from './danos';
 import { type Ayuda, AYUDAS, enCampo, nuevoAutobus, paso } from './fisica';
 import { cruce, DE_VUELTA, DISGUSTO, distancia, elegido, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
 import { Linea, PLAZAS } from './linea';
 import { Medidas } from './medidas';
 import { ABRE, PASO, Ruta, TOPES, type Tramo } from './ruta';
-import { Trafico } from './trafico';
+import { type Lance, Trafico } from './trafico';
 import { Vista } from './vista';
 import { abrirVolante, type Envio, type Estado, type Faena } from './volante';
 
@@ -36,7 +37,7 @@ interface Jugador {
   nombre: string;
   visto: number;
   envio: Envio | null;
-  hecho: { puntos: number; entregados: number; contentos: number } | null;
+  hecho: { puntos: number; entregados: number; contentos: number; multa: number; parte: string } | null;
 }
 
 const AYUDA = 'mc.autobus.ayuda';
@@ -127,8 +128,9 @@ export function autobusScreen(app: App): Screen {
 
   const dentro = h('div', {});
   const animo = h('i');
-  const entregados = h('div', {});
-  const viaje = h('div', { class: 'viaje' }, entregados, dentro, h('div', { class: 'animo' }, h('span', {}, 'Ánimo'), h('div', { class: 'raya' }, animo)));
+  const entregados = h('span', {});
+  const resta = h('b', { class: 'resta', hidden: true });
+  const viaje = h('div', { class: 'viaje' }, h('div', {}, entregados, resta), dentro, h('div', { class: 'animo' }, h('span', {}, 'Ánimo'), h('div', { class: 'raya' }, animo)));
 
   const aviso = h('div', { class: 'aviso', hidden: true });
   const cartel = h('div', { class: 'cartel', 'data-fuera': '' });
@@ -140,6 +142,10 @@ export function autobusScreen(app: App): Screen {
   el.append(encima, panel);
   let visitado = -1;
   let quita = 0;
+  let quitaResta = 0;
+  /** Golpes de este turno, de cada clase, y lo que han roto. */
+  let dados: Partial<Record<Lance, number>> = {};
+  let dano = 0;
   let premio = '';
   let quitaPremio = 0;
   let rotulo = '';
@@ -189,7 +195,7 @@ export function autobusScreen(app: App): Screen {
     panel.replaceChildren(
       h('h1', {}, 'El autobús de línea'),
       codigo,
-      h('p', { class: 'reglas' }, 'Por turnos de dos minutos: recoge gente, déjala donde pide y llega al destino. Gana quien más lleve, y contentos valen doble. Los que miran le ponen vacas, obras y atascos.'),
+      h('p', { class: 'reglas' }, 'Por turnos de dos minutos: recoge gente, déjala donde pide y llega al destino. Contentos valen doble y los golpes restan. Los que miran le ponen vacas, obras y atascos.'),
       ajuste.que,
       lista,
       h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => ronda([FLECHAS]), { cls: 'sec' }), ajuste.b),
@@ -211,8 +217,9 @@ export function autobusScreen(app: App): Screen {
   const cifras = (j: Jugador) => {
     const d = j.hecho!;
     if (!d.entregados) return h('p', { class: 'reglas' }, 'Ningún pasajero entregado.');
-    return h('p', { class: 'reglas' }, `${d.entregados === 1 ? 'Un pasajero entregado' : `${d.entregados} pasajeros entregados`}, ${d.contentos === 1 ? 'uno contento' : `${d.contentos} contentos`}.`);
+    return h('p', { class: 'reglas' }, `${d.entregados === 1 ? 'Un pasajero entregado' : `${d.entregados} pasajeros entregados`}, ${!d.contentos ? 'ninguno contento' : d.contentos === 1 ? 'uno contento' : `${d.contentos} contentos`}.${d.multa ? ` Los golpes quitan ${d.multa}.` : ''}`);
   };
+  const factura = (j: Jugador) => h('p', { class: 'factura' }, j.hecho!.parte);
   const medido = () => {
     const r = medidas.resumen();
     if (!r.fps) return '';
@@ -226,7 +233,7 @@ export function autobusScreen(app: App): Screen {
     const j = quien()!;
     gastada = j.envio?.c ?? -1;
     const sigue = conFlechas() ? button('Arrancar', () => arranca()) : null;
-    const previo = antesDe ? [h('h1', {}, `${antesDe.nombre}: ${antesDe.hecho!.puntos === 1 ? '1 punto' : `${antesDe.hecho!.puntos} puntos`}`), cifras(antesDe), medido()] : [];
+    const previo = antesDe ? [h('h1', {}, `${antesDe.nombre}: ${antesDe.hecho!.puntos === 1 ? '1 punto' : `${antesDe.hecho!.puntos} puntos`}`), cifras(antesDe), factura(antesDe), medido()] : [];
     if (!antesDe) nueva();
     panel.className = 'panel paper corto';
     panel.replaceChildren(
@@ -253,7 +260,7 @@ export function autobusScreen(app: App): Screen {
     panel.className = 'panel paper';
     panel.replaceChildren(
       h('h1', {}, titulo),
-      ...(l.length === 1 ? [cifras(l[0])] : [h('dl', {}, ...l.flatMap((j) => [h('dt', {}, `${j.nombre} · ${j.hecho!.entregados} pasajeros`), h('dd', {}, String(j.hecho!.puntos))]))]),
+      ...(l.length === 1 ? [cifras(l[0]), factura(l[0])] : [h('dl', {}, ...l.flatMap((j) => [h('dt', {}, `${j.nombre} · ${j.hecho!.entregados} pasajeros`), h('dd', {}, String(j.hecho!.puntos))]))]),
       medido(),
       h('div', { class: 'abajo' }, button('Otra vez', () => ronda(orden.filter((id) => jugadores.has(id)))), button('Cambiar jugadores', () => espera(), { cls: 'sec' })),
     );
@@ -314,6 +321,8 @@ export function autobusScreen(app: App): Screen {
     miente = '';
     dicho = -1;
     vuelve = 0;
+    dados = {};
+    dano = quitaResta = 0;
     quita = quitaPremio = quitaRotulo = 0;
     premio = '';
   }
@@ -340,7 +349,7 @@ export function autobusScreen(app: App): Screen {
     cancelAnimationFrame(raf);
     medidas.corta();
     if (!j) return espera();
-    j.hecho = { puntos: linea.puntos, entregados: linea.entregados, contentos: linea.contentos };
+    j.hecho = { puntos: linea.puntos, entregados: linea.entregados, contentos: linea.contentos, multa: linea.multa, parte: parte(dados, dano, frases) };
     fase = 'turno';
     siguiente(j);
   }
@@ -458,7 +467,15 @@ export function autobusScreen(app: App): Screen {
 
     for (const x of trafico.novedades()) {
       vista.golpe(x, bus);
-      linea.golpe(DISGUSTO[x]);
+      const quita = linea.golpe(DISGUSTO[x], multa(x, !!trafico.culpable));
+      const era = chapa(dano);
+      dano += arruga(x);
+      if (arruga(x)) dados = { ...dados, [x]: (dados[x] ?? 0) + 1 };
+      if (quita) {
+        setText(resta, `−${quita}`);
+        quitaResta = t + 1800;
+        rotulos = 0;
+      }
       if (x === 'despega') play('bell');
       else if (x === 'pelos') play('swish');
       else {
@@ -474,7 +491,8 @@ export function autobusScreen(app: App): Screen {
         rotulos = 0;
       }
       // Una queja cada poco: en un atasco no da tiempo a decirlas todas.
-      const dice = t > calla ? protesta(x, frases++, linea.aBordo.length > 0) : '';
+      const peor = chapa(dano) > era ? DICE_ESTADO[chapa(dano)] : '';
+      const dice = peor || (t > calla ? protesta(x, frases++, linea.aBordo.length > 0) : '');
       if (dice) {
         calla = t + 3000;
         di(dice);
@@ -521,8 +539,9 @@ export function autobusScreen(app: App): Screen {
     setText(gpsGente, p === ruta.destino ? 'Bajan todos' : `Bajan ${bajan} · Suben ${suben}`);
     setText(meta, p === ruta.destino ? 'para llegar' : `Destino a ${distancia(linea.distancia(bus, ruta.destino))}`);
     tiempo.dataset.poco = linea.tiempo <= 30 ? 'si' : 'no';
-    setText(entregados, `Entregados ${linea.entregados}`);
-    setText(dentro, `Dentro ${linea.aBordo.length} de ${PLAZAS}`);
+    setText(entregados, linea.puntos === 1 ? '1 punto' : `${linea.puntos} puntos`);
+    resta.hidden = t > quitaResta;
+    setText(dentro, `Entregados ${linea.entregados} · Dentro ${linea.aBordo.length} de ${PLAZAS}`);
     animo.dataset.mal = linea.animo < 0.5 ? 'si' : 'no';
     if (t0.n !== visitado) {
       visitado = t0.n;

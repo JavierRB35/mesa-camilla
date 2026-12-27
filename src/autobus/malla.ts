@@ -88,6 +88,16 @@ export class Malla {
     this.cuad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], c);
   }
 
+  /** Mueve y tiñe lo ya pintado, vértice a vértice. */
+  cambia(mueve: (p: V) => V, tine: (p: V, c: Color) => Color): void {
+    for (let i = 0; i < this.n; i++) {
+      const p: V = [this.f[i * 4], this.f[i * 4 + 1], this.f[i * 4 + 2]];
+      const j = i * BYTES + 12;
+      this.b.set(tine(p, [this.b[j], this.b[j + 1], this.b[j + 2]]), j);
+      this.f.set(mueve(p), i * 4);
+    }
+  }
+
   /** Dos conos pegados por la base: copas de árbol. */
   copa(x: number, y: number, z: number, r: number, abajo: number, alto: number, c: Color, lados = 6): void {
     for (let i = 0; i < lados; i++) {
@@ -697,8 +707,66 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
   return { malla: m, origen };
 }
 
-/** El autobús de línea, mirando hacia −z, con el suelo en y = 0. Los pilotos van aparte: se encienden. */
-export function autobus(): { chasis: Malla; caja: Malla; pilotos: Malla; sombra: Malla; parachoques: Malla; maletas: { malla: Malla; en: V }[] } {
+/** Bultos y óxido sobre la chapa: `cuanto`, en metros. Suave, para que lo pegado a la chapa vaya con ella. */
+function abolla(m: Malla, cuanto: number): void {
+  const ola = (a: number, b: number) => (Math.sin(a) + Math.sin(b * 1.7 + 1.3)) / 2;
+  const hunde = (p: V) => Math.max(0, ola(p[2] * 2.3 + p[1] * 1.9, p[0] * 2.6 - p[2] * 1.4));
+  const OXIDO = hex('#8a5230');
+  m.cambia(
+    (p) => {
+      const h = hunde(p) * cuanto;
+      const techo = p[1] > 2.4 ? 1.5 : 0;
+      return [p[0] * (1 - h * 0.55) + (p[1] - 0.4) * cuanto * 0.16, p[1] - h * techo, p[2] - (p[2] > 4 ? h * 0.5 : 0) + (p[2] < -4 ? h : 0)];
+    },
+    (p, c) => mezcla(c, OXIDO, Math.min(0.75, hunde(p) * cuanto * 3.2)),
+  );
+}
+
+/** Los apaños del autobús, por fases: luna rajada, cinta en la chapa y un piloto que cuelga de su cable. */
+export function apanos(): { grietas: Malla; cinta: Malla; piloto: Malla } {
+  const z = 5.13;
+  const tira = (m: Malla, x0: number, y0: number, x1: number, y1: number, g: number, c: Color) => {
+    const [dx, dy] = [x1 - x0, y1 - y0];
+    const l = Math.hypot(dx, dy);
+    const [nx, ny] = [(-dy / l) * g, (dx / l) * g];
+    m.cuad([x0 - nx, y0 - ny, z], [x1 - nx, y1 - ny, z], [x1 + nx, y1 + ny, z], [x0 + nx, y0 + ny, z], c, 1);
+    m.cuad([x0 + nx, y0 + ny, z], [x1 + nx, y1 + ny, z], [x1 - nx, y1 - ny, z], [x0 - nx, y0 - ny, z], c, 1);
+  };
+  const grietas = new Malla(200);
+  for (const [x, y] of [[-0.62, 1.83], [-0.44, 2.3], [-0.12, 2.12], [-0.08, 1.7], [-0.4, 1.62], [-0.9, 2.16], [-0.93, 1.72]]) tira(grietas, -0.5, 1.95, x, y, 0.018, RAYA);
+  for (const [a, b] of [[[-0.6, 2.1], [-0.33, 2.08]], [[-0.33, 2.08], [-0.32, 1.84]], [[-0.62, 1.83], [-0.42, 1.78]]]) tira(grietas, a[0], a[1], b[0], b[1], 0.012, RAYA);
+  const cinta = new Malla(200);
+  const CINTA = hex('#cfc9b4');
+  tira(cinta, -1.05, 0.62, -0.42, 1.28, 0.075, CINTA);
+  tira(cinta, -1.05, 1.28, -0.42, 0.62, 0.075, CINTA);
+  tira(cinta, 0.12, 2.42, 0.62, 2.72, 0.07, CINTA);
+  tira(cinta, 0.12, 2.72, 0.62, 2.42, 0.07, CINTA);
+  // Cuelga desde (0, 0): cable y luz.
+  const piloto = new Malla(120);
+  piloto.caja(-0.015, 0.015, -0.42, 0, -0.015, 0.015, NEGRO);
+  piloto.caja(-0.2, 0.2, -0.72, -0.42, -0.05, 0.05, hex('#d8453b'));
+  return { grietas, cinta, piloto };
+}
+/** Una bola de humo y una chispa. */
+export function humo(): Malla {
+  const m = new Malla(200);
+  // Una esfera a gajos, casi sin sombra para que parezca blanda.
+  const c = hex('#d6d3cf');
+  const p = (i: number, j: number): V => {
+    const [a, b] = [(i / 7) * Math.PI * 2, (j / 4) * Math.PI];
+    return [Math.sin(b) * Math.cos(a) * 0.5, -Math.cos(b) * 0.5, -Math.sin(b) * Math.sin(a) * 0.5];
+  };
+  for (let i = 0; i < 7; i++) for (let j = 0; j < 4; j++) m.cuad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), c, 0.86 + 0.045 * j);
+  return m;
+}
+export function chispa(): Malla {
+  const m = new Malla(40);
+  m.copa(0, 0, 0, 0.07, 0.16, 0.16, hex('#ffd34a'), 3);
+  return m;
+}
+
+/** El autobús de línea, mirando hacia −z, con el suelo en y = 0. Los pilotos van aparte: se encienden. `chafado`: metros que se hunde la chapa. */
+export function autobus(chafado = 0): { chasis: Malla; caja: Malla; pilotos: Malla; sombra: Malla; parachoques: Malla; maletas: { malla: Malla; en: V }[] } {
   const ROJO = hex('#c22f35');
   const CREMA = hex('#f6e8c9');
   const CRISTAL = hex('#33485a');
@@ -722,19 +790,27 @@ export function autobus(): { chasis: Malla; caja: Malla; pilotos: Malla; sombra:
   const caja = new Malla(1500);
   // Perfil por capas: alto y medio ancho de cada una, con el techo redondeado.
   const perfil: [number, number, Color][] = [[0.42, w - 0.04, ROJO], [1.35, w, CREMA], [1.5, w, CRISTAL], [2.35, w - 0.05, CREMA], [2.7, w - 0.16, CREMA], [2.95, w - 0.5, CREMA], [3.02, 0, CREMA]];
+  // Para abollarse, la chapa va en trozos pequeños.
+  const [largos, anchos] = chafado ? [10, 5] : [1, 1];
   for (let i = 0; i < perfil.length - 1; i++) {
     const [y0, a, c] = perfil[i];
     const [y1, b] = perfil[i + 1];
-    caja.cuad([a, y0, atras], [a, y0, delante], [b, y1, delante], [b, y1, atras], c);
-    caja.cuad([-a, y0, delante], [-a, y0, atras], [-b, y1, atras], [-b, y1, delante], c);
-    caja.cuad([-a, y0, atras], [a, y0, atras], [b, y1, atras], [-b, y1, atras], c === CRISTAL ? CREMA : c);
+    for (let j = 0; j < largos; j++) {
+      const [z0, z1] = [atras + ((delante - atras) * j) / largos, atras + ((delante - atras) * (j + 1)) / largos];
+      caja.cuad([a, y0, z0], [a, y0, z1], [b, y1, z1], [b, y1, z0], c);
+      caja.cuad([-a, y0, z1], [-a, y0, z0], [-b, y1, z0], [-b, y1, z1], c);
+    }
+    for (let j = 0; j < anchos; j++) {
+      const [t0, t1] = [(2 * j) / anchos - 1, (2 * j + 2) / anchos - 1];
+      caja.cuad([a * t0, y0, atras], [a * t1, y0, atras], [b * t1, y1, atras], [b * t0, y1, atras], c === CRISTAL ? CREMA : c);
+    }
     caja.cuad([a, y0, delante], [-a, y0, delante], [-b, y1, delante], [b, y1, delante], c);
   }
   // Montantes de las ventanillas.
   for (let z = -4.4; z <= 4.6; z += 1.5)
     for (const l of [-1, 1]) caja.caja(l * w - 0.02, l * w + 0.02, 1.5, 2.36, z - 0.07, z + 0.07, CREMA);
   // Por detrás, que es lo que se ve siempre: luneta partida, matrícula, parachoques y escalerilla.
-  const z = atras + 0.02;
+  const z = atras + (chafado ? 0.05 + chafado * 0.12 : 0.02);
   for (const [x0, x1] of [[-0.95, -0.05], [0.05, 0.95]]) caja.cuad([x0, 1.6, z], [x1, 1.6, z], [x1 - 0.03, 2.3, z], [x0 + 0.03, 2.3, z], CRISTAL, 1.1);
   caja.cuad([-0.36, 0.72, z], [0.36, 0.72, z], [0.36, 0.95, z], [-0.36, 0.95, z], POSTE, 1);
   caja.cuad([-0.28, 0.79, z + 0.01], [0.28, 0.79, z + 0.01], [0.28, 0.88, z + 0.01], [-0.28, 0.88, z + 0.01], NEGRO, 1);
@@ -762,6 +838,10 @@ export function autobus(): { chasis: Malla; caja: Malla; pilotos: Malla; sombra:
 
   const sombra = new Malla(6);
   sombra.cuad([-1.75, 0.03, 5.3], [1.35, 0.03, 5.3], [1.35, 0.03, -5.2], [-1.75, 0.03, -5.2], [30, 26, 34], 1);
+  if (chafado) {
+    abolla(caja, chafado);
+    abolla(pilotos, chafado);
+  }
   return { chasis, caja, pilotos, sombra, parachoques, maletas };
 }
 

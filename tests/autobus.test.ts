@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { azar } from '../src/autobus/azar';
 import { Camino } from '../src/autobus/camino';
 import { Carretera, PASO, RADIO } from '../src/autobus/carretera';
+import { arruga, estado, multa, parte } from '../src/autobus/danos';
 import { type Ayuda, AYUDAS, type Autobus, CARRIL, enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
 import { aprende, arriba, centrar, esAdelante, leer, type Vec } from '../src/autobus/inclinacion';
 import { cruce, distancia, DISGUSTO, elegido, faena, frase, protesta, recarga, reloj, VIBRA } from '../src/autobus/gps';
@@ -339,6 +340,7 @@ const turno = (n: number, gas: number, o: { ayuda?: Ayuda; para?: (p: number) =>
   const { ayuda = 'poca', para = () => true, prudente = true, loco = 0, ponen = 0, pica = false } = o;
   const rnd = azar(n + 77);
   let puestos = 0;
+  let dano = 0;
   let ruta = new Ruta(n);
   let rodeos = 0;
   const m0 = new Camino(ruta);
@@ -379,7 +381,8 @@ const turno = (n: number, gas: number, o: { ayuda?: Ayuda; para?: (p: number) =>
     paso(b, { giro: cola.shift()!, pedal: m.pedal }, c.en(b.s).k, 1 / 60, false, { tope: TOPES[ruta.zonaEn(b.s)], v: m.v }, ayuda);
     for (const x of t.novedades()) {
       golpes.push(x);
-      l.golpe(DISGUSTO[x]);
+      l.golpe(DISGUSTO[x], multa(x, !!t.culpable));
+      dano += arruga(x);
     }
     for (const x of l.noticias()) {
       que.push(x.que);
@@ -389,7 +392,7 @@ const turno = (n: number, gas: number, o: { ayuda?: Ayuda; para?: (p: number) =>
     quieto = b.v < 0.2 && !l.puertas ? quieto + 1 / 60 : 0;
     peor = Math.max(peor, quieto);
   }
-  return { l, que, golpes, dentro, peor, puestos, rodeos };
+  return { l, que, golpes, dentro, peor, puestos, rodeos, estado: estado(dano) };
 };
 const media = (l: number[]) => l.reduce((a, x) => a + x, 0) / l.length;
 
@@ -414,6 +417,26 @@ describe('la línea', () => {
       expect(turno(n, 1, { loco: 0.5 + (n % 6) * 0.4 }).peor).toBeLessThan(6);
     }
     for (const r of bien) expect(r.peor).toBeLessThan(6);
+  });
+  it('los golpes quitan puntos al momento, pero nunca se debe nada', () => {
+    const l = new Linea(new Ruta(3));
+    expect([l.golpe(0.1, 2), l.puntos]).toEqual([0, 0]);
+    l.entregados = 3;
+    expect([l.golpe(0.1, 2), l.puntos, l.golpe(0.1, 2), l.puntos]).toEqual([2, 1, 1, 0]);
+    l.entregados = 5;
+    expect([l.puntos, l.multa]).toEqual([2, 3]);
+    expect([multa('frente', false), multa('frente', true), multa('valla', false), multa('pelos', false)]).toEqual([2, 1, 1, 0]);
+  });
+  it('conduciendo con cuidado se llega entero; embistiéndolo todo, hecho chatarra', () => {
+    const bruto = PRUEBA.map((n) => turno(n, 1, { prudente: false }));
+    expect(media(bien.map((r) => r.estado))).toBeLessThan(2.5);
+    expect(bruto.filter((r) => r.estado === 5).length).toBeGreaterThan(PRUEBA.length / 4);
+    expect([estado(0), estado(100)]).toEqual([0, 5]);
+  });
+  it('el parte de daños suma bien', () => {
+    expect(parte({}, 0, 0)).toBe('Parte de daños: ni un rasguño. El mecánico pide verlo otra vez, que no se lo cree.');
+    expect(parte({ vaca: 2, valla: 1, coche: 1 }, 5, 0)).toMatch(/^Parte de daños: dos vacas, un coche y una valla\. Taller: 1\.380\s€\. /);
+    expect(parte({ lado: 12 }, 9, 1)).toMatch(/12 rascones\. Taller: 1\.440\s€/);
   });
   it('embestirlo todo deja a menos gente contenta', () => {
     const bruto = PRUEBA.map((n) => turno(n, 1, { prudente: false }));
