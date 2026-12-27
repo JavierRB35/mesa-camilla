@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Carretera, PASO, RADIO } from '../src/autobus/carretera';
-import { CARRIL, enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
+import { type Autobus, CARRIL, enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
 import { aprende, arriba, centrar, esAdelante, leer, type Vec } from '../src/autobus/inclinacion';
 import { Medidas } from '../src/autobus/medidas';
+import { letrero, nieve, PUNTOS_VUELTA, recta, subida, TOPES, tramo } from '../src/autobus/ruta';
+import { Trafico } from '../src/autobus/trafico';
 import { esEnvio } from '../src/autobus/volante';
 
 const RAD = Math.PI / 180;
@@ -177,6 +179,80 @@ describe('autobús y carretera', () => {
     expect([b.frente < 0, b.frena]).toEqual([true, false]);
     paso(b, { giro: 0, pedal: -0.5 }, 0, 1 / 60);
     expect(b.frena).toBe(true);
+  });
+});
+
+describe('ruta y tráfico', () => {
+  // Una vuelta y pico entera sin tocar el volante, mirando lo que pasa por delante.
+  const viaje = (pedal: number, giro: (b: Autobus, t: Trafico) => number = () => 0, metros = 2700) => {
+    const c = new Carretera();
+    const b = nuevoAutobus();
+    const t = new Trafico();
+    let segundos = 0;
+    let parado = 0;
+    let peor = 0;
+    let pisado = 0;
+    const frenan = new Set<string>();
+    while (b.s < metros && segundos < 900) {
+      const v = t.avanza(b, 1 / 60);
+      paso(b, { giro: giro(b, t), pedal }, c.en(b.s).k, 1 / 60, false, { tope: TOPES[tramo(Math.floor(b.s / PASO)).zona], v });
+      c.olvida(b.s - 60);
+      if (t.delante) frenan.add(t.delante);
+      parado = b.v < 0.2 ? parado + 1 / 60 : 0;
+      peor = Math.max(peor, parado);
+      for (const o of t.cosas) if (o.tipo === 'vaca' && Math.abs(o.s - b.s) < 5 && Math.abs(o.x - b.x) < 1.25 + 0.6) pisado++;
+      segundos += 1 / 60;
+    }
+    return { segundos, peor, frenan, pisado, s: b.s };
+  };
+  it('una vuelta pasa por todo, en orden, y se repite', () => {
+    const zonas: string[] = [];
+    for (let i = 0; i < PUNTOS_VUELTA; i++) if (zonas[zonas.length - 1] !== tramo(i).zona) zonas.push(tramo(i).zona);
+    expect(zonas).toEqual(['campo', 'pueblo', 'vacas', 'puerto', 'tunel', 'puerto', 'campo', 'atasco']);
+    expect(tramo(PUNTOS_VUELTA + 80).zona).toBe('pueblo');
+    expect(letrero(tramo(PUNTOS_VUELTA + 80))).not.toBe(letrero(tramo(80)));
+  });
+  it('la nieve y la cuesta entran y salen poco a poco', () => {
+    for (let i = 1; i < PUNTOS_VUELTA * 2; i++) {
+      expect(Math.abs(nieve(i) - nieve(i - 1))).toBeLessThan(0.06);
+      expect(Math.abs(subida(i) - subida(i - 1)) / PASO).toBeLessThan(0.15);
+    }
+    expect(nieve(325)).toBe(1);
+  });
+  it('por el pueblo, el túnel y el atasco la carretera va casi recta', () => {
+    for (const semilla of [7, 11, 23]) {
+      const c = new Carretera(semilla);
+      for (let i = 0; i < PUNTOS_VUELTA * 2; i++) if (recta(i)) expect(Math.abs(c.punto(i).k)).toBeLessThan(1 / 150);
+    }
+  });
+  it('sin tocar nada se llega al final: espera a las vacas y al tractor, y no se queda parado', () => {
+    for (const pedal of [0, 1]) {
+      const r = viaje(pedal);
+      expect(r.s).toBeGreaterThan(2699);
+      expect([...r.frenan].sort()).toContain('vaca');
+      expect(r.peor).toBeLessThan(15);
+      expect(r.pisado).toBe(0);
+    }
+    expect(viaje(1).frenan.has('coche')).toBe(true);
+  });
+  it('conduciendo a lo loco tampoco se atasca ni pisa una vaca', () => {
+    for (const f of [0.7, 1.3, 2.1]) {
+      let n = 0;
+      const r = viaje(1, () => Math.sin((n++ / 60) * f));
+      expect(r.s).toBeGreaterThan(2699);
+      expect(r.peor).toBeLessThan(20);
+      expect(r.pisado).toBe(0);
+    }
+  });
+  it('un coche de frente se aparta y el autobús sigue', () => {
+    const b = { ...nuevoAutobus(), x: -CARRIL, v: 20 };
+    const t = new Trafico();
+    t.cosas.push({ tipo: 'coche', s: b.s + 9, x: -CARRIL, v: -14, largo: 4.2, ancho: 1.7, color: 0, de: -1 });
+    t.avanza(b, 0.2);
+    expect(t.roce).toBeGreaterThan(1);
+    expect(b.v).toBeGreaterThan(5);
+    for (let i = 0; i < 90; i++) t.avanza(b, 1 / 60);
+    expect(t.cosas[0].x).toBeLessThan(-6);
   });
 });
 

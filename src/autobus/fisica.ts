@@ -52,13 +52,25 @@ export function pide(pedal: number): number {
 
 const lim = (v: number, m: number) => Math.min(m, Math.max(-m, v));
 
+/** Lo que deja la carretera: hasta dónde separarse del centro y a cuánto ir sin alcanzar al de delante. */
+export interface Libre {
+  tope: number;
+  v: number;
+}
+
 /** Avanza `dt` segundos. `k` es la curvatura de la carretera (positiva, a la derecha); `parar` lo detiene. */
-export function paso(b: Autobus, mando: { giro: number; pedal: number }, k: number, dt: number, parar = false): void {
+export function paso(b: Autobus, mando: { giro: number; pedal: number }, k: number, dt: number, parar = false, libre: Libre = { tope: TOPE, v: Infinity }): void {
   const campo = enCampo(b);
   let quiere = parar ? 0 : pide(mando.pedal);
   if (campo) quiere = Math.min(quiere, EN_CAMPO);
   b.frena = b.v > 0.1 && (parar || mando.pedal < 0);
-  const freno = parar ? 5 : b.frena ? 4 + 6 * -mando.pedal : campo ? 4 : 1.8;
+  let freno = parar ? 5 : b.frena ? 4 + 6 * -mando.pedal : campo ? 4 : 1.8;
+  // Con algo delante frena él solo, y entonces sí se encienden las luces.
+  if (libre.v < Math.min(quiere, b.v)) {
+    freno = Math.max(freno, 9);
+    if (b.v - libre.v > 0.03 && libre.v < 14) b.frena = true;
+  }
+  quiere = Math.min(quiere, libre.v);
   const antes = b.v;
   b.v += Math.min((3 + 3 * Math.max(0, mando.pedal)) * dt, Math.max(-freno * dt, quiere - b.v));
   b.frente = (b.v - antes) / dt;
@@ -74,6 +86,6 @@ export function paso(b: Autobus, mando: { giro: number; pedal: number }, k: numb
   b.h += (rumbo - b.h) * (1 - Math.exp(-dt / 0.22));
 
   b.s += (b.v * Math.cos(b.h) * dt) / Math.max(0.3, 1 - b.x * k);
-  b.x = lim(b.x + (b.v * Math.sin(b.h) - EMPUJE * k * b.v * b.v) * dt, TOPE);
+  b.x = lim(b.x + (b.v * Math.sin(b.h) - EMPUJE * k * b.v * b.v) * dt, libre.tope);
   b.lado = lim(b.v * b.v * k + (b.v * (b.h - h)) / dt, 9);
 }

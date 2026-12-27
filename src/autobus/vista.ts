@@ -5,7 +5,9 @@
 import type { Carretera } from './carretera';
 import { PASO } from './carretera';
 import type { Autobus } from './fisica';
-import { autobus, BYTES, cielo, type Malla, TROZO, trozo } from './malla';
+import { autobus, BYTES, cielo, coche, Malla, tractor, TROZO, trozo, vaca } from './malla';
+import { tramo } from './ruta';
+import type { Cosa } from './trafico';
 
 const LEJOS = 430;
 const BRUMA = [226, 222, 205] as const;
@@ -44,6 +46,11 @@ export class Vista {
   private libres: WebGLBuffer[] = [];
   private bus: Record<'chasis' | 'caja' | 'pilotos' | 'sombra', Pieza>;
   private cielo: Pieza;
+  private coches: Pieza[];
+  private tractor: Pieza;
+  private vacas: Pieza[];
+  /** Luz sobre los vehículos: baja poco a poco dentro del túnel. */
+  private luz = 1;
   /** Rumbo de la cámara: sigue al autobús con un poco de pereza. */
   private rumbo: number | null = null;
   /** Balanceo y cabeceo de la carrocería, con su muelle. */
@@ -84,6 +91,13 @@ export class Vista {
     const b = autobus();
     this.bus = { chasis: this.sube(b.chasis), caja: this.sube(b.caja), pilotos: this.sube(b.pilotos), sombra: this.sube(b.sombra) };
     this.cielo = this.sube(cielo(AZUL, BRUMA));
+    this.coches = [0, 1, 2, 3, 4].map((c) => this.sube(coche(c)));
+    this.tractor = this.sube(tractor());
+    this.vacas = [0, 1].map((c) => {
+      const m = new Malla(400);
+      vaca(m, c);
+      return this.sube(m);
+    });
   }
 
   get ancho(): number {
@@ -135,7 +149,7 @@ export class Vista {
     return [...this.trozos.keys()].filter((k) => k <= ultimo).sort((a, b) => a - b);
   }
 
-  dibuja(c: Carretera, b: Autobus, dt: number): void {
+  dibuja(c: Carretera, b: Autobus, dt: number, cosas: readonly Cosa[] = []): void {
     const gl = this.gl;
     const p = c.en(b.s);
     const lejos = c.en(b.s + 24);
@@ -172,9 +186,24 @@ export class Vista {
     const base = [x - cx, p.y - cy, z - cz] as const;
     const chasis = mul(cam, lugar(base[0], base[1], base[2], rumbo, cuesta));
     const caja = mul(cam, mul(lugar(base[0], base[1], base[2], rumbo, cuesta), lugar(0, 0, 0, 0, this.cab, this.bal)));
-    this.pinta(this.bus.caja, caja);
-    this.pinta(this.bus.pilotos, caja, b.frena ? [1, 0.16, 0.1] : [0.5, 0.07, 0.07]);
-    this.pinta(this.bus.chasis, chasis);
+    const dentro = (s: number) => tramo(Math.floor(s / PASO)).zona === 'tunel';
+    this.luz += ((dentro(b.s) ? 0.68 : 1) - this.luz) * Math.min(1, dt * 6);
+    const tinte = [this.luz, this.luz, this.luz] as const;
+    this.pinta(this.bus.caja, caja, tinte);
+    this.pinta(this.bus.pilotos, caja, b.frena ? [1, 0.16, 0.1] : [0.5 * this.luz, 0.07, 0.07]);
+    this.pinta(this.bus.chasis, chasis, tinte);
+    for (const o of cosas) {
+      if (o.s < b.s - 25 || o.s > b.s + LEJOS) continue;
+      const q = c.en(o.s);
+      const gira = o.tipo === 'vaca' ? (o.v || -o.x) * 9 : 0;
+      const mira = o.tipo === 'vaca' ? Math.sign(gira) * (Math.PI / 2) : o.v < 0 ? Math.PI : 0;
+      const sube = Math.atan2(c.en(o.s + 3).y - q.y, 3) * (o.tipo === 'vaca' ? 0 : o.v < 0 ? -1 : 1);
+      // Las vacas dan saltitos al andar.
+      const salto = o.tipo === 'vaca' && o.v ? Math.abs(Math.sin(o.x * 3)) * 0.12 : 0;
+      const pieza = o.tipo === 'vaca' ? this.vacas[o.color % 2] : o.tipo === 'tractor' ? this.tractor : this.coches[o.color % 5];
+      const l = dentro(o.s) ? 0.68 : 1;
+      this.pinta(pieza, mul(cam, lugar(q.x + Math.cos(q.rumbo) * o.x - cx, q.y + salto - cy, q.z + Math.sin(q.rumbo) * o.x - cz, q.rumbo + mira, sube)), [l, l, l]);
+    }
     for (const k of this.prepara(c, b.s)) {
       const t = this.trozos.get(k)!;
       this.pinta(t, mul(cam, lugar(t.origen[0] - cx, t.origen[1] - cy, t.origen[2] - cz)));

@@ -24,8 +24,10 @@ El certificado se crea en la tele la primera vez (`Certificado.java`), vale para
 - **Móvil** (`movil/volante.ts`): manda la posición del volante hasta 60 veces por segundo por una conexión que no se cierra. No usa WebSocket porque Safari no acepta bien los cifrados con un certificado propio.
 - **Inclinación** (`src/autobus/inclinacion.ts`): se calcula desde «dónde está arriba», así que vale en los dos apaisados y aunque la página se gire sola. Antes de arrancar, quien conduce enseña dos gestos (a la derecha y hacia delante) y de ahí salen los signos. La primera versión los adivinaba por el lado más alto del móvil y, con el móvil casi plano, salían al revés.
 - **Tele** (`ServidorVolante.java`, `VolantePlugin.java`): puertos 8790 (`http`) y 8791 (`https`), distintos del 8787 de los juegos.
-- **Dibujo** (`src/autobus/vista.ts`): WebGL sin texturas. Empieza a 1920 × 1080 y, si la tele no llega, baja a 1280 y a 960 de ancho. Al parar no dibuja nada.
-- **Conducción** (`src/autobus/fisica.ts`): de feria. El autobús sigue la carretera solo; el volante lo mueve a los lados y al soltarlo se endereza y vuelve al carril. Sin tocar nada va de paseo (45 km/h) y no se sale. A 108 km/h las curvas empujan y hay que llevarlo.
+- **Dibujo** (`src/autobus/vista.ts`): WebGL sin texturas. Empieza a 1920 × 1080 y, si la tele no llega, baja a 1600, 1280 y 960 de ancho. Al parar no dibuja nada.
+- **Conducción** (`src/autobus/fisica.ts`): de feria. El autobús sigue la carretera solo; el volante lo mueve a los lados y al soltarlo se endereza y vuelve al carril. Sin tocar nada va de paseo (45 km/h) y no se sale. A 108 km/h las curvas empujan y hay que llevarlo. Con algo delante frena solo.
+- **Ruta** (`src/autobus/ruta.ts`): una vuelta de 2,2 km (unos dos minutos) con campo, un pueblo, vacas, un puerto nevado con túnel y un atasco. En la vuelta siguiente cambian los nombres y las casas.
+- **Tráfico** (`src/autobus/trafico.ts`): coches de frente, el atasco detrás de un tractor y vacas que cruzan. Nada hace daño: a las vacas no se las puede atropellar, un coche de frente se aparta y un roce solo empuja.
 
 La aplicación normal no cambia: todo esto solo entra al compilar con `MESA_PRUEBA=autobus`.
 
@@ -56,6 +58,6 @@ Al terminar: `adb uninstall app.mesacamilla.tv.autobus`.
 
 ## Sin comprobar
 
-- El retraso con el wifi de casa. La fluidez en la Xiaomi está medida con las flechas (27-12): 60 fotogramas por segundo a 1920 × 1080 y ninguno en reposo.
-- Un móvil de verdad. En iPhone, además, que Safari acepte el certificado y dé el permiso.
+- La fluidez en la Xiaomi con la ruta nueva. Antes de la ruta (27-12), con el móvil de Javi inclinando: 60 fotogramas por segundo a 1280 × 720, 0,1 % lentos y 9 ms de retraso (23 en el peor momento).
+- Un iPhone: que Safari acepte el certificado y dé el permiso.
 - Cuánto tarda cada navegador en volver a enseñar el aviso.

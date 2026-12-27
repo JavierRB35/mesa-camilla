@@ -22,5 +22,7 @@
 .autobus .cuadro[data-pisa="gas"] .pedal { color: #8fe89b; }
 .autobus .cuadro[data-pisa="freno"] .pedal { color: #ff9c8b; }
 .autobus .datos { position: absolute; left: 96px; bottom: 54px; font-size: 36px; padding: 10px 24px; border-radius: 14px; background: rgba(43, 33, 27, .82); color: var(--crema); }
-.autobus .aviso { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); font-size: 48px; font-weight: 700; padding: 18px 40px; border-radius: 18px; background: var(--limon); color: var(--tinta); white-space: nowrap; }
+.autobus .aviso { position: absolute; left: 50%; top: 176px; transform: translateX(-50%); font-size: 48px; font-weight: 700; padding: 18px 40px; border-radius: 18px; background: var(--limon); color: var(--tinta); white-space: nowrap; }
 .autobus [hidden] { display: none; }
+.autobus .cartel { position: absolute; left: 96px; top: 54px; font-size: 52px; font-weight: 700; padding: 14px 40px; border-radius: 14px; background: #fff; color: #1d1b1c; box-shadow: inset 0 0 0 6px #1d1b1c; white-space: nowrap; transition: opacity 0.4s, transform 0.4s; }
+.autobus .cartel[data-fuera] { opacity: 0; transform: translateY(-40px); }

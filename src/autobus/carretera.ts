@@ -2,6 +2,8 @@
  * Carretera sin fin: se inventa por delante y se olvida por detrás. Siempre la misma para la misma
  * semilla. Sin DOM: se prueba en `tests/autobus.test.ts`.
  */
+import { recta, subida } from './ruta';
+
 export interface Punto {
   x: number;
   y: number;
@@ -29,7 +31,7 @@ export function azar(semilla: number): () => number {
   };
 }
 
-const altura = (s: number) => 4 * Math.sin(s / 95) + 2 * Math.sin(s / 41 + 1) - 2 * Math.sin(1);
+const altura = (s: number) => subida(s / PASO) + 4 * Math.sin(s / 95) + 2 * Math.sin(s / 41 + 1) - 2 * Math.sin(1);
 
 export class Carretera {
   /** Número del primer punto que se recuerda. */
@@ -72,7 +74,10 @@ export class Carretera {
     if (this.quedan-- <= 0) this.tramo(a.rumbo);
     // La curva entra y sale poco a poco, como en las de verdad.
     const cambio = (1 / RADIO) * (PASO / 44);
-    const k = a.k + Math.min(cambio, Math.max(-cambio, this.meta - a.k));
+    // Se endereza un poco antes de llegar a las casas, al túnel o al atasco.
+    const tope = recta(this.desde + this.puntos.length + 12) || recta(this.desde + this.puntos.length) ? 1 / 320 : 1 / RADIO;
+    const meta = Math.min(tope, Math.max(-tope, this.meta));
+    const k = a.k + Math.min(cambio, Math.max(-cambio, meta - a.k));
     const rumbo = a.rumbo + ((a.k + k) / 2) * PASO;
     const medio = (a.rumbo + rumbo) / 2;
     const i = this.desde + this.puntos.length;
