@@ -1428,7 +1428,8 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel > .ho-dice + .ho-two.ho-tres { grid-template-columns: repeat(3, 1fr); }
   main.oca.hotel .ho-two.ho-tres .btn { min-height: 0; padding-inline: 2px; font-size: 18px; }
   main.oca.hotel > .ho-crew { grid-column: 1 / -1; grid-row: 3; grid-template-columns: 1fr 1fr; }
-  main.oca.hotel > .ho-vig + .ho-two.ho-bribe { grid-template-columns: 1fr 1fr; }
+  main.oca.hotel > .ho-vig + .ho-two.ho-bribe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  main.oca.hotel .ho-bribe .btn { font-size: 23px; }
   main.oca.hotel > .ho-two.ho-crew + .ho-back { grid-column: 1 / -1; }
   /* Tu turno: tirar a la izquierda; obra, trato y hoteles a la derecha. */
   main.oca.hotel > .ho-main:has(+ .ho-two) { grid-column: 1; }

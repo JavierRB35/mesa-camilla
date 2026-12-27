@@ -43,6 +43,8 @@ export const TOWNS: Town[] = [
   { name: 'Sanabria', price: 180, kind: 'i' },
 ];
 export const NT = TOWNS.length;
+/** El nombre para sitios estrechos: a La Pobla de Vallbona se le llama La Pobla. */
+export const brief = (name: string): string => name.replace(/^La Pobla de .*/, 'La Pobla');
 
 /**
  * Rutas: con dos pueblos de la misma, sus noches cuestan un 25 % más; con la ruta entera, un

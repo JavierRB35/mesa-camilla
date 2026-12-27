@@ -1070,7 +1070,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const own = this.owners(t);
     const kids = [
       h('h3', {}, `${this.town(t)} es de ${lista(own.map((i) => this.name(i)))}`),
-      h('div', { class: 'ho-from-to' }, this.face(seat, 'duerme aquí'), h('div', { class: 'ho-lane noches' }, h('em', {}, 'Cada noche'), h('strong', {}, money(k)), h('span', {}, 'pesetas')), h('div', { class: 'ho-owners' }, ...own.map((i) => this.face(i, own.length > 1 ? 'a medias' : 'cobra')))),
+      h('div', { class: `ho-from-to${own.length > 1 ? ' dos' : ''}` }, this.face(seat, 'duerme aquí'), h('div', { class: 'ho-lane noches' }, h('em', {}, 'Cada noche'), h('strong', {}, money(k)), h('span', {}, 'pesetas')), h('div', { class: 'ho-owners' }, ...own.map((i) => this.face(i, own.length > 1 ? 'a medias' : 'cobra')))),
       h('p', { class: 'ho-foot' }, 'El dado dice cuántas noches se queda.'),
     ];
     if (pop) this.popBox(...kids);
@@ -1083,7 +1083,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const lane = h('div', { class: `ho-lane${x.nights ? ' noches' : ''}` }, x.nights ? h('em', {}, `${x.nights === 1 ? '1 noche' : `${x.nights} noches`} a ${money(x.each ?? 0)}`) : '', h('strong', { class: x.k >= 10000 ? 'largo' : '' }, money(x.k)), h('span', {}, 'pesetas'), h('i', { class: 'ho-arrow' }));
     this.popBox(
       h('h3', {}, `${this.town(x.town)} es de ${owners}`),
-      h('div', { class: 'ho-from-to' }, this.face(x.seat, 'paga'), lane, h('div', { class: 'ho-owners' }, ...x.to.map(([i, k]) => this.face(i, x.to.length > 1 ? `cobra ${money(k)}` : 'cobra')))),
+      h('div', { class: `ho-from-to${x.to.length > 1 ? ' dos' : ''}` }, this.face(x.seat, 'paga'), lane, h('div', { class: 'ho-owners' }, ...x.to.map(([i, k]) => this.face(i, x.to.length > 1 ? `cobra ${money(k)}` : 'cobra')))),
       // Con dos socios el cartel ya es alto: la frase solo se dice.
       foot && x.to.length < 2 ? h('p', { class: 'ho-foot' }, foot) : '',
     );
@@ -1159,7 +1159,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   private sellBox(): void {
     const b = this.s.best;
     if (!b) return;
-    this.showBox(h('h3', {}, `Subasta: ${this.town(this.s.town)}`), h('p', {}, `¿Vende ${this.name(this.s.turn)}?`), this.envelopes((i) => (i === this.s.turn ? 'Decide' : b.bids[i] < 0 ? 'No juega' : b.bids[i] ? ptas(b.bids[i]) : 'Pasa'), [b.seat]));
+    this.showBox(h('h3', {}, `Subasta: ${this.town(this.s.town)}`), h('p', {}, `¿Vende ${this.name(this.s.turn)}? Le costó ${ptas(invested(this.s, this.s.town))}`), this.envelopes((i) => (i === this.s.turn ? 'Decide' : b.bids[i] < 0 ? 'No juega' : b.bids[i] ? ptas(b.bids[i]) : 'Pasa'), [b.seat]));
   }
   /** Quien vende ha dicho que sí o que no. */
   private async sold(x: Extract<Step, { t: 'sold' }>): Promise<void> {
