@@ -1385,6 +1385,13 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
 .ho-card.foto { gap: 6px; overflow: hidden; }
 .ho-card.foto > * { flex: none; }
 .ho-card.foto .ho-photo { flex: 1 1 0; min-height: 60px; width: 100%; max-height: 270px; margin: 0; }
+@media (orientation: portrait) and (max-height: 660px) {
+  .ho-card.foto { flex-grow: 1.5; padding: 10px; }
+  .ho-card.foto h2 { font-size: 30px; }
+  .ho-card.foto .ho-photo { min-height: 48px; }
+  .ho-card.foto p { font-size: 17px; line-height: 1.2; }
+  .ho-card.foto strong { font-size: 24px; }
+}
 .btn.ho-town { --c: var(--seat); flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; background: var(--paper); border-left: 14px solid var(--c); padding: 8px 12px; }
 .ho-town span { min-width: 0; }
 .ho-town strong { display: block; font: 700 22px/1.15 Lora, serif; }

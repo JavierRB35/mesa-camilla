@@ -99,7 +99,7 @@ const GUIDES: Record<GameId, GameGuide> = {
   ] },
   hotel: { title: 'Pensión completa', steps: [
     'Si quieres, haz dos obras en pueblos distintos o un trato. Luego tira dos dados o uno: con uno vas más despacio, pero eliges mejor dónde caes.',
-    'Un pueblo libre se compra o sale a subasta. En el de otro pagas la noche, más cara con estrellas y en temporada. En el tuyo puedes hacer otra obra.',
+    'Un pueblo libre se compra o sale a subasta. En el de otro tiras un dado: son las noches que pagas, más caras en temporada. En el tuyo, otra obra.',
     'Los escudos marcan cinco rutas: con dos pueblos de la misma, sus noches cuestan un 25 % más; con la ruta entera, un 50 % más.',
     'Si no te llega, el banco te recompra estrellas y parcelas a mitad de precio. Nadie queda eliminado.',
     'Cuando alguien completa las vueltas y acaba la ronda, gana quien sume más entre dinero, parcelas y estrellas. Eso marca el puesto.',
@@ -169,7 +169,7 @@ const BRISCA: GameGuide = { title: 'Brisca', steps: [
 ] };
 
 const HOTEL_LONG: GameGuide = { title: 'Pensión completa, hasta que quede uno', steps: [
-  'Si quieres, haz dos obras o un trato. Luego tira dos dados o uno. Compras, pujas, pagas la noche del otro o, en tu casa, haces otra obra.',
+  'Si quieres, haz dos obras o un trato. Luego tira dos dados o uno. En el pueblo de otro, un dado dice cuántas noches pagas. En el tuyo, otra obra.',
   'Los escudos marcan cinco rutas: con dos pueblos de la misma, sus noches cuestan un 25 % más; con la ruta entera, un 50 % más.',
   'Al principio nadie cae. En la ronda 13 (la 7 si es rápida) la Salida deja de pagar y las noches suben cada ronda y con cada uno que cae.',
   'Quien no pueda pagar se hace inspector: tira, le pasa algo en el hotel donde cae y sube el precio, lo baja o, si es grave, lo cierra.',
@@ -178,14 +178,14 @@ const HOTEL_LONG: GameGuide = { title: 'Pensión completa, hasta que quede uno',
 
 /** Las mismas partidas con «Capitalismo descarnado», que es lo normal. */
 const HOTEL_RAW: GameGuide = { title: 'Pensión completa', steps: [
-  'Si quieres, haz dos obras, un trato o subasta un pueblo tuyo. Luego tira dos dados o uno: con uno vas más despacio, pero eliges mejor dónde caes.',
-  'Un pueblo libre se compra o sale a subasta. En el de otro pagas la noche, más cara con estrellas, en temporada y si tiene más pueblos de la misma ruta.',
+  'Si quieres, haz dos obras, un trato o subasta un pueblo tuyo: al ver las pujas, decides si vendes. Luego tira dos dados o uno, lo que te convenga.',
+  'En el pueblo de otro, un dado dice cuántas noches pagas, de 1 a 6. Son más caras con estrellas, en temporada y con más pueblos de la misma ruta.',
   'En el tuyo puedes hacer otra obra. Con becarios cuesta la mitad, pero se tira un dado y con un 1 o un 2 se cae.',
   'Hacienda se lleva el 10 % de lo que declares. Miran a uno al azar: si ha mentido, paga el doble de lo que escondió.',
   'Si no te llega, el banco te recompra a mitad de precio. Nadie queda eliminado. Al acabar las vueltas gana quien sume más entre dinero y hoteles.',
 ] };
 const HOTEL_LONG_RAW: GameGuide = { title: HOTEL_LONG.title, steps: [
-  'Si quieres, haz dos obras, un trato o subasta un pueblo tuyo. Luego tira dos dados o uno. Compras, pujas, pagas la noche o, en tu casa, haces otra obra.',
+  'Si quieres, haz dos obras, un trato o subasta un pueblo tuyo. Luego tira. En el pueblo de otro, un dado dice cuántas noches pagas. En el tuyo, otra obra.',
   'Con pueblos de la misma ruta, las noches suben. Con becarios la obra cuesta la mitad, pero puede caerse. Si mientes a Hacienda y te toca, pagas el doble.',
   HOTEL_LONG.steps[2],
   'Quien no pueda pagar se hace inspector: sube el precio del hotel donde cae, lo baja o, si es grave, lo cierra. Antes, el dueño le puede ofrecer dinero.',

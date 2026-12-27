@@ -38,8 +38,8 @@ export interface Look {
   route?: number[];
 }
 
-/** Altea sube: con las estrellas debajo, el letrero de los dados se las taparía. */
-const TAG_OFF: Record<number, number> = { 7: -26 };
+/** Benidorm sube: con las estrellas debajo, el letrero de los dados se las taparía. La Pobla de Vallbona ocupa dos líneas. */
+const TAG_OFF: Record<number, number> = { 6: 10, 7: -26 };
 /** Los rótulos de elegir son más altos: Consuegra sube; Cazorla baja y se aparta del coche parado en el autobús. */
 const PICK_OFF: Record<number, XY> = { 8: [0, -22], 9: [-78, 14] };
 
@@ -184,11 +184,13 @@ export class HotelMap {
 
   constructor(private ids: number[]) {
     TOWNS.forEach((town, t) => {
-      const name = h('b', {}, town.name);
+      // Los nombres muy largos (La Pobla de Vallbona) van en dos líneas.
+      const long = town.name.length > 14;
+      const name = h('b', {}, long ? town.name.replace(' de ', '\nde ') : town.name);
       const cost = h('i', {});
       const stars = h('s', {});
       const fame = h('em', {});
-      const el = h('div', { class: 'ho-tag', style: `left:${SITES[t].label[0]}px;top:${SITES[t].label[1] + (TAG_OFF[t] ?? 0)}px` }, name, cost, fame, stars);
+      const el = h('div', { class: `ho-tag${long ? ' doble' : ''}`, style: `left:${SITES[t].label[0]}px;top:${SITES[t].label[1] + (TAG_OFF[t] ?? 0)}px` }, name, cost, fame, stars);
       this.tags.push({ el, name, cost, stars, fame, key: '' });
       this.labels.append(el);
     });
@@ -727,7 +729,7 @@ export class HotelMap {
 const face = (n: number): string => (FACES[n] ??= svgUrl(dieSvg(n, DIE)));
 const FACES: Record<number, string> = {};
 /** Flecha sobre el coche de quien juega. */
-/** Casillas pegadas al rótulo de un pueblo (Cudillero, Hondarribia, Albarracín y Cazorla): encima, la flecha taparía el nombre o el precio. */
+/** Casillas pegadas al rótulo de un pueblo (Cudillero, Hondarribia, La Pobla de Vallbona y Cazorla): encima, la flecha taparía el nombre o el precio. */
 const BELOW = [0, 1, 4, 5, 6, 18, 21, 22];
 const HERE = (c: string, below: boolean): string => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 46" width="56" height="46"><g${below ? ' transform="rotate(180 28 23)"' : ''}><path d="M6 6H50L28 40Z" fill="${c}" stroke="#fff" stroke-width="11" stroke-linejoin="round"/><path d="M6 6H50L28 40Z" fill="${c}" stroke="#2b211b" stroke-width="5" stroke-linejoin="round"/></g></svg>`);
 export const COIN = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 52" width="48" height="52"><circle cx="24" cy="28" r="21" fill="#9a6a14"/><circle cx="24" cy="23" r="21" fill="#f7d046" stroke="#2b211b" stroke-width="3"/><circle cx="24" cy="23" r="14.5" fill="none" stroke="#c48a1b" stroke-width="2.5"/><path d="M19.5 32V14.5h7a4.5 4.5 0 0 1 0 9h-7" fill="none" stroke="#8a5a10" stroke-width="3.6"/></svg>');

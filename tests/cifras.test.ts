@@ -18,10 +18,10 @@ describe('Las pesetas, en femenino', () => {
   });
 
   it('cambia las pesetas y deja en paz lo demás', () => {
-    expect(paraLaVoz('Mar duerme en Altea y paga 520 pesetas a Javi. Solo puede pagar 300 de 1.520 pesetas.')).toBe('Mar duerme en Altea y paga quinientas veinte pesetas a Javi. Solo puede pagar trescientas de mil quinientas veinte pesetas.');
+    expect(paraLaVoz('Mar duerme en Benidorm y paga 520 pesetas a Javi. Solo puede pagar 300 de 1.520 pesetas.')).toBe('Mar duerme en Benidorm y paga quinientas veinte pesetas a Javi. Solo puede pagar trescientas de mil quinientas veinte pesetas.');
     expect(paraLaVoz('Mar cobra 300 pesetas en la Salida y 200 de subsidio.')).toBe('Mar cobra trescientas pesetas en la Salida y doscientas de subsidio.');
     expect(paraLaVoz('Vale 520 ptas. Quien más lleva tiene 700 ptas.')).toBe('Vale quinientas veinte pesetas. Quien más lleva tiene setecientas pesetas.');
-    expect(paraLaVoz('Mar saca a subasta Altea (1 estrella), desde 200 pesetas.')).toBe('Mar saca a subasta Altea (una estrella), desde doscientas pesetas.');
+    expect(paraLaVoz('Mar saca a subasta Benidorm (1 estrella), desde 200 pesetas.')).toBe('Mar saca a subasta Benidorm (una estrella), desde doscientas pesetas.');
     expect(paraLaVoz('Las pujas van de 300 a 1.500 pesetas. Javi puja 520, y Mar, 700.')).toBe('Las pujas van de trescientas a mil quinientas pesetas. Javi puja quinientas veinte, y Mar, setecientas.');
     expect(paraLaVoz('Sus noches cuestan un 50 % más.')).toBe('Sus noches cuestan un 50 por ciento más.');
     expect(paraLaVoz('Sale un 2. Pagan el 10 % y las noches suben ×1,75. Suma 500 puntos.')).toBe('Sale un 2. Pagan el 10 por ciento y las noches suben ×1,75. Suma 500 puntos.');

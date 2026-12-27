@@ -1033,6 +1033,7 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-tag.alta i { margin-right: -5px; padding: 0 6px; border-radius: 7px; background: #ffd24a; color: var(--tinta); }
 .ho-tag.alta.on i { background: #fff; }
 .ho-tag b { font: 700 27px/32px var(--serif); }
+.ho-tag.doble b { white-space: pre; line-height: 27px; padding: 1px 0 3px; }
 .ho-tag i { font: 700 23px/28px var(--sans); color: #8a4f00; }
 .ho-tag i:empty, .ho-tag em:empty { display: none; }
 .ho-tag em { padding: 0 6px; border-radius: 7px; background: #1f6b34; color: #fff; font: 700 23px/28px var(--sans); }
@@ -1146,8 +1147,11 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-lane { position: relative; display: flex; flex-direction: column; align-items: center; color: var(--cereza); }
 .ho-lane strong { font: 700 100px/1 var(--serif); }
 .ho-lane span { font: 700 40px/1.1 var(--serif); }
+.ho-lane em { font: 700 36px/1.15 var(--serif); color: var(--tinta); white-space: nowrap; }
+.ho-lane strong.largo { font-size: 84px; line-height: 100px; }
 .ho-arrow { width: 100%; height: 34px; margin-top: 22px; background: var(--cereza); clip-path: polygon(0 32%, 84% 32%, 84% 0, 100% 50%, 84% 100%, 84% 68%, 0 68%); }
 .ho-lane .ho-coin { left: 0; top: 152px; }
+.ho-lane.noches .ho-coin { top: 193px; }
 .ho-box.pago .ho-foot { margin-top: 12px; font: italic 700 36px/1.15 var(--serif); }
 .ho-box .ho-opts { margin-top: 6px; font: 700 34px/1.2 var(--serif); }
 /* La postal: foto a la izquierda; a la derecha, sello, matasellos y letra a mano. */
