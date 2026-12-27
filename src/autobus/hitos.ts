@@ -16,7 +16,7 @@ const MONTE_BAJO = hex('#a08a5e');
 
 // ---------- Piezas ----------
 /** Torre de `n` lados, con radio abajo y arriba. */
-function torre(m: Malla, x: number, z: number, r0: number, r1: number, y0: number, y1: number, c: Color, n = 8, giro = Math.PI / n): void {
+export function torre(m: Malla, x: number, z: number, r0: number, r1: number, y0: number, y1: number, c: Color, n = 8, giro = Math.PI / n): void {
   const p = (j: number, r: number, y: number): V => [x + Math.cos((j / n) * Math.PI * 2 + giro) * r, y, z - Math.sin((j / n) * Math.PI * 2 + giro) * r];
   for (let j = 0; j < n; j++) {
     m.cuad(p(j, r0, y0), p(j + 1, r0, y0), p(j + 1, r1, y1), p(j, r1, y1), c);
@@ -24,7 +24,7 @@ function torre(m: Malla, x: number, z: number, r0: number, r1: number, y0: numbe
   }
 }
 /** Tejado a cuatro aguas. */
-function cuatroAguas(m: Malla, x0: number, x1: number, y: number, z0: number, z1: number, alto: number, c: Color): void {
+export function cuatroAguas(m: Malla, x0: number, x1: number, y: number, z0: number, z1: number, alto: number, c: Color): void {
   const [mx, mz, r] = [(x0 + x1) / 2, (z0 + z1) / 2, Math.min(x1 - x0, z1 - z0) / 2];
   const [a, b]: V[] = x1 - x0 > z1 - z0 ? [[x0 + r, y + alto, mz], [x1 - r, y + alto, mz]] : [[mx, y + alto, z1 - r], [mx, y + alto, z0 + r]];
   const [p, q, s, t]: V[] = [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]];
@@ -77,7 +77,7 @@ function arcos(m: Malla, x0: number, n: number, paso: number, y0: number, y1: nu
     }
   }
 }
-function molino(m: Malla, x: number, y: number, z: number, g: number): void {
+export function molino(m: Malla, x: number, y: number, z: number, g: number): void {
   torre(m, x, z, 2.9 * g, 2.5 * g, y - 3, y + 6.2 * g, CAL, 9);
   torre(m, x, z, 2.95 * g, 2.92 * g, y - 3, y + 0.8, AZUL, 9);
   torre(m, x, z, 3 * g, 0, y + 6.2 * g, y + 9 * g, hex('#6a5a50'), 9);

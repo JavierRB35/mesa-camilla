@@ -56,8 +56,8 @@ app.applySettings();
 // Aplicación aparte solo para probar a conducir con el móvil (docs/PRUEBA-AUTOBUS.md). La normal no la lleva.
 const prueba = __PRUEBA__ === 'autobus' || (import.meta.env.DEV && location.search === '?autobus');
 if (prueba) {
-  const { autobusScreen } = await import('./autobus/pantalla');
-  app.setHome(() => autobusScreen(app));
+  const { menuScreen } = await import('./autobus/menu');
+  app.setHome(() => menuScreen(app));
   app.goHome();
 } else {
   app.setHome(() => homeScreen(app));

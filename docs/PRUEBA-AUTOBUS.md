@@ -1,6 +1,6 @@
 # Prueba: el autobús de línea
 
-Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús inclinando el móvil; ahora es un juego: **gana quien más pasajeros lleva**. Sigue en una aplicación aparte, sin mezclarse con La Mesa Camilla.
+Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús inclinando el móvil; ahora es un juego: **gana quien más pasajeros lleva**. Sigue en una aplicación aparte, sin mezclarse con La Mesa Camilla. En la misma aplicación va también [la carrera de cacharros](PRUEBA-CARRERA.md): al abrirla se elige en «¿A qué jugamos?», y los móviles siguen conectados al cambiar de juego.
 
 ## Cómo se juega
 
@@ -135,11 +135,12 @@ Para probar en el ordenador: `npm run dev` y abrir `http://localhost:5173/?autob
 
 ## Probar en la tele
 
-1. Abrir «Prueba: autobus» en la tele y escanear el QR con cada móvil, en el mismo wifi.
+1. Abrir «Prueba: autobus» en la tele, elegir «El autobús de línea» y escanear el QR con cada móvil, en el mismo wifi.
 2. Escribir el nombre y elegir cómo conducir. Inclinando hay que aceptar el aviso y hacer los dos gestos que pide.
 3. Pulsar «Empezar» en la tele. A quien le toque, toca su móvil para arrancar.
 4. Atrás en el mando, o «Parar» en el móvil, pone la pausa. Ahí se ven las medidas y se cambia la ayuda.
 5. Al acabar la ronda, «Otra vez» inventa otra ruta.
+6. Atrás en la pantalla del código vuelve a «¿A qué jugamos?». Desde ahí, Atrás pregunta antes de cerrar.
 
 Qué se espera: 50 fotogramas por segundo o más y retraso del móvil por debajo de 60 ms.
 

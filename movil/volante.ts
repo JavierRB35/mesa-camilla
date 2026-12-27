@@ -1,5 +1,6 @@
 /**
- * El autobús de línea en el móvil: se entra con un nombre, se elige cómo conducir y se espera el turno.
+ * El móvil como volante, para el autobús y para la carrera: se entra con un nombre, se elige cómo conducir
+ * y se espera. En el autobús, el turno; en la carrera salen todos a la vez.
  * Dos maneras: inclinando el móvil (solo en la página segura) o con los dedos: se arrastra a los lados
  * para girar y hay dos pedales (siempre). A quién le toca lo dice la tele en cada respuesta.
  */
@@ -11,28 +12,20 @@ import './volante.css';
 import { VOLANTE } from '../src/autobus/dibujo';
 import { acomoda, aprende, arriba, centrar, esAdelante, GESTO, inclinado, leer, VUELTO, type Postura, type Vec } from '../src/autobus/inclinacion';
 import type { Envio, Estado, Faena } from '../src/autobus/volante';
+import { color, esperaCarrera, mandoCarrera } from './carrera';
+import { boton, el } from './dom';
 
 const app = document.getElementById('app')!;
 const RUTA = '/v1/volante';
 /** Separación mínima entre envíos y cuántos pueden ir a la vez (el segundo, solo si el primero tarda). */
 const CADA_MS = 16;
 const TARDA_MS = 60;
+/** En la carrera conducen hasta ocho a la vez: menos envíos, y casi ninguno si no se mueve el volante. */
+const CADA_CARRERA_MS = 33;
+const QUIETO_MS = 120;
 /** Dedo: arrastrar este trozo de pantalla gira a tope. */
 const DEDO_TOPE = 150;
 
-type Hijo = Node | string;
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, clase = '', ...hijos: Hijo[]): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  if (clase) e.className = clase;
-  e.append(...hijos);
-  return e;
-}
-function boton(texto: string, clase: string, fn: () => void): HTMLButtonElement {
-  const b = el('button', clase, texto);
-  b.type = 'button';
-  b.addEventListener('click', fn);
-  return b;
-}
 function rueda(): HTMLElement {
   const d = el('div', 'rueda');
   d.innerHTML = VOLANTE;
@@ -60,7 +53,9 @@ let nombre = (viene.get('q') || localStorage.getItem(NOMBRE) || '').slice(0, LAR
 /** Lo último que ha dicho la tele. */
 let tele: Estado | null = null;
 // Las cuentas empiezan en la hora: la página segura sigue donde lo dejó la otra.
-const mando = { e: 'hola' as Envio['e'], c: Date.now(), m: 'dedo' as Envio['m'], g: 0, a: 0 };
+const mando = { e: 'hola' as Envio['e'], c: Date.now(), m: 'dedo' as Envio['m'], g: 0, a: 0, l: Date.now() };
+/** Lo último que se ha mandado en la carrera. */
+let dicho = { g: 0, l: 0 };
 let n = Date.now();
 let rtt = 0;
 let volando = 0;
@@ -73,6 +68,7 @@ async function manda(): Promise<void> {
   volando++;
   const corta = new AbortController();
   const reloj = setTimeout(() => corta.abort(), 1500);
+  dicho = { g: mando.g, l: mando.l };
   const envio: Envio = { i: id, n: ++n, ...mando, g: Math.round(mando.g * 1000) / 1000, a: Math.round(mando.a * 1000) / 1000, r: Math.round(rtt * 10) / 10, ...(nombre && { q: nombre }), ...(pide && { o: pide.o, k: pide.k }) };
   try {
     const r = await fetch(RUTA, { method: 'POST', body: JSON.stringify(envio), cache: 'no-store', signal: corta.signal });
@@ -93,7 +89,10 @@ setInterval(() => {
   const hace = performance.now() - ultimo;
   if (mando.e !== 'marcha') {
     if (hace > (mando.e === 'listo' ? 350 : 1000) && !volando) void manda();
-  } else if (hace >= CADA_MS && (volando === 0 || (volando === 1 && hace > TARDA_MS))) void manda();
+    return;
+  }
+  const cada = !tele?.k ? CADA_MS : dicho.l !== mando.l || Math.abs(dicho.g - mando.g) > 0.012 ? CADA_CARRERA_MS : QUIETO_MS;
+  if (hace >= cada && (volando === 0 || (volando === 1 && hace > TARDA_MS))) void manda();
 }, 8);
 /** Lo que se ha pedido poner, hasta que la tele conteste. */
 let pide: { o: Faena; k: number } | null = null;
@@ -105,6 +104,8 @@ interface Forma {
   m: Envio['m'];
   consejo: string;
   sube(): () => void;
+  /** Lo mismo para la carrera, donde solo se gira: pone lo suyo en `vista`. */
+  guia(vista: HTMLElement): () => void;
   quita(): void;
 }
 let forma: Forma | null = null;
@@ -196,6 +197,9 @@ function faenas(): { vista: HTMLElement; pinta(): void } {
   };
 }
 
+/** Este móvil está en la carrera y ya se corre. */
+const corriendo = () => tele?.f === 'marcha' && !!tele.k?.[id];
+
 const mio = () => tele?.id === id && (tele.f === 'turno' || tele.f === 'pausa');
 
 function sala(): void {
@@ -204,12 +208,13 @@ function sala(): void {
   mando.g = mando.a = 0;
   pide = null;
   let antes = '';
-  let puesta: { toca: boolean; h: HTMLElement; p: HTMLElement } | null = null;
+  let puesta: { toca: boolean; h: HTMLElement; p: HTMLElement; vista: HTMLElement } | null = null;
   let mandos: ReturnType<typeof faenas> | null = null;
   const pinta = () => {
     const f = tele?.f;
+    if (corriendo() && !sinTele() && !document.hidden) return corre();
     // Mientras conduce otro, se le pueden poner cosas delante.
-    if (f === 'marcha' && tele!.id !== id) {
+    if (f === 'marcha' && !tele!.k && tele!.id !== id) {
       const nuevo = `faenas ${tele!.v}`;
       if (antes !== nuevo) {
         antes = nuevo;
@@ -224,8 +229,10 @@ function sala(): void {
     // La cuenta atrás de la tele ha llegado a cero: arranca sin tocar nada.
     if (toca && tele!.s === 0 && !sinTele()) return void arranca();
     const puntos = tele?.p[id];
+    const otra = tele?.k ? esperaCarrera(tele, id, nombre) : f === 'menu' ? { titulo: `Listo, ${nombre}`, texto: 'Elegid juego en la tele.' } : null;
     const titulo = sinTele()
       ? 'No llego a la tele'
+      : otra ? otra.titulo
       : toca
         ? f === 'pausa' ? 'En pausa' : `¡Te toca, ${tele!.n}!`
         : f === 'final'
@@ -233,6 +240,7 @@ function sala(): void {
           : f && f !== 'espera' ? `Conduce ${tele!.n}` : `Listo, ${nombre}`;
     const texto = sinTele()
       ? 'Mira que el móvil siga en el wifi de casa.'
+      : otra ? otra.texto
       : toca
         ? `${forma!.consejo} ${tele!.s ? `${f === 'pausa' ? 'Sigues' : 'Arrancas'} en ${tele!.s}…` : `Toca la pantalla para ${f === 'pausa' ? 'seguir' : 'arrancar'}.`}`
         : f === 'final'
@@ -240,6 +248,10 @@ function sala(): void {
           : f && f !== 'espera' ? (puntos === undefined ? 'Mira la tele, que luego vas tú.' : `Tú ya tienes ${puntos}. A ver si te gana.`) : 'Cuando estéis todos, «Empezar» en la tele.';
     if (antes === titulo + texto) return;
     antes = titulo + texto;
+    // En la carrera, un marco del color de su cacharro.
+    const suyo = tele?.k?.[id];
+    const marco = suyo ? `inset 0 0 0 14px ${color(suyo.c)}` : '';
+    if (puesta) puesta.vista.style.boxShadow = marco;
     // Solo cambian las letras: rehacer la pantalla a mitad de un toque se lo tragaba.
     if (puesta?.toca === toca) {
       puesta.h.textContent = titulo;
@@ -249,7 +261,8 @@ function sala(): void {
     if (toca && f === 'turno') navigator.vibrate?.([60, 60, 60]);
     const [r, h, p] = [rueda(), el('h1', '', titulo), el('p', '', texto)];
     const vista = el('div', `conduce sala${toca ? ' toca' : ''}`, r, el('div', '', h, p), boton('Cambiar', 'sec', () => inicio()));
-    puesta = { toca, h, p };
+    vista.style.boxShadow = marco;
+    puesta = { toca, h, p, vista };
     if (toca)
       vista.addEventListener('click', (e) => {
         if (!(e.target as Element).closest('button')) void arranca();
@@ -295,7 +308,37 @@ async function arranca(): Promise<void> {
   await pantallaEntera();
 }
 
-/** Soltar el volante a mitad: la tele se queda en pausa y se sigue tocando. */
+/** La carrera: se gira y se toca. Empieza y acaba cuando lo dice la tele. */
+function corre(): void {
+  limpia();
+  mando.g = mando.a = 0;
+  mando.c++;
+  mando.e = 'marcha';
+  let p = tele!.k![id];
+  const m = mandoCarrera(p, forma!.m, () => {
+    if (!p.o || p.o === 'abre' || p.x) return;
+    mando.l++;
+    navigator.vibrate?.(30);
+  });
+  const baja = forma!.guia(m.vista);
+  app.replaceChildren(m.vista);
+  const pinta = () => {
+    if (!corriendo()) return sala();
+    const q = tele!.k![id];
+    if (q.g > p.g) nota(q.d);
+    else if (q.o !== p.o && q.o && q.o !== 'abre') navigator.vibrate?.([20, 30, 20]);
+    p = q;
+    m.pinta(q, sinTele());
+  };
+  const t = setInterval(pinta, 50);
+  deja = () => {
+    clearInterval(t);
+    baja();
+  };
+  pinta();
+}
+
+/** Soltar el volante a mitad: la tele se queda en pausa y se sigue tocando. En la carrera, conduce la máquina. */
 function para(): void {
   if (mando.e !== 'marcha') return;
   mando.e = 'para';
@@ -383,6 +426,12 @@ async function inclinando(como?: 'otra vez' | 'solo'): Promise<void> {
           calla();
         };
       },
+      guia: (vista) => {
+        postura = acomoda(postura, v!);
+        vista.append(boton('Centrar', 'sec', () => (postura = centrar(postura, v!))));
+        alMover = (x) => (mando.g = leer(x, postura).giro);
+        return () => (alMover = null);
+      },
     });
   };
   const sabida = como === 'otra vez' ? null : guardada();
@@ -430,11 +479,11 @@ const MOVIL = (dentro: string) => `<svg viewBox="-98 -80 196 116" aria-hidden="t
 async function conDedo(): Promise<void> {
   localStorage.setItem(FORMA, 'dedo');
   await pantallaEntera();
-  preparado({ m: 'dedo', consejo: 'Izquierda, para girar; derecha, los pedales.', quita: () => undefined, sube: subeDedo });
+  preparado({ m: 'dedo', consejo: 'Izquierda, para girar; derecha, los pedales.', quita: () => undefined, sube: subeDedo, guia: (vista) => (vista.append(zonaDedo()), () => undefined) });
 }
 
-function subeDedo(): () => void {
-  const linea = el('div', 'linea');
+/** Donde se gira arrastrando el dedo. */
+function zonaDedo(): HTMLElement {
   // Se arrastra el dedo a los lados en cualquier punto de la zona: no hay que mirar dónde se toca.
   const bola = el('i');
   const zona = el('div', 'zona', el('span', '', '◀'), el('span', '', '▶'), bola);
@@ -467,7 +516,11 @@ function subeDedo(): () => void {
   };
   zona.addEventListener('pointerup', suelta);
   zona.addEventListener('pointercancel', suelta);
+  return zona;
+}
 
+function subeDedo(): () => void {
+  const linea = el('div', 'linea');
   const pisados = new Set<number>();
   const pedal = (texto: string, clase: string, valor: number) => {
     const p = el('div', `pedal ${clase}`, texto);
@@ -487,7 +540,7 @@ function subeDedo(): () => void {
     p.addEventListener('pointercancel', alza);
     return p;
   };
-  const vista = el('div', 'conduce dedo', linea, boton('Parar', '', para), zona, el('div', 'pedales', pedal('Freno', '', -1), pedal('Gas', 'gas', 1)));
+  const vista = el('div', 'conduce dedo', linea, boton('Parar', '', para), zonaDedo(), el('div', 'pedales', pedal('Freno', '', -1), pedal('Gas', 'gas', 1)));
   return conLinea(vista, linea, () => 'Arrastra el dedo a los lados para girar');
 }
 
@@ -521,13 +574,13 @@ function inicio(aviso = ''): void {
     el(
       'section',
       'hoja',
-      el('h1', '', 'El autobús de línea'),
+      el('h1', '', 'Tu móvil es el volante'),
       mal,
       campo,
       boton('Conducir inclinando el móvil', '', con(() => void (window.isSecureContext ? inclinando() : explica()))),
       ...(guardada() ? [boton('Enseñar otra vez los gestos', 'sec', con(() => void inclinando('otra vez')))] : []),
       boton('Con los dedos en la pantalla', 'sec', con(() => void conDedo())),
-      el('p', 'nota', 'Sin tocar los pedales va de paseo. Para recoger gente, frena junto a las paradas.'),
+      el('p', 'nota', 'Vale para el autobús y para la carrera. Se juega mirando la tele.'),
     ),
   );
 }

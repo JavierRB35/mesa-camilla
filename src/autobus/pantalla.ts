@@ -3,7 +3,6 @@
  * más pasajeros lleva. Al parar se ve también lo que ha medido: fluidez y retraso del móvil.
  */
 import './autobus.css';
-import { App as CapApp } from '@capacitor/app';
 import type { App, Screen } from '../app';
 import { play, setVolumes, unlockAudio } from '../core/audio';
 import { setVoice, speak, stop } from '../core/voice';
@@ -18,11 +17,12 @@ import { cruce, DE_VUELTA, EN_CIUDAD, DISGUSTO, distancia, elegido, faena, frase
 import { Linea, PLAZAS } from './linea';
 import { guinoEn } from './malla';
 import { Medidas } from './medidas';
+import { moviles } from './moviles';
 import { RECORRIDOS } from './recorridos';
 import { ABRE, PASO, Ruta, TOPES, type Tramo } from './ruta';
 import { type Lance, Trafico } from './trafico';
 import { Vista } from './vista';
-import { abrirVolante, type Envio, type Estado, type Faena } from './volante';
+import { type Envio, type Estado, type Faena } from './volante';
 
 /** Sin noticias del móvil durante este tiempo, el autobús frena solo. */
 const PERDIDO_MS = 700;
@@ -782,7 +782,7 @@ export function autobusScreen(app: App): Screen {
   el.addEventListener('keyup', tecla);
 
   espera();
-  abrirVolante(recibe).then(
+  moviles(recibe).then(
     (r) => {
       if (!el.isConnected) return r.cerrar();
       cerrar = r.cerrar;
@@ -800,7 +800,7 @@ export function autobusScreen(app: App): Screen {
     back: () => {
       if (fase === 'marcha') pausa();
       else if (fase === 'pausa') conFlechas() ? arranca() : reanuda();
-      else if (fase === 'espera') void CapApp.exitApp().catch(() => undefined);
+      else if (fase === 'espera') app.goHome();
       else espera();
     },
     destroy: () => {
