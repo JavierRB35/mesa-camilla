@@ -12,11 +12,12 @@ import { button, fromHtml, h, setText } from '../ui/dom';
 import { focusFirst } from '../ui/nav';
 import { Camino } from './camino';
 import { FLECHA_GPS, VOLANTE } from './dibujo';
-import { arruga, DICE_ESTADO, estado as chapa, multa, parte } from './danos';
+import { arruga, DICE_ESTADO, enEuros, estado as chapa, multa, parte, taller } from './danos';
 import { type Ayuda, AYUDAS, enCampo, nuevoAutobus, paso } from './fisica';
 import { cruce, DE_VUELTA, DISGUSTO, distancia, elegido, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
 import { Linea, PLAZAS } from './linea';
 import { Medidas } from './medidas';
+import { RECORRIDOS } from './recorridos';
 import { ABRE, PASO, Ruta, TOPES, type Tramo } from './ruta';
 import { type Lance, Trafico } from './trafico';
 import { Vista } from './vista';
@@ -31,13 +32,18 @@ const ANCHOS = [1920, 1600, 1280, 960];
 const LENTO_MS = 18.5;
 const FLECHAS = 'flechas';
 const MAX_JUGADORES = 8;
+/** Lo que se queda como poco en la tele el resultado de cada uno. */
+const LEER_MS = 7000;
+/** Segundos hasta que arranca solo: al empezar la ronda, y al seguir después de una pausa. */
+const SALE = 5;
+const SIGUE = 3;
 
 interface Jugador {
   id: string;
   nombre: string;
   visto: number;
   envio: Envio | null;
-  hecho: { puntos: number; entregados: number; contentos: number; multa: number; parte: string } | null;
+  hecho: { puntos: number; entregados: number; contentos: number; multa: number; taller: number; parte: string } | null;
 }
 
 const AYUDA = 'mc.autobus.ayuda';
@@ -50,6 +56,20 @@ const AYUDA_QUE: Record<Ayuda, string> = {
 
 const mayus = (s: string) => s[0].toUpperCase() + s.slice(1);
 const semilla = () => 1 + Math.floor(Math.random() * 1e6);
+
+const CUAL = 'mc.autobus.ruta';
+const VISTAS = 'mc.autobus.vistas';
+/** La ruta elegida o, si es sorpresa, una de las que hace más que no salen: antes de repetir, pasan todas. */
+function otraRuta(): Ruta {
+  const elegida = localStorage.getItem(CUAL);
+  if (RECORRIDOS.some((r) => r.clave === elegida)) return new Ruta(semilla(), elegida!);
+  const vistas = (localStorage.getItem(VISTAS) ?? '').split(',').filter((c) => RECORRIDOS.some((r) => r.clave === c));
+  let quedan = RECORRIDOS.filter((r) => !vistas.includes(r.clave));
+  if (!quedan.length) quedan = RECORRIDOS.filter((r) => r.clave !== vistas[vistas.length - 1]);
+  const { clave } = quedan[Math.floor(Math.random() * quedan.length)];
+  localStorage.setItem(VISTAS, [...(vistas.length >= RECORRIDOS.length ? [] : vistas), clave].join());
+  return new Ruta(semilla(), clave);
+}
 
 export function autobusScreen(app: App): Screen {
   const canvas = h('canvas');
@@ -71,7 +91,7 @@ export function autobusScreen(app: App): Screen {
   let golpes = 0;
   let vibra = 0;
   let ayuda: Ayuda = AYUDAS.find((a) => a === localStorage.getItem(AYUDA)) ?? 'poca';
-  vista.nueva(ruta.clima);
+  vista.nueva(ruta.clima, ruta.recorrido.fondo);
   let cerrar: (() => void) | null = null;
   let cuenta: ((e: Estado) => void) | null = null;
   let raf = 0;
@@ -88,6 +108,13 @@ export function autobusScreen(app: App): Screen {
   let fase: Estado['f'] = 'espera';
   /** Última vez de conducir que ya no vale: hay que volver a tocar el móvil para arrancar. */
   let gastada = -1;
+  /** Hasta cuándo se queda puesto el resultado del que acaba de conducir, para que dé tiempo a leerlo. */
+  let leido = 0;
+  let relevo = 0;
+  /** Cuenta atrás para arrancar: su temporizador, cuándo acaba y los segundos que se han dicho. */
+  let tic = 0;
+  let sale = 0;
+  let faltan: number | undefined;
   /** Lo que han hecho los que miran en este turno: última atendida de cada uno y cuándo pueden otra vez. */
   let faenas: Estado['o'] = {};
   const listas = new Map<string, number>();
@@ -105,7 +132,7 @@ export function autobusScreen(app: App): Screen {
   const avisa = () => {
     const p: Record<string, number> = {};
     for (const j of jugadores.values()) if (j.hecho) p[j.id] = j.hecho.puntos;
-    cuenta?.({ f: fase, v: turno, id: fase === 'espera' ? '' : (orden[toca] ?? ''), n: quien()?.nombre ?? '', p, g: golpes, d: vibra, o: faenas });
+    cuenta?.({ f: fase, v: turno, id: fase === 'espera' ? '' : (orden[toca] ?? ''), n: quien()?.nombre ?? '', p, g: golpes, d: vibra, o: faenas, ...(faltan !== undefined && { s: faltan }) });
   };
 
   // ---------- Encima de la carretera ----------
@@ -170,6 +197,17 @@ export function autobusScreen(app: App): Screen {
     return { b, que };
   };
 
+  /** Ruta fija, o sorpresa. */
+  const ajusteRuta = () => {
+    const claves = ['', ...RECORRIDOS.map((r) => r.clave)];
+    const texto = () => `Ruta: ${RECORRIDOS.find((r) => r.clave === localStorage.getItem(CUAL))?.titulo ?? 'sorpresa'}`;
+    const b = button(texto(), () => {
+      localStorage.setItem(CUAL, claves[(claves.indexOf(localStorage.getItem(CUAL) ?? '') + 1) % claves.length]);
+      setText(b, texto());
+    }, { cls: 'sec' });
+    return b;
+  };
+
   const pintaLista = () => {
     if (fase !== 'espera') return;
     const l = [...jugadores.values()].filter((j) => j.id !== FLECHAS);
@@ -184,6 +222,8 @@ export function autobusScreen(app: App): Screen {
   };
 
   const espera = () => {
+    clearTimeout(relevo);
+    noCuentes();
     fase = 'espera';
     turno++;
     for (const j of jugadores.values()) j.hecho = null;
@@ -198,7 +238,7 @@ export function autobusScreen(app: App): Screen {
       h('p', { class: 'reglas' }, 'Por turnos de dos minutos: recoge gente, déjala donde pide y llega al destino. Contentos valen doble y los golpes restan. Los que miran le ponen vacas, obras y atascos.'),
       ajuste.que,
       lista,
-      h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => ronda([FLECHAS]), { cls: 'sec' }), ajuste.b),
+      h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => ronda([FLECHAS]), { cls: 'sec' }), ajuste.b, ajusteRuta()),
     );
     ensena();
     pintaLista();
@@ -210,7 +250,7 @@ export function autobusScreen(app: App): Screen {
     for (const j of jugadores.values()) j.hecho = null;
     orden = ids;
     toca = 0;
-    base = new Ruta(semilla());
+    base = otraRuta();
     anuncia();
   }
 
@@ -226,6 +266,35 @@ export function autobusScreen(app: App): Screen {
     return h('p', { class: 'medido' }, `${r.fps} fps · ${String(r.lentos).replace('.', ',')} % lentos · peor ${r.peor} ms · ${vista.ancho} × ${canvas.height}${r.envios ? ` · móvil ${r.retraso} ms (${r.retrasoMalo})` : ''}`);
   };
 
+  const resultado = (j: Jugador) => [h('h1', {}, `${j.nombre}: ${enPuntos(j)}`), cifras(j), factura(j), medido()];
+  const enPuntos = (j: Jugador) => (j.hecho!.puntos === 1 ? '1 punto' : `${j.hecho!.puntos} puntos`);
+
+  function noCuentes(): void {
+    clearInterval(tic);
+    tic = 0;
+    faltan = undefined;
+  }
+  /** Arranca solo al cabo de unos segundos, en cuanto el móvil de quien conduce esté preparado. */
+  function cuentaAtras(seg: number): void {
+    noCuentes();
+    sale = performance.now() + seg * 1000;
+    const toca = panel.querySelector('.toca')!;
+    const pasa = () => {
+      const t = performance.now();
+      const j = quien();
+      const esta = conFlechas() || (!!j?.envio && j.envio.e !== 'hola' && t - j.visto < PERDIDO_MS);
+      if (!esta) sale = Math.max(sale, t + SIGUE * 1000);
+      const antes = faltan;
+      faltan = esta ? Math.max(0, Math.ceil((sale - t) / 1000)) : undefined;
+      const vale = conFlechas() || (j?.envio?.e === 'marcha' && j.envio.c !== gastada);
+      if (faltan === 0 && vale) return arranca();
+      setText(toca, !esta ? `Esperando al móvil de ${j?.nombre ?? ''}…` : faltan ? `Arranca en ${faltan}…` : t - sale < 2500 ? '¡Vamos!' : 'Toca tu móvil para arrancar.');
+      if (faltan !== antes) avisa();
+    };
+    tic = window.setInterval(pasa, 200);
+    pasa();
+  }
+
   /** Le toca a alguien. Si acaba de conducir otro, su resultado va encima. */
   function anuncia(antesDe?: Jugador): void {
     fase = 'turno';
@@ -233,39 +302,57 @@ export function autobusScreen(app: App): Screen {
     const j = quien()!;
     gastada = j.envio?.c ?? -1;
     const sigue = conFlechas() ? button('Arrancar', () => arranca()) : null;
-    const previo = antesDe ? [h('h1', {}, `${antesDe.nombre}: ${antesDe.hecho!.puntos === 1 ? '1 punto' : `${antesDe.hecho!.puntos} puntos`}`), cifras(antesDe), factura(antesDe), medido()] : [];
+    leido = antesDe ? performance.now() + LEER_MS : 0;
     if (!antesDe) nueva();
     panel.className = 'panel paper corto';
     panel.replaceChildren(
-      ...previo,
+      ...(antesDe ? resultado(antesDe) : []),
       h(antesDe ? 'h2' : 'h1', {}, conFlechas() ? 'Conduces con las flechas' : `Le toca a ${j.nombre}`),
-      h('p', { class: 'reglas' }, conFlechas() ? 'Arriba acelera, abajo frena. Para subir gente, frena junto a la parada.' : 'Toca tu móvil para arrancar. Para subir gente, frena junto a la parada.'),
+      h('p', { class: 'destino' }, `${base.recorrido.titulo}.`),
+      ...(antesDe ? [] : [h('p', { class: 'reglas' }, `${conFlechas() ? 'Arriba acelera, abajo frena. ' : ''}Para subir gente, frena junto a la parada.`)]),
+      h('p', { class: 'toca' }),
       h('div', { class: 'abajo' }, ...(sigue ? [sigue] : []), button(sigue ? 'Volver' : 'Saltar su turno', () => (sigue ? espera() : siguiente()), { cls: 'sec' })),
     );
     ensena();
+    cuentaAtras(antesDe ? LEER_MS / 1000 : SALE);
   }
 
   function siguiente(antesDe?: Jugador): void {
     toca++;
+    noCuentes();
     if (toca < orden.length) return anuncia(antesDe);
-    final();
+    if (!antesDe || orden.length < 2) return final();
+    // El último también ve su factura antes de saber quién gana.
+    fase = 'final';
+    panel.className = 'panel paper corto';
+    panel.replaceChildren(...resultado(antesDe), h('div', { class: 'abajo' }, button('Ver quién gana', () => final())));
+    ensena();
+    relevo = window.setTimeout(() => final(), LEER_MS + 2000);
   }
 
   function final(): void {
+    clearTimeout(relevo);
     fase = 'final';
     const l = orden.map((id) => jugadores.get(id)!).filter((j) => j?.hecho).sort((a, b) => b.hecho!.puntos - a.hecho!.puntos || b.hecho!.entregados - a.hecho!.entregados);
     if (!l.length) return espera();
     const primeros = l.filter((j) => j.hecho!.puntos === l[0].hecho!.puntos && j.hecho!.entregados === l[0].hecho!.entregados);
-    const titulo = l.length === 1 ? `${l[0].hecho!.puntos} puntos` : primeros.length > 1 ? `Empatan ${primeros.map((j) => j.nombre).join(' y ')}` : `Gana ${l[0].nombre}`;
+    const titulo = l.length === 1 ? enPuntos(l[0]) : primeros.length > 1 ? `Empatan ${primeros.map((j) => j.nombre).join(' y ')}` : `Gana ${l[0].nombre}`;
     panel.className = 'panel paper';
     panel.replaceChildren(
       h('h1', {}, titulo),
-      ...(l.length === 1 ? [cifras(l[0]), factura(l[0])] : [h('dl', {}, ...l.flatMap((j) => [h('dt', {}, `${j.nombre} · ${j.hecho!.entregados} pasajeros`), h('dd', {}, String(j.hecho!.puntos))]))]),
+      ...(l.length === 1 ? [cifras(l[0]), factura(l[0])] : [h('dl', {}, ...l.flatMap((j) => [h('dt', {}, j.nombre), h('dd', { class: 'taller' }, j.hecho!.taller ? `Taller: ${enEuros(j.hecho!.taller)}` : 'Ni un rasguño'), h('dd', {}, enPuntos(j))]))]),
+      ...(l.length > 1 && roto(l) ? [h('p', { class: 'reglas' }, roto(l))] : []),
       medido(),
       h('div', { class: 'abajo' }, button('Otra vez', () => ronda(orden.filter((id) => jugadores.has(id)))), button('Cambiar jugadores', () => espera(), { cls: 'sec' })),
     );
     ensena();
     if (l.length > 1) speak(primeros.length > 1 ? 'Empate. Habrá que repetir.' : `Gana ${l[0].nombre}, con ${l[0].hecho!.puntos} puntos.`, 'jugada');
+  }
+
+  /** El que más factura trae del taller, si hay uno solo. */
+  function roto(l: Jugador[]): string {
+    const [a, b] = [...l].sort((x, y) => y.hecho!.taller - x.hecho!.taller);
+    return !a.hecho!.taller || a.hecho!.taller === b.hecho!.taller ? '' : `Premio a la chatarra: ${a.nombre}.`;
   }
 
   function pausa(): void {
@@ -280,19 +367,16 @@ export function autobusScreen(app: App): Screen {
     panel.className = 'panel paper corto';
     panel.replaceChildren(
       h('h1', {}, 'En pausa'),
-      h('p', { class: 'reglas' }, conFlechas() ? 'El tiempo está parado.' : `El tiempo está parado. ${quien()?.nombre ?? ''} puede seguir tocando su móvil.`),
+      h('p', { class: 'reglas toca' }, conFlechas() ? 'El tiempo está parado.' : `El tiempo está parado. ${quien()?.nombre ?? ''} puede seguir tocando su móvil.`),
       ajuste.que,
       medido(),
       h('div', { class: 'abajo' }, button(conFlechas() ? 'Seguir' : 'Seguir jugando', () => (conFlechas() ? arranca() : reanuda())), ajuste.b, button('Acabar el turno', () => acaba(), { cls: 'sec' })),
     );
     ensena();
   }
-  /** Con móvil se sigue desde el móvil: si aún manda, basta con aceptar lo que mande. */
+  /** Desde la tele también se sigue: da un momento para coger el móvil y arranca solo. */
   function reanuda(): void {
-    gastada = -1;
-    const j = quien();
-    if (j?.envio?.e === 'marcha' && performance.now() - j.visto < PERDIDO_MS) arranca();
-    else setText(panel.querySelector('.reglas')!, 'Toca el móvil para seguir.');
+    if (!tic) cuentaAtras(SIGUE);
   }
 
   function ensena(): void {
@@ -312,7 +396,7 @@ export function autobusScreen(app: App): Screen {
     bus = nuevoAutobus();
     trafico = new Trafico(ruta);
     linea = new Linea(ruta, ayuda === 'mucha');
-    vista.nueva(ruta.clima);
+    vista.nueva(ruta.clima, ruta.recorrido.fondo);
     medidas = new Medidas();
     visitado = -1;
     faenas = {};
@@ -330,6 +414,7 @@ export function autobusScreen(app: App): Screen {
   // ---------- En marcha ----------
   function arranca(): void {
     if (fase !== 'turno' && fase !== 'pausa') return;
+    noCuentes();
     if (fase === 'turno') nueva();
     fase = 'marcha';
     antes = 0;
@@ -349,7 +434,7 @@ export function autobusScreen(app: App): Screen {
     cancelAnimationFrame(raf);
     medidas.corta();
     if (!j) return espera();
-    j.hecho = { puntos: linea.puntos, entregados: linea.entregados, contentos: linea.contentos, multa: linea.multa, parte: parte(dados, dano, frases) };
+    j.hecho = { puntos: linea.puntos, entregados: linea.entregados, contentos: linea.contentos, multa: linea.multa, taller: taller(dados), parte: parte(dados, dano, frases) };
     fase = 'turno';
     siguiente(j);
   }
@@ -501,6 +586,11 @@ export function autobusScreen(app: App): Screen {
     for (const x of linea.noticias()) {
       const dice = frase(x, frases++, ruta);
       if (x.que === 'puertas') play('door');
+      if (x.que === 'foto' && x.como === 'hecha') {
+        play('clonc');
+        rotulo = '¡Foto!';
+        quitaRotulo = t + 1600;
+      }
       // Liado, no acierta ni una parada.
       if (dice && !(lio && x.que === 'cerca')) di(dice, x.que === 'fin' || x.que === 'queda' ? 'fuerte' : 'jugada');
       if (x.que === 'arranca' && x.bajan) {
@@ -585,6 +675,8 @@ export function autobusScreen(app: App): Screen {
                 ? '¡Cuidado, vacas!'
                 : linea.autoestop(bus) < 130
                   ? 'Van a dedo: pasa despacio'
+                  : linea.foto(bus) < 130
+                    ? '¡Foto! Pasa despacio'
                   : cerca
                   ? linea.distancia(bus) < linea.frenar(bus)
                     ? '¡Frena!'
@@ -623,7 +715,10 @@ export function autobusScreen(app: App): Screen {
       return;
     }
     if (e.e === 'marcha') {
-      if ((fase === 'turno' || fase === 'pausa') && e.c !== gastada) arranca();
+      if ((fase === 'turno' || fase === 'pausa') && e.c !== gastada) {
+        // Quien toca su móvil no espera a la cuenta, salvo que aún se esté leyendo la factura del anterior.
+        if (fase === 'pausa' || performance.now() >= leido) arranca();
+      }
       if (fase === 'marcha') medidas.llega(j.visto, e.r, puente);
     } else if (fase === 'marcha' && !linea.fin) pausa();
   }
@@ -677,6 +772,8 @@ export function autobusScreen(app: App): Screen {
       fase = 'espera';
       cancelAnimationFrame(raf);
       clearInterval(poda);
+      clearTimeout(relevo);
+      noCuentes();
       cerrar?.();
       void stop();
       vista.destruir();

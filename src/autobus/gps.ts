@@ -33,7 +33,9 @@ const PASADA = [
   'Recalculando. Y los que querían bajar, también.',
 ];
 const LIBRE = ['Seguimos. Ahí no quería bajar nadie, menos mal.', 'Se quedan en tierra. Mañana pasa otro.'];
-const SALE = ['¡Al fin! Llevaban ahí desde el martes.', 'Todos dentro. Agárrense, que conduce quien conduce.', 'En marcha. Que nadie coma pipas.'];
+const PIDE = ['Los turistas quieren una foto en el mirador. Despacio.', 'Piden otra foto. Levante el pie, que sale movida.', 'Mirador a la vista. Todos al mismo lado del autobús.'];
+const HECHA_FOTO = ['Clic. Doscientas fotos y todas iguales.', 'Preciosa. Ha salido el dedo.'];
+const MOVIDA = ['Ha salido movida. Quieren hablar con el encargado.', 'Tienen una foto estupenda de un quitamiedos.'];
 
 /** Una frase por suceso; `n` va cambiando la elegida para no repetirse. */
 export function frase(x: Suceso, n: number, ruta: Ruta): string {
@@ -41,14 +43,18 @@ export function frase(x: Suceso, n: number, ruta: Ruta): string {
   const de = (l: string[]) => l[n % l.length];
   switch (x.que) {
     case 'sale':
-      return `Destino: ${paradas[destino].nombre}. Tiene dos minutos.`;
+      return `${ruta.recorrido.titulo}. Tiene dos minutos.`;
     case 'cerca': {
       if (x.parada === destino) return `En doscientos metros llega ${a(paradas[destino].nombre)}.`;
       const g = gente(x.bajan, x.suben);
       return `En doscientos metros, ${paradas[x.parada].nombre}.${g ? ` ${mayus(g)}.` : ' Va lleno: no cabe nadie.'}`;
     }
+    case 'puertas':
+      return paradas[x.parada].dice;
+    case 'foto':
+      return x.como === 'pide' ? de(PIDE) : x.como === 'hecha' ? de(HECHA_FOTO) : de(MOVIDA);
     case 'arranca':
-      return x.suben ? de(SALE) : '';
+      return '';
     case 'pasada':
       return x.bajaban ? de(PASADA) : de(LIBRE);
     case 'autoestop':

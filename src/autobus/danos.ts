@@ -31,13 +31,16 @@ const REMATES = [
   ['El mecánico se ha sentado antes de mirar.', 'Más la cinta americana, que ha sido mucha.'],
   ['Sale más barato comprar otro autobús.', 'El chatarrero ofrece doce euros y un botijo.'],
 ];
+/** Lo que cobra el taller. */
+export const taller = (golpes: Partial<Record<Lance, number>>): number => COSAS.reduce((a, [x, , , e]) => a + (golpes[x] ?? 0) * e, 0);
+export const enEuros = (n: number): string => `${String(n).replace(/\B(?=(\d{3})+$)/g, '.')}\u00a0€`;
+
 /** La factura del taller. `golpes` son los que se ha dado de cada clase. */
 export function parte(golpes: Partial<Record<Lance, number>>, dano: number, n: number): string {
   const hay = COSAS.filter(([x]) => golpes[x]);
   const remate = REMATES[hay.length ? Math.min(3, 1 + Math.floor(estado(dano) / 2.4)) : 0][n % 2];
   if (!hay.length) return `Parte de daños: ni un rasguño. ${remate}`;
   const l = hay.map(([x, uno, varios]) => (golpes[x] === 1 ? uno : `${NUM[golpes[x]!] ?? golpes[x]} ${varios}`));
-  const euros = hay.reduce((a, [x, , , e]) => a + golpes[x]! * e, 0);
   const lista = l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}` : l[0];
-  return `Parte de daños: ${lista}. Taller: ${String(euros).replace(/\B(?=(\d{3})+$)/g, '.')}\u00a0€. ${remate}`;
+  return `Parte de daños: ${lista}. Taller: ${enEuros(taller(golpes))}. ${remate}`;
 }

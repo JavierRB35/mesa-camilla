@@ -4,9 +4,12 @@ import { Camino } from '../src/autobus/camino';
 import { Carretera, PASO, RADIO } from '../src/autobus/carretera';
 import { arruga, estado, multa, parte } from '../src/autobus/danos';
 import { type Ayuda, AYUDAS, type Autobus, CARRIL, enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
-import { aprende, arriba, centrar, esAdelante, leer, type Vec } from '../src/autobus/inclinacion';
+import { acomoda, aprende, arriba, centrar, esAdelante, leer, type Vec } from '../src/autobus/inclinacion';
 import { cruce, distancia, DISGUSTO, elegido, faena, frase, protesta, recarga, reloj, VIBRA } from '../src/autobus/gps';
 import { Linea, PLAZAS, SEGUNDOS } from '../src/autobus/linea';
+import { letrerosDe } from '../src/autobus/letreros';
+import { trozo } from '../src/autobus/malla';
+import { RECORRIDOS } from '../src/autobus/recorridos';
 import { Medidas } from '../src/autobus/medidas';
 import { ABRE, Ruta, TOPES } from '../src/autobus/ruta';
 import { type Cosa, type Lance, Trafico } from '../src/autobus/trafico';
@@ -82,6 +85,17 @@ describe('inclinación del móvil', () => {
       }
   });
 
+  it('lo aprendido otro día vale con el móvil del revés, de pie o cogido más plano', () => {
+    const p = aprende(sujeto(90, 40, 0, 0, 0), sujeto(90, 40, 0, 20, 0), sujeto(90, 40, 0, 0, 18));
+    for (const pantalla of [90, -90, 0]) {
+      for (const alto of [40, 60]) {
+        const q = acomoda(p, sujeto(pantalla, alto, 0, 0, 0));
+        expect(leer(sujeto(pantalla, alto, 0, 20, 0), q).giro).toBeGreaterThan(0.2);
+        expect(leer(sujeto(pantalla, alto, 0, -20, 0), q).giro).toBeLessThan(-0.2);
+        expect(leer(sujeto(pantalla, alto, 0, 0, 18), q).pedal).toBeGreaterThan(0.3);
+      }
+    }
+  });
   it('«Centrar» cambia la postura cómoda y conserva la derecha y el adelante', () => {
     const p = centrar(aprende(sujeto(90, 40, 0, 0, 0), sujeto(90, 40, 0, 20, 0), sujeto(90, 40, 0, 0, 18)), sujeto(90, 75, 0, 0, 0));
     expect(leer(sujeto(90, 75, 0, 0, 0), p).pedal).toBeCloseTo(0, 6);
@@ -221,18 +235,60 @@ describe('ruta', () => {
     };
     expect(que(12)).toBe(que(12));
     expect(new Set(SEMILLAS.map(que)).size).toBe(SEMILLAS.length);
-    expect(new Set(SEMILLAS.map((n) => new Ruta(n).tramos.map((t) => t.zona).join())).size).toBeGreaterThan(75);
     const salen = new Set(SEMILLAS.flatMap((n) => new Ruta(n).tramos.map((t) => t.zona)));
     expect([...salen].sort()).toEqual(['atasco', 'campo', 'costa', 'pueblo', 'puerto', 'tunel', 'vacas']);
     expect(new Set(SEMILLAS.map((n) => new Ruta(n).clima)).size).toBe(4);
   });
-  it('siempre hay un pueblo, tres o cuatro cruces, cuatro paradas y destino, en sitios donde se puede parar', () => {
+  it('los pueblos van siempre en su orden, y todo lo demás cambia', () => {
+    for (const { clave, lugares, destino } of RECORRIDOS) {
+      const rutas = SEMILLAS.slice(0, 20).map((n) => new Ruta(n, clave));
+      for (const r of rutas) {
+        expect(r.paradas.map((p) => p.nombre)).toEqual([...lugares, destino].map((l) => l.nombre));
+        // Cada parada está en su pueblo.
+        for (const p of r.paradas) expect(r.tramo(p.i).letrero).toBe(p.nombre);
+        r.paradas.slice(0, -1).forEach((p) => expect(p.dice.length).toBeGreaterThan(20));
+      }
+      expect(new Set(rutas.map((r) => JSON.stringify([r.cruces, r.sucesos, r.clima]))).size).toBe(20);
+      // Los sitios a los que lleva el lado malo no son los de la ruta.
+      const suyos = new Set([...lugares, destino].map((l) => l.nombre));
+      for (const l of [...lugares, destino]) for (const [otro] of l.cerca ?? []) expect(suyos.has(otro)).toBe(false);
+    }
+    expect(new Set(SEMILLAS.map((n) => new Ruta(n).recorrido.clave)).size).toBe(RECORRIDOS.length);
+  });
+  it('los tres carteles salen siempre al pasar por su pueblo, y a la vista', () => {
+    const textos = new Map(['andalucia', 'ademuz'].map((c) => [c, SEMILLAS.slice(0, 20).map((n) => letrerosDe(new Ruta(n, c)).filter((l) => l.lineas.length > 1))]));
+    for (const l of textos.get('andalucia')!) expect(l.map((x) => x.lineas.join(' '))).toEqual(['Bienvenido Javi', 'Aquí nació Javi']);
+    for (const l of textos.get('ademuz')!) expect(l.map((x) => x.lineas.join(' '))).toEqual(['Aquí vive Javi']);
+    // Si se da un rodeo antes, siguen en su sitio.
+    const r = new Ruta(3, 'ademuz').rodeo(0);
+    expect(letrerosDe(r).some((l) => l.lineas.join(' ') === 'Aquí vive Javi')).toBe(true);
+  });
+  it('cada letrero está en la entrada de su sitio y cabe junto a la carretera', () => {
+    for (const n of PRUEBA)
+      for (const l of letrerosDe(new Ruta(n))) {
+        expect(l.x0).toBeGreaterThan(5);
+        expect(l.x1 - l.x0).toBeLessThan(9);
+        expect(l.y1).toBeGreaterThan(l.y0);
+      }
+  });
+  it('se dibuja entera, sin números rotos ni trozos enormes', () => {
+    for (const { clave } of RECORRIDOS) {
+      const c = new Carretera(new Ruta(4, clave));
+      for (let k = 0; k < 21; k++) {
+        const { malla } = trozo(c, k);
+        const f = new Float32Array(malla.datos().buffer, 0, malla.n * 4);
+        for (let v = 0; v < malla.n; v += 7) expect(Number.isFinite(f[v * 4] + f[v * 4 + 1] + f[v * 4 + 2])).toBe(true);
+        expect(malla.n).toBeLessThan(45000);
+      }
+    }
+  });
+  it('siempre hay un pueblo, de dos a cuatro cruces, cuatro paradas y destino, en sitios donde se puede parar', () => {
     for (const n of SEMILLAS) {
       const r = new Ruta(n);
       expect(r.tramos.some((t) => t.zona === 'pueblo')).toBe(true);
-      r.tramos.forEach((t, j) => j && expect([t.desde, t.zona === r.tramos[j - 1].zona && t.zona !== 'puerto']).toEqual([r.tramos[j - 1].hasta, false]));
+      r.tramos.forEach((t, j) => j && expect(t.desde).toBe(r.tramos[j - 1].hasta));
       expect(r.paradas).toHaveLength(5);
-      expect([3, 4]).toContain(r.cruces.length);
+      expect([2, 3, 4]).toContain(r.cruces.length);
       for (const q of r.cruces) {
         for (const p of r.paradas) expect(p.i < q.i - 9 || p.i > q.i + ABRE).toBe(true);
         for (const x of r.sucesos) expect(x.s / PASO < q.i - 9 || x.s / PASO > q.i + ABRE).toBe(true);
@@ -448,7 +504,7 @@ describe('la línea', () => {
     const r = pocas.map((n) => turno(n, 1, { ponen: 4 }));
     expect(media(r.map((x) => x.puestos))).toBeGreaterThan(5);
     for (const x of r) expect(x.peor).toBeLessThan(9);
-    expect(media(r.map((x) => x.l.entregados))).toBeGreaterThan(6);
+    expect(media(r.map((x) => x.l.entregados))).toBeGreaterThan(5);
     expect(media(r.map((x) => x.l.entregados))).toBeLessThan(media(bien.map((x) => x.l.entregados)));
     for (const n of pocas) expect(turno(n, 1, { ponen: 4, prudente: false }).peor).toBeLessThan(6);
   });

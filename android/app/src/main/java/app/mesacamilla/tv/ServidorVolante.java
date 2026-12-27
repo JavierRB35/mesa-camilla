@@ -83,6 +83,11 @@ final class ServidorVolante {
         return "https://" + ip + ":" + seguro.getLocalPort() + "/";
     }
 
+    /** La página normal pregunta a la segura si este móvil ya aceptó el aviso. */
+    private String origenSeguro() {
+        return "https://" + ip + ":" + seguro.getLocalPort();
+    }
+
     void cerrar() {
         cerrar(normal);
         cerrar(seguro);
@@ -215,7 +220,7 @@ final class ServidorVolante {
         return null;
     }
 
-    private static void responder(OutputStream out, int estado, String tipo, byte[] cuerpo, boolean guardar, boolean sigue) throws IOException {
+    private void responder(OutputStream out, int estado, String tipo, byte[] cuerpo, boolean guardar, boolean sigue) throws IOException {
         StringBuilder sb = new StringBuilder(256);
         sb.append("HTTP/1.1 ").append(estado).append(estado == 200 ? " OK" : estado == 204 ? " No Content" : " Error").append("\r\n");
         sb.append("Connection: ").append(sigue ? "keep-alive" : "close").append("\r\n");
@@ -225,7 +230,7 @@ final class ServidorVolante {
             sb.append("Content-Length: ").append(cuerpo.length).append("\r\n");
             sb.append("X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n");
             if (tipo.startsWith("text/html"))
-                sb.append("Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'\r\n");
+                sb.append("Content-Security-Policy: default-src 'self'; connect-src 'self' ").append(origenSeguro()).append("; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'\r\n");
         }
         sb.append("\r\n");
         // Todo de una vez: en dos escrituras serían dos paquetes.

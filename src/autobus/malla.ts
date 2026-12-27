@@ -2,204 +2,12 @@
 import { azar } from './azar';
 import type { Carretera } from './carretera';
 import { MEDIA } from './fisica';
-import type { Clima } from './ruta';
-
-export type Color = readonly [number, number, number];
-type V = readonly [number, number, number];
-
-const hex = (h: string): Color => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-/** Sol alto, por la izquierda y desde detrás. */
-const SOL = (() => {
-  const v = [-0.5, 0.78, 0.38];
-  const n = Math.hypot(...v);
-  return v.map((x) => x / n);
-})();
-
-/** Bytes por vértice: tres flotantes de posición y cuatro bytes de color. */
-export const BYTES = 16;
-
-/** Triángulos sueltos, listos para la gráfica. */
-export class Malla {
-  n = 0;
-  /** Si lo hay, lo que se pinta va en su sitio: x a la derecha, y arriba, z hacia atrás. */
-  marco: ((p: V) => V) | null = null;
-  private f: Float32Array;
-  private b: Uint8Array;
-
-  constructor(cap = 4096) {
-    this.f = new Float32Array(cap * 4);
-    this.b = new Uint8Array(this.f.buffer);
-  }
-
-  datos(): Uint8Array {
-    return this.b.subarray(0, this.n * BYTES);
-  }
-
-  private v(p: V, c: Color, luz: number): void {
-    if ((this.n + 1) * 4 > this.f.length) {
-      const g = new Float32Array(this.f.length * 2);
-      g.set(this.f);
-      this.f = g;
-      this.b = new Uint8Array(g.buffer);
-    }
-    this.f.set(p, this.n * 4);
-    for (let i = 0; i < 3; i++) this.b[this.n * BYTES + 12 + i] = Math.min(255, c[i] * luz);
-    this.b[this.n * BYTES + 15] = 255;
-    this.n++;
-  }
-
-  tri(p: V, q: V, r: V, c: Color, luz?: number): void {
-    if (this.marco) [p, q, r] = [this.marco(p), this.marco(q), this.marco(r)];
-    let l = luz;
-    if (l === undefined) {
-      const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
-      const w = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
-      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-      const d = (n[0] * SOL[0] + n[1] * SOL[1] + n[2] * SOL[2]) / (Math.hypot(n[0], n[1], n[2]) || 1);
-      l = 0.62 + 0.46 * Math.max(0, d);
-    }
-    this.v(p, c, l);
-    this.v(q, c, l);
-    this.v(r, c, l);
-  }
-
-  /** Cuatro esquinas en sentido contrario al reloj, vistas desde fuera. */
-  cuad(p: V, q: V, r: V, s: V, c: Color, luz?: number): void {
-    this.tri(p, q, r, c, luz);
-    this.tri(p, r, s, c, luz);
-  }
-
-  /** Cuatro esquinas con un color abajo (las dos primeras) y otro arriba. */
-  degradado(p: V, q: V, r: V, s: V, abajo: Color, arriba: Color): void {
-    this.v(p, abajo, 1);
-    this.v(q, abajo, 1);
-    this.v(r, arriba, 1);
-    this.v(p, abajo, 1);
-    this.v(r, arriba, 1);
-    this.v(s, arriba, 1);
-  }
-
-  /** Caja de lados `x0..x1`, `y0..y1`, `z0..z1` (sin la cara de abajo). */
-  caja(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: Color): void {
-    this.cuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], c);
-    this.cuad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], c);
-    this.cuad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], c);
-    this.cuad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], c);
-    this.cuad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], c);
-  }
-
-  /** Mueve y tiñe lo ya pintado, vértice a vértice. */
-  cambia(mueve: (p: V) => V, tine: (p: V, c: Color) => Color): void {
-    for (let i = 0; i < this.n; i++) {
-      const p: V = [this.f[i * 4], this.f[i * 4 + 1], this.f[i * 4 + 2]];
-      const j = i * BYTES + 12;
-      this.b.set(tine(p, [this.b[j], this.b[j + 1], this.b[j + 2]]), j);
-      this.f.set(mueve(p), i * 4);
-    }
-  }
-
-  /** Dos conos pegados por la base: copas de árbol. */
-  copa(x: number, y: number, z: number, r: number, abajo: number, alto: number, c: Color, lados = 6): void {
-    for (let i = 0; i < lados; i++) {
-      const a = (i / lados) * Math.PI * 2;
-      const b = ((i + 1) / lados) * Math.PI * 2;
-      const p: V = [x + Math.cos(a) * r, y, z - Math.sin(a) * r];
-      const q: V = [x + Math.cos(b) * r, y, z - Math.sin(b) * r];
-      this.tri(p, q, [x, y + alto, z], c);
-      if (abajo > 0) this.tri(q, p, [x, y - abajo, z], c);
-    }
-  }
-}
-
-const ASFALTO = [hex('#6b6a6e'), hex('#646367')];
-const RAYA = hex('#f4efe2');
-const ARCEN = hex('#b9a27c');
-const CUNETA = [hex('#a9a05a'), hex('#9c9a55')];
-/** Campos: trigo, olivar, barbecho rojizo, viña y rastrojo. */
-const CAMPOS = [hex('#dcb75c'), hex('#b3a35c'), hex('#c2794a'), hex('#93a352'), hex('#cda866')];
-const OLIVO = [hex('#7f9063'), hex('#74875a'), hex('#8a9a6c')];
-const CIPRES = hex('#3f6b45');
-const TRONCO = hex('#7a5a40');
-const POSTE = hex('#f5f1e6');
-const NEGRO = hex('#2d2a2b');
-const AZUL = hex('#2a5caa');
-const CAL = hex('#f7f1e3');
-const TEJA = hex('#bf6a45');
-
-const NIEVE = hex('#e2e8f1');
-const ROCA = [hex('#8b8791'), hex('#7d7a86')];
-/** Ventanas encendidas: pasado por la luz de la noche, un amarillo cálido. */
-const LUZ: Color = [255, 226, 96];
-const MAR = [hex('#3f93b8'), hex('#4a9dc0')];
-const ARENA = [hex('#ecd6a0'), hex('#e6ce95')];
-const PALMA = [hex('#4f8f4a'), hex('#5f9f50')];
-const PASTO = [hex('#8fae55'), hex('#86a650')];
-const ACERA = [hex('#cfc7b8'), hex('#c6bdad')];
-const PINO = hex('#3d5f52');
-const PIEDRA = hex('#a79f94');
-const FACHADAS = [CAL, CAL, hex('#f1dcae'), hex('#efc9a8'), hex('#e9e3d4'), hex('#d9b48a')];
-const PUERTAS = [hex('#5c4632'), hex('#3c6a55'), hex('#3a5f8a'), hex('#7b2f35')];
-const FIESTA = [hex('#e2483d'), hex('#f3c33c'), hex('#3f8fc4'), hex('#4fa15a')];
-
-const mezcla = (a: Color, b: Color, t: number): Color => (t <= 0 ? a : t >= 1 ? b : [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
-
-/** Coloca lo que se pinte en `o`, mirando hacia `rumbo`. */
-const marcoEn = (o: V, rumbo: number) => {
-  const [sn, cs] = [Math.sin(rumbo), Math.cos(rumbo)];
-  return (p: V): V => [o[0] + cs * p[0] - sn * p[2], o[1] + p[1], o[2] + sn * p[0] + cs * p[2]];
-};
-
-/** Cara que mira a la carretera desde el lado `lado` (la de la derecha mira a la izquierda). */
-function cara(m: Malla, lado: number, d: number, y0: number, y1: number, z0: number, z1: number, c: Color, luz?: number): void {
-  const x = lado * d;
-  if (lado > 0) m.cuad([x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0], c, luz);
-  else m.cuad([x, y0, z1], [x, y0, z0], [x, y1, z0], [x, y1, z1], c, luz);
-}
-
-/** Casa de pueblo pegada a la acera. `q` la hace distinta de las demás. */
-function casa(m: Malla, lado: number, largo: number, q: number, q2: number, noche: boolean): void {
-  const [d, fondo, alto] = [8.3, 8, 5.4 + Math.floor(q * 3) * 1.1];
-  const [z0, z1] = [-largo / 2, largo / 2];
-  const pared = FACHADAS[Math.floor(q2 * FACHADAS.length)];
-  const [x0, x1] = lado > 0 ? [d, d + fondo] : [-d - fondo, -d];
-  const medio = (x0 + x1) / 2;
-  cara(m, lado, d, -0.6, alto, z0, z1, pared);
-  cara(m, lado, d - 0.04, -0.6, 0.9, z0, z1, mezcla(pared, TRONCO, 0.35));
-  m.cuad([x0, -0.6, z1], [x1, -0.6, z1], [x1, alto, z1], [x0, alto, z1], pared);
-  m.cuad([x1, -0.6, z0], [x0, -0.6, z0], [x0, alto, z0], [x1, alto, z0], pared);
-  m.tri([x0, alto, z1], [x1, alto, z1], [medio, alto + 1.9, z1], pared);
-  m.tri([x1, alto, z0], [x0, alto, z0], [medio, alto + 1.9, z0], pared);
-  m.cuad([x0 - 0.4, alto - 0.1, z0], [x0 - 0.4, alto - 0.1, z1], [medio, alto + 2, z1], [medio, alto + 2, z0], TEJA);
-  m.cuad([x1 + 0.4, alto - 0.1, z1], [x1 + 0.4, alto - 0.1, z0], [medio, alto + 2, z0], [medio, alto + 2, z1], TEJA);
-  const puerta = PUERTAS[Math.floor(q * 97) % PUERTAS.length];
-  const h = q2 < 0.5 ? -1 : 1;
-  // De noche, luz en unas cuantas ventanas.
-  const vidrio = (j: number) => (noche && (q * 31 + q2 * 17 + j * 0.37) % 1 < 0.6 ? LUZ : puerta);
-  cara(m, lado, d - 0.08, 0, 2.3, h * 2.6 - 0.65, h * 2.6 + 0.65, puerta, 0.95);
-  for (const z of [-h * 0.6, -h * 3.6]) cara(m, lado, d - 0.08, 1.1, 2.3, z - 0.6, z + 0.6, vidrio(z), noche ? 1 : 0.75);
-  for (const z of [-3.6, 0, 3.6]) {
-    cara(m, lado, d - 0.08, 3.5, 4.9, z - 0.6, z + 0.6, vidrio(z + 5), noche ? 1 : 0.75);
-    // Geranios en el balcón.
-    if (z !== 3.6 * h) cara(m, lado, d - 0.3, 3.2, 3.6, z - 0.75, z + 0.75, FIESTA[0], 0.95);
-  }
-}
-
-/** Iglesia con su campanario. */
-function iglesia(m: Malla, lado: number): void {
-  const x = lado * 17;
-  m.caja(x - 6, x + 6, -1, 9, -9, 7, PIEDRA);
-  m.cuad([x - 6.5, 8.9, -9], [x - 6.5, 8.9, 7], [x, 12.5, 7], [x, 12.5, -9], TEJA);
-  m.cuad([x + 6.5, 8.9, 7], [x + 6.5, 8.9, -9], [x, 12.5, -9], [x, 12.5, 7], TEJA);
-  m.tri([x - 6, 9, 7], [x + 6, 9, 7], [x, 12.3, 7], PIEDRA);
-  const t = lado * 12;
-  m.caja(t - 2.3, t + 2.3, -1, 17, 7, 11.6, PIEDRA);
-  m.caja(t - 2.6, t + 2.6, 12.4, 12.9, 6.7, 11.9, CAL);
-  cara(m, lado, 12 - 2.35, 13.6, 16, 8.5, 10.1, NEGRO, 1);
-  m.cuad([t - 0.8, 13.6, 11.65], [t + 0.8, 13.6, 11.65], [t + 0.8, 16, 11.65], [t - 0.8, 16, 11.65], NEGRO, 1);
-  const p: V = [t, 21.5, 9.3];
-  const e: V[] = [[t - 2.6, 17, 11.9], [t + 2.6, 17, 11.9], [t + 2.6, 17, 6.7], [t - 2.6, 17, 6.7]];
-  for (let i = 0; i < 4; i++) m.tri(e[i], e[(i + 1) % 4], p, TEJA);
-}
+import { ACERA, ARCEN, ARENA, ASFALTO, AZUL, CAL, CAMPOS, cara, CIPRES, type Color, CUNETA, FACHADAS, FIESTA, hex, LUZ, Malla, MAR, marcoEn, mezcla, NEGRO, NIEVE, OLIVO, PALMA, PASTO, PIEDRA, PINO, POSTE, PUERTAS, RAYA, ROCA, TEJA, TRONCO, type V } from './formas';
+export { BYTES, type Color, Malla } from './formas';
+import { casa, chalet, hito, HUECO_HITO, mirador } from './hitos';
+import { flamencos, nube, planta, SAL, SALADA, type Sitio, TIERRA } from './plantas';
+import type { Recorrido } from './recorridos';
+import type { Clima, Tramo } from './ruta';
 
 /** Una vaca mirando hacia −z. Con `come`, la cabeza en la hierba. */
 export function vaca(m: Malla, pelo: number, come = false): void {
@@ -218,7 +26,7 @@ export function vaca(m: Malla, pelo: number, come = false): void {
 }
 
 /** Marquesina con su poste, a la derecha de la carretera. */
-function marquesina(m: Malla, destino: boolean, noche: boolean): void {
+function marquesina(m: Malla, destino: boolean): void {
   const [x0, x1] = [6.1, 7.5];
   const AMARILLO = hex('#f3c33c');
   // Suelo, y la bahía pintada de amarillo.
@@ -233,15 +41,6 @@ function marquesina(m: Malla, destino: boolean, noche: boolean): void {
   m.cuad([4.6, 3.1, 3.9], [6.1, 3.1, 3.9], [6.1, 4.6, 3.9], [4.6, 4.6, 3.9], destino ? FIESTA[0] : AZUL, 1);
   m.cuad([4.85, 3.5, 3.95], [5.85, 3.5, 3.95], [5.85, 4.3, 3.95], [4.85, 4.3, 3.95], RAYA, 1);
   for (const x of [5.0, 5.4]) m.cuad([x, 3.85, 3.98], [x + 0.3, 3.85, 3.98], [x + 0.3, 4.18, 3.98], [x, 4.18, 3.98], destino ? FIESTA[0] : AZUL, 1);
-  if (!destino) return;
-  // El destino: el edificio grande al que va todo el mundo.
-  const ROSA = hex('#f2b8a8');
-  m.caja(13, 27, -1.5, 9, -16, 10, ROSA);
-  m.caja(12.6, 27.4, 9, 9.6, -16.4, 10.4, CAL);
-  m.caja(17, 23, 9.6, 13, -6, 2, ROSA);
-  m.caja(16.6, 23.4, 13, 13.5, -6.4, 2.4, CAL);
-  for (let z = -14; z < 10; z += 3.4) for (const y of [1, 5.2]) cara(m, 1, 12.95, y, y + 2.4, z - 0.8, z + 0.8, noche ? LUZ : AZUL, noche ? 1 : 0.9);
-  for (let x = 14.5; x < 27; x += 3) for (const y of [1, 5.2]) m.cuad([x - 0.7, y, 10.05], [x + 0.7, y, 10.05], [x + 0.7, y + 2.4, 10.05], [x - 0.7, y + 2.4, 10.05], noche ? LUZ : AZUL, noche ? 1 : 0.9);
 }
 
 /** Alguien de pie, mirando hacia −z. */
@@ -399,6 +198,18 @@ function portico(m: Malla): void {
   }
 }
 
+/** Los monumentos de un tramo; en un pueblo sin nada propio, su iglesia. */
+const hitosDe = (t: Tramo): NonNullable<Tramo['hitos']> => t.hitos ?? (t.zona === 'pueblo' && t.hasta - t.desde >= 24 ? [['iglesia', -1, Math.round((t.hasta - t.desde) * 0.6)]] : []);
+/** En qué punto del pueblo está la casa del letrero (siempre a la derecha), y cuál es. */
+export function guinoEn(t: Tramo): { k: number; donde: 'cartel' | 'casa' | 'chalet'; texto: string } | null {
+  if (!t.guino) return null;
+  const { donde, texto } = t.guino;
+  const chalets = t.hitos?.find(([que]) => que === 'chalets')?.[2] ?? 0;
+  // Las casas van cada tres puntos.
+  const k = donde === 'cartel' ? 4 : donde === 'casa' ? 16 : chalets + ((1 - (chalets % 3) + 3) % 3);
+  return { k, donde, texto };
+}
+
 /** Un trozo de carretera con su campo, en coordenadas relativas a su primer punto. Antes de `desde` no pinta nada. */
 export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; origen: V } {
   const m = new Malla(9000);
@@ -422,16 +233,24 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
     const tope = cabeEn(i, lado);
     if (LADOS[j] > tope) return sitio(i, tope * lado, tope > 16 ? -0.5 : tope > 5.6 ? -0.12 - (0.38 * (tope - 5.6)) / 10.4 : tope > MEDIA + 0.15 ? (-0.12 * (tope - MEDIA - 0.15)) / (5.6 - MEDIA - 0.15) : 0);
     // Donde el campo se encoge por la curva, los montes también: si no, salen picos.
-    const cabe = Math.min(1, Math.max(0, 0.8 / Math.max(1e-9, c.punto(i).k * lado * LADOS[j])));
+    // Bajan ya un poco antes de la curva, para que no quede una cresta suelta al entrar.
+    let cerrada = c.punto(i).k * lado;
+    if (j < 2) for (let d = 4; d < 32; d += 4) cerrada = Math.max(cerrada, Math.max(c.punto(Math.max(0, i - d)).k * lado, c.punto(i + d).k * lado) * (1 - d / 32));
+    const cabe = Math.min(1, Math.max(0, 0.8 / Math.max(1e-9, cerrada * LADOS[j])));
     const caida = [0, 0, -0.5, -0.12, 0, 0, 0][j];
     const llano = j === 0 ? ruido(i >> 2, lado * 7) * 16 - 3 : j === 1 ? ruido(i >> 1, lado * 5) * 3 - 0.8 : 0;
-    // En el puerto, monte a la derecha y barranco a la izquierda.
-    const n0 = ruta.nieve(i);
+    // En el puerto y en el volcán, monte a la derecha y barranco a la izquierda.
+    const volcan = ruta.volcan(i);
+    const n0 = Math.max(ruta.nieve(i), volcan);
+    // Lo de más abajo, en el volcán, es un mar de nubes.
+    if (volcan && lado < 0 && j < 2) return sitio(i, LADOS[j] * lado, caida + (llano * cabe * cabe) * (1 - volcan) + [-19, -13 + 4 * ruido(i >> 1, 77)][j] * volcan);
     // En la costa, a la izquierda, playa y mar.
     const mar = lado < 0 && j < 3 ? ruta.mar(i) : 0;
     if (mar) return sitio(i, (LADOS[j] + (j ? 0 : 260 * mar)) * lado, (caida + llano * cabe * cabe) * (1 - mar) + [-5.5, -5.2, -1.6][j] * mar);
     const ladera = n0 && j < 3 ? (lado > 0 ? [44 + 22 * ruido(i >> 2, 71), 15 + 7 * ruido(i >> 1, 73), 2.6][j] : [-30 + 14 * ruido(i >> 2, 75), -12 + 5 * ruido(i >> 1, 77), -2.4][j]) : 0;
-    return sitio(i, LADOS[j] * lado, caida + (llano * (1 - n0) + ladera * n0) * cabe * cabe);
+    // Entre curva y contracurva, un monte tan ancho asomaría como una aleta: en el volcán es más estrecho y más bajo.
+    const mengua = j === 0 && lado > 0 ? 1 - 0.5 * volcan : 1;
+    return sitio(i, (cerrada > 0 ? Math.min(LADOS[j] * mengua, 0.8 / cerrada) : LADOS[j] * mengua) * lado, caida + (llano * (1 - n0) + ladera * mengua * n0) * cabe * cabe);
   };
   // Un punto del suelo a `d` metros, para apoyar árboles y vacas en la ladera.
   const apoya = (i: number, lado: number, d: number): V => {
@@ -440,6 +259,9 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
     const [a, b, t] = [suelo(i, j, lado), suelo(i, j + 1, lado), (LADOS[j] - d) / (LADOS[j] - LADOS[j + 1])];
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   };
+
+  // Delante de un letrero no se planta nada: tiene que leerse.
+  const lee = (i: number) => ruta.tramos.some((t) => t.desde && t.letrero && i > t.desde - 9 && i < t.desde + (t.guino ? 8 : 3));
 
   for (let i = Math.max(i0, desde); i < i0 + TROZO; i++) {
     const p = c.punto(i);
@@ -506,15 +328,18 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
       }
     }
     for (const lado of tunel ? [] : [-1, 1]) {
-      const cultivo = zona === 'vacas' ? PASTO[(i >> 3) % 2] : CAMPOS[Math.floor(ruido(Math.floor(i / 20), 11 * lado + 3) * CAMPOS.length)];
+      const tierra = TIERRA[aqui.paisaje];
+      const cultivo = zona === 'vacas' ? PASTO[(i >> 3) % 2] : tierra[Math.floor(ruido(Math.floor(i / 20), 11 * lado + 3) * tierra.length)];
       const campo = mezcla(cultivo, ruido(i >> 1, lado * 79) < 0.22 ? ROCA[i % 2] : NIEVE, n1);
       const surco = 0.95 + 0.08 * (i % 2);
-      const orilla = pueblo ? ACERA[(i >> 1) % 2] : mezcla(CUNETA[i % 2], NIEVE, n1);
+      const orilla = pueblo ? ACERA[(i >> 1) % 2] : mezcla(mezcla(CUNETA[i % 2], cultivo, 0.45), NIEVE, n1);
       const playa = lado < 0 ? mar : 0;
-      const tono = [mezcla(campo, MAR[(i >> 1) % 2], playa), mezcla(mezcla(cultivo, NIEVE, n1), ARENA[i % 2], playa), mezcla(orilla, ARENA[i % 2], playa), pueblo ? ACERA[1] : mezcla(ARCEN, NIEVE, n1), RAYA, ASFALTO[(i >> 1) % 2]];
+      const [agua, arena] = aqui.paisaje === 'laguna' ? [SALADA, SAL] : [MAR, ARENA];
+      const nubes = lado < 0 ? ruta.volcan(i) : 0;
+      const tono = [mezcla(mezcla(campo, agua[(i >> 1) % 2], playa), NIEVE, Math.min(1, nubes * 1.6)), mezcla(mezcla(cultivo, NIEVE, n1), arena[i % 2], playa), mezcla(orilla, arena[i % 2], playa), pueblo ? ACERA[1] : mezcla(ARCEN, NIEVE, n1), RAYA, ASFALTO[(i >> 1) % 2]];
       for (let j = 0; j < LADOS.length - 1; j++) {
         const [a, b, d, e] = [suelo(i, j, lado), suelo(i, j + 1, lado), suelo(i + 1, j + 1, lado), suelo(i + 1, j, lado)];
-        const luz = playa > 0.5 && j < 3 ? 1 : j === 0 || (n1 > 0.5 && j < 3) ? undefined : j === 1 ? surco : 1;
+        const luz = (playa > 0.5 && j < 3) || (nubes > 0.5 && !j) ? 1 : j === 0 || (n1 > 0.5 && j < 3) ? undefined : j === 1 ? surco : 1;
         if (lado < 0) m.cuad(a, b, d, e, tono[j], luz);
         else m.cuad(b, a, e, d, tono[j], luz);
       }
@@ -527,7 +352,7 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
     const parada = ruta.paradas.findIndex((q) => q.i === i);
     if (parada >= 0) {
       m.marco = aqui0;
-      marquesina(m, parada === ruta.destino, ruta.clima === 'noche');
+      marquesina(m, parada === ruta.destino);
       m.marco = null;
     }
     if (ruta.cruces.some((q) => q.i - 4 === i)) {
@@ -595,19 +420,51 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
       m.tri(f[0], f[1], f[2], NEGRO, 1);
       m.tri(f[2], f[1], f[0], NEGRO, 1);
     }
-    if (pueblo) {
-      const k = i - aqui.desde;
-      const final = aqui.hasta - aqui.desde;
-      // Casas de doce metros, pared con pared, con algún hueco. La iglesia, a media calle.
-      for (const lado of [-1, 1]) {
-        const plaza = lado < 0 && k >= 27 && k < 36;
+    // Monumentos, y sitio libre a su alrededor.
+    const k = i - aqui.desde;
+    const hitos = hitosDe(aqui);
+    for (const [que, lado, donde] of hitos)
+      if (donde === k) {
         m.marco = aqui0;
-        if (plaza && k === 31) iglesia(m, lado);
-        else if (!plaza && k % 3 === 1 && k > 3 && k < final - 3 && ruido(i, lado * 53) > 0.1) casa(m, lado, 12.1, ruido(i, lado * 57), ruido(i, lado * 59), ruta.clima === 'noche');
+        hito(m, que, lado, ruta.clima === 'noche');
+        m.marco = null;
+      }
+    const foto = Math.min(99, ...ruta.fotos.map((f) => Math.abs(f - i)));
+    if (!foto) {
+      m.marco = aqui0;
+      mirador(m);
+      m.marco = null;
+    }
+    const ocupa = (lado: number) => hitos.some(([que, l, donde]) => (que === 'segovia' || l === lado) && donde - k <= HUECO_HITO[que] + 2 && k - donde <= HUECO_HITO[que]);
+    // Postes de los letreros; el texto se pinta en la vista.
+    if (k === 1 && aqui.desde && aqui.letrero && zona !== 'vacas' && zona !== 'atasco') {
+      m.marco = aqui0;
+      for (const x of [6.6, 9.2]) m.caja(x - 0.08, x + 0.08, -0.6, 1.8, -0.14, -0.02, hex('#8f959c'));
+      m.marco = null;
+    }
+    if (aqui.guino?.donde === 'cartel' && guinoEn(aqui)!.k === k) {
+      m.marco = aqui0;
+      for (const x of [8, 14.4]) m.caja(x - 0.18, x + 0.18, -1, 7.4, -0.45, -0.1, TRONCO);
+      m.caja(6.8, 15.6, 3.2, 7.8, -0.1, -0.04, TRONCO);
+      m.marco = null;
+    }
+    if (pueblo) {
+      const final = aqui.hasta - aqui.desde;
+      const calle = aqui.hitos?.find(([que]) => que === 'chalets')?.[2] ?? 1e9;
+      // Casas de doce metros, pared con pared, con algún hueco.
+      for (const lado of [-1, 1]) {
+        if (ocupa(lado) || k % 3 !== 1 || k < 4 || k >= final - 3) continue;
+        // La casa del letrero necesita que se la vea venir.
+        const suya = lado > 0 ? (guinoEn(aqui)?.k ?? -99) : -99;
+        if (aqui.guino?.donde === 'cartel' && lado > 0 && k < suya + 4) continue;
+        if (k < suya && (k >= suya - 4 || aqui.guino?.donde === 'casa')) continue;
+        m.marco = aqui0;
+        if (k >= calle - 9) chalet(m, lado, ruta.clima === 'noche', k === suya);
+        else if (k < calle - 11 && (k === suya || ruido(i, lado * 53) > 0.1)) casa(m, lado, 12.1, ruido(i, lado * 57), ruido(i, lado * 59), ruta.clima === 'noche', aqui.casas);
         m.marco = null;
       }
       // Banderines de fiesta de lado a lado, por encima de la cámara.
-      if (k % 9 === 4 && k > 4 && k < final - 4) {
+      if (k % 9 === 4 && k > 4 && k < Math.min(calle - 12, final - 4)) {
         m.marco = aqui0;
         for (let j = -8; j < 8; j++) {
           const y = (q: number) => 7.9 + (q * q) / 90;
@@ -629,7 +486,14 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
         }
       continue;
     }
-    if (mar > 0.5 && zona === 'costa') {
+    const sitioDe = (lado: number): Sitio => ({
+      i,
+      cabe: Math.min(cabeEn(i, lado) - 2, p.k * lado > 0 ? 0.7 / Math.abs(p.k) : 1e9),
+      azar: (h0) => ruido(i, h0 * lado),
+      en: (d) => apoya(i, lado, d),
+    });
+    if (mar > 0.5 && aqui.paisaje === 'laguna') flamencos(m, sitioDe(-1));
+    else if (mar > 0.5 && zona === 'costa' && !ocupa(-1)) {
       const q = ruido(i, 83);
       // Palmeras junto a la carretera y sombrillas en la arena.
       if (i % 5 === 2) {
@@ -677,31 +541,14 @@ export function trozo(c: Carretera, n: number, desde = 0): { malla: Malla; orige
       }
       continue;
     }
-    // Olivos en hilera, algún ciprés y alguna casa.
+    if (ruta.volcan(i) > 0.8 && i % 3 === 0) {
+      const q = ruido(i, 87);
+      nube(m, sitio(i, -85 - q * 40, -19), 0.8 + q * 0.7);
+    }
     for (const lado of mar > 0.05 ? [1] : [-1, 1]) {
-      // Junto al destino, tampoco.
-      if (lado > 0 && Math.abs(ruta.paradas[ruta.destino].i - i) < 6) continue;
-      const cabe = Math.min(cabeEn(i, lado) - 2, p.k * lado > 0 ? 0.7 / Math.abs(p.k) : 1e9);
-      const q = ruido(i, lado * 31);
-      const zona = ruido(Math.floor(i / 40), lado * 17);
-      if (zona < 0.55 && i % 2 === 0)
-        for (const d of [14, 24, 36]) {
-          if (d + 3 > cabe || ruido(i, d * lado) < 0.2) continue;
-          const [x, y, z] = sitio(i, lado * (d + q * 1.5), -0.5);
-          const g = 1.7 + q * 0.6;
-          m.caja(x - 0.18, x + 0.18, y - 0.4, y + 1.1, z - 0.18, z + 0.18, TRONCO);
-          m.copa(x, y + 1.9, z, g, 1, g * 0.9, OLIVO[(i + d) % 3]);
-        }
-      else if (zona > 0.8 && i % 3 === 0 && cabe > 14) {
-        const [x, y, z] = sitio(i, lado * 11, -0.5);
-        m.copa(x, y + 1.2, z, 0.95, 1.2, 6 + q * 2, CIPRES);
-      } else if (q < 0.03 && cabe > 45) {
-        const [x, y, z] = sitio(i, lado * 30, -1);
-        m.caja(x - 5, x + 5, y, y + 4, z - 4, z + 4, CAL);
-        m.cuad([x - 5.5, y + 3.9, z + 4.5], [x + 5.5, y + 3.9, z + 4.5], [x + 5.5, y + 6, z], [x - 5.5, y + 6, z], TEJA);
-        m.cuad([x + 5.5, y + 3.9, z - 4.5], [x - 5.5, y + 3.9, z - 4.5], [x - 5.5, y + 6, z], [x + 5.5, y + 6, z], TEJA);
-        for (const k of [-1, 1]) m.tri([x + 5 * k, y + 4, z + 4 * k], [x + 5 * k, y + 4, z - 4 * k], [x + 5 * k, y + 5.9, z], CAL);
-      }
+      // Donde hay monumento, marquesina o letrero, no se planta nada.
+      if (ocupa(lado) || (lado > 0 && (libre || lee(i) || foto < 5))) continue;
+      planta(m, aqui.paisaje, sitioDe(lado));
     }
   }
   return { malla: m, origen };
@@ -846,7 +693,7 @@ export function autobus(chafado = 0): { chasis: Malla; caja: Malla; pilotos: Mal
 }
 
 /** Cielo y sierra, alrededor de la cámara (radio 1: siempre queda detrás de todo). */
-export function cielo(clima: Clima): Malla {
+export function cielo(clima: Clima, fondo: Recorrido['fondo'] = { alto: 1 }): Malla {
   const { alto, bajo, luz } = LUCES[clima];
   const tine = (c: Color) => c.map((x, j) => x * luz[j]) as unknown as Color;
   const m = new Malla(1500);
@@ -856,11 +703,23 @@ export function cielo(clima: Clima): Malla {
   const banda = (y0: number, y1: number, c0: Color, c1: Color) => {
     for (let i = 0; i < N; i++) m.degradado(p(i, y0), p(i + 1, y0), p(i + 1, y1), p(i, y1), c0, c1);
   };
-  banda(-0.7, 0, tine(CUNETA[0]), bajo);
+  banda(-0.7, 0, tine(fondo.teide ? NIEVE : CUNETA[0]), bajo);
   banda(0, 0.2, bajo, medio);
   banda(0.2, 0.8, medio, alto);
   // Dos sierras, cada una un poco más cerca para que no se peleen por el mismo sitio.
-  for (const [k, base, amp, c] of [[1, 0.05, 0.05, hex('#b9c0d2')], [2, 0.022, 0.035, hex('#a3a9b4')]] as [number, number, number, Color][]) {
+  const f = fondo.alto;
+  if (fondo.teide) {
+    // El Teide: ancho, con su pitón y un poco de nieve en lo alto.
+    const e = (g: number, y: number, r0: number): V => [Math.sin(g) * r0, y * r0, -Math.cos(g) * r0];
+    const P = [[-0.75, 0], [-0.4, 0.075], [-0.17, 0.17], [-0.1, 0.19], [-0.055, 0.19], [-0.02, 0.228], [0.02, 0.232], [0.06, 0.19], [0.13, 0.18], [0.36, 0.08], [0.8, 0]];
+    for (let i = 0; i < P.length - 1; i++) {
+      const [[a, y0], [b, y1]] = [P[i], P[i + 1]];
+      m.cuad(e(a, -0.03, 0.97), e(b, -0.03, 0.97), e(b, y1, 0.97), e(a, y0, 0.97), tine(hex(i % 2 ? '#8a7480' : '#93808a')), 1);
+      const corte = (y: number, j: number) => Math.min(y, 0.145 + 0.022 * (j % 2));
+      if (y0 > 0.145 && y1 > 0.145) m.cuad(e(a, corte(y0, i), 0.965), e(b, corte(y1, i + 1), 0.965), e(b, y1, 0.965), e(a, y0, 0.965), tine(hex('#e9ebf2')), 1);
+    }
+  }
+  for (const [k, base, amp, c] of [[1, 0.05 * f, 0.05 * f, fondo.color ? mezcla(hex(fondo.color), hex('#c9d2e2'), 0.45) : hex('#b9c0d2')], [2, 0.022 * f, 0.035 * f, hex(fondo.color ?? '#a3a9b4')]] as [number, number, number, Color][]) {
     const r = 1 - k * 0.06;
     const y = (i: number) => base + amp * ruido(i % N, k * 13);
     for (let i = 0; i < N; i++) m.cuad(p(i, -0.03, r), p(i + 1, -0.03, r), p(i + 1, y(i + 1), r), p(i, y(i), r), tine(c), 1);

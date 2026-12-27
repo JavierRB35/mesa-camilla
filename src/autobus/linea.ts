@@ -29,6 +29,12 @@ const X_COLA = 5.7;
 const CONTENTO = 0.5;
 /** Quien hace autoestop sube en marcha si se pasa como mucho a esto: levantando el pie. */
 const DESPACIO = 15;
+/** Turistas: a cuánto hay que pasar para que la foto no salga movida, lo que alegra y lo que fastidia perderla. */
+const FOTO = 11;
+const ALEGRA = 0.35;
+const FASTIDIA = 0.12;
+/** Lo que se marean de más. */
+const DELICADOS = 1.5;
 
 export interface Viajero {
   /** Color de la ropa. */
@@ -61,6 +67,8 @@ export type Suceso =
   | { que: 'pasada'; parada: number; bajaban: number }
   | { que: 'queda'; segundos: number }
   | { que: 'autoestop'; suben: number }
+  /** Mirador: los turistas piden una foto, y luego la tienen o no. */
+  | { que: 'foto'; como: 'pide' | 'hecha' | 'movida' }
   | { que: 'fin'; llega: boolean };
 
 
@@ -86,6 +94,9 @@ export class Linea {
   private parado = 0;
   /** Gente que hace autoestop en un rodeo: suben en marcha si se pasa despacio a su lado. */
   private pulgares: { s: number; van: Viajero[] } | null = null;
+  /** Mirador al que se va, y si ya lo han pedido. */
+  private mirador = 0;
+  private pedida = false;
   private sucesos: Suceso[] = [];
 
   readonly destino: number;
@@ -120,6 +131,26 @@ export class Linea {
   autoestop(b: Autobus): number {
     const d = this.pulgares && this.aBordo.length < PLAZAS ? this.pulgares.s - b.s : -9;
     return d > -4 ? d : Infinity;
+  }
+  /** Metros hasta el próximo mirador, si van turistas dentro. */
+  foto(b: Autobus): number {
+    const f = this.ruta.fotos[this.mirador];
+    return f === undefined || !this.aBordo.length ? Infinity : f * PASO - b.s;
+  }
+  private fotos(b: Autobus): void {
+    const d = this.foto(b);
+    if (d < 170 && d > 0 && !this.pedida) {
+      this.pedida = true;
+      this.sucesos.push({ que: 'foto', como: 'pide' });
+    }
+    if (Math.abs(d) < 9 && b.v < FOTO) this.hecha(true);
+    else if (d < -9) this.hecha(false);
+  }
+  private hecha(bien: boolean): void {
+    this.mirador++;
+    if (this.pedida) this.sucesos.push({ que: 'foto', como: bien ? 'hecha' : 'movida' });
+    this.pedida = false;
+    for (const v of this.aBordo) v.animo = Math.min(1, Math.max(0, v.animo + (bien ? ALEGRA : -FASTIDIA)));
   }
   private recoge(b: Autobus): void {
     const q = this.pulgares;
@@ -176,6 +207,7 @@ export class Linea {
     }
     this.marea(b, dt);
     this.recoge(b);
+    this.fotos(b);
     if (this.puertas) return this.atiende(b, pedal, dt);
 
     const p = this.sigue;
@@ -310,7 +342,8 @@ export class Linea {
   /** Lo que marea: curvas deprisa, frenazos e ir por el campo. Con calma se pasa un poco. */
   private marea(b: Autobus, dt: number): void {
     const baja = Math.max(0, Math.abs(b.lado) - 5.5) * 0.045 + (b.frente < -9.5 ? 0.1 : 0) + (enCampo(b) ? 0.12 : 0);
-    for (const v of this.aBordo) v.animo = Math.min(1, Math.max(0, v.animo + (baja ? -baja : 0.02) * dt));
+    const delicado = this.ruta.recorrido.turistas ? DELICADOS : 1;
+    for (const v of this.aBordo) v.animo = Math.min(1, Math.max(0, v.animo + (baja ? -baja * delicado : 0.02) * dt));
   }
 
   private mueveGente(dt: number): void {

@@ -9,7 +9,7 @@ import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lora/700.css';
 import './volante.css';
 import { VOLANTE } from '../src/autobus/dibujo';
-import { aprende, arriba, centrar, esAdelante, GESTO, inclinado, leer, VUELTO, type Postura, type Vec } from '../src/autobus/inclinacion';
+import { acomoda, aprende, arriba, centrar, esAdelante, GESTO, inclinado, leer, VUELTO, type Postura, type Vec } from '../src/autobus/inclinacion';
 import type { Envio, Estado, Faena } from '../src/autobus/volante';
 
 const app = document.getElementById('app')!;
@@ -46,6 +46,16 @@ const viene = new URLSearchParams(location.hash.slice(1));
 const id = viene.get('i') || Math.random().toString(36).slice(2, 12);
 const NOMBRE = 'mc.volante.nombre';
 const LARGO = 12;
+/** Cómo condujo la última vez y los gestos que enseñó: la próxima entra directo. */
+const FORMA = 'mc.volante.forma';
+const POSTURA = 'mc.volante.postura';
+const guardada = (): Postura | null => {
+  try {
+    return JSON.parse(localStorage.getItem(POSTURA) ?? 'null') as Postura | null;
+  } catch {
+    return null;
+  }
+};
 let nombre = (viene.get('q') || localStorage.getItem(NOMBRE) || '').slice(0, LARGO);
 /** Lo último que ha dicho la tele. */
 let tele: Estado | null = null;
@@ -194,6 +204,7 @@ function sala(): void {
   mando.g = mando.a = 0;
   pide = null;
   let antes = '';
+  let puesta: { toca: boolean; h: HTMLElement; p: HTMLElement } | null = null;
   let mandos: ReturnType<typeof faenas> | null = null;
   const pinta = () => {
     const f = tele?.f;
@@ -202,6 +213,7 @@ function sala(): void {
       const nuevo = `faenas ${tele!.v}`;
       if (antes !== nuevo) {
         antes = nuevo;
+        puesta = null;
         pide = null;
         mandos = faenas();
         app.replaceChildren(mandos.vista);
@@ -209,6 +221,8 @@ function sala(): void {
       return mandos!.pinta();
     }
     const toca = mio();
+    // La cuenta atrás de la tele ha llegado a cero: arranca sin tocar nada.
+    if (toca && tele!.s === 0 && !sinTele()) return void arranca();
     const puntos = tele?.p[id];
     const titulo = sinTele()
       ? 'No llego a la tele'
@@ -220,15 +234,22 @@ function sala(): void {
     const texto = sinTele()
       ? 'Mira que el móvil siga en el wifi de casa.'
       : toca
-        ? `${forma!.consejo} Toca la pantalla para ${f === 'pausa' ? 'seguir' : 'arrancar'}.`
+        ? `${forma!.consejo} ${tele!.s ? `${f === 'pausa' ? 'Sigues' : 'Arrancas'} en ${tele!.s}…` : `Toca la pantalla para ${f === 'pausa' ? 'seguir' : 'arrancar'}.`}`
         : f === 'final'
           ? 'Para repetir, «Otra vez» en la tele.'
           : f && f !== 'espera' ? (puntos === undefined ? 'Mira la tele, que luego vas tú.' : `Tú ya tienes ${puntos}. A ver si te gana.`) : 'Cuando estéis todos, «Empezar» en la tele.';
     if (antes === titulo + texto) return;
     antes = titulo + texto;
+    // Solo cambian las letras: rehacer la pantalla a mitad de un toque se lo tragaba.
+    if (puesta?.toca === toca) {
+      puesta.h.textContent = titulo;
+      puesta.p.textContent = texto;
+      return;
+    }
     if (toca && f === 'turno') navigator.vibrate?.([60, 60, 60]);
-    const r = rueda();
-    const vista = el('div', `conduce sala${toca ? ' toca' : ''}`, r, el('div', '', el('h1', '', titulo), el('p', '', texto)), boton('Cambiar', 'sec', () => inicio()));
+    const [r, h, p] = [rueda(), el('h1', '', titulo), el('p', '', texto)];
+    const vista = el('div', `conduce sala${toca ? ' toca' : ''}`, r, el('div', '', h, p), boton('Cambiar', 'sec', () => inicio()));
+    puesta = { toca, h, p };
     if (toca)
       vista.addEventListener('click', (e) => {
         if (!(e.target as Element).closest('button')) void arranca();
@@ -293,14 +314,15 @@ function conLinea(vista: HTMLElement, linea: HTMLElement, texto: () => string): 
   return () => clearInterval(t);
 }
 
-async function inclinando(): Promise<void> {
+/** `como`: enseñando otra vez los gestos, o al entrar, sin que nadie haya tocado nada todavía. */
+async function inclinando(como?: 'otra vez' | 'solo'): Promise<void> {
   type Permiso = { requestPermission?(): Promise<string> };
   try {
-    // iPhone pregunta una vez; en Android no hace falta.
+    // iPhone pregunta, y solo si se acaba de tocar la pantalla; los demás dicen que sí sin preguntar.
     const p = await (DeviceOrientationEvent as unknown as Permiso).requestPermission?.();
-    if (p && p !== 'granted') return inicio('Sin ese permiso no puedo leer la inclinación. Conduce con los dedos, o recarga la página para que lo pregunte otra vez.');
+    if (p && p !== 'granted') return inicio(como === 'solo' ? '' : 'Sin ese permiso no puedo leer la inclinación. Conduce con los dedos, o recarga la página para que lo pregunte otra vez.');
   } catch {
-    return inicio('Este móvil no me deja leer su inclinación. Conduce con los dedos.');
+    return inicio(como === 'solo' ? '' : 'Este móvil no me deja leer su inclinación. Conduce con los dedos.');
   }
   await pantallaEntera();
   let v: Vec | null = null;
@@ -329,28 +351,6 @@ async function inclinando(): Promise<void> {
     return vista;
   };
 
-  const uno = paso(MOVIL(''), 'Sujeta el móvil tumbado', 'Como un volante, con las dos manos. Cuando estés cómodo, toca la pantalla.');
-  uno.addEventListener('click', (e) => {
-    if (!v || (e.target as Element).closest('button')) return;
-    const centro = v;
-    paso(MOVIL(FLECHA(90, 18)), 'Inclínalo a la derecha', 'Como cuando quieras girar a la derecha.');
-    alMover = (d) => {
-      if (inclinado(d, centro) < GESTO) return;
-      hecho();
-      paso(MOVIL(''), 'Bien. Vuelve al centro', '');
-      alMover = (x) => {
-        if (inclinado(x, centro) > VUELTO) return;
-        paso(MOVIL(FLECHA(0)), 'Inclínalo hacia delante', 'Como si lo volcaras hacia la tele. Así se acelera.');
-        alMover = (a) => {
-          if (!esAdelante(a, centro, d)) return;
-          hecho();
-          alMover = null;
-          conduce(aprende(centro, d, a));
-        };
-      };
-    };
-  });
-
   const conduce = (inicial: Postura) => {
     let postura = inicial;
     // Lo de escuchar al móvil sigue mientras se espera: ya no lo quita la pantalla, sino cambiar de mando.
@@ -361,7 +361,7 @@ async function inclinando(): Promise<void> {
       quita,
       sube: () => {
         // Cada turno empieza con la postura del momento.
-        postura = centrar(postura, v!);
+        postura = acomoda(postura, v!);
         const r = rueda();
         const linea = el('div', 'linea');
         const vista = el('div', 'conduce inclina', boton('Centrar', 'sec', () => (postura = centrar(postura, v!))), boton('Parar', '', para), r, linea);
@@ -385,6 +385,41 @@ async function inclinando(): Promise<void> {
       },
     });
   };
+  const sabida = como === 'otra vez' ? null : guardada();
+  if (sabida) {
+    // Ya enseñó los gestos otro día: en cuanto el móvil dice cómo está, preparado.
+    app.replaceChildren(el('section', 'hoja', el('h1', '', 'Un momento…')));
+    alMover = () => {
+      alMover = null;
+      clearTimeout(reloj);
+      conduce(sabida);
+    };
+    return;
+  }
+
+  const uno = paso(MOVIL(''), 'Sujeta el móvil tumbado', 'Como un volante, con las dos manos. Cuando estés cómodo, toca la pantalla.');
+  uno.addEventListener('click', (e) => {
+    if (!v || (e.target as Element).closest('button')) return;
+    const centro = v;
+    paso(MOVIL(FLECHA(90, 18)), 'Inclínalo a la derecha', 'Como cuando quieras girar a la derecha.');
+    alMover = (d) => {
+      if (inclinado(d, centro) < GESTO) return;
+      hecho();
+      paso(MOVIL(''), 'Bien. Vuelve al centro', '');
+      alMover = (x) => {
+        if (inclinado(x, centro) > VUELTO) return;
+        paso(MOVIL(FLECHA(0)), 'Inclínalo hacia delante', 'Como si lo volcaras hacia la tele. Así se acelera.');
+        alMover = (a) => {
+          if (!esAdelante(a, centro, d)) return;
+          hecho();
+          alMover = null;
+          const p = aprende(centro, d, a);
+          localStorage.setItem(POSTURA, JSON.stringify(p));
+          conduce(p);
+        };
+      };
+    };
+  });
 }
 
 const hecho = () => navigator.vibrate?.(40);
@@ -393,6 +428,7 @@ const FLECHA = (g: number, lejos = 0) => `<g transform="rotate(${g}) translate(0
 const MOVIL = (dentro: string) => `<svg viewBox="-98 -80 196 116" aria-hidden="true"><rect x="-46" y="-25" width="92" height="50" rx="8" fill="#2b211b" stroke="#f3e9d2" stroke-width="5"/><circle r="13" fill="none" stroke="#f3e9d2" stroke-width="4"/>${dentro}</svg>`;
 
 async function conDedo(): Promise<void> {
+  localStorage.setItem(FORMA, 'dedo');
   await pantallaEntera();
   preparado({ m: 'dedo', consejo: 'Izquierda, para girar; derecha, los pedales.', quita: () => undefined, sube: subeDedo });
 }
@@ -489,25 +525,43 @@ function inicio(aviso = ''): void {
       mal,
       campo,
       boton('Conducir inclinando el móvil', '', con(() => void (window.isSecureContext ? inclinando() : explica()))),
+      ...(guardada() ? [boton('Enseñar otra vez los gestos', 'sec', con(() => void inclinando('otra vez')))] : []),
       boton('Con los dedos en la pantalla', 'sec', con(() => void conDedo())),
       el('p', 'nota', 'Sin tocar los pedales va de paseo. Para recoger gente, frena junto a las paradas.'),
     ),
   );
 }
 
+const direccion = (segura: string) => `${segura}#${new URLSearchParams({ i: id, q: nombre })}`;
+async function dondeSegura(): Promise<string> {
+  try {
+    return ((await (await fetch(RUTA, { cache: 'no-store' })).json()) as { segura?: string }).segura ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** La página segura solo contesta si este móvil ya aceptó el aviso. */
+const aceptada = (segura: string) =>
+  fetch(`${segura}favicon.ico`, { mode: 'no-cors', cache: 'no-store', signal: AbortSignal.timeout(2500) }).then(
+    () => true,
+    () => false,
+  );
+
 /** El navegador solo da la inclinación en páginas https, y a la de la tele le pone un aviso. Se explica antes. */
 async function explica(): Promise<void> {
-  let segura = '';
-  try {
-    segura = ((await (await fetch(RUTA, { cache: 'no-store' })).json()) as { segura?: string }).segura ?? '';
-  } catch {
-    /* abajo */
-  }
+  const segura = await dondeSegura();
   if (!segura) return inicio('La tele no ha podido preparar la página segura. Conduce con los dedos.');
+  if (await aceptada(segura)) {
+    localStorage.setItem(FORMA, 'inclina');
+    return location.replace(direccion(segura));
+  }
   const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
   const pasos = apple ? ['Toca «Mostrar detalles».', 'Toca «visitar este sitio web» y confírmalo.', 'Cuando pregunte por el movimiento y la orientación, toca «Permitir».'] : ['Toca «Avanzado» o «Configuración avanzada».', `Toca «Acceder a ${new URL(segura).hostname} (sitio no seguro)».`];
   const sigue = el('a', 'boton', 'Entendido, seguir');
-  sigue.href = `${segura}#${new URLSearchParams({ i: id, q: nombre })}`;
+  // La próxima vez, si este móvil ya aceptó el aviso, pasa a la página segura él solo.
+  sigue.addEventListener('click', () => localStorage.setItem(FORMA, 'inclina'));
+  sigue.href = direccion(segura);
   app.replaceChildren(
     el(
       'section',
@@ -522,4 +576,23 @@ async function explica(): Promise<void> {
   );
 }
 
-inicio();
+/** Quien ya ha jugado entra directo, sin tocar nada, como condujo la última vez. */
+async function entra(): Promise<void> {
+  inicio();
+  if (!nombre) return;
+  if (window.isSecureContext) {
+    if (viene.has('q')) void inclinando('solo');
+    return;
+  }
+  const f = localStorage.getItem(FORMA);
+  if (f === 'dedo') return conDedo();
+  if (f !== 'inclina') return;
+  // Si aún no ha aceptado el aviso, se queda en el menú de siempre.
+  const segura = await dondeSegura();
+  if (segura && (await aceptada(segura)) && mando.e === 'hola') location.replace(direccion(segura));
+}
+// Entrando así nadie ha tocado la pantalla: a pantalla completa, con el primer toque.
+document.addEventListener('click', () => {
+  if (forma && !document.fullscreenElement) void pantallaEntera();
+});
+void entra();

@@ -120,16 +120,18 @@ export class Carretera {
 
   private tramo(rumbo: number): void {
     const r = this.rnd;
-    if (this.meta !== 0 && r() < 0.6) {
+    // Subiendo al volcán, curva y contracurva.
+    const vueltas = this.ruta.volcan(this.desde + this.puntos.length + 8) > 0.3;
+    if (this.meta !== 0 && r() < (vueltas ? 0.15 : 0.6)) {
       this.meta = 0;
-      this.quedan = Math.round(10 + r() * 22);
+      this.quedan = Math.round(vueltas ? 4 : 10 + r() * 22);
       return;
     }
     // Que no se dé la vuelta: si ya mira muy a un lado, la curva vuelve al otro.
     const de = rumbo - this.hacia;
-    const lado = Math.abs(de) > 0.7 ? -Math.sign(de) : this.meta ? -Math.sign(this.meta) : r() < 0.5 ? -1 : 1;
-    const radio = RADIO + r() ** 1.5 * 120;
+    const lado = Math.abs(de) > (vueltas ? 0.25 : 0.7) ? -Math.sign(de) : this.meta ? -Math.sign(this.meta) : r() < 0.5 ? -1 : 1;
+    const radio = RADIO + r() ** 1.5 * (vueltas ? 25 : 120);
     this.meta = lado / radio;
-    this.quedan = Math.round(((0.5 + r() * 0.7) * radio) / PASO) + 6;
+    this.quedan = Math.round(((vueltas ? 0.4 + r() * 0.25 : 0.5 + r() * 0.7) * radio) / PASO) + 6;
   }
 }

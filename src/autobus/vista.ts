@@ -8,7 +8,9 @@ import type { Autobus } from './fisica';
 import type { Persona } from './linea';
 import { arruga, estado } from './danos';
 import { alfombra, apanos, autobus, BYTES, chispa, cielo, coche, humo, LUCES, Malla, persona, tractor, TROZO, trozo, vaca, valla } from './malla';
-import { PASO, type Clima } from './ruta';
+import type { Recorrido } from './recorridos';
+import { PASO, type Clima, type Ruta } from './ruta';
+import { escribe, type Letrero, letrerosDe } from './letreros';
 import { ALFOMBRA, type Cosa, type Lance, MORRO, PEGADA } from './trafico';
 
 const LEJOS = 430;
@@ -36,6 +38,14 @@ const VS = `attribute vec3 p;attribute vec3 c;uniform mat4 m;uniform vec3 bruma;
 void main(){gl_Position=m*vec4(p,1.);float f=clamp((gl_Position.w-rango.x)*rango.y,0.,1.);v=mix(c*tinte,bruma,f);}`;
 const FS = `precision mediump float;varying vec3 v;uniform float a;void main(){gl_FragColor=vec4(v,a);}`;
 
+/** Letreros: lo mismo, con el texto en una textura. */
+const VS_LETRA = `attribute vec3 p;attribute vec2 t;uniform mat4 m;uniform vec2 rango;varying vec2 w;varying float f;
+void main(){gl_Position=m*vec4(p,1.);f=clamp((gl_Position.w-rango.x)*rango.y,0.,1.);w=t;}`;
+const FS_LETRA = `precision mediump float;varying vec2 w;varying float f;uniform sampler2D s;uniform vec3 bruma;uniform vec3 tinte;
+void main(){gl_FragColor=vec4(mix(texture2D(s,w).rgb*tinte,bruma,f),1.);}`;
+/** Desde aquí ya se distinguen. */
+const SE_LEE = 230;
+
 interface Pieza {
   buf: WebGLBuffer;
   n: number;
@@ -44,6 +54,13 @@ interface Pieza {
 export class Vista {
   private gl: WebGLRenderingContext;
   private u: Record<'m' | 'bruma' | 'rango' | 'tinte' | 'a', WebGLUniformLocation | null>;
+  private ul: Record<'m' | 'bruma' | 'rango' | 'tinte', WebGLUniformLocation | null>;
+  private liso: WebGLProgram;
+  private letra: WebGLProgram;
+  /** Letreros de cada carretera, y los ya escritos: su textura y sus esquinas. */
+  private letreros = new WeakMap<Ruta, Letrero[]>();
+  private escritos = new Map<string, { tex: WebGLTexture; buf: WebGLBuffer }>();
+  private bruma: readonly [number, number, number] = [1, 1, 1];
   /** Trozos ya preparados, por carretera y número. */
   private trozos = new Map<string, Pieza & { id: number; k: number; origen: readonly [number, number, number] }>();
   private libres: WebGLBuffer[] = [];
@@ -84,19 +101,26 @@ export class Vista {
     if (!gl) throw new Error('Esta tele no deja dibujar en tres dimensiones.');
     this.gl = gl;
     this.tamano(ancho);
-    const prog = gl.createProgram()!;
-    for (const [t, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]] as const) {
-      const s = gl.createShader(t)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      gl.attachShader(prog, s);
-    }
-    gl.bindAttribLocation(prog, 0, 'p');
-    gl.bindAttribLocation(prog, 1, 'c');
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'WebGL');
-    gl.useProgram(prog);
-    const loc = (n: string) => gl.getUniformLocation(prog, n);
+    const programa = (vs: string, fs: string, segundo: string) => {
+      const prog = gl.createProgram()!;
+      for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
+        const s = gl.createShader(t)!;
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        gl.attachShader(prog, s);
+      }
+      gl.bindAttribLocation(prog, 0, 'p');
+      gl.bindAttribLocation(prog, 1, segundo);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'WebGL');
+      return prog;
+    };
+    const letra = programa(VS_LETRA, FS_LETRA, 't');
+    this.letra = letra;
+    this.ul = { m: gl.getUniformLocation(letra, 'm'), bruma: gl.getUniformLocation(letra, 'bruma'), rango: gl.getUniformLocation(letra, 'rango'), tinte: gl.getUniformLocation(letra, 'tinte') };
+    this.liso = programa(VS, FS, 'c');
+    gl.useProgram(this.liso);
+    const loc = (n: string) => gl.getUniformLocation(this.liso, n);
     this.u = { m: loc('m'), bruma: loc('bruma'), rango: loc('rango'), tinte: loc('tinte'), a: loc('a') };
     gl.enableVertexAttribArray(0);
     gl.enableVertexAttribArray(1);
@@ -124,7 +148,7 @@ export class Vista {
   }
 
   /** Otro viaje: otra carretera, otra luz y el autobús como nuevo. */
-  nueva(clima: Clima): void {
+  nueva(clima: Clima, fondo?: Recorrido['fondo']): void {
     for (const t of this.trozos.values()) this.libres.push(t.buf);
     this.trozos.clear();
     for (const m of this.maletas) m.vuela = undefined;
@@ -132,8 +156,14 @@ export class Vista {
     this.rumbo = null;
     const { bajo, luz } = LUCES[clima];
     this.sol = luz;
-    this.gl.uniform3f(this.u.bruma, bajo[0] / 255, bajo[1] / 255, bajo[2] / 255);
-    this.cielo = this.sube(cielo(clima), this.cielo.buf);
+    for (const { tex, buf } of this.escritos.values()) {
+      this.gl.deleteTexture(tex);
+      this.gl.deleteBuffer(buf);
+    }
+    this.escritos.clear();
+    this.bruma = [bajo[0] / 255, bajo[1] / 255, bajo[2] / 255];
+    this.gl.uniform3f(this.u.bruma, ...this.bruma);
+    this.cielo = this.sube(cielo(clima, fondo), this.cielo.buf);
   }
 
   /** De 0 (como nuevo) a 5 (chatarra). */
@@ -349,6 +379,7 @@ export class Vista {
     for (const t of this.prepara(ramas, b.s)) {
       this.pinta(t, mul(cam, lugar(t.origen[0] - cx, t.origen[1] - cy, t.origen[2] - cz)));
     }
+    this.lee(ramas, b.s, cam, [cx, cy, cz]);
     gl.enable(gl.BLEND);
     gl.depthMask(false);
     this.pinta(this.bus.sombra, chasis, [1, 1, 1], 0.42);
@@ -357,6 +388,51 @@ export class Vista {
     gl.uniform2f(this.u.rango, 1e6, 0);
     const g = 600;
     this.pinta(this.cielo, mul(cam, new Float32Array([g, 0, 0, 0, 0, g, 0, 0, 0, 0, g, 0, 0, 0, 0, 1])), [1, 1, 1]);
+  }
+
+  /** Los letreros que se ven, en su sitio. */
+  private lee(ramas: readonly Rama[], s: number, cam: M4, [cx, cy, cz]: readonly [number, number, number]): void {
+    const gl = this.gl;
+    let puesto = false;
+    for (const { c, desde } of ramas) {
+      let l = this.letreros.get(c.ruta);
+      if (!l) this.letreros.set(c.ruta, (l = letrerosDe(c.ruta)));
+      for (const x of l) {
+        if (x.i < desde || x.i * PASO < s - 12 || x.i * PASO > s + SE_LEE) continue;
+        const e = this.escrito(x);
+        if (!puesto) {
+          puesto = true;
+          gl.useProgram(this.letra);
+          gl.uniform3f(this.ul.bruma, ...this.bruma);
+          gl.uniform2f(this.ul.rango, 170, 1 / (LEJOS - 190));
+          // De noche brillan algo más que lo demás.
+          gl.uniform3f(this.ul.tinte, Math.max(0.8, this.sol[0]), Math.max(0.8, this.sol[1]), Math.max(0.78, this.sol[2]));
+        }
+        const q = c.punto(x.i);
+        gl.uniformMatrix4fv(this.ul.m, false, mul(cam, lugar(q.x - cx, q.y - cy, q.z - cz, q.rumbo)));
+        gl.bindTexture(gl.TEXTURE_2D, e.tex);
+        gl.bindBuffer(gl.ARRAY_BUFFER, e.buf);
+        gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0);
+        gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+    }
+    if (puesto) gl.useProgram(this.liso);
+  }
+  private escrito(x: Letrero): { tex: WebGLTexture; buf: WebGLBuffer } {
+    const clave = x.lineas.join();
+    const ya = this.escritos.get(clave);
+    if (ya) return ya;
+    const gl = this.gl;
+    const e = { tex: gl.createTexture()!, buf: gl.createBuffer()! };
+    gl.bindTexture(gl.TEXTURE_2D, e.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, escribe(x));
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.bindBuffer(gl.ARRAY_BUFFER, e.buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x.x0, x.y0, x.z, 0, 1, x.x1, x.y0, x.z, 1, 1, x.x0, x.y1, x.z, 0, 0, x.x1, x.y1, x.z, 1, 0]), gl.STATIC_DRAW);
+    this.escritos.set(clave, e);
+    return e;
   }
 
   /** Humo por detrás y chispas del parachoques que arrastra. Pocos y sin transparencias. */

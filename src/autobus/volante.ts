@@ -37,6 +37,8 @@ export interface Estado {
   n: string;
   /** Puntos de cada móvil que ya ha conducido. */
   p: Record<string, number>;
+  /** Segundos que faltan para que arranque solo; con 0, el móvil al que le toca se pone a conducir. */
+  s?: number;
   /** Golpes que se ha dado el autobús: el móvil de quien conduce vibra con cada uno. */
   g: number;
   /** Lo que dura la vibración del último, en ms: más cuanto más fuerte. */

@@ -85,6 +85,18 @@ export function centrar(p: Postura, v: Vec): Postura {
   return { centro: v, derecha: lleva(p.derecha), adelante: lleva(p.adelante) };
 }
 
+/**
+ * Lo aprendido otro día, con el móvil cogido como ahora. Si está al revés o de pie, primero se le da la
+ * vuelta sobre su pantalla, que es como lo gira una persona. Casi plano no se nota: se deja como estaba.
+ */
+export function acomoda(p: Postura, v: Vec): Postura {
+  const [a, b] = [p.centro, v].map((x) => Math.hypot(x[0], x[1]));
+  if (Math.min(a, b) < 0.45) return centrar(p, v);
+  const g = Math.atan2(v[1], v[0]) - Math.atan2(p.centro[1], p.centro[0]);
+  const vuelta = ([x, y, z]: Vec): Vec => [x * Math.cos(g) - y * Math.sin(g), x * Math.sin(g) + y * Math.cos(g), z];
+  return centrar({ centro: vuelta(p.centro), derecha: vuelta(p.derecha), adelante: vuelta(p.adelante) }, v);
+}
+
 export function leer(v: Vec, p: Postura): Volante {
   const d = cambio(v, p.centro);
   const grados = punto(d, p.derecha);
