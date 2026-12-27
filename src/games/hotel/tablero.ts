@@ -456,7 +456,8 @@ export class HotelMap {
     setText(g.cost, text);
     // En la cartela, la figura del dueño y las estrellas: se ve de quién es sin fiarlo todo al color.
     const who = [L.owner[t], L.half[t]].filter((i) => i >= 0);
-    g.stars.replaceChildren(...who.map((i) => h('u', { html: tokenSvg(L.ids[i], 34) })), stars ? h('span', {}, stars) : '');
+    // Debajo del importe, qué es: lo que cuesta comprarlo o lo que se paga por noche (Javi no lo entendía, 27-12-2026).
+    g.stars.replaceChildren(...(mine ? [h('span', { class: who.length > 1 ? 'de dos' : 'de' }, ...who.map((i) => h('u', { html: tokenSvg(L.ids[i], 34) })), stars), text ? h('small', {}, '/noche') : ''] : ['Se vende']));
     g.el.classList.toggle('alta', mine && now.high);
     // La moda, encima del rótulo (en Cazorla, a la derecha: Consuegra tiene ahí sus estrellas): se ve de lejos qué pueblo cobra el doble y cuál la mitad.
     g.mode.hidden = !trend;

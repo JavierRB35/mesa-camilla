@@ -89,7 +89,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
   };
 
   if (c.paused) parts.push(head('Mesa en pausa', 'Esperad a que la tele siga.', false), hotels(g, c));
-  else if (g.lesson) parts.push(head(g.lesson.title, g.lesson.ok ? 'Esperando a los demás.' : 'También sale en la tele.', !g.lesson.ok), el('div', { class: 'ho-card ho-leccion' }, el('p', {}, g.lesson.text)), btn(g.lesson.ok ? 'Leído' : 'Entendido', `${g.lesson.ok ? 'sec' : 'claim gold'} ho-main`, go({ t: 'entendido' }), g.lesson.ok));
+  else if (g.lesson) parts.push(head(g.lesson.title, g.lesson.ok ? 'Esperando a los demás.' : 'Con «Ya lo sé» no te vuelve a salir.', !g.lesson.ok), el('div', { class: 'ho-card ho-leccion' }, el('p', {}, g.lesson.text)), g.lesson.ok ? btn('Leído', 'sec ho-main', () => undefined, true) : el('div', { class: 'ho-sabes' }, btn('Entendido', 'claim gold ho-main', go({ t: 'entendido' })), btn('Ya lo sé', 'sec ho-main', go({ t: 'entendido', known: true }))));
   else if (screenIs === 'hoteles') parts.push(head('Tus hoteles'), hotels(g, c), btn('Volver', 'sec ho-back', open('')));
   else
     switch (g.ask) {

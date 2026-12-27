@@ -27,7 +27,7 @@ import {
   WEDDING_MAX, WEDDING_MIN, worth, type Act, type EventKind, type HState, type Offer, type Ruling, type Step,
 } from './rules';
 import { COIN, HotelMap, preloadMap, RAIN, SKY_ICON, SKY_NAME, SNOW, STAR, SUN, type Look, type Spot } from './tablero';
-import { leccion, LEYENDA, rondasDeRepaso, repasos, type Caso, type Clave } from './lecciones';
+import { leccion, LEYENDA, paraQuien, rondasDeRepaso, repasos, type Caso, type Clave } from './lecciones';
 import { BACKING, backs, BANK_RATE, bankLends, canOwe, debtOf, LOANS, lenders, pledged, quota, rescues, SMALL_PRINT, TERMS } from './rules';
 import { AIRPORT, between, bigness, BRIDGE_NIGHTS, BUSTED, canCard, canScoop, COAST, coastBribe, envelope, FRONT, frontSaves, greasable, KEEPS, SCOOP_STARS, starCost, TRIPLE, doorsFor, doorShare, doorsOf, DOOR_SQUARES, elapse, hostOf, inSeason, MAX_DOORS, placeOf, RANKS, SEASON_MS, skyOf, warm, type Sky } from './rules';
 
@@ -138,8 +138,8 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   private asking = false;
   /** El pago cuyo dado ya ha rodado. */
   private thrown: Step | null = null;
-  /** Lo que se está explicando, y en qué móviles se ha pulsado ya «Entendido». */
-  private lesson: { title: string; text: string; ok: Set<number>; done: boolean; at: number } | null = null;
+  /** Lo que se está explicando, a quiénes, y en qué móviles han contestado ya. */
+  private lesson: { key: Clave; who: number[]; title: string; text: string; ok: Set<number>; done: boolean; at: number } | null = null;
   /** Cuándo se quitó la última explicación. */
   private taughtAt = -1e9;
   private lastRound = 0;
@@ -596,6 +596,23 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     return L;
   }
 
+  /**
+   * Llega un coche: el mapa se acerca a su casilla mientras frena, se queda un momento para que se vea dónde
+   * ha caído y vuelve a verse entero (lo pidió Javi, 27-12-2026: «un zoom rápido»).
+   */
+  private async land(at: number, ms: number, move: (ms: number) => Promise<void>): Promise<void> {
+    const near = Math.max(this.dur(440), ms * 0.65);
+    const closer = async () => {
+      await this.wait(Math.max(0, ms - near));
+      if (this.alive) await this.map.zoom(this.map.square(at), 1.75, near);
+    };
+    await Promise.all([move(ms), closer()]);
+    this.sfx('toc');
+    if (!ms || !this.alive) return;
+    await this.beat(480);
+    if (this.alive) await this.map.zoom(null, 1, this.dur(300));
+  }
+
   private async step(x: Step, again = false): Promise<void> {
     const L = this.look;
     const show = () => {
@@ -608,8 +625,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         const n = x.d[0] + (x.d[1] ?? 0);
         this.say(`${this.name(x.seat)} saca ${n}.`, '', false);
         this.sfx('move');
-        await this.map.drive(x.seat, x.from, x.to, this.dur(Math.min(900, 260 + n * 70)));
-        this.sfx('toc');
+        await this.land(x.to, this.dur(Math.min(900, 260 + n * 70)), (ms) => this.map.drive(x.seat, x.from, x.to, ms));
         break;
       }
       case 'salary':
@@ -770,8 +786,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         break;
       case 'cruise':
         this.say(`Ahí no hay nada que inspeccionar: ${this.name(x.seat)} sigue hasta ${this.town(this.s.visit?.town ?? 0)}.`, '', false);
-        await this.map.drive(x.seat, x.from, x.to, this.dur(Math.min(900, 260 + ((x.to - x.from + 36) % 36) * 70)));
-        this.sfx('toc');
+        await this.land(x.to, this.dur(Math.min(900, 260 + ((x.to - x.from + 36) % 36) * 70)), (ms) => this.map.drive(x.seat, x.from, x.to, ms));
         break;
       case 'stay':
         this.map.mark(x.town);
@@ -1068,9 +1083,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       case 'bus':
         this.sfx('horn');
         this.say(`${this.name(x.seat)} coge el autobús a ${this.town(x.town)}.`, '', 'jugada');
-        await this.map.hop(x.seat, x.to, this.dur(850));
-        this.sfx('toc');
-        await this.beat(400);
+        await this.land(x.to, this.dur(850), (ms) => this.map.hop(x.seat, x.to, ms));
         break;
       case 'trade': {
         const o = x.offer;
@@ -2673,9 +2686,9 @@ export class HotelView extends GameView<HState> implements RemoteGame {
   private async intro(): Promise<void> {
     const own = this.s.owner.findIndex((o) => o >= 0);
     const free = this.s.owner.findIndex((o, t) => o < 0 && t !== own);
-    await this.teach('meta', []);
-    await this.teach('rotulos', [free, own].filter((t) => t >= 0).flatMap((t) => this.map.shape(t)));
-    await this.teach('casillas', LEYENDA.flatMap(({ at }) => SQUARES.flatMap((q, k) => (q === SQUARES[at] ? [this.map.cell(k)] : []))));
+    await this.teach('meta', 'todos', []);
+    await this.teach('rotulos', 'todos', [free, own].filter((t) => t >= 0).flatMap((t) => this.map.shape(t)));
+    await this.teach('casillas', 'todos', LEYENDA.flatMap(({ at }) => SQUARES.flatMap((q, k) => (q === SQUARES[at] ? [this.map.cell(k)] : []))));
   }
   /** Lo que hay que saber antes de decidir. */
   private async teachPhase(): Promise<void> {
@@ -2683,32 +2696,32 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const seat = pending(s)[0] ?? s.turn;
     const phones = !!this.phones;
     if (s.phase === 'turn' && !isOut(s, s.turn)) {
-      await this.teach('turno', [this.map.around(s.turn)], {});
+      await this.teach('turno', s.turn, [this.map.around(s.turn)]);
       // A quien va justo de dinero le interesa saber que se puede pedir prestado.
-      if (this.alive && s.round > 1 && !this.isMachine(s.turn) && s.cash[s.turn] < LOANS[0] && this.canBorrow(s.turn)) await this.teach('prestamo', soleOf(s, s.turn).flatMap((t) => this.map.shape(t)));
+      if (this.alive && s.round > 1 && !this.isMachine(s.turn) && s.cash[s.turn] < LOANS[0] && this.canBorrow(s.turn)) await this.teach('prestamo', s.turn, soleOf(s, s.turn).flatMap((t) => this.map.shape(t)));
     }
-    else if (s.phase === 'auction') await this.teach('subasta', this.map.shape(s.town), { phones });
-    else if (s.phase === 'trade') await this.teach('trato', []);
-    else if (s.phase === 'partner') await this.teach('socios', this.map.shape(s.town));
+    else if (s.phase === 'auction') await this.teach('subasta', 'todos', this.map.shape(s.town), { phones });
+    else if (s.phase === 'trade') await this.teach('trato', seat, []);
+    else if (s.phase === 'partner') await this.teach('socios', seat, this.map.shape(s.town));
     else if (s.phase === 'door' && !this.isMachine(seat)) {
       const all = doorsFor(s, seat);
       if (!all.length) return;
       const { town } = all.reduce((a, b) => (night(s, b.town) > night(s, a.town) ? b : a));
-      await this.teach('entrada', [...new Set(all.map(({ at }) => at))].map((at) => this.map.cell(at)), { town });
+      await this.teach('entrada', seat, [...new Set(all.map(({ at }) => at))].map((at) => this.map.cell(at)), { town });
     }
   }
   /** Lo que se entiende mejor justo antes de verlo. */
   private async teachBefore(x: Step): Promise<void> {
-    if (x.t === 'salary') await this.teach('salida', [this.map.cell(0)]);
-    else if (x.t === 'plea' || (x.t === 'loan' && x.by < 0)) await this.teach('prestamo', this.map.shape(x.town));
-    else if (x.t === 'seize') await this.teach('aval', this.map.shape(x.town));
-    else if (x.t === 'upkeep') await this.teach('mantenimiento', x.towns.flatMap((t) => this.map.shape(t)));
-    else if (x.t === 'crash' || (x.t === 'build' && x.die)) await this.teach('becarios', this.map.shape(x.town));
-    else if (x.t === 'build') await this.teach('obra', this.map.shape(x.town));
+    if (x.t === 'salary') await this.teach('salida', x.seat, [this.map.cell(0)]);
+    else if (x.t === 'plea' || (x.t === 'loan' && x.by < 0)) await this.teach('prestamo', x.seat, this.map.shape(x.town));
+    else if (x.t === 'seize') await this.teach('aval', x.seat, this.map.shape(x.town));
+    else if (x.t === 'upkeep') await this.teach('mantenimiento', x.seat, x.towns.flatMap((t) => this.map.shape(t)));
+    else if (x.t === 'crash' || (x.t === 'build' && x.die)) await this.teach('becarios', x.seat, this.map.shape(x.town));
+    else if (x.t === 'build') await this.teach('obra', x.seat, this.map.shape(x.town));
   }
   /**
-   * Ha caído en una casilla: se explica la primera vez que alguien cae en una de esas. Si ya se sabe, en la
-   * primera ronda (`fill`) se aprovecha la tirada para contar otra cosa.
+   * Ha caído en una casilla: se le explica, si aún no ha dicho que la sabe. Si no hace falta, en la primera
+   * ronda (`fill`) se aprovecha la tirada para contar otra cosa.
    */
   private async teachLanding(seat: number, at: number, fill: boolean): Promise<void> {
     if (this.gone[seat]) return;
@@ -2719,39 +2732,77 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const k: Clave = typeof q !== 'number' ? q : L.owner[q] < 0 ? 'libre' : mine ? 'obra' : 'noches';
     const c: Caso = { who: this.name(seat), ...(typeof q === 'number' ? { town: q, owner: lista(this.owners(q).map((i) => this.name(i))) } : {}) };
     const spots = [this.map.cell(at), ...(typeof q === 'number' ? this.map.shape(q) : [])];
-    if (await this.teach(k, spots, c)) return;
+    if (await this.teach(k, seat, spots, c)) return;
     if (!fill || !this.alive || !this.s.lessons || this.round > rondasDeRepaso(this.s)) return;
-    const next = repasos(this.s, at, typeof q === 'number' ? L.owner[q] : -1).find((r) => !this.s.lessons!.includes(r));
+    const next = repasos(this.s, at, typeof q === 'number' ? L.owner[q] : -1).find((r) => !this.s.lessons!.includes(r) && this.cfg.seats.some((_, i) => !this.isMachine(i) && !this.gone[i] && !this.knows(i, r)));
     if (!next) return;
     const same = ROUTES[routeOf[typeof q === 'number' ? q : 0]].towns;
     const over = (el: Element) => this.map.over(el);
-    await this.teach(next, next === 'estacion' ? [over(this.seasonChip)] : next === 'puesto' ? this.chips.map(({ el }) => over(el)) : next === 'rutas' ? same.flatMap((t) => this.map.shape(t)) : next === 'precios' ? TOWNS.flatMap((t, i) => (t.rank === 2 ? this.map.shape(i) : [])) : [], c);
+    await this.teach(next, 'todos', next === 'estacion' ? [over(this.seasonChip)] : next === 'puesto' ? this.chips.map(({ el }) => over(el)) : next === 'rutas' ? same.flatMap((t) => this.map.shape(t)) : next === 'precios' ? TOWNS.flatMap((t, i) => (t.rank === 2 ? this.map.shape(i) : [])) : [], c);
+  }
+
+  /** Lo que cada persona ha dicho que ya sabe, en esta partida o en otra. */
+  private knows(seat: number, k: Clave): boolean {
+    return !!this.app.save.data.sabidas[this.seat(seat).name]?.includes(k);
+  }
+  /** «Ya lo sé»: esa explicación, y solo esa, no le vuelve a salir. */
+  private learn(seats: number[], k: Clave): void {
+    this.app.save.update(({ sabidas }) => {
+      for (const { name } of seats.map((i) => this.seat(i))) {
+        const had = sabidas[name] ?? [];
+        // Se vuelve a poner al final: si hay que olvidar a alguien, que sea a quien hace más que no juega.
+        delete sabidas[name];
+        sabidas[name] = [...new Set([...had, k])];
+      }
+    });
+  }
+  private byPhone(seat: number): boolean {
+    return this.phones?.status(seat) === 'Con su móvil';
   }
 
   /**
    * Una explicación: cartel, voz y, en el mapa, solo se ve claro lo que se explica. Se quita con OK, cuando
-   * todos lo han leído en su móvil o al acabar la voz; la primera espera, que en ella se puede decir «Ya sé jugar».
+   * han contestado en su móvil todos a los que les sale o al acabar la voz; la primera espera. Con «Entendido»
+   * volverá a salir la próxima vez que le pase; con «Ya lo sé», no. `at`: a quién le pasa.
    */
-  private async teach(k: Clave, spots: Spot[], c: Caso = {}): Promise<boolean> {
-    const done = this.s.lessons;
-    if (!done || done.includes(k) || !this.alive) return false;
-    done.push(k);
+  private async teach(k: Clave, at: number | 'todos', spots: Spot[], c: Caso = {}): Promise<boolean> {
+    const s = this.s;
+    if (!s.lessons || !this.alive) return false;
+    const people = this.cfg.seats.map((_, i) => i).filter((i) => !this.isMachine(i) && !this.gone[i]);
+    const turn = (this.shown ? this.round : s.round) * s.n + (at === 'todos' ? s.turn : at);
+    const mine = paraQuien(k, s, at, turn, people, (i) => this.knows(i, k));
+    if (!mine.length) return false;
+    // La primera vez de la partida sale en los móviles de todos los que no lo saben; después, solo en el suyo.
+    const again = s.lessons.includes(k);
+    const who = again ? mine : people.filter((i) => !this.knows(i, k));
+    if (!again) s.lessons.push(k);
+    s.taught = { ...s.taught, [k]: [turn, ...(s.taught?.[k] ?? []).slice(1), ...mine] };
     await this.wait(Math.min(2600, talking()));
     if (!this.alive) return true;
     const { title, text } = leccion(k, this.s, c);
-    const now = { title, text, ok: new Set<number>(), done: false, at: performance.now() };
+    const now = { key: k, who, title, text, ok: new Set<number>(), done: false, at: performance.now() };
     this.lesson = now;
     this.standardActions([]);
     this.map.spotlight(spots);
-    const at = SQUARES.indexOf(k as (typeof SQUARES)[number]);
+    const square = SQUARES.indexOf(k as (typeof SQUARES)[number]);
     const ok = h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: () => this.closeLesson(now) }, k === 'meta' ? 'Empezar' : 'Entendido');
-    const skip = h('button', { class: 'btn sec', type: 'button', onclick: () => this.stopLessons(now) }, 'Ya sé jugar');
+    // El botón de la tele vale por quien no tiene su móvil: con el mando, por quien juega o por toda la mesa.
+    const here = mine.filter((i) => !this.byPhone(i));
+    const known = here.length
+      ? h('button', { class: 'btn sec', type: 'button', onclick: () => {
+          if (now.done || performance.now() - now.at < 500) return;
+          this.learn(here, k);
+          this.closeLesson(now);
+        } }, here.length > 1 ? 'Ya lo sabemos' : 'Ya lo sé')
+      : '';
     this.popBox(
-      at >= 0 ? this.map.tile(at) : '',
+      // De quién es, para que se sepa quién contesta. Si es de todos, no hace falta.
+      typeof at === 'number' && mine.length === 1 && people.length > 1 ? h('p', { class: 'ho-para' }, h('i', { html: tokenSvg(this.seat(mine[0]).identity, 48) }), `Para ${this.name(mine[0])}`) : '',
+      square >= 0 ? this.map.tile(square) : '',
       h('h3', {}, title),
       h('p', {}, text),
       k === 'casillas' ? h('div', { class: 'ho-leyenda' }, ...LEYENDA.map((x) => h('div', {}, this.map.tile(x.at), h('p', {}, h('b', {}, x.name), x.what)))) : '',
-      h('div', { class: 'actions' }, ok, skip),
+      h('div', { class: 'actions' }, ok, known),
     );
     this.box.classList.add('leccion');
     this.box.classList.toggle('ancha', k === 'casillas');
@@ -2759,11 +2810,12 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     ok.focus({ preventScroll: true });
     // En los móviles se queda lo último que ha pasado, no la explicación ya leída.
     const last = this.lastText;
-    this.say(`${title}. ${text}`);
+    // Repetida, que no pese: la voz solo dice de qué va y se quita antes.
+    this.say(again ? `${title}.` : `${title}. ${text}`);
     this.short(title);
     this.lastText = last;
     // La voz marca el ritmo; callada, lo que se tarda en leer.
-    let left = Math.max(talking() + 700, 1800 + text.length * 48 + (k === 'casillas' ? 5000 : 0));
+    let left = Math.max(talking() + 700, 1800 + text.length * (again ? 27 : 48) + (k === 'casillas' ? 5000 : 0));
     while (!now.done && this.alive && (k === 'meta' || left > 0)) {
       await this.wait(100);
       left -= 100;
@@ -2774,8 +2826,6 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.map.spotlight([]);
     this.showBox();
     this.phones?.hub.publish();
-    // Lo que se contesta a «Ya sé jugar», antes de seguir.
-    if (!this.s.lessons) await this.beat(2400);
     return true;
   }
   /** El cartel se aparta de lo que se está explicando. */
@@ -2807,23 +2857,14 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.sfx('click');
     void stopVoice();
   }
-  /** «Entendido» en un móvil: la explicación se quita cuando lo han pulsado todos los que tienen el suyo. */
-  private understood(seat: number): void {
+  /** «Entendido» o «Ya lo sé» en un móvil: la explicación se quita cuando han contestado todos a los que les sale. */
+  private understood(seat: number, known: boolean): void {
     const l = this.lesson;
-    if (!l || performance.now() - l.at < 500) return;
+    if (!l || !l.who.includes(seat) || performance.now() - l.at < 500) return;
+    if (known) this.learn([seat], l.key);
     l.ok.add(seat);
-    if (this.cfg.seats.every((_, i) => this.isMachine(i) || l.ok.has(i) || this.phones?.status(i) !== 'Con su móvil')) this.closeLesson(l);
+    if (l.who.every((i) => l.ok.has(i) || !this.byPhone(i))) this.closeLesson(l);
     else this.phones?.hub.publish();
-  }
-  /** «Ya sé jugar»: no se explica nada más, ni en esta partida ni en la próxima. */
-  private stopLessons(l: { done: boolean; at: number }): void {
-    if (l.done || performance.now() - l.at < 500) return;
-    delete this.s.lessons;
-    this.cfg.variants.explica = 'no';
-    this.app.saveTable(this.table);
-    this.app.save.update((d) => (d.houseRules.hotel = { ...d.houseRules.hotel, explica: 'no' }));
-    this.closeLesson(l);
-    this.say('Sin explicaciones, entonces. Si las queréis, están en las reglas.');
   }
 
   // ---------- Móviles ----------
@@ -2834,7 +2875,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     // La maleta se decide al momento, aunque la tele aún esté contando de quién es. Quien la cogió puede tocar dos veces.
     if (cmd.t === 'grab' && cmd.key !== this.key()) return this.s.log.some((x) => x.t === 'suitcase' && x.seat === seat) ? { ok: true } : { ok: false, msg: 'Se te han adelantado.' };
     if (cmd.t === 'entendido') {
-      this.understood(seat);
+      this.understood(seat, cmd.known === true);
       return { ok: true };
     }
     if (this.busy || this.flowing) return { ok: false, retry: cmd.t !== 'grab', msg: 'Un momento, que la tele aún lo está enseñando.' };
@@ -2993,7 +3034,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
       ahead: ask === 'turn' && s.plus && !this.gone[seat] ? this.ahead(seat) : [],
       note: ask === 'buy' || ask === 'auction' ? this.routeNote(seat, s.town) : ask === 'trade' && o ? [o.give === null ? '' : this.routeNote(seat, o.give), o.get !== null && routeBonus(s, o.get) ? `Si lo das, pierdes la ${ROUTES[routeOf[o.get]].name}` : ''].filter(Boolean).join('. ') : '',
       town: s.town >= 0 && ask ? { ...this.info(s.town), price: s.phase === 'sell' ? invested(s, s.town) : s.phase === 'partner' ? halfPrice(s, s.town) : s.phase === 'home' ? (canBuild(s, seat, s.town) ? buildShare(s, s.town) : 0) : s.phase === 'auction' ? invested(s, s.town) : TOWNS[s.town].price, cheap: s.phase === 'home' && canBuild(s, seat, s.town, true) ? cheapShare(s, s.town) : 0 } : null,
-      lesson: this.lesson ? { title: this.lesson.title, text: this.lesson.text, ok: this.lesson.ok.has(seat) } : null,
+      lesson: this.lesson?.who.includes(seat) ? { title: this.lesson.title, text: this.lesson.text, ok: this.lesson.ok.has(seat) } : null,
       doors: ask === 'door' ? doorsFor(s, seat).map(({ at, town }) => ({ at, town, name: this.town(town), place: placeOf(at), where: between(at), k: doorShare(s, town), night: night(s, town) })) : [],
       options: ask === 'bus' ? TOWNS.map((_, t) => this.info(t)) : ask === 'puente' ? s.event!.options.map((t) => this.info(t)) : [],
       offer: ask === 'trade' && o ? { from: this.name(o.from), give: label(o.give), get: label(o.get), cash: o.cash } : null,
@@ -3044,7 +3085,7 @@ export const HOTEL: GameDef<HState> = {
   name: 'Pensión completa',
   min: 2,
   max: 6,
-  create: (cfg, seed) => create(cfg.seats.length, { laps: cfg.variants.partida === 'uno' ? 0 : cfg.quick ? 2 : Number(cfg.variants.vueltas ?? 3), rise: cfg.quick ? RISE_FROM_QUICK : RISE_FROM, partners: cfg.variants.socios !== 'no', race: cfg.variants.movil === 'si', plus: true, perNight: true, doors: true, inspector: true, clock: true, dear: true, raw: cfg.variants.crudo !== 'no', loans: cfg.variants.crudo !== 'no', dirty: cfg.variants.corrupcion !== 'no', teach: cfg.variants.explica !== 'no', folk: cfg.variants.retos === 'no' ? undefined : cfg.seats.flatMap((x, i) => (x.kind === 'persona' ? [i] : [])) }, seed),
+  create: (cfg, seed) => create(cfg.seats.length, { laps: cfg.variants.partida === 'uno' ? 0 : cfg.quick ? 2 : Number(cfg.variants.vueltas ?? 3), rise: cfg.quick ? RISE_FROM_QUICK : RISE_FROM, partners: cfg.variants.socios !== 'no', race: cfg.variants.movil === 'si', plus: true, perNight: true, doors: true, inspector: true, clock: true, dear: true, raw: cfg.variants.crudo !== 'no', loans: cfg.variants.crudo !== 'no', dirty: cfg.variants.corrupcion !== 'no', teach: cfg.variants.lecciones !== 'no', folk: cfg.variants.retos === 'no' ? undefined : cfg.seats.flatMap((x, i) => (x.kind === 'persona' ? [i] : [])) }, seed),
   summary,
   thumb,
   view: HotelView,

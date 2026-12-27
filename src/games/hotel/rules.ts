@@ -584,8 +584,10 @@ export interface HState {
   /** Cambia cada vez que cambia lo que hay que hacer (no con cada sobre que se entrega). */
   rev: number;
   seed: number;
-  /** Lo que ya ha explicado el narrador (claves de `lecciones.ts`). Sin esto, no explica nada. */
+  /** Lo que ya ha explicado el narrador en esta partida (claves de `lecciones.ts`). Sin esto, no explica nada. */
   lessons?: string[];
+  /** De cada explicación, en qué turno salió la última vez y a quiénes se les ha dado ya. */
+  taught?: Record<string, number[]>;
   /** Con las noches caras (las partidas nuevas). */
   dear?: true;
   /** Préstamos. No está en partidas guardadas de antes ni sin «capitalismo descarnado». */
@@ -847,7 +849,7 @@ export interface HOpts {
   inspector?: boolean;
   /** Con estaciones por minutos, más diferencia de precio y tiempo raro. */
   clock?: boolean;
-  /** El narrador explica cada cosa la primera vez que pasa. */
+  /** El narrador explica cada cosa cuando pasa. */
   teach?: boolean;
   /** Con las noches caras. */
   dear?: boolean;

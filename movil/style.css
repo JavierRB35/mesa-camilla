@@ -1308,6 +1308,10 @@ main.oca.hotel .btn { min-height: 58px; }
 .ho-cash { font-size: 24px; }
 @media (orientation: portrait) and (min-width: 400px) { main.oca.hotel .ho-cash { padding-inline: 8px; font-size: 19px; } }
 main.oca.hotel > .ho-main { flex: 1 1 0; min-height: 90px; border-radius: 26px; font-size: 38px; }
+/* Una explicación: seguir, o que no vuelva a salir. */
+main.oca.hotel > .ho-sabes { flex: 1.3 1 0; display: flex; flex-direction: column; min-height: 150px; }
+.ho-sabes .ho-main { flex: 1.5 1 0; border-radius: 26px; font-size: 38px; }
+.ho-sabes .ho-main + .ho-main { flex-grow: 1; margin-top: 10px; font-size: 30px; }
 main.oca.hotel > .ho-grab { font-size: 52px; max-height: none; }
 main.oca.hotel .ho-bad { background: #7c1d18; color: #fff; }
 main.oca.hotel > .ho-back { flex: none; }
@@ -1459,7 +1463,7 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel > .dom-status { grid-column: 1 / -1; grid-row: 2; }
   main.oca.hotel > .ho-card, main.oca.hotel > .ho-stepper { grid-column: 1; grid-row: 3 / 5; }
   main.oca.hotel > .ho-mine, main.oca.hotel > .ho-list, main.oca.hotel > .ho-grid { grid-column: 1 / -1; grid-row: 3; }
-  main.oca.hotel > .ho-main { grid-column: 2; grid-row: 3 / 5; min-height: 0; }
+  main.oca.hotel > .ho-main, main.oca.hotel > .ho-sabes { grid-column: 2; grid-row: 3 / 5; min-height: 0; }
   main.oca.hotel > .ho-grab { grid-column: 1 / -1; }
   main.oca.hotel > .ho-two { grid-column: 2; grid-row: 3 / 5; grid-template-columns: 1fr; }
   /* Hasta nueve pueblos por delante: cinco filas que se reparten todo el alto. */

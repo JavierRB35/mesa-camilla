@@ -14,6 +14,8 @@ export const MAX_TABLES = 6;
 export const MAX_PREGUNTAS = 4000;
 /** Objetos de A ciegas que se recuerdan para no repetirlos: menos que los que hay en cada nivel. */
 export const MAX_DIBUJOS = 100;
+/** Personas de las que se recuerda qué explicaciones ya saben. */
+export const MAX_SABIDAS = 60;
 
 export interface Settings {
   speed: 'tranquila' | 'normal' | 'rapida';
@@ -75,6 +77,8 @@ export interface SaveData {
   preguntas: string[];
   /** Objetos de A ciegas que han salido en las últimas partidas, del más antiguo al más reciente. */
   dibujos: string[];
+  /** Explicaciones de Pensión completa que cada uno ha dicho que ya sabe, por su nombre. */
+  sabidas: Record<string, string[]>;
 }
 
 export function emptySave(): SaveData {
@@ -89,6 +93,7 @@ export function emptySave(): SaveData {
     tarde: null,
     preguntas: [],
     dibujos: [],
+    sabidas: {},
   };
 }
 
@@ -186,6 +191,11 @@ export function sanitizeSave(raw: unknown): SaveData {
   }
   if (Array.isArray(d.preguntas)) out.preguntas = d.preguntas.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 24).slice(-MAX_PREGUNTAS);
   if (Array.isArray(d.dibujos)) out.dibujos = d.dibujos.filter((x): x is string => typeof x === 'string' && x.length > 0 && x.length <= 24).slice(-MAX_DIBUJOS);
+  if (isObj(d.sabidas)) {
+    for (const [name, keys] of Object.entries(d.sabidas).slice(-MAX_SABIDAS)) {
+      if (name && name.length <= 30 && Array.isArray(keys)) out.sabidas[name] = [...new Set(keys.filter((k): k is string => typeof k === 'string' && k.length > 0 && k.length <= 20))].slice(0, 60);
+    }
+  }
   out.tarde = sanitizeTarde(d.tarde, (g): g is GameId => GAMES.includes(g as GameId));
   return out;
 }
