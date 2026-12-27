@@ -662,7 +662,10 @@ export interface HotelPhoneView {
   lot: { from: string; min: number } | null;
   /** Para sacar un pueblo a subasta: lo más que puede pagar otro. */
   purse: number;
-  season: 'verano' | 'invierno';
+  /** «Verano», «Invierno caluroso»…; `beach`: la temporada alta es de la playa (si no, del interior); `soon`: queda poco para que cambie. */
+  season: string;
+  beach: boolean;
+  soon: boolean;
   mine: HotelMine[];
   /** Se juega con corrupción inmobiliaria. */
   dirty: boolean;

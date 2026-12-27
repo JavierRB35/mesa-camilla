@@ -10,7 +10,7 @@ import { ready, svgUrl } from '../../ui/bake';
 import { dieSvg, tokenSvg } from '../../ui/shapes';
 import { GULL, propUrl, TAPE } from './dibujos';
 import { CELL_FRAMES, SITES, SPRITES, TRACK, type XY } from './mapa';
-import { NC, PLACES, SQUARES, TOWNS } from './rules';
+import { NC, PLACES, SQUARES, TOWNS, type Weather } from './rules';
 import { Ahead, shield } from './rutas';
 
 const FILES = import.meta.glob<string>('./arte/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -173,6 +173,34 @@ function rim(g: CanvasRenderingContext2D, t: number, L: Look, night: boolean): v
 
 export const stateOf = (L: Pick<Look, 'owner' | 'stars'>, t: number): string => (L.owner[t] < 0 ? 's' : String(L.stars[t]));
 
+/** Verano lluvioso: la lluvia va pintada en el mapa, quieta. Así no le cuesta nada a la tele. */
+function downpour(g: CanvasRenderingContext2D): void {
+  g.save();
+  g.fillStyle = 'rgba(38, 62, 104, .26)';
+  g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(226, 242, 255, .5)';
+  g.lineWidth = 3;
+  g.lineCap = 'round';
+  g.beginPath();
+  for (let k = 0; k < 330; k++) {
+    // Reparto fijo y desigual, sin que se vean filas.
+    const x = (k * 379) % (W + 60);
+    const y = (k * 227 + ((k * k) % 97)) % H;
+    const len = 20 + (k % 4) * 7;
+    g.moveTo(x, y);
+    g.lineTo(x - len * 0.34, y + len);
+  }
+  g.stroke();
+  g.restore();
+}
+/** Invierno caluroso: el mapa sin nieve y con luz de verano. */
+function heatwave(g: CanvasRenderingContext2D): void {
+  g.save();
+  g.fillStyle = 'rgba(255, 158, 30, .17)';
+  g.fillRect(0, 0, W, H);
+  g.restore();
+}
+
 export class HotelMap {
   /** Números de las casillas que se alcanzan al tirar. */
   ahead = new Ahead();
@@ -190,8 +218,11 @@ export class HotelMap {
   private painted = '';
   private paintedNight = '';
   private job = 0;
-  /** Es invierno: el interior sale nevado. */
-  winter = false;
+  /** El tiempo que hace: en un invierno de los de siempre, el interior sale nevado. */
+  sky: Weather = 'sol';
+  private get winter(): boolean {
+    return this.sky === 'nieve';
+  }
   /** Lo que cuesta ahora la noche en un pueblo, y si está en temporada alta. Lo sabe la pantalla del juego. */
   price: (t: number, L: Look) => { k: number; high: boolean } = () => ({ k: 0, high: false });
   /** Duración de una animación según la rapidez elegida; 0, sin animar. */
@@ -254,7 +285,7 @@ export class HotelMap {
     return `${t}-${stateOf(L, t)}-${n}${this.winter && TOWNS[t].kind === 'i' ? 'i' : ''}`;
   }
   private keyOf(L: Look): string {
-    return JSON.stringify([L.owner, L.half, L.stars, L.gates, this.winter]);
+    return JSON.stringify([L.owner, L.half, L.stars, L.gates, this.sky]);
   }
 
   private async paint(c: HTMLCanvasElement, L: Look, night: boolean): Promise<void> {
@@ -285,6 +316,8 @@ export class HotelMap {
       if (L.owner[t] >= 0) flag(L.owner[t], SITES[t].flag[0]);
       if (L.half[t] >= 0) flag(L.half[t], 2 * SITES[t].c[0] - SITES[t].flag[0]);
     }
+    if (this.sky === 'lluvia') downpour(g);
+    if (this.sky === 'calor') heatwave(g);
   }
 
   /** Pone el mapa como dice `L`. La copia de noche solo se pinta cuando va a hacer falta. */
@@ -328,10 +361,10 @@ export class HotelMap {
   }
 
   /** Cambia la estación: el mapa nuevo aparece poco a poco encima del viejo (con el lienzo de la noche, que está libre). */
-  async turnSeason(winter: boolean, L: Look, ms: number): Promise<void> {
-    if (winter === this.winter) return;
+  async turnSeason(sky: Weather, L: Look, ms: number): Promise<void> {
+    if (sky === this.sky) return;
     await this.busy;
-    this.winter = winter;
+    this.sky = sky;
     TOWNS.forEach((_, t) => this.tag(t, L));
     if (ms > 0) {
       await this.paint(this.night, L, false);
@@ -809,3 +842,8 @@ export const RAIN = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 30
 export const SUN = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="24" fill="#f7d046" stroke="#2b211b" stroke-width="5"/>${Array.from({ length: 8 }, (_, i) => `<path d="M50 6v13" stroke="#f07f23" stroke-width="9" stroke-linecap="round" transform="rotate(${i * 45} 50 50)"/>`).join('')}</svg>`;
 export const SNOW = `<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#2f73b8" stroke-width="8" stroke-linecap="round">${[0, 60, 120].map((a) => `<g transform="rotate(${a} 50 50)"><path d="M50 8v84M38 18l12 12 12-12M38 82l12-12 12 12" fill="none"/></g>`).join('')}</g></svg>`;
 export const token = (id: number, size: number): string => tokenSvg(id, size);
+
+/** Cómo se enseña y se llama cada tiempo. El invierno caluroso, un sol con bufanda. */
+const HOT = SUN.replace('</svg>', '<path d="M26 66Q50 84 74 66L78 78Q50 96 22 78Z" fill="#d93636" stroke="#2b211b" stroke-width="4" stroke-linejoin="round"/><path d="M62 80L68 98L80 94L74 76Z" fill="#d93636" stroke="#2b211b" stroke-width="4" stroke-linejoin="round"/></svg>');
+export const SKY_ICON: Record<Weather, string> = { sol: SUN, nieve: SNOW, calor: HOT, lluvia: RAIN };
+export const SKY_NAME: Record<Weather, string> = { sol: 'Verano', nieve: 'Invierno', calor: 'Invierno caluroso', lluvia: 'Verano lluvioso' };

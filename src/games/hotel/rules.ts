@@ -1,7 +1,7 @@
 /**
  * Pensión completa, el juego de los hoteles. Dieciséis pueblos de España en 36 casillas: se compran
  * parcelas, se levantan hoteles de hasta cuatro estrellas y se cobra a quien se quede a dormir.
- * Dos partidas: la corta, por vueltas y sin eliminados, y la larga (`laps` a 0), hasta que quede uno.
+ * Dos partidas: la corta, por vueltas, y la larga (`laps` a 0), hasta que quede uno.
  * En la larga, quien se arruina pasa a ser inspector: sigue tirando los dados, le pasa algo en el
  * hotel donde cae y dicta sentencia: sube el precio, lo baja o, si es grave, lo cierra.
  * «Capitalismo descarnado» (`raw`): cada uno subasta sus pueblos cuando quiere, hay obras con becarios que
@@ -112,8 +112,19 @@ export const SALARY_DOORS = 1200;
 export const MAX_STARS = 4;
 /** Desde estas estrellas el hotel tiene piscina (ola de calor). */
 export const POOL_STARS = 3;
-/** La temporada cambia cada tantas rondas. */
+/** En partidas de antes, sin reloj, la temporada cambia cada tantas rondas. */
 export const SEASON_ROUNDS = 3;
+/**
+ * Con reloj, la temporada dura estos minutos de juego (pedido por Javi: por tiempo y no por turnos). Se avisa
+ * cuando queda poco y cambia al empezar un turno, nunca a mitad de una jugada ni antes de que hayan tirado todos.
+ */
+export const SEASON_MS = 5 * 60_000;
+export const WARN_MS = 60_000;
+/** Tiempo raro (el «clima cambiático»): inviernos calurosos y veranos lluviosos. Nunca dos seguidos: sale una de cada cuatro. */
+const ODD = 1 / 3;
+/** Lo que cobra un pueblo en temporada alta y en baja: el triple una que otra. */
+export const PEAK = 1.5;
+export const QUIET = 0.5;
 /**
  * Partida larga: hasta la recta final se juega como en la corta. Desde esta ronda (con partida
  * rápida, la otra) las noches suben tres cuartos más en cada ronda, la Salida deja de pagar y quien no
@@ -133,6 +144,8 @@ export interface Stay {
   good?: true;
   grave?: true;
 }
+/** En la partida corta, hasta esta ronda no se arruina nadie: se friegan platos. Así nadie se pasa la partida de inspector. */
+export const SAFE_ROUNDS = 5;
 /** Un hotel cerrado no se puede volver a cerrar hasta tantas rondas después de abrir. */
 export const CLOSE_REST = 2;
 export const STAYS: Stay[] = [
@@ -168,6 +181,14 @@ export const STAYS: Stay[] = [
   { text: 'La orquesta toca su canción en la cena', pct: 50, good: true },
   { text: 'El gato del hotel duerme a sus pies', pct: 25, good: true },
   { text: 'Dos horas de siesta sin una sola moto', pct: 50, good: true },
+  { text: 'Una gaviota se lleva su bocadillo', pct: 25 },
+  { text: 'El loro repite todo lo que dice por teléfono', pct: 50 },
+  { text: 'Obras a las siete, en su cuarto', pct: 75, grave: true },
+  { text: 'Una boda baila la conga por su pasillo', pct: 50 },
+  { text: 'Se va con tres táperes de la abuela', pct: 50, good: true },
+  { text: 'Le ponen su nombre a una croqueta', pct: 75, good: true },
+  { text: 'El socorrista le aplaude al tirarse de bomba', pct: 25, good: true },
+  { text: 'En la verbena le piden otra canción', pct: 25, good: true },
 ];
 /** La última sentencia de un hotel: de quién, por qué suceso (número de `STAYS`) y cuánto cambia el precio (con signo). */
 export interface Verdict {
@@ -369,7 +390,10 @@ export type Step = { c: number[] } & (
   | { t: 'bridge'; picks: number[]; crowd: number[] }
   | { t: 'wedding'; offers: number[]; winners: number[]; k: number }
   | { t: 'heat' }
-  | { t: 'season'; season: 0 | 1 }
+  /** `odd`: invierno caluroso o verano lluvioso. */
+  | { t: 'season'; season: 0 | 1; odd?: true }
+  /** Queda poco para la temporada `season`. */
+  | { t: 'soon'; season: 0 | 1 }
   /** La moda de la temporada (-1: ninguno). */
   | { t: 'vogue'; up: number; down: number }
   /** Mantenimiento de sus hoteles de lujo terminados: lo que paga y lo que debía. */
@@ -455,6 +479,8 @@ export interface HState {
   partners: boolean;
   /** Hay móviles: puede salir «Maleta perdida», que es de rapidez. */
   race: boolean;
+  /** El reloj de las estaciones. No está en partidas guardadas de antes: en esas cambian por rondas. */
+  sky?: Sky;
   phase: Phase;
   turn: number;
   round: number;
@@ -527,8 +553,20 @@ export type Act =
 export const r10 = (x: number): number => Math.round(x / 10) * 10;
 export const starCost = (t: number): number => r10(TOWNS[t].price * 0.6);
 /** Temporada: 0 verano (playa), 1 invierno (interior). */
-export const season = (s: Pick<HState, 'round'>): 0 | 1 => (Math.floor((s.round - 1) / SEASON_ROUNDS) % 2 ? 1 : 0);
-export const inSeason = (s: Pick<HState, 'round'>, t: number): boolean => TOWNS[t].kind === (season(s) ? 'i' : 'p');
+type When = Pick<HState, 'round'> & Pick<Partial<HState>, 'sky'>;
+/** Temporadas que han pasado. */
+const seasonNo = (s: When): number => (s.sky ? s.sky.no : Math.floor((s.round - 1) / SEASON_ROUNDS));
+export const season = (s: When): 0 | 1 => (seasonNo(s) % 2 ? 1 : 0);
+/** ¿Hace calor? En verano, salvo que salga lluvioso; en invierno, solo si sale caluroso. Con calor, la playa está en temporada alta. */
+export const warm = (s: When): boolean => !season(s) !== !!s.sky?.odd;
+export const inSeason = (s: When, t: number): boolean => TOWNS[t].kind === (warm(s) ? 'p' : 'i');
+/** El tiempo que se ve en el mapa: sol (también en un invierno caluroso, «calor»), nieve o lluvia. */
+export type Weather = 'sol' | 'nieve' | 'calor' | 'lluvia';
+export const skyOf = (s: When): Weather => (season(s) ? (s.sky?.odd ? 'calor' : 'nieve') : s.sky?.odd ? 'lluvia' : 'sol');
+/** Pasa el tiempo de juego. No es una jugada: lo llama la pantalla mientras se juega, y las pruebas. */
+export function elapse(s: Pick<HState, 'sky'>, ms: number): void {
+  if (s.sky) s.sky.ms += ms;
+}
 export const hot = (s: Pick<HState, 'round' | 'heat' | 'stars'>, t: number): boolean => s.round <= s.heat && s.stars[t] >= POOL_STARS;
 /** ¿Ha empezado la recta final de la partida larga? */
 export const finale = (s: Pick<HState, 'round' | 'rise'>): boolean => !!s.rise && s.round >= s.rise;
@@ -554,18 +592,21 @@ export const TREND_DOWN = 0.5;
 /** De cada cien veces, las que la moda va contra quien más cobra; las demás, a suertes. */
 const TREND_BIAS = 0.8;
 export const trendOf = (s: Pick<Partial<HState>, 'vogue'>, t: number): number => (!s.vogue ? 1 : s.vogue.up === t ? TREND_UP : s.vogue.down === t ? TREND_DOWN : 1);
-const tide = (s: Pick<HState, 'round'> & Pick<Partial<HState>, 'perNight' | 'gates'>, t: number): number => {
+const tide = (s: When & Pick<Partial<HState>, 'perNight' | 'gates'>, t: number): number => {
   const high = inSeason(s, t);
+  if (s.sky) return high ? PEAK : QUIET;
   return s.gates ? (high ? HIGH : LOW) : s.perNight ? (high ? 1.75 : 0.75) : high ? 1.5 : 1;
 };
 const rate = (s: Pick<Partial<HState>, 'gates'>, t: number, stars: number): number => (s.gates ? FULL[TOWNS[t].rank] * SHAPE[stars] : NIGHT[stars]);
 /** Lo que cuesta hoy una noche en un pueblo. */
-export function night(s: Pick<HState, 'round' | 'heat' | 'stars' | 'rise' | 'verdicts' | 'closed'> & Partial<Pick<HState, 'plus' | 'owner' | 'half' | 'perNight' | 'gates' | 'vogue'>>, t: number, stars = s.stars[t], pct = s.verdicts?.[t]?.pct ?? 0): number {
+export function night(s: Pick<HState, 'round' | 'heat' | 'stars' | 'rise' | 'verdicts' | 'closed'> & Partial<Pick<HState, 'plus' | 'owner' | 'half' | 'perNight' | 'gates' | 'vogue' | 'sky'>>, t: number, stars = s.stars[t], pct = s.verdicts?.[t]?.pct ?? 0): number {
   if (shut(s, t)) return 0;
   return r10(TOWNS[t].price * rate(s, t, stars) * tide(s, t) * trendOf(s, t) * (1 + climb(s)) * (1 + routeBonus(s, t) / 100) * (1 + pct / 100)) * (s.round <= s.heat && stars >= POOL_STARS ? 2 : 1);
 }
 /** Lo que se paga de media por caer en un pueblo. */
 export const bill = (s: Parameters<typeof night>[0] & Pick<HState, 'perNight'>, t: number, stars?: number): number => night(s, t, stars) * (s.perNight ? MEAN_NIGHTS : 1);
+/** Lo mismo, sin contar la temporada: con reloj cambia pronto, y para comprar u hacer obras cuenta la media del año. */
+export const usual = (s: Parameters<typeof night>[0] & Pick<HState, 'perNight'>, t: number, stars?: number): number => bill(s, t, stars) / (s.sky ? tide(s, t) : 1);
 /** ¿Lo ha cerrado un inspector? Mientras tanto, allí no paga nadie. */
 export const shut = (s: Pick<HState, 'round' | 'closed'>, t: number): boolean => s.round <= (s.closed?.[t] ?? 0);
 /** Lo que cuesta una entrada de un pueblo, y las que tiene puestas (números de casilla). */
@@ -618,8 +659,6 @@ export const doorShare = (s: Pick<HState, 'half'>, t: number): number => doorCos
 
 /** Lo que daría el banco por un pueblo con sus estrellas: de ahí no baja el precio de salida. */
 export const bankPrice = (s: Pick<HState, 'stars' | 'gates'>, t: number): number => Math.ceil(invested(s, t) / 20) * 10;
-/** Temporadas que han pasado: un pueblo sin vender no vuelve a subasta hasta la siguiente. */
-const seasonNo = (s: Pick<HState, 'round'>): number => Math.floor((s.round - 1) / SEASON_ROUNDS);
 /** La corta: ¿es la última ronda? */
 export const lastRound = (s: HState): boolean => s.laps > 0 && (s.lap.some((x) => x >= s.laps) || (!!s.plus && s.round >= s.laps * LAP_ROUNDS));
 /** El dinero que lleva encima, de diez en diez. */
@@ -646,6 +685,19 @@ export function rulings(s: Pick<HState, 'visit' | 'closed' | 'round'>): Ruling[]
   return STAYS[v.stay].grave && (!last || s.round > last + CLOSE_REST) ? ['sube', 'baja', 'cierra'] : ['sube', 'baja'];
 }
 
+/** Las estaciones por reloj. */
+export interface Sky {
+  /** Cuántas han pasado; las pares son verano. */
+  no: number;
+  /** Lo que lleva esta, en milisegundos de juego y en turnos. */
+  ms: number;
+  turns: number;
+  /** Ya se ha avisado de que se acaba. */
+  warned?: true;
+  /** Ha salido rara: invierno caluroso o verano lluvioso. */
+  odd?: true;
+}
+
 export interface HOpts {
   /** Vueltas; 0 para la partida larga. */
   laps: number;
@@ -665,6 +717,10 @@ export interface HOpts {
   doors?: boolean;
   /** Con corrupción inmobiliaria. */
   dirty?: boolean;
+  /** En la corta, quien no puede pagar y no tiene nada que vender pasa a ser inspector. */
+  inspector?: boolean;
+  /** Con estaciones por minutos, más diferencia de precio y tiempo raro. */
+  clock?: boolean;
 }
 
 /** La corta acaba, como mucho, en esta ronda por cada vuelta: con un dado se puede ir muy despacio. */
@@ -699,7 +755,9 @@ export function create(n: number, o: HOpts, seed: number): HState {
     ...(o.doors ? { gates: Array(NC).fill(-1), vogue: { up: -1, down: -1 } } : {}),
     ...(o.dirty ? { dirty: { tip: null, plots, airport: false, card: z(0).map(() => false), met: z(-1), front: null, hid: z(0), fined: z(0) } } : {}),
     laps: o.laps,
-    ...(o.laps ? {} : { rise: o.rise ?? RISE_FROM, out: z(0), verdicts: Array(NT).fill(null), closed: Array(NT).fill(0), stays: [] }),
+    ...(o.laps ? {} : { rise: o.rise ?? RISE_FROM }),
+    ...(o.laps && !o.inspector ? {} : { out: z(0), verdicts: Array(NT).fill(null), closed: Array(NT).fill(0), stays: [] }),
+    ...(o.clock ? { sky: { no: 0, ms: 0, turns: 0 } } : {}),
     ...(o.folk ? { folk: o.folk } : {}),
     partners: o.partners && n >= 5,
     race: o.race,
@@ -807,10 +865,10 @@ function charge(s: HState, i: number, k: number): number {
   s.cash[i] -= paid;
   return paid;
 }
-/** Lo que no se ha podido pagar se friega; en la recta final de la larga, se acabó. */
+/** Lo que no se ha podido pagar se friega; pasadas las primeras rondas (en la larga, en la recta final), se arruina. */
 function forgive(s: HState, i: number, k: number): void {
   if (k <= 0) return;
-  if (s.out && finale(s)) {
+  if (s.out && (s.rise ? finale(s) : s.round > SAFE_ROUNDS)) {
     // Ya no le queda nada: al juntar el dinero, el banco se ha quedado con todos sus pueblos.
     s.out[i] = 1 + Math.max(...s.out);
     add(s, { t: 'out', seat: i, k, place: 1 + alive(s).length });
@@ -1092,13 +1150,37 @@ function inspect(s: HState, i: number, rng: Rng): void {
     s.pos[i] = to;
     add(s, { t: 'cruise', seat: i, from, to });
   }
-  if (!s.stays?.length) s.stays = rng.shuffle(STAYS.map((_, n) => n));
+  if (!s.stays?.length) s.stays = stayDeck(rng);
   s.verdicts ??= Array(NT).fill(null);
   s.closed ??= Array(NT).fill(0);
   s.visit = { town: hostOf(s, to), stay: s.stays.pop() as number };
   // Antes de que decida, el dueño puede ofrecerle algo por debajo de la mesa.
   s.phase = s.raw && s.cash[s.owner[s.visit.town]] >= bribes(s)[1] ? 'bribe' : 'inspect';
   add(s, { t: 'stay', seat: i, ...s.visit });
+}
+
+/** Los sucesos del inspector, barajados: de dos en dos, uno bueno y otro malo, para que no salgan rachas. */
+function stayDeck(rng: Rng): number[] {
+  const all = rng.shuffle(STAYS.map((_, n) => n));
+  const good = all.filter((n) => STAYS[n].good);
+  const bad = all.filter((n) => !STAYS[n].good);
+  return good.flatMap((g, k) => rng.shuffle([g, bad[k]]));
+}
+
+/** El reloj de las estaciones, al empezar cada turno: avisa si queda poco y, si ya ha avisado, cambia. */
+function weather(s: HState, sky: Sky, rng: Rng): boolean {
+  sky.turns++;
+  // Con mucha gente o mucha calma, una temporada dura al menos una ronda: da tiempo a usar el soplo.
+  if (sky.ms < SEASON_MS - WARN_MS || sky.turns < s.n - 1) return false;
+  if (!sky.warned) {
+    sky.warned = true;
+    add(s, { t: 'soon', season: sky.no % 2 ? 0 : 1 });
+    return false;
+  }
+  if (sky.ms < SEASON_MS || sky.turns < s.n) return false;
+  const odd = !sky.odd && rng.float() < ODD;
+  s.sky = { no: sky.no + 1, ms: 0, turns: 0, ...(odd ? { odd: true as const } : {}) };
+  return true;
 }
 
 function endTurn(s: HState, rng: Rng): void {
@@ -1108,23 +1190,23 @@ function endTurn(s: HState, rng: Rng): void {
   s.offer = null;
   s.town = -1;
   s.ask = 0;
-  if (s.laps ? s.turn === s.n - 1 && lastRound(s) : alive(s).length < 2) {
+  // Si solo queda uno en pie, ha ganado: en la larga y en la corta.
+  if (alive(s).length < 2 || (s.laps && s.turn === s.n - 1 && lastRound(s))) {
     s.phase = 'over';
     s.turn = 0;
     return;
   }
-  s.turn++;
-  if (s.turn < s.n) return begin(s);
-  s.turn = 0;
+  s.turn = (s.turn + 1) % s.n;
+  const lap = s.turn === 0;
   const was = season(s);
-  s.round++;
-  const now = season(s);
-  if (s.plus && s.laps && s.round === s.laps * LAP_ROUNDS) add(s, { t: 'last', seat: -1 });
-  if (now !== was) add(s, { t: 'season', season: now });
-  if (now !== was && s.dirty) rumour(s, rng);
-  if (now !== was && s.vogue) trend(s, rng);
-  if (finale(s)) add(s, { t: 'rise', pct: Math.round(climb(s) * 100), first: s.round === s.rise });
-  if (now !== was) {
+  if (lap) s.round++;
+  const turned = s.sky ? weather(s, s.sky, rng) : season(s) !== was;
+  if (lap && s.plus && s.laps && s.round === s.laps * LAP_ROUNDS) add(s, { t: 'last', seat: -1 });
+  if (turned) add(s, { t: 'season', season: season(s), ...(s.sky?.odd ? { odd: true as const } : {}) });
+  if (turned && s.dirty) rumour(s, rng);
+  if (turned && s.vogue) trend(s, rng);
+  if (lap && finale(s)) add(s, { t: 'rise', pct: Math.round(climb(s) * 100), first: s.round === s.rise });
+  if (turned) {
     startEvent(s, 'season', rng);
   } else begin(s);
 }

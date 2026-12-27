@@ -102,7 +102,7 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Un pueblo libre se compra o sale a subasta. En el de otro tiras un dado: son las noches que pagas, más caras en temporada. En el tuyo, otra obra.',
     'Al pasar por la Salida puedes poner una entrada de tu hotel en una casilla de sucesos: quien caiga allí, después del suceso, duerme en tu hotel.',
     'Con más pueblos de la misma ruta, las noches suben. Cada temporada, uno se pone de moda y cobra el doble, y otro de lujo cobra la mitad.',
-    'Si no te llega, el banco te recompra a mitad de precio. Nadie queda eliminado. Al acabar las vueltas gana quien sume más entre dinero y hoteles.',
+    'Si no te llega, el banco te recompra a mitad de precio. Si no te queda nada, te haces inspector. Al acabar las vueltas gana quien sume más.',
   ] },
   siete: { title: 'Siete y media', steps: [
     'Del as al siete, cada carta vale lo que marca; la sota, el caballo y el rey, medio punto.',
@@ -179,10 +179,10 @@ const HOTEL_LONG: GameGuide = { title: 'Pensión completa, hasta que quede uno',
 /** Las mismas partidas con «Capitalismo descarnado», que es lo normal. */
 const HOTEL_RAW: GameGuide = { title: 'Pensión completa', steps: [
   'Si quieres, haz dos obras, un trato o subasta un pueblo tuyo: al ver las pujas, decides si vendes. Luego tira dos dados o uno, lo que te convenga.',
-  'En el pueblo de otro, un dado dice cuántas noches pagas, de 1 a 6. Cada temporada, un pueblo se pone de moda y cobra el doble, y otro de lujo, la mitad.',
+  'En el pueblo de otro, un dado dice cuántas noches pagas. En verano la playa cobra el triple que en invierno; el interior, al revés. Cambia cada cinco minutos.',
   'Al pasar por la Salida puedes poner una entrada de tu hotel en una casilla de sucesos: quien caiga allí, después del suceso, duerme en tu hotel.',
   'Con becarios la obra cuesta la mitad, pero puede caerse. Hacienda se lleva el 10 % de lo que declares: si mientes y te toca, pagas el doble.',
-  'Si no te llega, el banco te recompra a mitad de precio. Nadie queda eliminado. Al acabar las vueltas gana quien sume más entre dinero y hoteles.',
+  'Si no te llega, el banco te recompra a mitad de precio. Si no te queda nada, te haces inspector. Al acabar las vueltas gana quien sume más.',
 ] };
 const HOTEL_LONG_RAW: GameGuide = { title: HOTEL_LONG.title, steps: [
   'Si quieres, haz dos obras, un trato o subasta un pueblo tuyo. Luego tira. En el pueblo de otro, un dado dice cuántas noches pagas. En el tuyo, otra obra.',

@@ -1218,6 +1218,15 @@ u.casas { background: #d0663a; }
 .ho-key { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 28px; }
 .ho-key u { width: 30px; height: 24px; border: 3px solid var(--tinta); border-radius: 6px; }
 .ho-key u + u, .ho-key u.casas { margin-left: 26px; }
+.ho-chip.ho-season { position: relative; }
+.ho-chip.ho-season:has(.ho-left) { padding-bottom: 9px; }
+.ho-left { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; border-radius: 0 0 12px 12px; background: #dcc99c; overflow: hidden; }
+.ho-left u { display: block; height: 100%; background: #2f73b8; transform-origin: left; }
+.ho-left.poco u { background: var(--cereza); }
+.ho-box .ho-clima { margin-bottom: 8px; font-weight: 700; }
+.ho-box.ascenso { max-width: 860px; }
+.ho-box.ascenso p + p { margin-top: 8px; }
+.ho-box.ascenso .ho-tit { font-size: 30px; }
 .ho-sea svg { width: 110px; height: 110px; }
 .ho-envs { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
 .ho-envs.cuatro { max-width: 410px; margin-inline: auto; }

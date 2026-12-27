@@ -1412,6 +1412,8 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
 .ho-card.foto > * { flex: none; }
 .ho-card.foto .ho-photo { flex: 1 1 0; min-height: 60px; width: 100%; max-height: 270px; margin: 0; }
 @media (orientation: portrait) and (max-height: 660px) {
+  /* «Subir a 1.910» y «Bajar a 130» caben enteros aunque el móvil sea bajo. */
+  main.oca.hotel > .ho-rule .btn { font-size: 19px; line-height: 1.1; padding-inline: 4px; }
   .ho-card.foto { flex-grow: 1.5; padding: 10px; }
   .ho-card.foto h2 { font-size: 30px; }
   .ho-card.foto .ho-photo { min-height: 48px; }

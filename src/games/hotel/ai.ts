@@ -1,6 +1,6 @@
 /** Los rivales del Hotel: cuentas y un poco de azar, en tres niveles (paseo, tertulia y maestro). */
 import type { Level } from '../../core/players';
-import { act, alive, bankPrice, bill, bribes, buildable, buildShare, canBuild, canCard, canScoop, coastBribe, greasable, cheapShare, doorsFor, doorShare, doorsOf, hostOf, tens, topPurse, sellable, upkeep, finale, halfPrice, holds, invested, isOut, LAP_ROUNDS, MAX_STARS, pending, PER_STAR, r10, ROUTES, routeOf, rulings, SALARY, scale, soleOf, STAYS, TOWNS, townsOf, SQUARES, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
+import { act, alive, bankPrice, bill, bribes, buildable, buildShare, canBuild, canCard, canScoop, coastBribe, greasable, cheapShare, doorsFor, doorShare, doorsOf, hostOf, tens, topPurse, sellable, upkeep, finale, halfPrice, holds, invested, isOut, LAP_ROUNDS, MAX_STARS, pending, PER_STAR, r10, ROUTES, routeOf, rulings, SALARY, scale, soleOf, STAYS, TOWNS, townsOf, SQUARES, usual, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
 
 /** Lo que puede doler la próxima noche: la media de lo que cobran los demás. */
 function threat(s: HState, i: number): number {
@@ -21,7 +21,7 @@ const late = (s: HState): boolean => s.laps > 0 && Math.max(...s.lap) >= s.laps 
 
 /** Lo que vale para uno tener un pueblo: lo invertido y algo más por lo que dará. */
 function value(s: HState, t: number): number {
-  return invested(s, t) + (late(s) ? 0 : bill(s, t) * 0.8);
+  return invested(s, t) + (late(s) ? 0 : usual(s, t) * 0.8);
 }
 
 /** Con becarios solo cuando no llega para una cuadrilla como es debido (a paseo, cuando le da por ahí). */
@@ -34,7 +34,7 @@ function wantBuild(s: HState, i: number, lvl: Level, rnd: () => number): Act | n
   const go = (t: number): Act => ({ t: 'build', town: t, ...(thrifty(s, i, t, keep, lvl, rnd) ? { cheap: true } : {}) });
   if (lvl === 'paseo') return rnd() < 0.5 ? go(can[Math.floor(rnd() * can.length)]) : null;
   const mean = s.vogue ? (alive(s).length - 1) / SQUARES.length : 1;
-  const gain = (t: number) => (((bill(s, t, s.stars[t] + 1) - bill(s, t)) * spots(s, t) * mean) / (s.half[t] >= 0 ? 2 : 1) - upkeepFor(s, t)) / buildShare(s, t);
+  const gain = (t: number) => (((usual(s, t, s.stars[t] + 1) - usual(s, t)) * spots(s, t) * mean) / (s.half[t] >= 0 ? 2 : 1) - upkeepFor(s, t)) / buildShare(s, t);
   const best = can.sort((a, b) => gain(b) - gain(a))[0];
   // Acabar un hotel de lujo cuesta mantenimiento: si no va a caer nadie, no compensa.
   return gain(best) > 0 ? go(best) : null;
@@ -77,7 +77,7 @@ function dice(s: HState, i: number, lvl: Level, rnd: () => number): Act {
 function income(s: HState, i: number, t: number, who: number): number {
   const was = s.owner[t];
   s.owner[t] = who;
-  const k = townsOf(s, i).reduce((a, x) => a + (spots(s, x) * bill(s, x)) / (s.half[x] >= 0 ? 2 : 1), 0);
+  const k = townsOf(s, i).reduce((a, x) => a + (spots(s, x) * usual(s, x)) / (s.half[x] >= 0 ? 2 : 1), 0);
   s.owner[t] = was;
   return (k * (alive(s).length - 1)) / SQUARES.length;
 }
@@ -102,7 +102,7 @@ function wantDoor(s: HState, i: number, lvl: Level, rnd: () => number): Act {
   if (!can.length) return none;
   if (lvl === 'paseo') return rnd() < 0.6 ? { t: 'door', ...can[Math.floor(rnd() * can.length)] } : none;
   // Lo que cuesta cuenta luego como patrimonio: basta con que lo cobrado lo haga valer la pena.
-  const gain = (t: number) => ((bill(s, t) * left(s) * (alive(s).length - 1)) / SQUARES.length) / (s.half[t] >= 0 ? 2 : 1);
+  const gain = (t: number) => ((usual(s, t) * left(s) * (alive(s).length - 1)) / SQUARES.length) / (s.half[t] >= 0 ? 2 : 1);
   const best = can.sort((a, b) => gain(b.town) - gain(a.town) || a.at - b.at)[0];
   return gain(best.town) > doorShare(s, best.town) * 0.4 ? { t: 'door', ...best } : none;
 }
@@ -204,7 +204,7 @@ function bribe(s: HState, i: number, lvl: Level, rnd: () => number): number {
   const can = bribes(s).filter((k) => k <= s.cash[i] - reserve(s, i, lvl) * 0.5);
   if (!v || !can.length || rnd() < (lvl === 'paseo' ? 0.5 : 0.25)) return 0;
   if (lvl === 'paseo') return can[Math.floor(rnd() * can.length)];
-  const want = bill(s, v.town) * (STAYS[v.stay].good ? 0.2 : rulings(s).includes('cierra') ? 0.6 : 0.35);
+  const want = usual(s, v.town) * (STAYS[v.stay].good ? 0.2 : rulings(s).includes('cierra') ? 0.6 : 0.35);
   return can.filter((k) => k <= want).pop() ?? 0;
 }
 

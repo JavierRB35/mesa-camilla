@@ -18,6 +18,7 @@ export const POSTCARD_ART: Vig[] = [
 export const STAY_ART: Vig[] = [
   'mosca', 'bicho', 'ardilla', 'ducha', 'cama', 'cama', 'gallo', 'tuna', 'comida', 'comida', 'jabali', 'tuba', 'hundida', 'pulpo', 'poster', 'botones',
   'servicio', 'croqueta', 'cisne', 'luna', 'abuela', 'violin', 'perro', 'comida', 'churros', 'espuma', 'llave', 'luna', 'llave', 'violin', 'gato', 'luna',
+  'gaviota', 'loro', 'obras', 'boda', 'abuela', 'croqueta', 'playa', 'fiesta',
 ];
 
 /** «¿Quién ha sido?», en el orden que barajan las reglas. */
@@ -87,8 +88,8 @@ const PILES = {
   calabazas: ['Ni por una caja de gambas', 'Se ha reído y todo', 'Ha dicho que se lo piensa. Que no'],
   sueno: ['Sueña que el inspector es su suegra', 'Sueña con croquetas que le persiguen', 'Sueña que cobra. Sonríe', 'Ronca en tres idiomas', 'Sueña que la piscina es de gazpacho', 'Habla en sueños y canta la clave de la caja fuerte', 'Sueña que encuentra aparcamiento en agosto', 'Pone el despertador para la semana que viene'],
   /** Sentencia del inspector: hace caso a lo que le ha pasado, o hace justo lo contrario. */
-  sube: ['Que se note en la factura', 'Y que pongan más de lo mismo', 'Lo bueno se paga'],
-  baja: ['Y que den las gracias', 'Por ese precio, que traigan una manta', 'Queda apuntado en la libreta'],
+  sube: ['Que se note en la factura', 'Y que pongan más de lo mismo', 'Lo bueno se paga', 'El dueño le ha dado dos besos', 'Con esto ya pueden cambiar el felpudo', 'Lo firma con una sonrisa y se lleva el boli'],
+  baja: ['Y que den las gracias', 'Por ese precio, que traigan una manta', 'Queda apuntado en la libreta', 'Lo ha escrito en rojo y con mayúsculas', 'El dueño dice que eso ya venía así', 'Ha pedido la hoja de reclamaciones. Y otra más'],
   regalo: ['Aquí huele a jamón de regalo', 'Dice que le da carácter', 'Sale silbando y con una cesta', 'Pues a él le ha gustado'],
   /** Capitalismo descarnado. */
   subsidio: ['Que no se diga que aquí no hay corazón', 'Y que no se lo gaste todo en gambas', 'A cambio, sale en la foto dando las gracias', 'Los demás ya preguntan quién paga esto', 'El mercado se regula solo. Con una ayudita', 'Es una inversión: alguien tiene que pagar las noches', 'Ha rellenado catorce impresos por triplicado'],
@@ -118,7 +119,14 @@ const PILES = {
   costero: ['El plano dice ahora que el mar está más lejos', 'Han movido la playa en el mapa', 'El hotel consta como “barco encallado”', 'Se clasifica como castillo de arena'],
   amnistia: ['Los honrados piden que les devuelvan el disgusto', 'Se barre debajo de la alfombra', 'Borrón y cuenta corriente', 'Quien pagó en su día se siente un poco tonto'],
   ingrato: ['No le gusta ni lo bueno', 'Algo habría que quitarle', 'Tenía el día torcido', 'Se ha comido tres y aun así'],
-  cierra: ['Precinto, llave y a otra cosa', 'Que no se escape el bicho', 'El cocinero ha salido por la ventana'],
+  cierra: ['Precinto, llave y a otra cosa', 'Que no se escape el bicho', 'El cocinero ha salido por la ventana', 'Los huéspedes salen en pijama', 'Hasta el bicho ha pedido la cuenta', 'Dice que esto no lo arregla ni una mano de pintura'],
+  /** Otro que se arruina y pasa a inspector (la primera vez se explica entero). */
+  ascenso: ['Que tiemblen los hoteles', 'Ya se ha comprado la libreta', 'Esta noche no duerme ningún hotelero', 'Va con lupa y con hambre'],
+  /** Las estaciones: cuando queda poco y cuando el tiempo sale raro (el «clima cambiático»). */
+  finVerano: ['Id sacudiendo las toallas', 'Las chanclas, al trastero', 'El socorrista ya lleva jersey', 'Última ronda de granizados'],
+  finInvierno: ['Id buscando el bañador', 'La estufa hace las maletas', 'Alguien ya ha dicho “operación biquini”', 'Se retiran los polvorones que quedan'],
+  climaCalor: ['El muñeco de nieve ha pedido una horchata', 'Los Reyes Magos vienen en bañador', 'Las castañas se asan solas en la acera', 'Los polvorones se toman con pajita', 'Un pingüino ha alquilado una tumbona', 'El brasero de la abuela está de baja', 'Los esquiadores bajan por las dunas', 'El abrigo se ha ido de vacaciones por su cuenta'],
+  climaLluvia: ['La sombrilla trabaja de paraguas', 'La paella ha salido caldosa sin querer', 'En el chiringuito solo piden caldo', 'Los patos han reservado pensión completa', 'El castillo de arena ya tiene foso, río y pantano', 'Para ponerse moreno hay cola en la tostadora', 'Las sandías se venden con chubasquero', 'El socorrista rescata toallas'],
   cerrado: ['Duerme en el coche, y gratis', 'Se lleva la almohada y ronca en el aparcamiento', 'Ha dormido con el bicho, pero no paga'],
 } satisfies Record<string, Pile>;
 export type Pila = keyof typeof PILES;

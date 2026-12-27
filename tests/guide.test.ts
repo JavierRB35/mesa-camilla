@@ -34,7 +34,7 @@ describe('Instrucciones de juego', () => {
         expect(steps.every((x) => x.length <= 160)).toBe(true);
         expect(steps.join(' ').includes('Hacienda')).toBe(crudo === 'si');
       }
-    expect(gameGuide('hotel', { partida: 'vueltas' }).steps.join(' ')).toContain('Nadie queda eliminado');
+    expect(gameGuide('hotel', { partida: 'vueltas' }).steps.join(' ')).toContain('te haces inspector');
   });
 
   it('no admite identificadores desconocidos ni propiedades heredadas', () => {
