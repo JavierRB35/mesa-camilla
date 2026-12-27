@@ -201,6 +201,16 @@ function heatwave(g: CanvasRenderingContext2D): void {
   g.restore();
 }
 
+/** Un trozo de pantalla que se señala: un recuadro o, si es una casilla, su contorno (`p`). */
+export interface Spot {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  r?: number;
+  p?: XY[];
+}
+
 export class HotelMap {
   /** Números de las casillas que se alcanzan al tirar. */
   ahead = new Ahead();
@@ -231,8 +241,59 @@ export class HotelMap {
   private owners: number[] | null = null;
   /** De quién es el turno: su coche va delante, entero y con una flecha encima. */
   private who = -1;
+  /** El velo que deja a la vista solo lo que se explica. Va por encima de los marcadores. */
+  veil = h('div', { class: 'ho-veil', hidden: true });
   private ring = h('div', { class: 'ho-ring', hidden: true });
   private busy: Promise<void> = Promise.resolve();
+
+  // ---------- Señalar ----------
+
+  /** El mapa vacío, mientras dura la explicación. */
+  private blank: Promise<HTMLImageElement> | null = null;
+  /** El recuadro de una casilla. */
+  cell(at: number): Spot {
+    const p = CELL_FRAMES[at].o;
+    const [xs, ys] = [p.map(([x]) => x), p.map(([, y]) => y)];
+    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys), p };
+  }
+  /** Un pueblo: su maqueta y su rótulo. */
+  shape(t: number): Spot[] {
+    const [x, y] = SITES[t].c;
+    const { el, stars } = this.tags[t];
+    return [{ x: x - 104, y: y - 118, w: 208, h: 178, r: 60 }, this.over(el), ...(stars.childNodes.length ? [this.over(stars)] : [])];
+  }
+  /** El coche de `i`. */
+  around(i: number): Spot {
+    const [x, y] = this.carAt(i);
+    return { x: x - 70, y: y - 70, w: 140, h: 120, r: 50 };
+  }
+  /** Lo que ocupa en la pantalla algo que va encima del mapa: un rótulo, la ficha de un jugador… */
+  over(el: Element): Spot {
+    const k = this.el.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const z = k.width / W || 1;
+    return { x: (r.left - k.left) / z - 8, y: (r.top - k.top) / z - 8, w: r.width / z + 16, h: r.height / z + 16, r: 18 };
+  }
+  /** Oscurece el mapa menos lo señalado. Sin nada, se quita. Está quieto: solo entra con un fundido. */
+  spotlight(spots: Spot[]): void {
+    this.veil.hidden = !spots.length;
+    if (!spots.length) {
+      this.blank = null;
+      this.veil.replaceChildren();
+      return;
+    }
+    const holes = spots.map((o) => (o.p ? `<path d="M${o.p.map((q) => q.join(' ')).join('L')}Z"/>` : `<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="${o.r ?? 0}"/>`)).join('');
+    this.veil.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><mask id="ho-luz"><rect width="${W}" height="${H}" fill="#fff"/><g fill="#000">${holes}</g></mask><rect width="${W}" height="${H}" fill="#120c22" fill-opacity=".58" mask="url(#ho-luz)"/>${spots.map((o) => (o.p ? `<path d="M${o.p.map((q) => q.join(' ')).join('L')}Z" class="aro"/>` : '')).join('')}</svg>`;
+    const ms = this.ms(260);
+    if (ms) this.veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: 'ease-out' });
+  }
+  /** El dibujo de una casilla, recortado del mapa vacío: sin hoteles que lo tapen. */
+  tile(at: number): HTMLElement {
+    const { x, y, w, h: hh } = this.cell(at);
+    const c = h('canvas', { class: 'ho-tile', width: Math.round(w), height: Math.round(hh), 'aria-hidden': 'true' });
+    void (this.blank ??= load('dia')).then((img) => c.getContext('2d')?.drawImage(img, x, y, w, hh, 0, 0, c.width, c.height));
+    return c;
+  }
 
   constructor(private ids: number[]) {
     TOWNS.forEach((town, t) => {

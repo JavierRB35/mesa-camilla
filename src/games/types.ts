@@ -17,6 +17,8 @@ export interface VariantDef {
   def: string;
   /** Solo se muestra si devuelve true (p. ej. «por parejas» solo con 4 o 6 asientos). */
   when?: (seats: number, v: Record<string, string>) => boolean;
+  /** Lo elegido se recuerda para la próxima partida, sin guardarlo como regla de casa. */
+  keep?: true;
 }
 
 export interface TableConfig {

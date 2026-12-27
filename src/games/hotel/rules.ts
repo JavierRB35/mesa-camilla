@@ -518,6 +518,8 @@ export interface HState {
   /** Cambia cada vez que cambia lo que hay que hacer (no con cada sobre que se entrega). */
   rev: number;
   seed: number;
+  /** Lo que ya ha explicado el narrador (claves de `lecciones.ts`). Sin esto, no explica nada. */
+  lessons?: string[];
 }
 
 export type Act =
@@ -721,6 +723,8 @@ export interface HOpts {
   inspector?: boolean;
   /** Con estaciones por minutos, más diferencia de precio y tiempo raro. */
   clock?: boolean;
+  /** El narrador explica cada cosa la primera vez que pasa. */
+  teach?: boolean;
 }
 
 /** La corta acaba, como mucho, en esta ronda por cada vuelta: con un dado se puede ir muy despacio. */
@@ -758,6 +762,7 @@ export function create(n: number, o: HOpts, seed: number): HState {
     ...(o.laps ? {} : { rise: o.rise ?? RISE_FROM }),
     ...(o.laps && !o.inspector ? {} : { out: z(0), verdicts: Array(NT).fill(null), closed: Array(NT).fill(0), stays: [] }),
     ...(o.clock ? { sky: { no: 0, ms: 0, turns: 0 } } : {}),
+    ...(o.teach ? { lessons: [] } : {}),
     ...(o.folk ? { folk: o.folk } : {}),
     partners: o.partners && n >= 5,
     race: o.race,

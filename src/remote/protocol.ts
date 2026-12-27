@@ -689,8 +689,8 @@ export interface HotelPhoneView {
   /** Pueblo del que se habla (comprar, subasta, sociedad) y su precio. */
   town: (HotelTownInfo & { price: number; cheap: number }) | null;
   options: HotelTownInfo[];
-  /** Es la primera vez que puede poner una entrada: antes se le explica para qué sirve. */
-  learn: boolean;
+  /** Lo que está explicando el narrador; `ok`: en este móvil ya se ha pulsado «Entendido». */
+  lesson: { title: string; text: string; ok: boolean } | null;
   /** Al pasar por la Salida: entradas que puede poner. `where`: entre qué pueblos está la casilla; `k`: lo que cuesta; `night`: lo que cobrará por noche. */
   doors: { at: number; town: number; name: string; place: string; where: string; k: number; night: number }[];
   offer: { from: string; give: string; get: string; cash: number } | null;

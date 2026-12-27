@@ -469,6 +469,8 @@ function rulesScreen(app: App, d: Draft): Screen {
     // Alguien de la mesa no ha contestado en su móvil: ¿empezar sin esperarle?
     if (!(await readyToStart(app))) return;
     play('click');
+    const keep = m.variants.filter((v) => v.keep && d.variants[v.key] !== undefined);
+    if (keep.length) app.save.update((s) => (s.houseRules[d.game] = { ...s.houseRules[d.game], ...Object.fromEntries(keep.map((v) => [v.key, d.variants[v.key]])) }));
     const cfg: TableConfig = { game: d.game, seats: seats.map((s) => ({ ...s })), teams: m.teams?.(seats.length, d.variants) ?? null, variants: { ...d.variants }, quick: d.quick };
     const def = REGISTRY[d.game];
     const t: SavedTable = { id: `t${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`, game: d.game, cfg, state: def.create(cfg, newSeed()), created: Date.now(), updated: Date.now() };

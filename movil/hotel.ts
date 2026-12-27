@@ -23,7 +23,7 @@ function photo(box: HTMLElement, c: GameCtx, t: HotelTownInfo): HTMLElement {
 let sending = false;
 /** Lo que se está preparando en este móvil; se olvida en cuanto la tele pide otra cosa. */
 let at = '';
-let screenIs: '' | 'obra' | 'trato' | 'hoteles' | 'subasta' | 'negocios' | 'concejal' | 'soplo' | 'casillas' = '';
+let screenIs: '' | 'obra' | 'trato' | 'hoteles' | 'subasta' | 'negocios' | 'concejal' | 'soplo' = '';
 /** Pueblo elegido para la obra o la subasta, a falta del segundo paso (-1: ninguno). */
 let chosen = -1;
 let amount = 0;
@@ -85,6 +85,7 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
   };
 
   if (c.paused) parts.push(head('Mesa en pausa', 'Esperad a que la tele siga.', false), hotels(g, c));
+  else if (g.lesson) parts.push(head(g.lesson.title, g.lesson.ok ? 'Esperando a los demás.' : 'También sale en la tele.', !g.lesson.ok), el('div', { class: 'ho-card ho-leccion' }, el('p', {}, g.lesson.text)), btn(g.lesson.ok ? 'Leído' : 'Entendido', `${g.lesson.ok ? 'sec' : 'claim gold'} ho-main`, go({ t: 'entendido' }), g.lesson.ok));
   else if (screenIs === 'hoteles') parts.push(head('Tus hoteles'), hotels(g, c), btn('Volver', 'sec ho-back', open('')));
   else
     switch (g.ask) {
@@ -201,16 +202,6 @@ export function renderHotel(g: HotelPhoneView, c: GameCtx): void {
         if (g.town) parts.push(head(`${g.town.name} es de ${g.town.owner}`, `El dado dice cuántas noches te quedas.${g.card ? ' Con la tarjeta opaca no pagas, pero si te pillan, el triple.' : ''}`), info(g.town, `Noche: ${ptas(g.town.night)}`), btn('Tirar el dado', 'claim gold ho-main', go({ t: 'nights' })), ...(g.card ? [btn('Pagar con la tarjeta opaca', 'sec ho-back', go({ t: 'nights', card: true }))] : []));
         break;
       case 'door':
-        if (g.learn && screenIs !== 'casillas' && g.doors.length) {
-          const best = g.doors.reduce((a, b) => (b.night > a.night ? b : a));
-          parts.push(
-            head('¿Para qué sirve una entrada?'),
-            el('div', { class: 'ho-card ho-leccion' }, el('p', {}, 'Es otra casilla donde cobrar: quien caiga en ella duerme en tu hotel y te paga las noches.'), el('p', {}, 'En cada casilla cabe una sola. Si la pones tú, los demás ya no pueden.'), el('strong', {}, `La de ${best.name} cuesta ${money(best.k)} y cobra ${money(best.night)} por noche.`)),
-            btn('Elegir casilla', 'claim gold ho-main', open('casillas')),
-            btn('Ahora no', 'sec ho-back', go({ t: 'door', at: -1 })),
-          );
-          break;
-        }
         parts.push(
           head('¿Pones una entrada?', `Quien caiga en esa casilla dormirá en tu hotel. Tienes ${ptas(g.cash)}`),
           el('div', { class: 'ho-list ho-doors' }, ...g.doors.map((d) => townBtn(c, d.name, `${d.place.replace(/^\S+ /, '').replace(/^./, (x) => x.toUpperCase())} ${d.where}. Noche: ${money(d.night)}`, ptas(d.k), can, go({ t: 'door', at: d.at, town: d.town }), c.seat.color))),
