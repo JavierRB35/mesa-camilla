@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Carretera, PASO, RADIO } from '../src/autobus/carretera';
-import { enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
+import { CARRIL, enCampo, MAXIMA, nuevoAutobus, PASEO, paso } from '../src/autobus/fisica';
 import { aprende, arriba, centrar, esAdelante, leer, type Vec } from '../src/autobus/inclinacion';
 import { Medidas } from '../src/autobus/medidas';
 import { esEnvio } from '../src/autobus/volante';
@@ -97,7 +97,7 @@ describe('autobús y carretera', () => {
     };
     seg(8, 0);
     expect(b.v).toBeCloseTo(PASEO, 3);
-    seg(8, 1);
+    seg(10, 1);
     expect(b.v).toBeCloseTo(MAXIMA, 3);
     seg(6, -1);
     expect(b.v).toBe(0);
@@ -121,28 +121,62 @@ describe('autobús y carretera', () => {
     expect(c.en(1234.5)).toEqual(antes);
   });
 
-  // Quien conduce ve la curva venir, corrige con el volante y todo le llega tarde.
-  const conduce = (retraso: number, pedal: number) => {
-    const c = new Carretera(11);
+  // Quien conduce: `lleva` dice cuánto mueve el volante según lo que se ha separado del carril; todo le llega tarde.
+  const conduce = (retraso: number, pedal: number, lleva: (x: number) => number, semilla: number) => {
+    const c = new Carretera(semilla);
     const b = nuevoAutobus();
     const cola: number[] = Array(Math.round(retraso * 60)).fill(0);
     let fuera = 0;
     const n = 60 * 120;
     for (let i = 0; i < n; i++) {
-      const vista = Math.max(9, b.v * 0.9);
-      const k = c.en(b.s + vista * 0.6).k;
-      const curva = k + (2 * (2 - (b.x + Math.sin(b.h) * vista))) / vista ** 2;
-      cola.push(Math.min(1, Math.max(-1, curva / Math.min(1 / 14, 5.5 / Math.max(1, b.v * b.v)))));
+      cola.push(Math.min(1, Math.max(-1, lleva(b.x - CARRIL))));
       paso(b, { giro: cola.shift()!, pedal }, c.en(b.s).k, 1 / 60);
       if (enCampo(b)) fuera++;
     }
     return fuera / n;
   };
-  it('de paseo se puede seguir la carretera aunque el volante llegue 150 ms tarde', () => {
-    expect(conduce(0.15, 0)).toBe(0);
+  const carreteras = Array.from({ length: 10 }, (_, i) => i * 7 + 1);
+  it('de paseo y a medio gas, sin tocar el volante, no se sale', () => {
+    for (const semilla of carreteras) {
+      expect(conduce(0, 0, () => 0, semilla)).toBe(0);
+      expect(conduce(0, 0.5, () => 0, semilla)).toBe(0);
+    }
   });
-  it('a toda velocidad hay curvas en las que uno se sale: frenar sirve de algo', () => {
-    expect(conduce(0.15, 1)).toBeGreaterThan(0.02);
+  it('a toda velocidad hay que llevarlo, y se puede aunque el volante llegue 200 ms tarde', () => {
+    const solas = carreteras.filter((semilla) => conduce(0, 1, () => 0, semilla) > 0);
+    expect(solas.length).toBeGreaterThanOrEqual(8);
+    // Corrige tarde y a lo bruto: nada hasta separarse medio metro y luego un tercio de volante.
+    const torpe = (x: number) => (Math.abs(x) < 0.5 ? 0 : -Math.sign(x) * 0.35);
+    for (const semilla of carreteras) expect(conduce(0.2, 1, torpe, semilla)).toBe(0);
+  });
+  it('al soltar el volante se endereza solo y no se queda dando bandazos', () => {
+    const b = { ...nuevoAutobus(), v: 20 };
+    for (let i = 0; i < 40; i++) paso(b, { giro: -0.8, pedal: 0.4 }, 0, 1 / 60);
+    expect(b.h).toBeLessThan(-0.1);
+    let pasadas = 0;
+    let signo = Math.sign(b.h);
+    for (let i = 0; i < 300; i++) {
+      paso(b, { giro: 0, pedal: 0.4 }, 0, 1 / 60);
+      if (Math.abs(b.h) > 0.01 && Math.sign(b.h) !== signo) {
+        pasadas++;
+        signo = Math.sign(b.h);
+      }
+    }
+    expect(Math.abs(b.h)).toBeLessThan(0.03);
+    expect(pasadas).toBeLessThanOrEqual(1);
+  });
+  it('si se sale, sigue andando y vuelve al asfalto solo', () => {
+    const b = { ...nuevoAutobus(), x: 8, v: 20 };
+    for (let i = 0; i < 60 * 8; i++) paso(b, { giro: 0, pedal: 0 }, 0, 1 / 60);
+    expect(enCampo(b)).toBe(false);
+    expect(b.v).toBeGreaterThan(9);
+  });
+  it('las luces de freno, solo al frenar', () => {
+    const b = { ...nuevoAutobus(), v: 28 };
+    paso(b, { giro: 0, pedal: 0 }, 0, 1 / 60);
+    expect([b.frente < 0, b.frena]).toEqual([true, false]);
+    paso(b, { giro: 0, pedal: -0.5 }, 0, 1 / 60);
+    expect(b.frena).toBe(true);
   });
 });
 

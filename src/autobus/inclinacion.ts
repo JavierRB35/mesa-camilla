@@ -32,7 +32,7 @@ export const GESTO = 14;
 export const VUELTO = 9;
 
 const RAD = Math.PI / 180;
-const GIRO = { muerto: 2, tope: 28, curva: 1.25 };
+const GIRO = { muerto: 3, tope: 30, curva: 1.4 };
 const PEDAL = { muerto: 4, tope: 16 };
 
 const lim = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));

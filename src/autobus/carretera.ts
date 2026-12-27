@@ -15,7 +15,7 @@ export interface Punto {
 /** Metros entre un punto y el siguiente. */
 export const PASO = 4;
 /** La curva más cerrada. */
-export const RADIO = 48;
+export const RADIO = 62;
 
 /** Azar repetible (mulberry32). */
 export function azar(semilla: number): () => number {
@@ -71,7 +71,7 @@ export class Carretera {
     const a = this.puntos[this.puntos.length - 1];
     if (this.quedan-- <= 0) this.tramo(a.rumbo);
     // La curva entra y sale poco a poco, como en las de verdad.
-    const cambio = (1 / RADIO) * (PASO / 28);
+    const cambio = (1 / RADIO) * (PASO / 44);
     const k = a.k + Math.min(cambio, Math.max(-cambio, this.meta - a.k));
     const rumbo = a.rumbo + ((a.k + k) / 2) * PASO;
     const medio = (a.rumbo + rumbo) / 2;
@@ -88,7 +88,7 @@ export class Carretera {
     }
     // Que no se dé la vuelta: si ya mira muy a un lado, la curva vuelve al otro.
     const lado = Math.abs(rumbo) > 0.7 ? -Math.sign(rumbo) : this.meta ? -Math.sign(this.meta) : r() < 0.5 ? -1 : 1;
-    const radio = RADIO + r() ** 1.5 * 110;
+    const radio = RADIO + r() ** 1.5 * 120;
     this.meta = lado / radio;
     this.quedan = Math.round(((0.5 + r() * 0.7) * radio) / PASO) + 6;
   }

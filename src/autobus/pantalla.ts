@@ -67,7 +67,7 @@ export function autobusScreen(app: App): Screen {
         'ol',
         {},
         h('li', {}, 'Escanea el código con el móvil.'),
-        h('li', {}, 'Elige conducir inclinándolo o con volante y pedales en su pantalla.'),
+        h('li', {}, 'Elige conducir inclinándolo o con los dedos en su pantalla.'),
         h('li', {}, 'Si sale un aviso de seguridad, el móvil te explica qué tocar.'),
       ),
       estado,
@@ -93,7 +93,7 @@ export function autobusScreen(app: App): Screen {
         ...(conMando || !movil
           ? []
           : [
-              ...fila('Conduces', movil.m === 'inclina' ? 'inclinando' : 'con el dedo'),
+              ...fila('Conduces', movil.m === 'inclina' ? 'inclinando' : 'con los dedos'),
               ...fila('Retraso del móvil', `${r.retraso} ms`),
               ...fila('En los peores momentos', `${r.retrasoMalo} ms`),
               ...fila('Envíos por segundo', String(r.envios)),

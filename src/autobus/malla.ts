@@ -163,7 +163,7 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
         m.caja(x - 0.1, x + 0.1, y + 0.8, y + 1.05, z - 0.1, z + 0.1, NEGRO);
       }
     // Paneles de curva cerrada, por fuera.
-    if (Math.abs(p.k) > 1 / 85 && i % 5 === 0) {
+    if (Math.abs(p.k) > 1 / 105 && i % 5 === 0) {
       const fuera = -Math.sign(p.k);
       const [x, y, z] = sitio(i, 8 * fuera, -0.3);
       const r = [Math.cos(p.rumbo), Math.sin(p.rumbo)];
@@ -178,6 +178,21 @@ export function trozo(c: Carretera, n: number): { malla: Malla; origen: V } {
         m.cuad(q[3], q[2], q[1], q[0], RAYA, 1);
       }
       m.caja(x - 0.08, x + 0.08, y - 0.2, y + 0.7, z - 0.08, z + 0.08, NEGRO);
+    }
+    // Triángulo de peligro unos 60 m antes de cada curva cerrada: se la ve venir.
+    const luego = (j: number) => Math.abs(c.punto(i + j).k) > 1 / 130;
+    if (luego(16) && !luego(15) && !luego(8)) {
+      const [x, y, z] = sitio(i, 6.6, -0.2);
+      const r = [Math.cos(p.rumbo), Math.sin(p.rumbo)];
+      const e = (a: number, h: number, atras: number): V => [x + r[0] * a - r[1] * atras, y + h, z + r[1] * a + r[0] * atras];
+      m.caja(x - 0.07, x + 0.07, y, y + 1.3, z - 0.07, z + 0.07, NEGRO);
+      m.tri(e(-1.1, 1.2, 0), e(1.1, 1.2, 0), e(0, 3.1, 0), hex('#c8262d'), 1);
+      m.tri(e(-0.72, 1.42, 0.05), e(0.72, 1.42, 0.05), e(0, 2.68, 0.05), RAYA, 1);
+      // La flecha del triángulo dice hacia dónde es.
+      const s = Math.sign(c.punto(i + 16).k);
+      const f = [e(-0.3 * s, 1.55, 0.1), e(0.3 * s, 1.8, 0.1), e(-0.1 * s, 2.15, 0.1)] as const;
+      m.tri(f[0], f[1], f[2], NEGRO, 1);
+      m.tri(f[2], f[1], f[0], NEGRO, 1);
     }
     // Olivos en hilera, algún ciprés y alguna casa.
     for (const lado of [-1, 1]) {

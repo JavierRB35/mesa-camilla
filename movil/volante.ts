@@ -1,6 +1,6 @@
 /**
  * Prueba del autobús: el móvil hace de volante. Dos maneras: inclinándolo (solo en la página segura) o
- * con un volante y dos pedales en la pantalla (siempre).
+ * con los dedos: se arrastra a los lados para girar y hay dos pedales (siempre).
  */
 import './compat';
 import '@fontsource/atkinson-hyperlegible/400.css';
@@ -16,8 +16,8 @@ const RUTA = '/v1/volante';
 /** Separación mínima entre envíos y cuántos pueden ir a la vez (el segundo, solo si el primero tarda). */
 const CADA_MS = 16;
 const TARDA_MS = 60;
-/** Dedo: arrastrar este trozo de pantalla gira el volante a tope. */
-const DEDO_TOPE = 110;
+/** Dedo: arrastrar este trozo de pantalla gira a tope. */
+const DEDO_TOPE = 150;
 
 type Hijo = Node | string;
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, clase = '', ...hijos: Hijo[]): HTMLElementTagNameMap[K] {
@@ -137,9 +137,9 @@ async function inclinando(): Promise<void> {
   try {
     // iPhone pregunta una vez; en Android no hace falta.
     const p = await (DeviceOrientationEvent as unknown as Permiso).requestPermission?.();
-    if (p && p !== 'granted') return inicio('Sin ese permiso no puedo leer la inclinación. Conduce con volante y pedales, o recarga la página para que lo pregunte otra vez.');
+    if (p && p !== 'granted') return inicio('Sin ese permiso no puedo leer la inclinación. Conduce con los dedos, o recarga la página para que lo pregunte otra vez.');
   } catch {
-    return inicio('Este móvil no me deja leer su inclinación. Conduce con volante y pedales.');
+    return inicio('Este móvil no me deja leer su inclinación. Conduce con los dedos.');
   }
   await pantallaEntera();
   let v: Vec | null = null;
@@ -151,7 +151,7 @@ async function inclinando(): Promise<void> {
   };
   window.addEventListener('deviceorientation', oye);
   const reloj = setTimeout(() => {
-    if (!v) para('Este móvil no dice cómo está inclinado. Conduce con volante y pedales.');
+    if (!v) para('Este móvil no dice cómo está inclinado. Conduce con los dedos.');
   }, 2000);
   const quita = () => {
     clearTimeout(reloj);
@@ -221,28 +221,39 @@ const MOVIL = (dentro: string) => `<svg viewBox="-98 -80 196 116" aria-hidden="t
 
 async function conDedo(): Promise<void> {
   await pantallaEntera();
-  const r = rueda();
   const linea = el('div', 'linea');
+  // Se arrastra el dedo a los lados en cualquier punto de la zona: no hay que mirar dónde se toca.
+  const bola = el('i');
+  const zona = el('div', 'zona', el('span', '', '◀'), el('span', '', '▶'), bola);
   let desde: { id: number; x: number } | null = null;
-  const pon = (g: number) => {
-    mando.g = Math.max(-1, Math.min(1, g));
-    gira(r, mando.g * 100);
+  const pon = (g: number, dedo: number) => {
+    // Progresivo: cerca del centro, fino.
+    mando.g = Math.sign(g) * Math.abs(g) ** 1.3;
+    bola.style.transform = `translateX(${dedo.toFixed(0)}px)`;
   };
-  r.addEventListener('pointerdown', (e) => {
+  zona.addEventListener('pointerdown', (e) => {
     if (desde) return;
     desde = { id: e.pointerId, x: e.clientX };
-    r.setPointerCapture(e.pointerId);
+    zona.setPointerCapture(e.pointerId);
   });
-  r.addEventListener('pointermove', (e) => {
-    if (desde?.id === e.pointerId) pon((e.clientX - desde.x) / DEDO_TOPE);
+  zona.addEventListener('pointermove', (e) => {
+    if (desde?.id !== e.pointerId) return;
+    const tope = Math.min(DEDO_TOPE, zona.clientWidth * 0.34);
+    let d = e.clientX - desde.x;
+    // Si el dedo se pasa del tope, el centro lo sigue: al volver, el autobús responde enseguida.
+    if (Math.abs(d) > tope) {
+      desde.x = e.clientX - Math.sign(d) * tope;
+      d = Math.sign(d) * tope;
+    }
+    pon(d / tope, d);
   });
   const suelta = (e: PointerEvent) => {
     if (desde?.id !== e.pointerId) return;
     desde = null;
-    pon(0);
+    pon(0, 0);
   };
-  r.addEventListener('pointerup', suelta);
-  r.addEventListener('pointercancel', suelta);
+  zona.addEventListener('pointerup', suelta);
+  zona.addEventListener('pointercancel', suelta);
 
   const pisados = new Set<number>();
   const pedal = (texto: string, clase: string, valor: number) => {
@@ -263,8 +274,8 @@ async function conDedo(): Promise<void> {
     p.addEventListener('pointercancel', alza);
     return p;
   };
-  const vista = el('div', 'conduce dedo', linea, boton('Parar', '', () => para()), r, el('div', 'pedales', pedal('Freno', '', -1), pedal('Gas', 'gas', 1)));
-  empieza('dedo', conLinea(vista, linea, () => 'Arrastra el volante a los lados'));
+  const vista = el('div', 'conduce dedo', linea, boton('Parar', '', () => para()), zona, el('div', 'pedales', pedal('Freno', '', -1), pedal('Gas', 'gas', 1)));
+  empieza('dedo', conLinea(vista, linea, () => 'Arrastra el dedo a los lados para girar'));
 }
 
 // ---------- Antes de conducir ----------
@@ -276,8 +287,8 @@ function inicio(aviso = ''): void {
       el('h1', '', 'El volante del autobús'),
       ...(aviso ? [el('p', 'mal', aviso)] : []),
       boton('Conducir inclinando el móvil', '', () => (window.isSecureContext ? void inclinando() : void explica())),
-      boton('Volante y pedales en la pantalla', 'sec', () => void conDedo()),
-      el('p', 'nota', 'Sin tocar nada, el autobús va de paseo. Si aceleras corre más, y si frenas se para.'),
+      boton('Con los dedos en la pantalla', 'sec', () => void conDedo()),
+      el('p', 'nota', 'El autobús sigue la carretera solo y va de paseo. Tú lo llevas de un lado a otro, aceleras y frenas.'),
     ),
   );
 }
@@ -290,7 +301,7 @@ async function explica(): Promise<void> {
   } catch {
     /* abajo */
   }
-  if (!segura) return inicio('La tele no ha podido preparar la página segura. Conduce con volante y pedales.');
+  if (!segura) return inicio('La tele no ha podido preparar la página segura. Conduce con los dedos.');
   const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
   const pasos = apple ? ['Toca «Mostrar detalles».', 'Toca «visitar este sitio web» y confírmalo.', 'Cuando pregunte por el movimiento y la orientación, toca «Permitir».'] : ['Toca «Avanzado» o «Configuración avanzada».', `Toca «Acceder a ${new URL(segura).hostname} (sitio no seguro)».`];
   const sigue = el('a', 'boton', 'Entendido, seguir');
@@ -303,7 +314,7 @@ async function explica(): Promise<void> {
       el('p', '', 'Tu móvil dirá que la conexión no es privada. Aquí es normal: la página está en tu tele, dentro de casa, y no en Internet.'),
       el('ol', '', ...pasos.map((p) => el('li', '', p))),
       sigue,
-      boton('Mejor con volante y pedales', 'sec', () => void conDedo()),
+      boton('Mejor con los dedos', 'sec', () => void conDedo()),
       el('p', 'nota', 'Acéptalo solo en esta página de tu tele. En cualquier otra web, ese aviso va en serio.'),
     ),
   );

@@ -173,7 +173,7 @@ export class Vista {
     const chasis = mul(cam, lugar(base[0], base[1], base[2], rumbo, cuesta));
     const caja = mul(cam, mul(lugar(base[0], base[1], base[2], rumbo, cuesta), lugar(0, 0, 0, 0, this.cab, this.bal)));
     this.pinta(this.bus.caja, caja);
-    this.pinta(this.bus.pilotos, caja, b.frente < -1 ? [1, 0.16, 0.1] : [0.5, 0.07, 0.07]);
+    this.pinta(this.bus.pilotos, caja, b.frena ? [1, 0.16, 0.1] : [0.5, 0.07, 0.07]);
     this.pinta(this.bus.chasis, chasis);
     for (const k of this.prepara(c, b.s)) {
       const t = this.trozos.get(k)!;
