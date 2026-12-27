@@ -620,8 +620,10 @@ export interface HotelMine extends HotelTownInfo {
   half: boolean;
   /** Entradas que tiene puestas. */
   doors: number;
+  /** Lo que cuesta el sobre al concejal por una estrella; 0 si no se puede. */
+  grease: number;
 }
-export type HotelAsk = 'turn' | 'buy' | 'home' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank' | 'hacienda' | 'bribe' | 'nights' | 'sell' | 'door';
+export type HotelAsk = 'turn' | 'buy' | 'home' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank' | 'hacienda' | 'bribe' | 'nights' | 'sell' | 'door' | 'aeropuerto' | 'testaferro' | 'costas';
 
 export interface HotelPhoneView {
   game: 'hotel';
@@ -662,6 +664,16 @@ export interface HotelPhoneView {
   purse: number;
   season: 'verano' | 'invierno';
   mine: HotelMine[];
+  /** Se juega con corrupción inmobiliaria. */
+  dirty: boolean;
+  /** Soplo secreto de esta temporada: qué se dice que harán y dónde. `can`: puede comprarlo ahora; `gone`: ya tiene dueño. */
+  tip: { town: string; price: number; plan: string; can: boolean; gone: boolean } | null;
+  /** Le queda la tarjeta opaca y puede pagar con ella esta estancia. */
+  card: boolean;
+  /** Aeropuerto: lo que se ha quedado este jugador; 0 si no ha sido él. */
+  pot: number;
+  /** El cuñado o la Ley de Costas: de qué pueblo y cuánto se ahorra o cuesta el sobre. */
+  plot: { town: string; k: number; stars: number } | null;
   canOffer: boolean;
   /** En tu turno: se puede tirar con un dado o con dos, y los pueblos que hay delante (a `n` casillas). */
   choice: boolean;
@@ -674,6 +686,8 @@ export interface HotelPhoneView {
   /** Pueblo del que se habla (comprar, subasta, sociedad) y su precio. */
   town: (HotelTownInfo & { price: number; cheap: number }) | null;
   options: HotelTownInfo[];
+  /** Es la primera vez que puede poner una entrada: antes se le explica para qué sirve. */
+  learn: boolean;
   /** Al pasar por la Salida: entradas que puede poner. `where`: entre qué pueblos está la casilla; `k`: lo que cuesta; `night`: lo que cobrará por noche. */
   doors: { at: number; town: number; name: string; place: string; where: string; k: number; night: number }[];
   offer: { from: string; give: string; get: string; cash: number } | null;

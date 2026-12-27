@@ -1347,6 +1347,19 @@ main.oca.hotel > .ho-vig { flex: 1 1 0; min-height: 0; width: 100%; object-fit: 
 .ho-rule .btn { font-size: 29px; }
 .ho-two.ho-tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 main.oca.hotel .ho-two.ho-tres .btn { min-height: 62px; padding-inline: 2px; font-size: clamp(20px, 5.8vw, 23px); }
+main.oca.hotel > .ho-main:has(+ .ho-back) { flex-grow: .7; }
+.ho-negocios .btn.ho-town { flex: 0 1 150px; }
+.ho-negocios .ho-town strong { font-size: 27px; }
+.ho-negocios .ho-town small { font-size: 20px; }
+main.oca.hotel .ho-pie .btn { min-height: 58px; font-size: 21px; line-height: 1.1; }
+/* Con el soplo hay una fila más: los dados ceden sitio para que se vean los doce destinos. */
+@media (orientation: portrait) {
+  main.oca.hotel > .ho-aheads.muchos + .ho-dice:has(~ .ho-pie) { min-height: 72px; }
+  .ho-aheads.muchos ~ .ho-pie .btn { padding-inline: 4px; font-size: 17px; }
+}
+/* El soplo, a la vista mientras dure. Con él delante, las fotos ceden sitio a los datos. */
+@media (orientation: portrait) { .ho-soplo ~ .ho-list.anchas .ho-photo { height: 84px; } }
+.ho-soplo { background: #f7d046; }
 .ho-next i { white-space: nowrap; }
 .ho-next:not(.bad) i { font-size: 14px; }
 /* Con entradas puede haber doce sitios por delante: que se vean todos sin desplazar. */
@@ -1385,12 +1398,16 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
 .ho-list:not(.anchas) .ho-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; }
 .ho-list:not(.anchas) .ho-photo { grid-row: 1 / 3; }
 /* Con pocos pueblos, fichas altas con la foto grande. */
-.ho-list.anchas .ho-row { flex: 1 1 0; min-height: 104px; max-height: 190px; display: grid; grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 2px 12px; text-align: left; }
+.ho-list.anchas .ho-row { flex: 1 0 auto; min-height: 104px; max-height: 190px; display: grid; grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 2px 12px; text-align: left; }
 .ho-list.anchas .ho-row > div { align-self: end; }
-.ho-list.anchas .ho-row b { align-self: start; font-size: 21px; }
+.ho-list.anchas .ho-row b { align-self: start; font-size: 21px; white-space: normal; line-height: 1.1; }
 .ho-list.anchas .ho-photo { grid-row: 1 / 3; align-self: center; width: calc(100% + 6px); height: 100%; min-height: 84px; max-height: 170px; margin: 0 0 0 -6px; object-fit: scale-down; }
 .ho-list.anchas .ho-row strong { font-size: 25px; }
 .ho-empty { flex: 0 1 230px; min-height: 0; width: 100%; object-fit: contain; }
+/* Para qué sirve una entrada: manda el texto. */
+.ho-card.ho-leccion { flex-grow: 2; }
+.ho-leccion strong { font-size: 23px; }
+@media (orientation: landscape) { .ho-card.ho-leccion { padding-block: 4px; } .ho-leccion p { line-height: 1.15; } .ho-leccion strong { font-size: 21px; line-height: 1.15; } }
 .ho-card.foto { gap: 6px; overflow: hidden; }
 .ho-card.foto > * { flex: none; }
 .ho-card.foto .ho-photo { flex: 1 1 0; min-height: 60px; width: 100%; max-height: 270px; margin: 0; }
@@ -1398,6 +1415,7 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   .ho-card.foto { flex-grow: 1.5; padding: 10px; }
   .ho-card.foto h2 { font-size: 30px; }
   .ho-card.foto .ho-photo { min-height: 48px; }
+  .ho-card.foto:has(+ .ho-main + .ho-back) .ho-photo { display: none; }
   .ho-card.foto p { font-size: 17px; line-height: 1.2; }
   .ho-card.foto strong { font-size: 24px; }
 }
@@ -1438,6 +1456,11 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel > .ho-back { grid-column: 1 / -1; grid-row: 4; min-height: 48px; padding-block: 4px; }
   main.oca.hotel > .ho-dice + .ho-two.ho-tres { grid-template-columns: repeat(3, 1fr); }
   main.oca.hotel .ho-two.ho-tres .btn { min-height: 0; padding-inline: 2px; font-size: 18px; }
+  main.oca.hotel > .ho-card + .ho-main:has(+ .ho-back) { grid-row: 3; }
+  main.oca.hotel > .ho-card + .ho-main + .ho-back { grid-column: 2; }
+  .ho-negocios { grid-auto-rows: 1fr; align-content: stretch; }
+  main.oca.hotel > .ho-two + .ho-pie { grid-column: 2; grid-row: 5; grid-template-columns: 1fr 1fr; }
+  main.oca.hotel .ho-pie .btn { min-height: 44px; padding-block: 2px; font-size: 17px; }
   main.oca.hotel > .ho-crew { grid-column: 1 / -1; grid-row: 3; grid-template-columns: 1fr 1fr; }
   main.oca.hotel > .ho-vig + .ho-two.ho-bribe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   main.oca.hotel .ho-bribe .btn { font-size: 23px; }

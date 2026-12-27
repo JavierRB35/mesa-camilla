@@ -1,6 +1,6 @@
 /** Los rivales del Hotel: cuentas y un poco de azar, en tres niveles (paseo, tertulia y maestro). */
 import type { Level } from '../../core/players';
-import { act, alive, bankPrice, bill, bribes, buildable, buildShare, canBuild, cheapShare, doorsFor, doorShare, doorsOf, hostOf, tens, topPurse, sellable, upkeep, finale, halfPrice, holds, invested, isOut, LAP_ROUNDS, MAX_STARS, pending, PER_STAR, r10, ROUTES, routeOf, rulings, SALARY, scale, soleOf, STAYS, TOWNS, townsOf, SQUARES, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
+import { act, alive, bankPrice, bill, bribes, buildable, buildShare, canBuild, canCard, canScoop, coastBribe, greasable, cheapShare, doorsFor, doorShare, doorsOf, hostOf, tens, topPurse, sellable, upkeep, finale, halfPrice, holds, invested, isOut, LAP_ROUNDS, MAX_STARS, pending, PER_STAR, r10, ROUTES, routeOf, rulings, SALARY, scale, soleOf, STAYS, TOWNS, townsOf, SQUARES, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
 
 /** Lo que puede doler la próxima noche: la media de lo que cobran los demás. */
 function threat(s: HState, i: number): number {
@@ -247,12 +247,23 @@ function suspect(s: HState, i: number, lvl: Level, rnd: () => number): number {
   return all[Math.floor(rnd() * all.length)];
 }
 
+const GREASE: Record<Level, number> = { paseo: 0.3, tertulia: 0.3, maestro: 0.4 };
+/** La tarjeta opaca solo se gasta una vez: la guarda para una noche cara, o la saca cuando no le llega. */
+function wantCard(s: HState, i: number, lvl: Level, rnd: () => number): boolean {
+  if (!canCard(s, i)) return false;
+  if (lvl === 'paseo') return rnd() < 0.25;
+  return bill(s, s.town) >= (left(s) < 4 ? 700 : 1400) || bill(s, s.town) > s.cash[i];
+}
+
 /** Qué hace la máquina en el asiento `i`. */
 export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act {
   switch (s.phase) {
     case 'turn': {
+      if (canScoop(s, i) && s.cash[i] - TOWNS[s.dirty!.tip!.town].price >= reserve(s, i, lvl) * 0.5 && rnd() < 0.8) return { t: 'scoop' };
       if (!s.done && !isOut(s, i)) {
         const t = wantBuild(s, i, lvl, rnd);
+        // De vez en cuando va a ver al concejal en vez de llamar a los albañiles.
+        if (t?.t === 'build' && (s.works ?? -1) < 0 && greasable(s, i).includes(t.town) && rnd() < GREASE[lvl]) return { t: 'grease', town: t.town };
         if (t !== null) return t;
         const o = wantTrade(s, i, lvl, rnd);
         if (o) return { t: 'offer', offer: o };
@@ -273,7 +284,7 @@ export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act
     case 'door':
       return wantDoor(s, i, lvl, rnd);
     case 'nights':
-      return { t: 'nights' };
+      return { t: 'nights', ...(wantCard(s, i, lvl, rnd) ? { card: true } : {}) };
     case 'sell':
       return { t: 'sell', yes: sells(s, i, lvl, rnd) };
     case 'bribe':
@@ -297,7 +308,9 @@ export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act
     }
     case 'event': {
       const ev = s.event;
-      if (ev?.kind === 'culpa' || ev?.kind === 'reto') return { t: 'vote', who: suspect(s, i, lvl, rnd) };
+      if (ev?.kind === 'testaferro') return { t: 'deal', yes: rnd() < (lvl === 'paseo' ? 0.5 : 0.75) };
+      if (ev?.kind === 'costas') return { t: 'deal', yes: s.cash[i] - coastBribe(ev.options[0]) >= reserve(s, i, lvl) * 0.3 && rnd() < 0.8 };
+      if (ev?.kind === 'culpa' || ev?.kind === 'reto' || ev?.kind === 'aeropuerto') return { t: 'vote', who: suspect(s, i, lvl, rnd) };
       if (ev?.kind === 'puente') {
         const o = ev.options;
         const mine = o.filter((t) => holds(s, t, i));

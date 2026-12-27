@@ -1044,6 +1044,8 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-tag q { position: absolute; left: 50%; bottom: 100%; display: flex; align-items: center; gap: 5px; height: 40px; padding: 0 11px 0 6px; transform: translate(-50%, 1px); border: 3px solid var(--tinta); border-bottom: 0; border-radius: 13px 13px 0 0; background: #d6246e; color: #fff; font: 700 26px/34px var(--sans); quotes: none; }
 .ho-tag q[hidden] { display: none; }
 .ho-tag q.baja { background: #4d5a6b; }
+.ho-tag q.cunado { padding-inline: 11px; background: #8a3d00; white-space: nowrap; }
+.ho-face i .ho-vig { width: 100%; height: 100%; margin: 0; object-fit: cover; border-radius: 50%; }
 .ho-tag q u { flex: none; width: 32px; height: 32px; text-decoration: none; }
 .ho-tag q u svg { display: block; width: 100%; height: 100%; }
 /* Entradas: una alfombra con el color y la figura del dueño, que sale de la casilla. */
@@ -1153,6 +1155,9 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-box.pago { left: 640px; top: 700px; width: 1040px; max-width: none; padding: 18px 28px 22px; border-width: 0; box-shadow: 0 0 0 5px var(--tinta), 0 0 0 19px var(--c), 0 0 0 24px var(--tinta); }
 .ho-box.pago.alto { left: 905px; top: 435px; }
 .ho-box.pago h3 { margin: 0 0 14px; font-size: 64px; color: var(--tinta); text-wrap: balance; }
+/* Cobra por una entrada: la alfombra con el color del dueño, debajo del nombre. */
+.ho-box.pago .ho-por { margin: -4px 0 12px; }
+.ho-por span { display: inline-block; padding: 4px 26px 6px; border: 4px solid var(--tinta); border-radius: 12px; background: var(--paper, #fffdf5); box-shadow: inset 0 0 0 5px var(--c); font: 700 38px/1.2 var(--serif); color: var(--tinta); }
 .ho-from-to { display: grid; grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr); align-items: center; gap: 14px; }
 /* Las noches, tan grandes como para leerlas desde el sofá. */
 .ho-from-to:has(.noches) { grid-template-columns: minmax(0, 1fr) 370px minmax(0, 1fr); }
@@ -1197,6 +1202,8 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-box.diario .ho-trend p { margin: 6px 0 0; font-weight: 700; font-size: 38px; color: #a3154f; }
 .ho-box.diario .ho-trend.baja p { color: #3f4b5a; }
 .ho-box.diario .ho-sum { margin-top: 12px; font-weight: 700; color: var(--cereza); }
+/* Amnistía: quién escondía dinero y cuánto. */
+.ho-box.diario .ho-hid { margin-top: 12px; font-size: 38px; line-height: 1.25; }
 /* Recuento final con barras. */
 .ho-box.cuenta { width: 1060px; max-width: none; }
 .ho-box.cuenta .ho-total span { flex: 0 0 290px; }
