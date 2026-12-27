@@ -28,6 +28,8 @@ La ruta sale por sorteo y no se repite hasta que han salido las siete. En la pri
 
 Cada pueblo tiene su cartel, con la carretera y sus colores de verdad, y algo que se reconoce de lejos (`src/autobus/hitos.ts`): no hay marcas. Al abrir las puertas, el GPS cuenta algo cierto del sitio. En los cruces, el lado malo lleva a pueblos cercanos que también existen.
 
+**Cada cosa, en su lado.** El agua, los montes, los castillos y los monumentos quedan a la izquierda o a la derecha según se va de verdad por esa carretera. De Valencia a Barcelona, el Mediterráneo, Peñíscola y Castellón van a la derecha y el acueducto de Tarragona a la izquierda. A la derecha también, los molinos de Criptana, La Granja, el acueducto de Chelva y Teruel. Al Teide se sube con la cumbre a la izquierda y las nubes a la derecha. El lado se dice en `recorridos.ts`: `bajo` es el del agua y los barrancos. En las rutas de Barcelona, Segovia y el Teide, el GPS va arriba a la izquierda para no tapar lo de la derecha. Entre Tarragona y Roda de Berà se va siempre junto al mar, y antes de Sierra de Yeguas se pasa siempre por la laguna de los flamencos. Sin confirmar en un mapa: por qué lado se rodean Almansa y el arco de Berà. La navaja de Albacete, los barriles de Mollina, el hórreo, los espárragos y la banda de Llíria son dibujos nuestros, sin sitio exacto.
+
 Al Teide suben turistas: se marean antes en las curvas y piden fotos en los miradores. Pasando despacio, se alegran; deprisa, sale movida.
 
 **Carteles personales**: están todos en `src/autobus/guinos.ts`. Con la lista vacía desaparecen. El del chalet va a la izquierda, sin nada delante, para que se vea entero desde unos 95 metros, y se repite arriba de la pantalla mientras se pasa. Un poco antes está la parada.

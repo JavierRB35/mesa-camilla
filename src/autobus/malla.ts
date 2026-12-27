@@ -31,7 +31,7 @@ function marquesina(m: Malla, destino: boolean): void {
   const [x0, x1] = [6.1, 7.5];
   const AMARILLO = hex('#f3c33c');
   // Suelo, y la bahía pintada de amarillo.
-  m.caja(4.9, x1 + 0.2, -0.6, 0.06, -5, 4.5, ACERA[0]);
+  m.caja(4.9, x1 + 0.2, -1.6, 0.06, -5, 4.5, ACERA[0]);
   for (let z = -7; z < 7; z += 2) m.cuad([4.05, 0.04, z + 1.3], [4.3, 0.04, z + 1.3], [4.3, 0.04, z], [4.05, 0.04, z], AMARILLO, 1);
   for (const z of [-2.4, 2.4]) for (const x of [x0 + 0.1, x1 - 0.1]) m.caja(x - 0.06, x + 0.06, 0, 2.6, z - 0.06, z + 0.06, NEGRO);
   m.caja(x0 - 0.3, x1 + 0.1, 2.6, 2.8, -2.8, 2.8, AZUL);
@@ -166,10 +166,9 @@ export function tractor(): Malla {
 /** Hueco del túnel, del suelo al techo, y el borde de piedra de la boca. */
 const HUECO: readonly (readonly [number, number])[] = [[5.6, -0.12], [6.7, 4.6], [5.7, 7.1], [3.1, 8.9], [0, 9.5]];
 const BOCA: readonly (readonly [number, number])[] = [[8.3, -0.5], [8.3, 5.4], [7, 8.9], [3.8, 11.1], [0, 11.8]];
-/** Perfil del monte por encima del túnel, desde el centro: sube hacia la derecha y baja al barranco. */
+/** Perfil del monte por encima del túnel, desde el centro: sube por un lado y baja al barranco por el otro. */
 const FALDA = [0, 3.8, 7, 8.3, 16, 46, 130];
-const CUMBRE = { '1': [17, 17.6, 18.4, 19, 24, 37, 54], '-1': [17, 16.6, 16, 15.6, 12.5, 2, -22] };
-const cumbre = (j: number, lado: number): readonly [number, number] => [FALDA[j], CUMBRE[lado > 0 ? '1' : '-1'][j]];
+const CUMBRE = { sube: [17, 17.6, 18.4, 19, 24, 37, 54], baja: [17, 16.6, 16, 15.6, 12.5, 2, -22] };
 
 /** Las maletas que quedan en la baca, juntas. */
 export function baca(maletas: readonly { malla: Malla; en: V }[]): Malla {
@@ -239,6 +238,8 @@ export function trozo(c: Carretera, n: number, desde = 0): Trozo {
 export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<void, Trozo> {
   const m = new Malla(9000);
   const { ruta } = c;
+  const { bajo } = ruta;
+  const cumbre = (j: number, lado: number): readonly [number, number] => [FALDA[j], CUMBRE[lado === bajo ? 'baja' : 'sube'][j]];
   const i0 = n * TROZO;
   const o = c.punto(i0);
   const origen: V = [o.x, o.y, o.z];
@@ -267,17 +268,17 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
     const cabe = Math.min(1, Math.max(0, 0.8 / Math.max(1e-9, cerrada * ancho)));
     const caida = [0, 0, -0.5, -0.12, 0, 0, 0][j];
     const llano = j === 0 ? ruido(i >> 2, lado * 7) * 16 - 3 : j === 1 ? ruido(i >> 1, lado * 5) * 3 - 0.8 : 0;
-    // En el puerto y en el volcán, monte a la derecha y barranco a la izquierda.
+    // En el puerto y en el volcán, monte a un lado y barranco al otro.
     const volcan = ruta.volcan(i);
     const n0 = Math.max(ruta.nieve(i), volcan);
     // Lo de más abajo, en el volcán, es un mar de nubes.
-    if (volcan && lado < 0 && j < 2) return sitio(i, LADOS[j] * lado, caida + (llano * cabe * cabe) * (1 - volcan) + [-19, -13 + 4 * ruido(i >> 1, 77)][j] * volcan);
-    // En la costa, a la izquierda, playa y mar.
-    const mar = lado < 0 && j < 3 ? ruta.mar(i) : 0;
+    if (volcan && lado === bajo && j < 2) return sitio(i, LADOS[j] * lado, caida + (llano * cabe * cabe) * (1 - volcan) + [-19, -13 + 4 * ruido(i >> 1, 77)][j] * volcan);
+    // En la costa, playa y mar.
+    const mar = lado === bajo && j < 3 ? ruta.mar(i) : 0;
     if (mar) return sitio(i, (LADOS[j] + (j ? 0 : 260 * mar)) * lado, (caida + llano * cabe * cabe) * (1 - mar) + [-5.5, -5.2, -1.6][j] * mar);
-    const ladera = n0 && j < 3 ? (lado > 0 ? [44 + 22 * ruido(i >> 2, 71), 15 + 7 * ruido(i >> 1, 73), 2.6][j] : [-30 + 14 * ruido(i >> 2, 75), -12 + 5 * ruido(i >> 1, 77), -2.4][j]) : 0;
+    const ladera = n0 && j < 3 ? (lado !== bajo ? [44 + 22 * ruido(i >> 2, 71), 15 + 7 * ruido(i >> 1, 73), 2.6][j] : [-30 + 14 * ruido(i >> 2, 75), -12 + 5 * ruido(i >> 1, 77), -2.4][j]) : 0;
     // Entre curva y contracurva, un monte tan ancho asomaría como una aleta: en el volcán es más estrecho y más bajo.
-    const mengua = j === 0 && lado > 0 ? 1 - 0.5 * volcan : 1;
+    const mengua = j === 0 && lado !== bajo ? 1 - 0.5 * volcan : 1;
     return sitio(i, (cerrada > 0 ? Math.min(ancho * mengua, 0.8 / cerrada) : ancho * mengua) * lado, caida + (llano * (1 - n0) + ladera * mengua * n0) * cabe * cabe);
   };
   // Un punto del suelo a `d` metros, para apoyar árboles y vacas en la ladera.
@@ -395,9 +396,9 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
       const campo = mezcla(cultivo, ruido(i >> 1, lado * 79) < 0.22 ? ROCA[i % 2] : NIEVE, n1);
       const surco = 0.95 + 0.08 * (i % 2);
       const orilla = bocacalle ? ASFALTO[0] : pueblo || ciudad ? ACERA[(i >> 1) % 2] : mezcla(mezcla(CUNETA[i % 2], cultivo, 0.45), NIEVE, n1);
-      const playa = lado < 0 ? mar : 0;
+      const playa = lado === bajo ? mar : 0;
       const [agua, arena] = aqui.paisaje === 'laguna' ? [SALADA, SAL] : [MAR, ARENA];
-      const nubes = lado < 0 ? ruta.volcan(i) : 0;
+      const nubes = lado === bajo ? ruta.volcan(i) : 0;
       const tono = [mezcla(mezcla(campo, agua[(i >> 1) % 2], playa), NIEVE, Math.min(1, nubes * 1.6)), mezcla(mezcla(cultivo, NIEVE, n1), arena[i % 2], playa), mezcla(orilla, arena[i % 2], playa), pueblo ? ACERA[1] : mezcla(ARCEN, NIEVE, n1), RAYA, ASFALTO[(i >> 1) % 2]];
       // Detrás de los edificios sigue el campo: solo se ve al entrar y por las bocacalles.
       if (ciudad) [tono[1], tono[3]] = [bocacalle ? ASFALTO[0] : pasos.some((x) => Math.abs(x.i - i) < 5) ? ACERA[1] : tono[1], ACERA[1]];
@@ -445,7 +446,7 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
           const [x, y, z] = sitio(i, 6.3 * lado, -0.2);
           for (let h0 = 0; h0 < 3; h0++) m.caja(x - 0.08, x + 0.08, y + h0 * 0.8, y + h0 * 0.8 + 0.8, z - 0.08, z + 0.08, h0 % 2 ? POSTE : FIESTA[0]);
         }
-      const [a, b] = [sitio(i, -5.9), sitio(i + 1, -5.9)];
+      const [a, b] = [sitio(i, 5.9 * bajo), sitio(i + 1, 5.9 * bajo)];
       const s = (q: V, h0: number): V => [q[0], q[1] + h0, q[2]];
       m.cuad(s(a, 0.4), s(b, 0.4), s(b, 0.8), s(a, 0.8), hex('#c3c8cf'), 1);
       m.cuad(s(b, 0.4), s(a, 0.4), s(a, 0.8), s(b, 0.8), hex('#c3c8cf'), 0.8);
@@ -550,6 +551,8 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
       m.marco = null;
     }
     const ocupa = (lado: number) => hitos.some(([que, l, donde]) => (que === 'segovia' || l === lado) && donde - k <= HUECO_HITO[que] + 2 && k - donde <= HUECO_HITO[que]);
+    // Por delante de la marquesina, los letreros y el mirador, que están a la derecha, no se planta nada.
+    const tapado = (lado: number) => lado > 0 && (libre || lee(i) || foto < 5);
     // Postes de los letreros; el texto se pinta en la vista.
     if (k === 1 && aqui.desde && aqui.letrero && zona !== 'vacas' && zona !== 'atasco') {
       m.marco = aqui0;
@@ -608,12 +611,12 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
       azar: (h0) => ruido(i, h0 * lado),
       en: (d) => apoya(i, lado, d),
     });
-    if (mar > 0.5 && aqui.paisaje === 'laguna') flamencos(m, sitioDe(-1));
-    else if (mar > 0.5 && zona === 'costa' && !ocupa(-1)) {
+    if (mar > 0.5 && aqui.paisaje === 'laguna') flamencos(m, sitioDe(bajo));
+    else if (mar > 0.5 && zona === 'costa' && !ocupa(bajo) && !tapado(bajo)) {
       const q = ruido(i, 83);
       // Palmeras junto a la carretera y sombrillas en la arena.
       if (i % 5 === 2) {
-        const [x, y, z] = sitio(i, -8.2, -0.6);
+        const [x, y, z] = sitio(i, 8.2 * bajo, -0.6);
         const alto = 5 + q * 2;
         m.caja(x - 0.17, x + 0.17, y, y + alto, z - 0.17, z + 0.17, TRONCO);
         for (let h0 = 0; h0 < 7; h0++) {
@@ -626,7 +629,7 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
         }
       }
       if (q < 0.45) {
-        const [x, y, z] = apoya(i, -1, 19 + q * 45);
+        const [x, y, z] = apoya(i, bajo, 19 + q * 45);
         m.caja(x - 0.05, x + 0.05, y, y + 2.1, z - 0.05, z + 0.05, POSTE);
         m.copa(x, y + 1.8, z, 1.5, 0, 0.7, FIESTA[Math.floor(q * 100) % 4], 7);
         if (q < 0.25) m.caja(x + 1.2, x + 2, y, y + 0.12, z - 0.9, z + 0.9, FIESTA[Math.floor(q * 57) % 4]);
@@ -659,11 +662,10 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
     }
     if (ruta.volcan(i) > 0.8 && i % 3 === 0) {
       const q = ruido(i, 87);
-      nube(m, sitio(i, -85 - q * 40, -19), 0.8 + q * 0.7);
+      nube(m, sitio(i, (85 + q * 40) * bajo, -19), 0.8 + q * 0.7);
     }
-    for (const lado of mar > 0.05 ? [1] : [-1, 1]) {
-      // Donde hay monumento, marquesina o letrero, no se planta nada.
-      if (ocupa(lado) || (lado > 0 && (libre || lee(i) || foto < 5))) continue;
+    for (const lado of mar > 0.05 ? [-bajo] : [-1, 1]) {
+      if (ocupa(lado) || tapado(lado)) continue;
       planta(m, aqui.paisaje, sitioDe(lado));
     }
   }
@@ -827,7 +829,8 @@ export function cielo(clima: Clima, fondo: Recorrido['fondo'] = { alto: 1 }): Ma
   const f = fondo.alto;
   if (fondo.teide) {
     // El Teide: ancho, con su pitón y un poco de nieve en lo alto.
-    const e = (g: number, y: number, r0: number): V => [Math.sin(g) * r0, y * r0, -Math.cos(g) * r0];
+    // Queda un poco a la derecha según se sube.
+    const e = (g: number, y: number, r0: number): V => [Math.sin(g + 0.36) * r0, y * r0, -Math.cos(g + 0.36) * r0];
     const P = [[-0.75, 0], [-0.4, 0.075], [-0.17, 0.17], [-0.1, 0.19], [-0.055, 0.19], [-0.02, 0.228], [0.02, 0.232], [0.06, 0.19], [0.13, 0.18], [0.36, 0.08], [0.8, 0]];
     for (let i = 0; i < P.length - 1; i++) {
       const [[a, y0], [b, y1]] = [P[i], P[i + 1]];

@@ -533,7 +533,7 @@ export function naranjo(m: Malla, x: number, y: number, z: number, g: number, ca
 
 /** Mirador: pretil de piedra, señal con una cámara y sitio para la foto. */
 export function mirador(m: Malla): void {
-  m.caja(4.9, 11, -0.6, 0.05, -7, 7, hex('#b9ab98'));
+  m.caja(4.9, 11, -2.6, 0.05, -7, 7, hex('#b9ab98'));
   for (let z = -6.5; z < 6.5; z += 2.2) m.caja(10.2, 11, 0, 1.1, z, z + 1.7, PIEDRA);
   m.caja(6.6, 6.74, 0, 3, 3, 3.14, NEGRO);
   hueco(m, 5.2, 8.2, 2.2, 5, 3.2, AZUL);

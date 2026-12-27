@@ -9,7 +9,7 @@ import { acomoda, aprende, arriba, centrar, esAdelante, leer, type Vec } from '.
 import { cruce, distancia, DISGUSTO, elegido, faena, frase, protesta, recarga, reloj, VIBRA } from '../src/autobus/gps';
 import { Linea, PLAZAS, SEGUNDOS } from '../src/autobus/linea';
 import { letrerosDe } from '../src/autobus/letreros';
-import { guinoEn, Malla, trozo } from '../src/autobus/malla';
+import { guinoEn, Malla, TROZO, trozo } from '../src/autobus/malla';
 import { RECORRIDOS } from '../src/autobus/recorridos';
 import { Medidas } from '../src/autobus/medidas';
 import { ABRE, Ruta, TOPES } from '../src/autobus/ruta';
@@ -344,6 +344,48 @@ describe('ruta', () => {
       for (const x of r.sucesos) for (const p of r.paradas) expect(Math.abs(p.i * PASO - x.s)).toBeGreaterThan(30);
     }
   });
+  it('cada cosa queda en su lado de verdad según se avanza', () => {
+    const lados = Object.fromEntries(
+      RECORRIDOS.map(({ clave, bajo = -1, ciudad, lugares, entre, destino }) => [clave, { bajo, ...Object.fromEntries([ciudad, ...lugares, ...entre, destino].flatMap((x) => x?.hitos ?? []).map(([que, lado]) => [que, lado])) }]),
+    );
+    // Hacia Barcelona, al nordeste: el mar a la derecha.
+    expect(lados.mediterraneo).toMatchObject({ bajo: 1, fadri: 1, penyiscola: 1, acueducto: -1, sagrada: -1 });
+    expect(lados.mancha).toMatchObject({ serranos: -1, molinos: 1, consuegra: -1, toledo: -1 });
+    expect(lados.pajares).toMatchObject({ bajo: -1, oviedo: -1, elogio: -1 });
+    expect(lados.segovia).toMatchObject({ bajo: -1, granja: 1 });
+    expect(lados.andalucia).toMatchObject({ bajo: -1, enamorados: -1, osuna: -1, giralda: -1 });
+    expect(lados.ademuz).toMatchObject({ iglesia: -1, chalets: 1, acueducto: 1, ladera: -1, mudejar: 1 });
+    expect(lados.teide).toMatchObject({ bajo: 1, margarita: -1, caseta: -1, teleferico: 1, roques: 1 });
+  });
+  it('la Costa Dorada y la laguna de los flamencos salen siempre', () => {
+    for (const n of PRUEBA) {
+      for (const [clave, letrero] of [['mediterraneo', 'Costa Dorada'], ['andalucia', 'Laguna de Fuente de Piedra']]) {
+        const r = new Ruta(n, clave);
+        expect(r.tramos.filter((t) => t.letrero === letrero && t.zona === 'costa')).toHaveLength(1);
+        expect(r.cruces).toHaveLength(3);
+      }
+    }
+  });
+  it('el mar se dibuja en el lado que dice la ruta', () => {
+    for (const { clave, bajo = -1 } of RECORRIDOS.filter((x) => ['mediterraneo', 'pajares', 'andalucia'].includes(x.clave))) {
+      const r = new Ruta(5, clave);
+      const t = r.tramos.find((x) => x.zona === 'costa')!;
+      const c = new Carretera(r);
+      const i = Math.round((t.desde + t.hasta) / 2);
+      const { malla, origen } = trozo(c, Math.floor(i / TROZO));
+      const p = c.punto(i);
+      // Hasta dónde llega el suelo por cada lado a la altura de ese punto: el mar se pierde de vista.
+      const lejos = { '-1': 0, '1': 0 };
+      const v = new Float32Array(malla.datos().slice().buffer);
+      for (let k = 0; k < malla.n * 4; k += 4) {
+        const [dx, dz] = [v[k] + origen[0] - p.x, v[k + 2] + origen[2] - p.z];
+        const d = dx * Math.cos(p.rumbo) + dz * Math.sin(p.rumbo);
+        lejos[d > 0 ? '1' : '-1'] = Math.max(lejos[d > 0 ? '1' : '-1'], Math.abs(d));
+      }
+      expect(lejos[bajo > 0 ? '1' : '-1']).toBeGreaterThan(300);
+      expect(lejos[bajo > 0 ? '-1' : '1']).toBeLessThan(250);
+    }
+  });
   it('la nieve, el mar y las cuestas entran y salen poco a poco', () => {
     for (const n of PRUEBA) {
       const r = new Ruta(n);
@@ -553,10 +595,11 @@ describe('la línea', () => {
   });
   it('aunque los demás pongan de todo sin parar, se puede seguir y se lleva a gente', () => {
     const pocas = PRUEBA.slice(0, 10);
-    const r = pocas.map((n) => turno(n, 1, { ponen: 4 }));
+    // Con pocas rutas, un solo turno redondo movía la media tres puntos.
+    const r = PRUEBA.map((n) => turno(n, 1, { ponen: 4 }));
     expect(media(r.map((x) => x.puestos))).toBeGreaterThan(5);
     for (const x of r) expect(x.peor).toBeLessThan(9);
-    expect(media(r.map((x) => x.l.entregados))).toBeGreaterThan(5);
+    expect(media(r.map((x) => x.l.entregados))).toBeGreaterThan(4);
     expect(media(r.map((x) => x.l.entregados))).toBeLessThan(media(bien.map((x) => x.l.entregados)));
     for (const n of pocas) expect(turno(n, 1, { ponen: 4, prudente: false }).peor).toBeLessThan(6);
   });

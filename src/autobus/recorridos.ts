@@ -1,7 +1,8 @@
 /**
  * Rutas de verdad, encogidas: los pueblos van en su orden y cada uno con lo suyo. Entre uno y otro hay
  * un cruce; el lado malo lleva a un sitio que de verdad queda cerca. Comprobado con mapas en diciembre
- * de 2026. Aquí solo hay datos: la ruta se monta en `ruta.ts` y los dibujos están en `hitos.ts`.
+ * de 2026. Cada cosa está en el lado en que queda yendo en ese sentido: de Valencia a Barcelona, el mar a la
+ * derecha. Aquí solo hay datos: la ruta se monta en `ruta.ts` y los dibujos están en `hitos.ts`.
  */
 import type { Hito } from './hitos';
 import type { Paisaje, Zona } from './ruta';
@@ -32,6 +33,8 @@ export interface Entre {
   paisaje: Paisaje;
   /** Sin cruce: carretera seguida, de estos puntos por lo menos. */
   sin?: number;
+  /** En lugar del cruce, siempre esto. */
+  fijo?: readonly [Zona, letrero: string, paisaje?: Paisaje];
   /** Lo que puede haber además del cruce. */
   zonas?: readonly (readonly [Zona, letrero: string, paisaje?: Paisaje])[];
   hitos?: readonly (readonly [Hito, 1 | -1, number])[];
@@ -46,6 +49,10 @@ export interface Recorrido {
   /** Uno después de cada lugar; el último lleva al destino. */
   entre: readonly Entre[];
   destino: Lugar;
+  /** Lado del agua y de los barrancos. Si no se dice, la izquierda. */
+  bajo?: 1 | -1;
+  /** El GPS, arriba a la izquierda: en estas rutas lo que hay que ver queda a la derecha. */
+  gpsIzquierda?: boolean;
   /** Sierra del fondo: altura (1, normal), color y si asoma el Teide. */
   fondo?: { alto: number; color?: string; teide?: boolean };
   /** Turistas: se marean más y piden fotos. */
@@ -69,14 +76,16 @@ export const RECORRIDOS: readonly Recorrido[] = [
   {
     clave: 'mediterraneo',
     titulo: 'De Valencia a Barcelona',
+    bajo: 1,
+    gpsIzquierda: true,
     sale: 'naranjos',
     lugares: [
-      { nombre: 'Castellón', casas: 'color', via: N340, hitos: [['fadri', -1, 0.8]], dice: 'Esa torre es el Fadrí. Significa soltero: está separada de la iglesia.' },
-      { nombre: 'Peñíscola', zona: 'costa', puntos: 46, via: N340, hitos: [['penyiscola', -1, 0.98]], parada: 0.45, dice: 'En ese castillo vivió el Papa Luna. Con vistas al mar, no era tonto.', cerca: [['Morella', 'pueblo'], ['Vilafamés', 'pueblo']] },
+      { nombre: 'Castellón', casas: 'color', via: N340, hitos: [['fadri', 1, 0.8]], dice: 'Esa torre es el Fadrí. Significa soltero: está separada de la iglesia.' },
+      { nombre: 'Peñíscola', zona: 'costa', puntos: 46, via: N340, hitos: [['penyiscola', 1, 0.98]], parada: 0.45, dice: 'En ese castillo vivió el Papa Luna. Con vistas al mar, no era tonto.', cerca: [['Morella', 'pueblo'], ['Vilafamés', 'pueblo']] },
       { nombre: 'Tarragona', casas: 'piedra', via: N340, hitos: [['acueducto', -1, 0.8]], dice: 'Ese acueducto lo hicieron los romanos. Y sin GPS.', cerca: [['Tortosa', 'pueblo'], ['Reus', 'pueblo']] },
-      { nombre: 'Roda de Berà', zona: 'campo', puntos: 30, paisaje: 'vina', via: N340, hitos: [['arco', 1, 0.8]], parada: 0.45, dice: 'El arco de Berà. Dos mil años viendo pasar coches.', cerca: [['Valls', 'pueblo']] },
+      { nombre: 'Roda de Berà', zona: 'campo', puntos: 30, paisaje: 'vina', via: N340, hitos: [['arco', -1, 0.8]], parada: 0.45, dice: 'El arco de Berà. Dos mil años viendo pasar coches.', cerca: [['Valls', 'pueblo']] },
     ],
-    entre: [{ paisaje: 'naranjos', zonas: [AZAHAR, ATASCO] }, { paisaje: 'olivar', zonas: [['costa', 'Delta del Ebro']] }, { paisaje: 'pinar', zonas: [DORADA] }, { paisaje: 'vina', zonas: [ATASCO, DORADA] }],
+    entre: [{ paisaje: 'naranjos', zonas: [AZAHAR, ATASCO] }, { paisaje: 'olivar', zonas: [['costa', 'Delta del Ebro']] }, { paisaje: 'pinar', fijo: DORADA }, { paisaje: 'vina', zonas: [ATASCO] }],
     destino: { nombre: 'Barcelona', zona: 'ciudad', puntos: 100, casas: 'color', via: N340, hitos: [['sagrada', -1, 0.8]], dice: '', cerca: [['Montserrat', 'campo'], ['Sitges', 'pueblo']] },
   },
   {
@@ -87,7 +96,7 @@ export const RECORRIDOS: readonly Recorrido[] = [
     lugares: [
       { nombre: 'Almansa', casas: 'mancha', via: ['A-31', 'azul'], hitos: [['penon', -1, 0.9]], dice: 'Castillo arriba y zapatos abajo: aquí se hacen muchos.' },
       { nombre: 'Albacete', casas: 'color', via: ['A-31', 'azul'], hitos: [['navaja', -1, 0.8]], parada: 0.5, dice: 'Albacete: feria en septiembre y navajas todo el año.', cerca: [['Chinchilla', 'pueblo'], ['Alcalá del Júcar', 'pueblo']] },
-      { nombre: 'Campo de Criptana', casas: 'mancha', via: ['N-420', 'rojo'], hitos: [['molinos', -1, 0.88]], dice: 'Don Quijote vio gigantes. Son molinos, puede seguir.', cerca: [['El Toboso', 'pueblo'], ['Las Pedroñeras', 'pueblo']] },
+      { nombre: 'Campo de Criptana', casas: 'mancha', via: ['N-420', 'rojo'], hitos: [['molinos', 1, 0.88]], dice: 'Don Quijote vio gigantes. Son molinos, puede seguir.', cerca: [['El Toboso', 'pueblo'], ['Las Pedroñeras', 'pueblo']] },
       { nombre: 'Consuegra', casas: 'mancha', via: ['CM-42', 'azul'], hitos: [['consuegra', -1, 0.9]], dice: 'Un castillo, doce molinos y el azafrán más caro que el autobús.', cerca: [['Puerto Lápice', 'pueblo']] },
     ],
     entre: [{ paisaje: 'secano', zonas: [ATASCO] }, { paisaje: 'mancha', zonas: [VACAS] }, { paisaje: 'mancha', zonas: [ATASCO, VACAS], hitos: [['molinos', 1, 0.9]] }, { paisaje: 'olivar', zonas: [ATASCO] }],
@@ -111,12 +120,13 @@ export const RECORRIDOS: readonly Recorrido[] = [
   {
     clave: 'segovia',
     titulo: 'De Madrid a Segovia',
+    gpsIzquierda: true,
     sale: 'castilla',
     lugares: [
       { nombre: 'Collado Villalba', puntos: 36, casas: 'color', via: ['A-6', 'azul'], dice: 'Villalba, puerta de la sierra. Y del atasco.' },
       { nombre: 'Navacerrada', puntos: 36, casas: 'piedra', paisaje: 'pinar', via: ['M-601', 'naranja'], dice: 'Navacerrada. Pueblo de piedra, manos en los bolsillos.', cerca: [['El Escorial', 'pueblo'], ['Cercedilla', 'pueblo']] },
       { nombre: 'Puerto de Navacerrada', zona: 'puerto', via: ['M-601', 'naranja'], dice: 'Arriba del todo: a un lado Madrid y al otro Segovia.' },
-      { nombre: 'La Granja', puntos: 38, casas: 'color', paisaje: 'pinar', via: ['CL-601', 'naranja'], hitos: [['granja', -1, 0.95]], dice: 'La Granja: palacio, fuentes y judiones. No por ese orden.' },
+      { nombre: 'La Granja', puntos: 38, casas: 'color', paisaje: 'pinar', via: ['CL-601', 'naranja'], hitos: [['granja', 1, 0.95]], dice: 'La Granja: palacio, fuentes y judiones. No por ese orden.' },
     ],
     entre: [{ paisaje: 'castilla', zonas: [ATASCO] }, { paisaje: 'pinar', sin: 8 }, { paisaje: 'pinar', sin: 8 }, { paisaje: 'castilla', zonas: [VACAS] }],
     destino: { nombre: 'Segovia', casas: 'piedra', via: ['CL-601', 'naranja'], hitos: [['segovia', 1, 0.95]], dice: '', cerca: [['Riofrío', 'campo'], ['Torrecaballeros', 'pueblo']] },
@@ -132,7 +142,7 @@ export const RECORRIDOS: readonly Recorrido[] = [
       { nombre: 'Sierra de Yeguas', casas: 'cal', puntos: 42, hitos: [['esparragos', 1, 0.62]], parada: 0.47, dice: 'Sierra de Yeguas: casas blancas, olivos y espárragos con feria propia.', cerca: [['Campillos', 'pueblo'], ['Alameda', 'pueblo']] },
       { nombre: 'Osuna', casas: 'cal', via: A92, hitos: [['osuna', -1, 0.9]], dice: 'Arriba, la Colegiata y la universidad antigua. Abajo, nosotros.', cerca: [['Estepa', 'pueblo'], ['El Saucejo', 'pueblo']] },
     ],
-    entre: [{ paisaje: 'vina', zonas: [ATASCO] }, { paisaje: 'olivar', zonas: [['costa', 'Laguna de Fuente de Piedra', 'laguna']] }, { paisaje: 'esparragos', zonas: [VACAS] }, { paisaje: 'olivar', zonas: [VACAS, ATASCO] }],
+    entre: [{ paisaje: 'vina', zonas: [ATASCO] }, { paisaje: 'olivar', fijo: ['costa', 'Laguna de Fuente de Piedra', 'laguna'] }, { paisaje: 'esparragos', zonas: [VACAS] }, { paisaje: 'olivar', zonas: [VACAS, ATASCO] }],
     destino: { nombre: 'Sevilla', zona: 'ciudad', puntos: 100, casas: 'cal', via: A92, hitos: [['giralda', -1, 0.8]], dice: '', cerca: [['Marchena', 'pueblo'], ['Carmona', 'pueblo']] },
     fondo: { alto: 0.8, color: '#b7a88f' },
   },
@@ -144,25 +154,28 @@ export const RECORRIDOS: readonly Recorrido[] = [
     lugares: [
       { nombre: 'La Pobla de Vallbona', puntos: 50, casas: 'color', via: CV, hitos: [['iglesia', -1, 0.26], ['chalets', 1, 0.72]], parada: 0.62, dice: 'La Pobla de Vallbona: naranjos, huerta y la sierra Calderona detrás.' },
       { nombre: 'Llíria', puntos: 36, casas: 'color', via: CV, hitos: [['musica', -1, 0.8]], dice: 'Llíria, Ciudad de la Música. Aquí hasta los baches van a compás.', cerca: [['Benisanó', 'pueblo'], ['Olocau', 'pueblo']] },
-      { nombre: 'Chelva', puntos: 36, casas: 'cal', paisaje: 'secano', via: ['CV-35', 'naranja'], hitos: [['acueducto', -1, 0.8]], dice: 'Chelva tiene un acueducto romano. Lleva siglos sin agua y sin quejas.', cerca: [['Chulilla', 'pueblo'], ['Gestalgar', 'pueblo']] },
+      { nombre: 'Chelva', puntos: 36, casas: 'cal', paisaje: 'secano', via: ['CV-35', 'naranja'], hitos: [['acueducto', 1, 0.8]], dice: 'Chelva tiene un acueducto romano. Lleva siglos sin agua y sin quejas.', cerca: [['Chulilla', 'pueblo'], ['Gestalgar', 'pueblo']] },
       { nombre: 'Ademuz', puntos: 36, casas: 'cal', via: ['N-330', 'rojo'], hitos: [['ladera', -1, 0.9]], dice: 'Ademuz es Valencia, pero no la toca por ningún lado.', cerca: [['Alpuente', 'pueblo'], ['Landete', 'pueblo']] },
     ],
     entre: [{ paisaje: 'naranjos', zonas: [ATASCO] }, { paisaje: 'secano', zonas: [ATASCO] }, { paisaje: 'pinar', zonas: [VACAS] }, { paisaje: 'manzanos', zonas: [VACAS] }],
-    destino: { nombre: 'Teruel', casas: 'piedra', via: ['N-330', 'rojo'], hitos: [['mudejar', -1, 0.8]], dice: '', cerca: [['Albarracín', 'pueblo'], ['Camarena', 'pueblo']] },
+    destino: { nombre: 'Teruel', casas: 'piedra', via: ['N-330', 'rojo'], hitos: [['mudejar', 1, 0.8]], dice: '', cerca: [['Albarracín', 'pueblo'], ['Camarena', 'pueblo']] },
     fondo: { alto: 1.25, color: '#9aa6b8' },
   },
   {
     clave: 'teide',
     titulo: 'Con turistas al Teide',
+    // Se sube con la cumbre a la izquierda y el valle, y las nubes, a la derecha.
+    bajo: 1,
+    gpsIzquierda: true,
     sale: 'platanera',
     lugares: [
       { nombre: 'La Orotava', puntos: 38, casas: 'canaria', via: TF, dice: 'La Orotava: balcones de madera, y desde aquí todo cuesta arriba.' },
       { nombre: 'Aguamansa', puntos: 34, casas: 'canaria', paisaje: 'pinar', via: TF, dice: 'Empieza el pinar. Y las curvas: bolsitas en el asiento de delante.', cerca: [['Pinolere', 'pueblo'], ['Puerto de la Cruz', 'pueblo']] },
-      { nombre: 'la Margarita de Piedra', zona: 'campo', puntos: 30, paisaje: 'pinar', via: TF, hitos: [['margarita', 1, 0.85]], parada: 0.45, dice: 'Esa flor de piedra la hizo la lava al enfriarse. Sin regar.' },
+      { nombre: 'la Margarita de Piedra', zona: 'campo', puntos: 30, paisaje: 'pinar', via: TF, hitos: [['margarita', -1, 0.85]], parada: 0.45, dice: 'Esa flor de piedra la hizo la lava al enfriarse. Sin regar.' },
       { nombre: 'El Portillo', zona: 'campo', puntos: 32, paisaje: 'lava', via: TF, hitos: [['caseta', -1, 0.75]], dice: 'Parque Nacional del Teide. Las piedras se quedan donde están.' },
     ],
-    entre: [{ paisaje: 'platanera' }, { paisaje: 'pinar', sin: 74 }, { paisaje: 'pinar', sin: 74 }, { paisaje: 'lava', hitos: [['roques', -1, 0.95]] }],
-    destino: { nombre: 'el teleférico del Teide', zona: 'campo', paisaje: 'lava', via: TF, hitos: [['teleferico', 1, 0.5]], dice: '', cerca: [['Izaña', 'campo']] },
+    entre: [{ paisaje: 'platanera' }, { paisaje: 'pinar', sin: 74 }, { paisaje: 'pinar', sin: 74 }, { paisaje: 'lava' }],
+    destino: { nombre: 'el teleférico del Teide', zona: 'campo', paisaje: 'lava', via: TF, hitos: [['teleferico', 1, 0.5], ['roques', 1, 0.95]], dice: '', cerca: [['Izaña', 'campo']] },
     fondo: { alto: 0.5, color: '#8d7f86', teide: true },
     turistas: true,
   },

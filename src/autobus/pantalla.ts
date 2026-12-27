@@ -339,6 +339,9 @@ export function autobusScreen(app: App): Screen {
   function final(): void {
     clearTimeout(relevo);
     fase = 'final';
+    // Un OK de más al pasar de panel no empieza otra ronda.
+    const sale = performance.now();
+    const sin = (hace: () => void) => () => performance.now() - sale > 1500 && hace();
     const l = orden.map((id) => jugadores.get(id)!).filter((j) => j?.hecho).sort((a, b) => b.hecho!.puntos - a.hecho!.puntos || b.hecho!.entregados - a.hecho!.entregados);
     if (!l.length) return espera();
     const primeros = l.filter((j) => j.hecho!.puntos === l[0].hecho!.puntos && j.hecho!.entregados === l[0].hecho!.entregados);
@@ -349,7 +352,7 @@ export function autobusScreen(app: App): Screen {
       ...(l.length === 1 ? [cifras(l[0]), factura(l[0])] : [h('dl', {}, ...l.flatMap((j) => [h('dt', {}, j.nombre), h('dd', { class: 'taller' }, j.hecho!.taller ? `Taller: ${enEuros(j.hecho!.taller)}` : 'Ni un rasguño'), h('dd', {}, enPuntos(j))]))]),
       ...(l.length > 1 && roto(l) ? [h('p', { class: 'reglas' }, roto(l))] : []),
       medido(),
-      h('div', { class: 'abajo' }, button('Otra vez', () => ronda(orden.filter((id) => jugadores.has(id)))), button('Cambiar jugadores', () => espera(), { cls: 'sec' })),
+      h('div', { class: 'abajo' }, button('Otra vez', sin(() => ronda(orden.filter((id) => jugadores.has(id))))), button('Cambiar jugadores', sin(() => espera()), { cls: 'sec' })),
     );
     ensena();
     if (l.length > 1) speak(primeros.length > 1 ? 'Empate. Habrá que repetir.' : `Gana ${l[0].nombre}, con ${l[0].hecho!.puntos} puntos.`, 'jugada');
@@ -373,7 +376,7 @@ export function autobusScreen(app: App): Screen {
     panel.className = 'panel paper corto';
     panel.replaceChildren(
       h('h1', {}, 'En pausa'),
-      h('p', { class: 'reglas toca' }, conFlechas() ? 'El tiempo está parado.' : `El tiempo está parado. ${quien()?.nombre ?? ''} puede seguir tocando su móvil.`),
+      h('p', { class: 'reglas toca' }, conFlechas() ? 'El tiempo está parado.' : `El tiempo está parado. Para seguir, ${quien()?.nombre ?? 'quien conduce'} toca la pantalla de su móvil.`),
       ajuste.que,
       medido(),
       h('div', { class: 'abajo' }, button(conFlechas() ? 'Seguir' : 'Seguir jugando', () => (conFlechas() ? arranca() : reanuda())), ajuste.b, button('Acabar el turno', () => acaba(), { cls: 'sec' })),
@@ -430,6 +433,7 @@ export function autobusScreen(app: App): Screen {
     teclas.clear();
     panel.hidden = true;
     encima.hidden = false;
+    encima.dataset.gps = base.recorrido.gpsIzquierda ? 'izquierda' : 'derecha';
     aviso.hidden = true;
     cartel.dataset.fuera = '';
     el.focus({ preventScroll: true });

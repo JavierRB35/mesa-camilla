@@ -178,7 +178,8 @@ export class Ruta {
       const antes = r() < 0.5;
       const zona = () => mas && pon(mas[0], extra!.puntos, mas[1], mas[2] ?? e.paisaje);
       if (antes) zona();
-      if (huecos[j]) {
+      if (e.fijo) pon(e.fijo[0], huecos[j], e.fijo[1], e.fijo[2] ?? e.paisaje);
+      else if (huecos[j]) {
         const t = pon('campo', huecos[j], '', e.paisaje, { hitos: enPuntos(e.hitos, huecos[j]) });
         if (e.sin === undefined) {
           this.abren.push(t);
@@ -317,7 +318,11 @@ export class Ruta {
     for (const p of this.paradas) e = Math.max(e, 1 - suave((Math.abs(p.i - i) - 2) / 3));
     return 10.6 + 2 * e;
   }
-  /** Cuánto mar hay a la izquierda, de 0 a 1. */
+  /** Lado del mar y de los barrancos. */
+  get bajo(): 1 | -1 {
+    return this.recorrido.bajo ?? -1;
+  }
+  /** Cuánto mar hay a ese lado, de 0 a 1. */
   mar(i: number): number {
     let m = 0;
     for (const t of this.costas) m = Math.max(m, suave((i - t.desde) / 10) * suave((t.hasta - i) / 10));
