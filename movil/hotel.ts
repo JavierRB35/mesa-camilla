@@ -335,7 +335,7 @@ function row(c: GameCtx, m: HotelMine): HTMLElement {
 
 /** Los pueblos que tienes delante: del 1 al 6 se llega con un dado. */
 function aheadList(c: GameCtx, g: HotelPhoneView): HTMLElement {
-  return c.el('div', { class: 'ho-aheads' }, ...g.ahead.map((a) => c.el('div', { class: `ho-next${a.n > 6 ? ' dos' : ''}${a.bad ? ' bad' : ''}`, style: `--c:${a.color || '#c9b48a'}` }, c.el('b', {}, String(a.n)), c.el('span', {}, a.name), c.el('i', {}, a.what))));
+  return c.el('div', { class: `ho-aheads${g.ahead.length > 9 ? ' muchos' : ''}` }, ...g.ahead.map((a) => c.el('div', { class: `ho-next${a.n > 6 ? ' dos' : ''}${a.bad ? ' bad' : ''}`, style: `--c:${a.color || '#c9b48a'}` }, c.el('b', {}, String(a.n)), c.el('span', {}, a.name), c.el('i', {}, a.what))));
 }
 
 function townBtn(c: GameCtx, name: string, sub: string, right: string, can: boolean, on: () => void, color = ''): HTMLElement {

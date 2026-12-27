@@ -1355,6 +1355,12 @@ main.oca.hotel .ho-pie .btn { min-height: 58px; font-size: 21px; line-height: 1.
 .ho-soplo { background: #f7d046; }
 .ho-next i { white-space: nowrap; }
 .ho-next:not(.bad) i { font-size: 14px; }
+/* Con entradas puede haber doce sitios por delante: que se vean todos sin desplazar. */
+.ho-aheads.muchos { gap: 4px 6px; }
+.ho-aheads.muchos .ho-next { padding-block: 0; grid-template-columns: 27px minmax(0, 1fr); }
+.ho-aheads.muchos .ho-next b { width: 27px; height: 27px; font-size: 16px; line-height: 23px; }
+.ho-aheads.muchos .ho-next span { font-size: 16px; line-height: 1.1; }
+.ho-aheads.muchos .ho-next i { overflow: hidden; text-overflow: ellipsis; font-size: 14px; line-height: 1.1; }
 .ho-bribe { flex-grow: 1.7; }
 main.oca.hotel .ho-bribe .btn { min-height: 0; padding: 4px; font-size: 26px; white-space: nowrap; }
 .ho-bribe .btn:first-child { grid-column: 1 / -1; }
@@ -1381,6 +1387,9 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
 .ho-photo { flex: none; width: 92px; height: 66px; margin: -4px 0 -4px -6px; object-fit: contain; border-radius: 10px; background: radial-gradient(ellipse 46% 42% at 50% 60%, #f4dfa8 96%, #d9bb7c 100%, #2fa3c8 101%); }
 .ho-photo.interior { background: radial-gradient(ellipse 46% 42% at 50% 60%, #b9c877 96%, #94a65a 100%, #ead08e 101%); }
 .ho-row > div { flex: 1; min-width: 0; }
+/* El precio, debajo: al lado no cabe con las entradas, la moda y la ruta. */
+.ho-list:not(.anchas) .ho-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; }
+.ho-list:not(.anchas) .ho-photo { grid-row: 1 / 3; }
 /* Con pocos pueblos, fichas altas con la foto grande. */
 .ho-list.anchas .ho-row { flex: 1 1 0; min-height: 104px; max-height: 190px; display: grid; grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; gap: 2px 12px; text-align: left; }
 .ho-list.anchas .ho-row > div { align-self: end; }
@@ -1426,6 +1435,8 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   .ho-next { align-content: center; padding-block: 0; }
   .ho-next span { font-size: 16px; line-height: 1.1; }
   .ho-next i { font-size: 15px; line-height: 1.05; }
+  .ho-aheads.muchos .ho-next span { font-size: 15px; line-height: 1; }
+  .ho-aheads.muchos .ho-next i { line-height: 1; }
   main.oca.hotel > .ho-dice { grid-column: 2; grid-row: 3; min-height: 0; grid-template-columns: 1.2fr 1fr; }
   .ho-dice .btn { font-size: 26px; }
   main.oca.hotel > .ho-dice + .ho-two { grid-row: 4; grid-template-columns: 1fr 1fr; }
@@ -1463,13 +1474,18 @@ main.oca.hotel .ho-props .btn { display: flex; align-items: center; justify-cont
   main.oca.hotel .ho-step-row .btn { min-height: 54px; }
   .ho-two .btn { min-height: 0; }
   .ho-list { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
-  .ho-list.anchas { grid-auto-rows: minmax(74px, 1fr); align-content: stretch; }
+  .ho-list.ho-doors { grid-auto-rows: max-content; }
+  .ho-doors .btn.ho-town { height: auto; min-height: 0; padding-block: 3px; }
+  .ho-doors .ho-town strong { font-size: 19px; line-height: 1.05; }
+  .ho-doors .ho-town small { font-size: 15px; line-height: 1.1; }
+  .ho-doors .ho-town b { font-size: 18px; }
+  .ho-list.anchas { grid-auto-rows: minmax(max-content, 1fr); align-content: stretch; gap: 6px 10px; }
   /* El nombre siempre entero, aunque la ruta ocupe dos líneas. */
-  .ho-list.anchas .ho-row { min-height: 88px; max-height: none; grid-template-columns: 40% minmax(0, 1fr); padding-block: 3px; gap: 0 12px; }
-  .ho-list.anchas .ho-row span { display: block; font-size: 16px; line-height: 1.1; }
-  .ho-list.anchas .ho-row strong { font-size: 21px; line-height: 1.05; }
-  .ho-list.anchas .ho-row b { font-size: 18px; }
-  .ho-list.anchas .ho-photo { height: 80px; min-height: 0; align-self: center; object-fit: contain; }
+  .ho-list.anchas .ho-row { min-height: 0; max-height: none; grid-template-columns: 25% minmax(0, 1fr); padding-block: 1px; gap: 0 10px; }
+  .ho-list.anchas .ho-row span { display: block; font-size: 15px; line-height: 1.1; }
+  .ho-list.anchas .ho-row strong { font-size: 19px; line-height: 1.05; }
+  .ho-list.anchas .ho-row b { font-size: 16px; line-height: 1.05; }
+  .ho-list.anchas .ho-photo { height: 60px; min-height: 0; align-self: center; object-fit: contain; }
   .ho-card.foto { display: grid; grid-template-columns: 36% minmax(0, 1fr); align-content: center; gap: 4px 12px; padding: 6px 10px; }
   .ho-card.foto .ho-photo { grid-row: 1 / 9; height: 100%; min-height: 0; }
   .ho-card.foto h2 { font-size: 25px; }
