@@ -43,8 +43,8 @@ export const TOWNS: Town[] = [
 export const NT = TOWNS.length;
 
 /**
- * Rutas: con dos pueblos de la misma, sus noches cuestan una cuarta parte más; con la ruta entera, la
- * mitad más. Dan un motivo para elegir qué se compra, para pujar y para hacer tratos.
+ * Rutas: con dos pueblos de la misma, sus noches cuestan un 25 % más; con la ruta entera, un
+ * 50 % más. Dan un motivo para elegir qué se compra, para pujar y para hacer tratos.
  */
 export interface Route {
   name: string;

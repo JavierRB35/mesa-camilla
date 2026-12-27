@@ -334,7 +334,9 @@ export class HotelMap {
     if (g.key === key) return;
     g.key = key;
     setText(g.cost, text);
-    setText(g.stars, stars);
+    // En la cartela, la figura del dueño y las estrellas: se ve de quién es sin fiarlo todo al color.
+    const who = [L.owner[t], L.half[t]].filter((i) => i >= 0);
+    g.stars.replaceChildren(...who.map((i) => h('u', { html: tokenSvg(L.ids[i], 34) })), stars ? h('span', {}, stars) : '');
     g.el.classList.toggle('alta', mine && now.high);
     setText(g.fame, note);
     g.fame.classList.toggle('mal', fame < 0);
@@ -685,8 +687,8 @@ export class HotelMap {
   }
 
   /** «+580» sobre un hotel o un coche. Se queda a la vista `ms` y se va. */
-  amount(text: string, [x, y]: XY, ms: number, bad = false): void {
-    const el = h('div', { class: `ho-amount${bad ? ' bad' : ''}` }, text);
+  amount(text: string, [x, y]: XY, ms: number, bad = false, small = false): void {
+    const el = h('div', { class: `ho-amount${bad ? ' bad' : ''}${small ? ' ficha' : ''}` }, text);
     const px = Math.max(190, Math.min(1730, x));
     const py = Math.max(200, y);
     el.style.transform = `translate(${px}px, ${py}px) translate(-50%, -100%)`;
@@ -728,7 +730,7 @@ const FACES: Record<number, string> = {};
 /** Casillas pegadas al rótulo de un pueblo (Cudillero, Hondarribia, Albarracín y Cazorla): encima, la flecha taparía el nombre o el precio. */
 const BELOW = [0, 1, 4, 5, 6, 18, 21, 22];
 const HERE = (c: string, below: boolean): string => svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 46" width="56" height="46"><g${below ? ' transform="rotate(180 28 23)"' : ''}><path d="M6 6H50L28 40Z" fill="${c}" stroke="#fff" stroke-width="11" stroke-linejoin="round"/><path d="M6 6H50L28 40Z" fill="${c}" stroke="#2b211b" stroke-width="5" stroke-linejoin="round"/></g></svg>`);
-const COIN = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 52" width="48" height="52"><circle cx="24" cy="28" r="21" fill="#9a6a14"/><circle cx="24" cy="23" r="21" fill="#f7d046" stroke="#2b211b" stroke-width="3"/><circle cx="24" cy="23" r="14.5" fill="none" stroke="#c48a1b" stroke-width="2.5"/><path d="M19.5 32V14.5h7a4.5 4.5 0 0 1 0 9h-7" fill="none" stroke="#8a5a10" stroke-width="3.6"/></svg>');
+export const COIN = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 52" width="48" height="52"><circle cx="24" cy="28" r="21" fill="#9a6a14"/><circle cx="24" cy="23" r="21" fill="#f7d046" stroke="#2b211b" stroke-width="3"/><circle cx="24" cy="23" r="14.5" fill="none" stroke="#c48a1b" stroke-width="2.5"/><path d="M19.5 32V14.5h7a4.5 4.5 0 0 1 0 9h-7" fill="none" stroke="#8a5a10" stroke-width="3.6"/></svg>');
 
 export const SUN = `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="24" fill="#f7d046" stroke="#2b211b" stroke-width="5"/>${Array.from({ length: 8 }, (_, i) => `<path d="M50 6v13" stroke="#f07f23" stroke-width="9" stroke-linecap="round" transform="rotate(${i * 45} 50 50)"/>`).join('')}</svg>`;
 export const SNOW = `<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#2f73b8" stroke-width="8" stroke-linecap="round">${[0, 60, 120].map((a) => `<g transform="rotate(${a} 50 50)"><path d="M50 8v84M38 18l12 12 12-12M38 82l12-12 12 12" fill="none"/></g>`).join('')}</g></svg>`;

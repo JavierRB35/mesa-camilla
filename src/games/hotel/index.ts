@@ -26,7 +26,7 @@ import {
   act, alive, bankPrice, BLAME, BRIBES, buildable, buildShare, canBuild, cheapShare, climb, CRASH, FINE, HELP, sellable, TAX, tens, topPurse, create, finale, halfPrice, HEAD_START, holds, invested, isOut, LATE, leaders, night, pending, NEWS, POSTCARDS, PRIZE, r10, RISE_FROM, RISE_FROM_QUICK, ROUTES, routeBonus, routeOf, rulings, season, shut, soleOf, SQUARES, STAYS, stop, strides, STAR_NAMES, SUITCASE, TOWNS, townsOf,
   WEDDING_MAX, WEDDING_MIN, worth, type Act, type EventKind, type HState, type Offer, type Ruling, type Step,
 } from './rules';
-import { HotelMap, preloadMap, SNOW, SUN, type Look } from './tablero';
+import { COIN, HotelMap, preloadMap, SNOW, SUN, type Look } from './tablero';
 import { inSeason } from './rules';
 
 /** Las reglas de «capitalismo descarnado», en su propia hoja del menú. */
@@ -295,7 +295,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
    * que pensar mirando los pueblos: entonces va a la izquierda, sobre el campo vacío. Sin nada, se quita.
    */
   showBox(...kids: (Node | string)[]): void {
-    this.box.classList.remove('visita', 'libro', 'postal', 'diario', 'cuenta');
+    this.box.classList.remove('visita', 'pago', 'alto', 'postal', 'diario', 'cuenta');
     this.box.classList.toggle('side', kids.some((k) => typeof k !== 'string' && (k as HTMLElement).classList?.contains('ho-envs')));
     this.box.hidden = !kids.length;
     this.box.replaceChildren(...kids);
@@ -390,9 +390,9 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         }
       }
       // Lo importante corta lo que se esté diciendo: antes, un momento para que acabe la frase.
-      if (['event', 'season', 'rise', 'stay', 'out'].includes(x.t) || (x.t === 'build' && x.stars === 4) || (x.t === 'pay' && x.k >= 300)) await this.wait(Math.min(2600, talking()));
+      if (['event', 'season', 'rise', 'stay', 'out'].includes(x.t) || (x.t === 'build' && x.stars === 4) || x.t === 'pay') await this.wait(Math.min(2600, talking()));
       if (!this.alive) return;
-      await this.step(x);
+      await this.step(x, log[k - 1]?.t === x.t);
       this.cash = [...x.c];
       this.renderChips();
     }
@@ -446,7 +446,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     return L;
   }
 
-  private async step(x: Step): Promise<void> {
+  private async step(x: Step, again = false): Promise<void> {
     const L = this.look;
     const show = () => {
       this.cash = [...x.c];
@@ -521,7 +521,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         await this.beat(1200);
         break;
       case 'pay':
-        await this.pay(x);
+        await this.pay(x, again);
         break;
       case 'sell': {
         const at = this.map.roof(x.town, L);
@@ -565,8 +565,8 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         const mine = towns.filter((t) => L.owner[t] === x.seat || L.half[t] === x.seat);
         this.sfx(x.all ? 'applause' : 'xylo');
         for (const t of mine) this.map.amount(x.all ? '+50 %' : '+25 %', this.map.roof(t, L), this.dur(2200));
-        this.say(x.all ? `¡${this.name(x.seat)} completa la ${name}! Sus noches cuestan la mitad más.` : `${this.name(x.seat)} ya tiene ${mine.length} pueblos de la ${name}: sus noches cuestan una cuarta parte más.`, '', x.all ? true : 'jugada');
-        this.news[x.seat] = x.all ? `¡Has completado la ${name}! Sus noches cuestan la mitad más.` : `Tienes ${mine.length} de ${towns.length} de la ${name}: sus noches cuestan una cuarta parte más.`;
+        this.say(x.all ? `¡${this.name(x.seat)} completa la ${name}! Sus noches cuestan un 50 % más.` : `${this.name(x.seat)} ya tiene ${mine.length} pueblos de la ${name}: sus noches cuestan un 25 % más.`, '', x.all ? true : 'jugada');
+        this.news[x.seat] = x.all ? `¡Has completado la ${name}! Sus noches cuestan un 50 % más.` : `Tienes ${mine.length} de ${towns.length} de la ${name}: sus noches cuestan un 25 % más.`;
         await this.beat(2400);
         break;
       }
@@ -926,7 +926,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         this.short(x.season ? 'Llega el invierno.' : 'Llega el verano.');
         if (x.season) snowfall();
         await this.map.turnSeason(!!x.season, L, this.dur(1300));
-        this.popBox(h('div', { class: 'ho-sea', html: x.season ? SNOW : SUN }), h('h3', {}, x.season ? 'Llega el invierno' : 'Llega el verano'), h('p', {}, x.season ? 'Los pueblos de interior cobran la mitad más.' : 'Los pueblos de playa cobran la mitad más.'));
+        this.popBox(h('div', { class: 'ho-sea', html: x.season ? SNOW : SUN }), h('h3', {}, x.season ? 'Llega el invierno' : 'Llega el verano'), h('p', {}, x.season ? 'Los pueblos de interior cobran un 50 % más.' : 'Los pueblos de playa cobran un 50 % más.'));
         this.say(x.season ? 'Llega el invierno: temporada alta en el interior.' : 'Llega el verano: temporada alta en la playa.');
         await this.beat(2400);
         this.showBox();
@@ -952,41 +952,74 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     this.map.mark(null);
   }
 
-  /** Cae la noche, se encienden las ventanas y las monedas van del coche al hotel. */
-  private async pay(x: Extract<Step, { t: 'pay' }>): Promise<void> {
+  /**
+   * Cae en el pueblo de otro: se hace de noche y sale un cartel grande con de quién es, cuánto se paga y
+   * las monedas pasando de uno a otro. Se dice siempre en voz alta, juegue quien juegue (lo pidió Javi).
+   * `again`: viene detrás de otro pago (un atasco), y va más deprisa.
+   */
+  private async pay(x: Extract<Step, { t: 'pay' }>, again = false): Promise<void> {
     const L = this.look;
-    const roof = this.map.roof(x.town, L);
     this.map.mark(x.town);
-    // Las noches caras se ven de cerca.
+    // Las noches caras se ven de cerca antes del cartel.
+    const near = x.k >= 300 && !again;
     const car = this.map.carAt(x.seat);
-    if (x.k >= 300) void this.map.zoom([(car[0] + SITES[x.town].c[0]) / 2, (car[1] + SITES[x.town].c[1]) / 2 - 40], 1.45, this.dur(620));
+    if (near) void this.map.zoom([(car[0] + SITES[x.town].c[0]) / 2, (car[1] + SITES[x.town].c[1]) / 2 - 40], 1.45, this.dur(620));
     await this.map.nightfall(L, this.dur(420));
+    if (near) await this.beat(500);
     if (!this.alive) return;
+    if (near) void this.map.zoom(null, 1, this.dur(420));
     this.sfx('door');
+    const who = this.name(x.seat);
     const owners = lista(x.to.map(([i]) => this.name(i)));
-    const poor = x.k < x.due ? ` Solo puede pagar ${money(x.k)} de ${pesetas(x.due)}.` : '';
+    const poor = x.k < x.due ? `Solo puede pagar ${money(x.k)} de ${pesetas(x.due)}.` : '';
     const quip = this.complaint(x);
-    this.say(`${this.name(x.seat)} duerme en ${this.town(x.town)} y paga ${pesetas(x.k)} a ${owners}.${poor}`, quip, x.k >= 300 ? true : 'jugada');
-    if (quip) {
-      this.short(`${this.name(x.seat)} paga ${pesetas(x.k)} a ${owners}.${poor}`);
-      this.showBox(h('p', { class: 'ho-tit' }, 'Libro de reclamaciones'), h('h3', { class: 'ho-quest' }, `«${quip}»`), h('p', {}, `${this.name(x.seat)}, ${this.town(x.town)}`));
-      this.box.classList.add('side', 'libro');
-    }
-    this.news[x.seat] = `Has pagado ${pesetas(x.k)} a ${owners} por dormir en ${this.town(x.town)}.`;
-    for (const [i, k] of x.to) if (k > 0) this.news[i] = `Has cobrado ${pesetas(k)} de ${this.name(x.seat)} por ${this.town(x.town)}.`;
+    const purse = this.payCard(x, owners, poor || (quip ? `«${quip}»` : ''));
+    this.say(`${who} cae en ${this.town(x.town)}, que es de ${owners}, y paga ${pesetas(x.k)}.${poor ? ` ${poor}` : ''}`, quip);
+    this.short(`${who} paga ${pesetas(x.k)} a ${owners}.`);
+    this.news[x.seat] = `Has caído en ${this.town(x.town)}, de ${owners}: pagas ${pesetas(x.k)}.`;
+    for (const [i, k] of x.to) if (k > 0) this.news[i] = `${who} ha caído en tu ${this.town(x.town)}: cobras ${pesetas(k)}.`;
+    await this.beat(again ? 300 : 700);
     if (x.k > 0) {
       this.sfx('cascade');
-      this.map.amount(`+${ptas(x.k)}`, roof, this.dur(1700));
-      await this.map.coins(this.map.carAt(x.seat), roof, x.k >= 300 ? 7 : x.k >= 100 ? 5 : 3, this.dur(750));
+      this.map.amount(`−${ptas(x.k)}`, this.chipAt(x.seat), this.dur(2000), true, true);
+      for (const [i, k] of x.to) if (k > 0) this.map.amount(`+${ptas(k)}`, this.chipAt(i), this.dur(2000), false, true);
+      await purse(x.k >= 300 ? 7 : x.k >= 100 ? 5 : 3, this.dur(900));
     }
     this.cash = [...x.c];
     this.renderChips();
-    await this.beat(quip ? 2400 : 800);
-    if (quip) this.showBox();
+    await this.beat(again ? 1100 : quip || poor ? 2600 : 1900);
+    this.showBox();
     await this.critique(x);
-    void this.map.zoom(null, 1, this.dur(520));
     await this.map.sunrise(this.dur(420));
     this.map.mark(null);
+  }
+
+  /** El cartel del pago. Devuelve cómo hacer volar las monedas de quien paga a quien cobra. */
+  private payCard(x: Extract<Step, { t: 'pay' }>, owners: string, foot: string): (n: number, ms: number) => Promise<void> {
+    const face = (i: number, what: string) => h('div', { class: 'ho-face' }, h('i', { html: tokenSvg(this.seat(i).identity, 130) }), h('b', {}, this.name(i)), h('span', {}, what));
+    const lane = h('div', { class: 'ho-lane' }, h('strong', {}, money(x.k)), h('span', {}, 'pesetas'), h('i', { class: 'ho-arrow' }));
+    this.popBox(
+      h('h3', {}, `${this.town(x.town)} es de ${owners}`),
+      h('div', { class: 'ho-from-to' }, face(x.seat, 'paga'), lane, h('div', { class: 'ho-owners' }, ...x.to.map(([i, k]) => face(i, x.to.length > 1 ? `cobra ${money(k)}` : 'cobra')))),
+      foot ? h('p', { class: 'ho-foot' }, foot) : '',
+    );
+    this.box.classList.add('pago');
+    // Sin tapar el pueblo: arriba si está abajo, y abajo si está arriba.
+    this.box.classList.toggle('alto', SITES[x.town].c[1] >= 520);
+    this.box.style.setProperty('--c', IDENTITIES[this.seat(x.to[0][0]).identity].color);
+    return async (n, ms) => {
+      if (ms <= 0) return;
+      const wide = lane.offsetWidth;
+      await Promise.all(
+        Array.from({ length: n }, (_, k) => {
+          const el = h('img', { class: 'ho-coin', src: COIN, alt: '' });
+          lane.append(el);
+          const at = (t: number) => `translate(${Math.round(-90 + (wide + 180) * t)}px, ${Math.round(-40 * t * (1 - t))}px) rotate(${Math.round(t * 260 + k * 40)}deg)`;
+          const done = () => el.remove();
+          return el.animate([0, 0.25, 0.5, 0.75, 1].map((t) => ({ transform: at(t), opacity: t === 1 ? 0.2 : 1 })), { duration: ms, delay: k * 80, easing: 'ease-in-out', fill: 'both' }).finished.then(done, done);
+        }),
+      );
+    };
   }
 
   /** Lo que ha cambiado la cuenta por el inspector, y por qué: así se ve que cuenta. */

@@ -1023,8 +1023,9 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-tag { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 7px; padding: 0 11px 1px; background: var(--marfil); border: 3px solid var(--tinta); border-radius: 9px; box-shadow: 0 3px 0 #b48b57; white-space: nowrap; }
 .ho-tag.libre s { display: none; }
 /* Con dueño: debajo, una cartela de su color con las estrellas. */
-.ho-tag s { position: absolute; left: 50%; top: 100%; min-width: 74px; height: 27px; padding: 0 9px; transform: translate(-50%, -1px); border: 3px solid var(--tinta); border-top: 0; border-radius: 0 0 11px 11px; background: linear-gradient(90deg, var(--c) 50%, var(--c2) 50%); color: #fff; font: 700 23px/22px var(--sans); letter-spacing: 1px; text-align: center; text-decoration: none; text-shadow: 2px 0 var(--tinta), -2px 0 var(--tinta), 0 2px var(--tinta), 0 -2px var(--tinta), 1.5px 1.5px var(--tinta), -1.5px -1.5px var(--tinta), 1.5px -1.5px var(--tinta), -1.5px 1.5px var(--tinta); }
-.ho-tag s:empty { height: 13px; }
+.ho-tag s { position: absolute; left: 50%; top: 100%; display: flex; align-items: center; justify-content: center; gap: 4px; height: 38px; padding: 0 9px 1px 6px; transform: translate(-50%, -1px); border: 3px solid var(--tinta); border-top: 0; border-radius: 0 0 13px 13px; background: linear-gradient(90deg, var(--c) 50%, var(--c2) 50%); color: #fff; font: 700 23px/22px var(--sans); letter-spacing: 1px; text-align: center; text-decoration: none; text-shadow: 2px 0 var(--tinta), -2px 0 var(--tinta), 0 2px var(--tinta), 0 -2px var(--tinta), 1.5px 1.5px var(--tinta), -1.5px -1.5px var(--tinta), 1.5px -1.5px var(--tinta), -1.5px 1.5px var(--tinta); }
+.ho-tag s u { flex: none; width: 34px; height: 34px; text-decoration: none; }
+.ho-tag s u svg { display: block; width: 100%; height: 100%; }
 /* En temporada alta, el precio va en amarillo. */
 .ho-tag.alta i { margin-right: -5px; padding: 0 6px; border-radius: 7px; background: #ffd24a; color: var(--tinta); }
 .ho-tag.alta.on i { background: #fff; }
@@ -1061,6 +1062,8 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-die img { position: absolute; inset: 0; width: 150px; height: 150px; }
 .ho-coin { position: absolute; left: -24px; top: -24px; width: 48px; height: 52px; }
 .ho-amount { position: absolute; z-index: 2; left: 0; top: 0; padding: 4px 26px 6px; background: var(--limon); color: var(--tinta); border: 5px solid var(--tinta); border-radius: 22px; font: 700 54px/1.1 var(--serif); white-space: nowrap; }
+/* Bajo la ficha de cada jugador: caben seis en fila. */
+.ho-amount.ficha { padding: 2px 14px 4px; border-width: 4px; border-radius: 16px; font-size: 38px; }
 .ho-amount.bad { background: #fff; color: var(--cereza); }
 .ho-row { position: absolute; left: 96px; right: 96px; top: 54px; display: flex; gap: 10px; z-index: 7; }
 .ho-chip { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; height: 74px; padding: 0 12px; background: var(--marfil); border: 3px solid var(--tinta); border-radius: 16px; box-shadow: 0 5px 0 #b48b57; }
@@ -1127,9 +1130,22 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-vig { display: block; width: 390px; height: 225px; margin: 0 auto 12px; }
 .ho-box.side .ho-quest { font-size: 30px; }
 .ho-box.side .ho-vig { width: 260px; height: 150px; margin-bottom: 6px; }
-/* El libro de reclamaciones: una hoja algo torcida. */
-.ho-box.libro { background: #fffdf5; border-radius: 8px; padding: 18px 20px 20px; rotate: -3deg; }
-.ho-box.side.libro .ho-quest { margin: 6px 0 10px; font-size: 38px; color: var(--tinta); }
+/* Cae en el hotel de otro: de quién es, cuánto y las monedas de uno a otro. El marco, del color del dueño. */
+.ho-box.pago { left: 640px; top: 700px; width: 1040px; max-width: none; padding: 18px 28px 22px; border-width: 0; box-shadow: 0 0 0 5px var(--tinta), 0 0 0 19px var(--c), 0 0 0 24px var(--tinta); }
+.ho-box.pago.alto { left: 905px; top: 435px; }
+.ho-box.pago h3 { margin: 0 0 14px; font-size: 64px; color: var(--tinta); text-wrap: balance; }
+.ho-from-to { display: grid; grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr); align-items: center; gap: 14px; }
+.ho-owners { display: flex; justify-content: center; gap: 10px; }
+.ho-face { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.ho-face i { width: 130px; height: 130px; }
+.ho-face b { font: 700 38px/1.1 var(--serif); overflow-wrap: anywhere; }
+.ho-face span { font-size: 36px; line-height: 1.2; }
+.ho-lane { position: relative; display: flex; flex-direction: column; align-items: center; color: var(--cereza); }
+.ho-lane strong { font: 700 100px/1 var(--serif); }
+.ho-lane span { font: 700 40px/1.1 var(--serif); }
+.ho-arrow { width: 100%; height: 34px; margin-top: 22px; background: var(--cereza); clip-path: polygon(0 32%, 84% 32%, 84% 0, 100% 50%, 84% 100%, 84% 68%, 0 68%); }
+.ho-lane .ho-coin { left: 0; top: 152px; }
+.ho-box.pago .ho-foot { margin-top: 12px; font: italic 700 36px/1.15 var(--serif); }
 .ho-box .ho-opts { margin-top: 6px; font: 700 34px/1.2 var(--serif); }
 /* La postal: foto a la izquierda; a la derecha, sello, matasellos y letra a mano. */
 .ho-box.postal { width: 900px; max-width: none; display: grid; grid-template-columns: 420px 1fr; gap: 0 26px; align-items: center; padding: 20px; background: #fffdf5; border-width: 4px; border-radius: 10px; rotate: -2deg; }

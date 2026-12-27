@@ -31,7 +31,9 @@ const CON_NOMBRE = new RegExp(String.raw`${N} (pesetas?|estrellas?)\b`, 'g');
 /** «cobra 300 pesetas en la Salida y 200 de subsidio». */
 const SIN_NOMBRE = new RegExp(String.raw`${N}(?= de (?:subsidio|multa)\b)`, 'g');
 
-/** Pone en letra las cantidades femeninas de una frase que se va a decir en voz alta. */
+const SUELTA = new RegExp(String.raw`${N}(?![\d.,]*\d|\s?%)`, 'g');
+
+/** Pone en letra las cantidades femeninas (y el «por ciento») de una frase que se va a decir en voz alta. */
 export function paraLaVoz(text: string): string {
   if (!/\d/.test(text)) return text;
   return text
@@ -39,5 +41,8 @@ export function paraLaVoz(text: string): string {
     .replace(/(\d) ptas\b\.?/g, '$1 pesetas')
     .replace(DE_TANTAS, (_, x: string) => aLetra(x))
     .replace(CON_NOMBRE, (_, x: string, que: string) => `${aLetra(x)} ${que}`)
-    .replace(SIN_NOMBRE, (_, x: string) => aLetra(x));
+    .replace(SIN_NOMBRE, (_, x: string) => aLetra(x))
+    // Si se habla de pesetas, las demás cantidades grandes de la frase también lo son («de 300 a 500 pesetas»).
+    .replace(SUELTA, (x: string) => (/peseta|\d ptas/.test(text) && Number(x.replace(/\./g, '')) >= 200 ? aLetra(x) : x))
+    .replace(/(\d)\s?%/g, '$1 por ciento');
 }
