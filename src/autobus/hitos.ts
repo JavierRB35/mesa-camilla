@@ -3,109 +3,9 @@
  * su sitio junto a la carretera: x a la derecha, z hacia quien llega y y hacia arriba, en metros.
  */
 import { AZUL, CAL, cara, CIPRES, type Color, FACHADAS, FIESTA, hex, LUZ, Malla, MAR, mezcla, NEGRO, NIEVE, OLIVO, PALMA, PASTO, PIEDRA, POSTE, PUERTAS, RAYA, ROCA, TEJA, TRONCO, type V } from './formas';
+import { AGUA, almenado, arcos, ARENISCA, campanario, casita, castillo, cerro, cuatroAguas, DORADO, GRANITO, hueco, LADRILLO, LAVA, molino, MONTE_BAJO, PIZARRA, torre } from './piezas';
 import type { Casas } from './recorridos';
-
-const ARENISCA = hex('#d3b078');
-const LADRILLO = hex('#b9694a');
-const DORADO = hex('#e3b04b');
-const GRANITO = hex('#b5aea4');
-const PIZARRA = hex('#5c6473');
-const AGUA = hex('#58b6d6');
-const LAVA = hex('#5b4a48');
-const MONTE_BAJO = hex('#a08a5e');
-
-// ---------- Piezas ----------
-/** Torre de `n` lados, con radio abajo y arriba. */
-export function torre(m: Malla, x: number, z: number, r0: number, r1: number, y0: number, y1: number, c: Color, n = 8, giro = Math.PI / n): void {
-  const p = (j: number, r: number, y: number): V => [x + Math.cos((j / n) * Math.PI * 2 + giro) * r, y, z - Math.sin((j / n) * Math.PI * 2 + giro) * r];
-  for (let j = 0; j < n; j++) {
-    m.cuad(p(j, r0, y0), p(j + 1, r0, y0), p(j + 1, r1, y1), p(j, r1, y1), c);
-    if (r1 > 0.1) m.tri(p(j, r1, y1), p(j + 1, r1, y1), [x, y1, z], c);
-  }
-}
-/** Tejado a cuatro aguas. */
-export function cuatroAguas(m: Malla, x0: number, x1: number, y: number, z0: number, z1: number, alto: number, c: Color): void {
-  const [mx, mz, r] = [(x0 + x1) / 2, (z0 + z1) / 2, Math.min(x1 - x0, z1 - z0) / 2];
-  const [a, b]: V[] = x1 - x0 > z1 - z0 ? [[x0 + r, y + alto, mz], [x1 - r, y + alto, mz]] : [[mx, y + alto, z1 - r], [mx, y + alto, z0 + r]];
-  const [p, q, s, t]: V[] = [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]];
-  if (x1 - x0 > z1 - z0) {
-    m.cuad(p, q, b, a, c);
-    m.cuad(s, t, a, b, c);
-    m.tri(q, s, b, c);
-    m.tri(t, p, a, c);
-  } else {
-    m.cuad(q, s, b, a, c);
-    m.cuad(t, p, a, b, c);
-    m.tri(p, q, a, c);
-    m.tri(s, t, b, c);
-  }
-}
-/** Cerro redondeado con la cima llana. */
-function cerro(m: Malla, x: number, z: number, r: number, cima: number, alto: number, c: Color, n = 9): void {
-  torre(m, x, z, r, (r + cima) * 0.52, -5, alto * 0.55, c, n);
-  torre(m, x, z, (r + cima) * 0.52, cima, alto * 0.55, alto, mezcla(c, ROCA[0], 0.35), n, Math.PI / n + 0.05);
-}
-/** Muro con almenas, de cara a quien llega y de lado. */
-function almenado(m: Malla, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: Color): void {
-  m.caja(x0, x1, y0, y1, z0, z1, c);
-  for (let x = x0; x < x1 - 0.5; x += 1.8) m.caja(x, x + 0.9, y1, y1 + 0.9, z1 - 0.7, z1, c);
-  for (const x of [x0, x1 - 0.7]) for (let z = z0; z < z1 - 1; z += 1.8) m.caja(x, x + 0.7, y1, y1 + 0.9, z, z + 0.9, c);
-}
-function castillo(m: Malla, x: number, y: number, z: number, g: number, c: Color): void {
-  almenado(m, x - 9 * g, x + 9 * g, y - 3, y + 5 * g, z - 6 * g, z + 6 * g, c);
-  for (const l of [-1, 1]) almenado(m, x + l * 9 * g - 2.2, x + l * 9 * g + 2.2, y - 3, y + 7.5 * g, z + 4 * g, z + 7.5 * g, mezcla(c, PIEDRA, 0.25));
-  almenado(m, x - 3.4 * g, x + 3.4 * g, y, y + 12 * g, z - 4 * g, z + 2 * g, mezcla(c, CAL, 0.15));
-}
-/** Hueco oscuro mirando a quien llega. */
-const hueco = (m: Malla, x0: number, x1: number, y0: number, y1: number, z: number, c: Color = NEGRO, luz = 1) => m.cuad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], c, luz);
-/** Fila de arcos a lo ancho (de `x0` a `x1`), de `y0` a `y1`. */
-function arcos(m: Malla, x0: number, n: number, paso: number, y0: number, y1: number, z: number, fondo: number, pilar: number, c: Color, suelo = -4): void {
-  const [z0, z1] = [z - fondo / 2, z + fondo / 2];
-  const cinta = y1 - Math.max(0.8, (y1 - y0) * 0.1);
-  for (let j = 0; j <= n; j++) m.caja(x0 + j * paso - pilar / 2, x0 + j * paso + pilar / 2, j && j < n ? y0 : Math.min(y0, suelo), cinta, z0, z1, c);
-  m.caja(x0 - pilar / 2, x0 + n * paso + pilar / 2, cinta, y1, z0, z1, mezcla(c, CAL, 0.12));
-  // La vuelta del arco: tres dovelas a cada lado, por las dos caras y por debajo.
-  const r = (paso - pilar) / 2;
-  for (let j = 0; j < n; j++) {
-    const cx = x0 + (j + 0.5) * paso;
-    for (let k = 0; k < 6; k++) {
-      const e = (q: number): readonly [number, number] => [cx - Math.cos((q / 6) * Math.PI) * r, cinta - r + Math.sin((q / 6) * Math.PI) * r];
-      const [[ax, ay], [bx, by]] = [e(k), e(k + 1)];
-      m.cuad([ax, ay, z1], [bx, by, z1], [bx, cinta, z1], [ax, cinta, z1], c);
-      m.cuad([bx, by, z0], [ax, ay, z0], [ax, cinta, z0], [bx, cinta, z0], c);
-      m.cuad([ax, ay, z0], [bx, by, z0], [bx, by, z1], [ax, ay, z1], c, 0.6);
-    }
-  }
-}
-export function molino(m: Malla, x: number, y: number, z: number, g: number): void {
-  torre(m, x, z, 2.9 * g, 2.5 * g, y - 3, y + 6.2 * g, CAL, 9);
-  torre(m, x, z, 2.95 * g, 2.92 * g, y - 3, y + 0.8, AZUL, 9);
-  torre(m, x, z, 3 * g, 0, y + 6.2 * g, y + 9 * g, hex('#6a5a50'), 9);
-  hueco(m, x - 0.6 * g, x + 0.6 * g, y, y + 2.2 * g, z + 2.95 * g, PUERTAS[2]);
-  // Aspas en equis, con su tela.
-  const [cy, cz] = [y + 6.4 * g, z + 3.3 * g];
-  for (let k = 0; k < 4; k++) {
-    const a = Math.PI / 4 + (k * Math.PI) / 2 + 0.2;
-    const [cs, sn] = [Math.cos(a), Math.sin(a)];
-    const p = (l: number, w: number): V => [x + (cs * l - sn * w) * g, cy + (sn * l + cs * w) * g, cz];
-    m.cuad(p(0.2, -0.14), p(6.6, -0.14), p(6.6, 0.14), p(0.2, 0.14), TRONCO, 1);
-    m.cuad(p(1.6, 0.14), p(6.6, 0.14), p(6.6, 1.3), p(1.6, 1.3), POSTE, 1);
-  }
-}
-/** Casita suelta con tejado a dos aguas. */
-function casita(m: Malla, x: number, y: number, z: number, a: number, f: number, h: number, c: Color, teja: Color = TEJA): void {
-  m.caja(x - a, x + a, y - 2, y + h, z - f, z + f, c);
-  cuatroAguas(m, x - a - 0.4, x + a + 0.4, y + h, z - f - 0.4, z + f + 0.4, h * 0.4, teja);
-  for (const k of [-0.5, 0.5]) hueco(m, x + a * k - 0.45, x + a * k + 0.45, y + h * 0.4, y + h * 0.75, z + f + 0.05, PUERTAS[1], 0.8);
-}
-/** Campanario cuadrado con su cuerpo de campanas. */
-function campanario(m: Malla, x: number, z: number, a: number, alto: number, c: Color, tope: Color, punta: number): void {
-  m.caja(x - a, x + a, -2, alto, z - a, z + a, c);
-  m.caja(x - a - 0.3, x + a + 0.3, alto * 0.72, alto * 0.75, z - a - 0.3, z + a + 0.3, CAL);
-  for (const k of [-0.42, 0.42]) hueco(m, x + a * k - a * 0.2, x + a * k + a * 0.2, alto * 0.79, alto * 0.94, z + a + 0.05);
-  for (const l of [-1, 1]) cara(m, l, Math.abs(x) > 0.1 && Math.sign(x) === l ? Math.abs(x) - a - 0.05 : 1e3, alto * 0.79, alto * 0.94, z - a * 0.4, z + a * 0.4, NEGRO, 1);
-  cuatroAguas(m, x - a - 0.3, x + a + 0.3, alto, z - a - 0.3, z + a + 0.3, punta, tope);
-}
+import { HUECO_SITIO, SITIOS } from './sitios';
 
 /** Iglesia de pueblo. */
 function iglesia(m: Malla, lado: number): void {
@@ -121,6 +21,7 @@ function iglesia(m: Malla, lado: number): void {
 type Dibujo = (m: Malla, lado: number, noche: boolean) => void;
 
 const DIBUJOS = {
+  ...SITIOS,
   iglesia,
   /** Castellón: el Fadrí, ocho lados y solo en la plaza. */
   fadri(m, l) {
@@ -522,6 +423,7 @@ export const hito = (m: Malla, que: Hito, lado: number, noche: boolean): void =>
 export const HUECO_HITO: Record<Hito, number> = {
   iglesia: 4, fadri: 3, penyiscola: 9, acueducto: 2, arco: 2, serranos: 4, sagrada: 6, penon: 5, navaja: 2, molinos: 6, consuegra: 7, toledo: 8, horreo: 2, oviedo: 4, elogio: 5, granja: 4, segovia: 1,
   enamorados: 3, barriles: 3, esparragos: 2, osuna: 6, giralda: 5, musica: 3, ladera: 7, mudejar: 2, margarita: 4, caseta: 2, roques: 5, teleferico: 4, chalets: 0,
+  ...HUECO_SITIO,
 };
 
 export function naranjo(m: Malla, x: number, y: number, z: number, g: number, cargado = true): void {
@@ -657,4 +559,3 @@ export function flamenco(m: Malla, x: number, y: number, z: number, come: boolea
     m.caja(x - 0.08, x + 0.08, y + 2.6, y + 2.9, z - 1.3, z - 1.1, NEGRO);
   }
 }
-export { AGUA, GRANITO, LAVA, MAR, PALMA };

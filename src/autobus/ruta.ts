@@ -230,6 +230,15 @@ export class Ruta {
       extra: !q.gente && q.zona === 'vacas' ? { que: 'vacas', s: medio * PASO, lado: q.bueno, n: 3 } : null,
     });
   }
+  /** Dónde van los carteles de cada cruce: uno con tiempo para pensarlo y otro encima. Lo que dicen es siempre verdad. */
+  carteles(): { i: number; hacia: Record<-1 | 1, string>; via?: Via }[] {
+    return this.cruces.flatMap((q) => {
+      const bien = this.paradas.find((p) => p.i > q.i)!.nombre;
+      const via = this.tramos.find((t) => t.letrero === bien)?.via;
+      const hacia = q.bueno > 0 ? { 1: bien, [-1]: q.otro } : { 1: q.otro, [-1]: bien };
+      return [q.i - 17, q.i - 4].filter((i) => this.tramo(i).zona !== 'tunel').map((i) => ({ i, hacia: hacia as Record<-1 | 1, string>, via }));
+    });
+  }
   /** El cruce en el que está el punto `i`, contando la recta de antes y hasta `luego` puntos después. */
   cruceEn(i: number, luego = 56): Cruce | undefined {
     return this.cruces.find((q) => i >= q.i - 10 && i < q.i + luego);

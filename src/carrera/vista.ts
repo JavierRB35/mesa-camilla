@@ -65,6 +65,8 @@ export class VistaCarrera extends Lienzo {
   private sacude = 0;
   /** Dónde se ve cada uno: para que se incline al girar y no dé saltos. */
   private inclina = new Map<string, number>();
+  /** Choques que se están viendo: dónde y desde cuándo. */
+  private choques: { s: number; x: number; t: number; g: number }[] = [];
 
   constructor(canvas: HTMLCanvasElement, ancho = 1920) {
     super(canvas, ancho);
@@ -80,6 +82,7 @@ export class VistaCarrera extends Lienzo {
     this.rumbo = null;
     this.sacude = 0;
     this.inclina.clear();
+    this.choques = [];
     const { clave } = pista.circuito;
     const { bajo, luz } = LUCES[CLIMA[clave]];
     this.sol = luz;
@@ -92,7 +95,7 @@ export class VistaCarrera extends Lienzo {
     this.arcos = this.arcos.length ? this.arcos : Array.from({ length: TRAMOS }, (_, j) => this.textura(rotuloArco(j === TRAMOS - 1 ? 'META' : `FIN DEL TRAMO ${j + 1}`), { x0: -8.4, x1: 8.4, y0: 12.6, y1: 14.7, z: 0.56 }));
     for (const k of c.cacharros) this.cuerpos[k.cual] ??= this.sube(cacharro(k.cual));
     // Todo lo que puede salir se sube ya: a mitad de carrera se notaría.
-    for (const x of ['botijo', 'banderilla', 'charco', 'abuela', 'paella', 'abanico', 'cesta', 'estrella', pista.circuito.mueve, pista.circuito.quieto] as const) this.pieza(x);
+    for (const x of ['botijo', 'banderilla', 'charco', 'cartel', 'cartelI', 'guardia', 'sirena', 'abuela', 'paella', 'abanico', 'cesta', 'estrella', pista.circuito.mueve, pista.circuito.quieto] as const) this.pieza(x);
   }
   private pieza(x: Dibujable): Pieza {
     let p = this.cosas.get(x);
@@ -105,6 +108,11 @@ export class VistaCarrera extends Lienzo {
   }
   golpe(fuerza: number): void {
     this.sacude = Math.max(this.sacude, fuerza);
+  }
+
+  /** Estrellas donde se han dado; `g`, lo grande que ha sido, de 0 a 1. */
+  choque(s: number, x: number, g: number): void {
+    this.choques.push({ s, x, t: 0, g });
   }
 
   private prepara(s: number): number[] {
@@ -175,8 +183,9 @@ export class VistaCarrera extends Lienzo {
       const p = pista.en(k.s);
       const sube = Math.atan2(pista.en(k.s + 2).y - pista.en(k.s - 2).y, 4);
       const da = k.trompo ? k.trompo * 15 : 0;
+      const embiste = k.embiste ? -Math.sign(k.vx) * 0.38 * Math.min(1, k.embiste * 5) : 0;
       const bote = k.v > 4 && !k.vuela ? Math.abs(Math.sin(r * 17 + k.cual * 2)) * 0.06 : 0;
-      const m = mul(cam, lugar(p.x + Math.cos(p.rumbo) * k.x - cx, p.y + k.y + bote - cy, p.z + Math.sin(p.rumbo) * k.x - cz, p.rumbo + k.h + da, sube + (k.pica ? Math.sin(r * 24) * 0.16 : 0), lado * 0.13));
+      const m = mul(cam, lugar(p.x + Math.cos(p.rumbo) * k.x - cx, p.y + k.y + bote - cy, p.z + Math.sin(p.rumbo) * k.x - cz, p.rumbo + k.h + da, sube + (k.pica ? Math.sin(r * 24) * 0.16 : 0), lado * 0.13 + embiste));
       this.pinta(this.cuerpos[k.cual], m);
       if (k.vuela) this.pinta(this.pieza('paella'), mul(m, lugar(0, 0.05, 0, r * 3)));
       if (k.pica) this.pinta(this.pieza('banderilla'), mul(m, lugar(0.3, 2, 1.2, 0.2, -0.9)));
@@ -185,7 +194,7 @@ export class VistaCarrera extends Lienzo {
           const a = r * 7 + (j * Math.PI * 2) / 3;
           this.pinta(this.pieza('estrella'), mul(m, lugar(Math.cos(a) * 1.1, 3, Math.sin(a) * 1.1)), [1, 1, 1]);
         }
-      if (k.corre && k.v > 10)
+      if ((k.corre || k.cuela) && k.v > 10)
         for (let j = 0; j < 3; j++) {
           const t = (r * 3 + j / 3) % 1;
           this.pinta(this.humo, mul(m, mul(lugar(Math.sin(j * 5) * 0.6, 0.5 + t, 2 + t * 2.2), escala(0.4 + t * 0.7, 0.4 + t * 0.7, 0.4 + t * 0.7))));
@@ -199,11 +208,34 @@ export class VistaCarrera extends Lienzo {
         nombres.push({ e, m: mul(cam, mul(lugar(x, y, z, this.rumbo, mira), escala(g, g, g))) });
       }
     }
+    // Los que han salido por encima de la valla, dando vueltas.
+    for (const w of c.vuelos) this.pinta(this.cuerpos[w.cual], en(w.s, w.x, 9.5 * w.t * (1.45 - w.t), w.t * 5, w.t * 7, w.lado * w.t * 6));
+    for (const g of c.guardias) {
+      const k = c.de(g.a);
+      if (!k || k.fuera) continue;
+      // Llega por detrás, se le pone al lado y luego se adelanta.
+      const atras = g.t < 0 ? 15 * (g.t / -0.9) ** 0.8 : 0;
+      const s = k.s - (g.t < 0 ? atras : 0) + Math.max(0, g.t - 1.2) * 16;
+      const m = en(s, k.x + (k.x > 0 ? -2.7 : 2.7), Math.abs(Math.sin(r * 15)) * 0.05, 0, 0, Math.sin(r * 5) * 0.05);
+      this.pinta(this.pieza('guardia'), m);
+      const l = Math.floor(r * 8) % 2 ? 1 : -1;
+      this.pinta(this.pieza('sirena'), mul(m, lugar(l * 0.45, 1.75, 1.2)), [1.5, 1.5, 1.5]);
+    }
+    this.choques = this.choques.filter((q) => (q.t += dt) < 0.45);
+    for (const q of this.choques) {
+      const g = (0.8 + q.g * 1.3) * (1 - q.t);
+      for (let j = 0; j < 5; j++) {
+        const a = (j / 5) * Math.PI * 2 + q.s;
+        const d = 0.6 + q.t * (4 + q.g * 5);
+        this.pinta(this.pieza('estrella'), mul(en(q.s + q.t * 22, q.x + Math.cos(a) * d, 1.5 + Math.sin(a) * d * 0.7), escala(g, g, g)), [1, 1, 1]);
+      }
+    }
     for (const o of c.sueltos) {
       if (!cerca(o.s)) continue;
-      const p = this.pieza(o.que);
+      const p = this.pieza(o.que === 'cartel' && o.lado! < 0 ? 'cartelI' : o.que);
       if (o.que === 'botijo') this.pinta(p, en(o.s, o.x, 0.9, 0, -o.t * 12));
       else if (o.que === 'banderilla') this.pinta(p, en(o.s, o.x, 1.4, 0, 0, o.t * 9));
+      else if (o.que === 'cartel') this.pinta(p, en(o.s, o.x, 0, 0, 0, Math.sin(o.t * 6) * 0.2 * Math.max(0, 1 - o.t * 1.5)));
       else if (o.que === 'charco') this.pinta(p, en(o.s, o.x, 0, 0, 0, 0));
       // Mira a quien viene y da escobazos.
       else this.pinta(p, en(o.s, o.x, Math.abs(Math.sin(o.t * 9)) * 0.25, Math.sin(o.t * 11) * 0.7));

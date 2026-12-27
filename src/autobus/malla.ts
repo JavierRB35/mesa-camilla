@@ -7,6 +7,7 @@ export { BYTES, type Color, Malla } from './formas';
 import { casa, chalet, hito, HUECO_HITO, mirador } from './hitos';
 import { flamencos, nube, planta, SAL, SALADA, type Sitio, TIERRA } from './plantas';
 import type { Recorrido } from './recorridos';
+import { banderita } from './piezas';
 import { type Clima, CORRE, type Tramo } from './ruta';
 import { bloque, cebra, FACHADA, letrasBus, RAYA_BUS, ROJIZO, semaforo, senalPaso, VERDE_BICI } from './urbe';
 
@@ -183,26 +184,13 @@ const LADOS = [130, 46, 16, 5.6, MEDIA + 0.15, MEDIA - 0.13, 0.1];
 
 const ruido = (i: number, j: number) => azar((i * 73856093) ^ (j * 19349663))();
 
-/** Pórtico de antes de un cruce: un cartel por camino. Lo que pone se escribe encima, en la pantalla. */
+/** Pórtico de un cruce, de lado a lado: los dos carteles los escribe `letreros.ts`. */
+export const PORTICO = { ancho: 11.2, y0: 5.6, y1: 11.2 };
 function portico(m: Malla): void {
-  const VERDE_POSTE = hex('#8f959c');
-  for (const l of [-1, 1]) m.caja(l * 6.4 - 0.16, l * 6.4 + 0.16, -0.5, 8.6, -0.16, 0.16, VERDE_POSTE);
-  m.caja(-6.4, 6.4, 8.3, 8.6, -0.12, 0.12, VERDE_POSTE);
-  for (const l of [-1, 1]) {
-    const [x0, x1] = l > 0 ? [0.35, 5.7] : [-5.7, -0.35];
-    m.cuad([x0, 5.9, 0.2], [x1, 5.9, 0.2], [x1, 8.2, 0.2], [x0, 8.2, 0.2], NEGRO, 1);
-    m.cuad([x0 + 0.14, 6.04, 0.24], [x1 - 0.14, 6.04, 0.24], [x1 - 0.14, 8.06, 0.24], [x0 + 0.14, 8.06, 0.24], POSTE, 1);
-    // Flecha en diagonal hacia su lado.
-    const cx = (x0 + x1) / 2;
-    const p = (x: number, y: number): V => [cx + l * x, 7.05 + y, 0.28];
-    const dos = (a: V, b: V, d: V) => {
-      m.tri(a, b, d, NEGRO, 1);
-      m.tri(d, b, a, NEGRO, 1);
-    };
-    dos(p(0.75, 0.75), p(-0.25, 0.65), p(0.65, -0.25));
-    dos(p(-0.75, -0.45), p(-0.45, -0.75), p(0.35, 0.05));
-    dos(p(-0.75, -0.45), p(0.35, 0.05), p(0.05, 0.35));
-  }
+  const GRIS = hex('#8f959c');
+  const { ancho, y0, y1 } = PORTICO;
+  for (const l of [-1, 1]) m.caja(l * (ancho + 0.5) - 0.2, l * (ancho + 0.5) + 0.2, -1.2, y1 + 0.3, -0.2, 0.2, GRIS);
+  for (const y of [y0 + 0.5, y1 - 0.7]) m.caja(-ancho - 0.5, ancho + 0.5, y, y + 0.3, -0.35, -0.1, GRIS);
 }
 
 /** Los monumentos de un tramo; en un pueblo sin nada propio, su iglesia. */
@@ -312,6 +300,7 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
       return [...l, ...ANCHURA.map((w) => ojo(e.x + x - hz * w, e.z + z + hx * w, hx, hz))];
     });
 
+  const carteles = ruta.carteles();
   // Delante de un letrero no se planta nada: tiene que leerse.
   const lee = (i: number) => ruta.tramos.some((t) => t.desde && t.letrero && i > t.desde - 9 && i < t.desde + (t.guino ? 8 : 3));
 
@@ -431,7 +420,7 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
       marquesina(m, parada === ruta.destino);
       m.marco = null;
     }
-    if (ruta.cruces.some((q) => q.i - 4 === i)) {
+    if (carteles.some((q) => q.i === i)) {
       m.marco = aqui0;
       portico(m);
       m.marco = null;
@@ -583,11 +572,12 @@ export function* trozoPocoAPoco(c: Carretera, n: number, desde = 0): Generator<v
         m.marco = null;
       }
       // Banderines de fiesta de lado a lado, por encima de la cámara.
-      if (k % 9 === 4 && k > 4 && k < Math.min(calle - 12, final - 4)) {
+      if (k % 9 === 4 && k > 4 && k < Math.min(calle - 12, final - 4) && !carteles.some((q) => i > q.i - 14 && i < q.i + 2)) {
         m.marco = aqui0;
         for (let j = -8; j < 8; j++) {
           const y = (q: number) => 7.9 + (q * q) / 90;
-          m.tri([j, y(j), 0], [j + 0.5, y(j) - 0.75, 0], [j + 0.9, y(j + 0.9), 0], FIESTA[(j + 8) % 4], 1);
+          if ((j + 8) % 5 === 2) banderita(m, j, y(j), 0.9);
+          else m.tri([j, y(j), 0], [j + 0.5, y(j) - 0.75, 0], [j + 0.9, y(j + 0.9), 0], FIESTA[(j + 8) % 4], 1);
         }
         m.marco = null;
       }

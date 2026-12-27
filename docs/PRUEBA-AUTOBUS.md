@@ -1,6 +1,6 @@
-# Prueba: el autobús de línea
+# Prueba: España sin frenos, el autobús de línea
 
-Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús inclinando el móvil; ahora es un juego: **gana quien más pasajeros lleva**. Sigue en una aplicación aparte, sin mezclarse con La Mesa Camilla. En la misma aplicación va también [la carrera de cacharros](PRUEBA-CARRERA.md): al abrirla se elige en «¿A qué jugamos?», y los móviles siguen conectados al cambiar de juego.
+Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús inclinando el móvil; ahora es un juego: **gana quien más pasajeros lleva**. El nombre, «España sin frenos», lo eligió Javi el mismo día. Sigue en una aplicación aparte, sin mezclarse con La Mesa Camilla. En la misma aplicación va también [la carrera de cacharros](PRUEBA-CARRERA.md): al abrirla se elige en «¿A qué jugamos?», y los móviles siguen conectados al cambiar de juego.
 
 ## Cómo se juega
 
@@ -26,7 +26,7 @@ Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús i
 
 La ruta sale por sorteo y no se repite hasta que han salido las siete. En la primera pantalla se puede fijar una con «Ruta: …». En una ronda, todos hacen la misma.
 
-Cada pueblo tiene su cartel, con la carretera y sus colores de verdad, y algo que se reconoce de lejos (`src/autobus/hitos.ts`): no hay marcas. Al abrir las puertas, el GPS cuenta algo cierto del sitio. En los cruces, el lado malo lleva a pueblos cercanos que también existen.
+En los pueblos hay banderines de fiesta, con alguna bandera de España entre medias. Cada pueblo tiene su cartel, con la carretera y sus colores de verdad, y algo que se reconoce de lejos (`src/autobus/hitos.ts`): no hay marcas. Al abrir las puertas, el GPS cuenta algo cierto del sitio. En los cruces, el lado malo lleva a pueblos cercanos que también existen.
 
 **Cada cosa, en su lado.** El agua, los montes, los castillos y los monumentos quedan a la izquierda o a la derecha según se va de verdad por esa carretera. De Valencia a Barcelona, el Mediterráneo, Peñíscola y Castellón van a la derecha y el acueducto de Tarragona a la izquierda. A la derecha también, los molinos de Criptana, La Granja, el acueducto de Chelva y Teruel. Al Teide se sube con la cumbre a la izquierda y las nubes a la derecha. El lado se dice en `recorridos.ts`: `bajo` es el del agua y los barrancos. En las rutas de Barcelona, Segovia y el Teide, el GPS va arriba a la izquierda para no tapar lo de la derecha. Entre Tarragona y Roda de Berà se va siempre junto al mar, y antes de Sierra de Yeguas se pasa siempre por la laguna de los flamencos. Sin confirmar en un mapa: por qué lado se rodean Almansa y el arco de Berà. La navaja de Albacete, los barriles de Mollina, el hórreo, los espárragos y la banda de Llíria son dibujos nuestros, sin sitio exacto.
 
@@ -71,7 +71,7 @@ El autobús acumula los golpes de todo el turno (`src/autobus/danos.ts`): maleta
 
 ### Los cruces
 
-De dos a cuatro veces por ruta la carretera se parte en dos y **se elige con el volante**. Un lado es la ruta; el otro da un rodeo de seis a ocho segundos por otro pueblo y vuelve solo, sin callejones sin salida. El cartel de la carretera siempre dice la verdad: hay que buscar el nombre de la próxima parada. En algunos rodeos hay gente haciendo autoestop, que sube si se pasa a su lado levantando el pie.
+De dos a cuatro veces por ruta la carretera se parte en dos y **se elige con el volante**. Un lado es la ruta; el otro da un rodeo de seis a ocho segundos por otro pueblo y vuelve solo, sin callejones sin salida. El nombre de cada sitio va escrito **en la propia señal de la carretera**, con su flecha, y se ve dos veces: unos 70 metros antes y encima del cruce. Es azul en las autovías y blanca en las demás carreteras. La señal siempre dice la verdad; el GPS, no siempre: hay que buscar el nombre de la próxima parada. En algunos rodeos hay gente haciendo autoestop, que sube si se pasa a su lado levantando el pie.
 
 ### Los que miran
 
@@ -135,7 +135,7 @@ Para probar en el ordenador: `npm run dev` y abrir `http://localhost:5173/?autob
 
 ## Probar en la tele
 
-1. Abrir «Prueba: autobus» en la tele, elegir «El autobús de línea» y escanear el QR con cada móvil, en el mismo wifi.
+1. Abrir «Prueba: autobus» en la tele, elegir «España sin frenos» y escanear el QR con cada móvil, en el mismo wifi.
 2. Escribir el nombre y elegir cómo conducir. Inclinando hay que aceptar el aviso y hacer los dos gestos que pide.
 3. Pulsar «Empezar» en la tele. A quien le toque, toca su móvil para arrancar.
 4. Atrás en el mando, o «Parar» en el móvil, pone la pausa. Ahí se ven las medidas y se cambia la ayuda.

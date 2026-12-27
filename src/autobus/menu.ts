@@ -48,7 +48,7 @@ export function menuScreen(app: App): Screen {
     h(
       'div',
       { class: 'juegos' },
-      juego('autobus', fotoAutobus, 'El autobús de línea', 'Por turnos: lleva a los pasajeros mientras los demás te lo ponen difícil.', autobusScreen),
+      juego('autobus', fotoAutobus, 'España sin frenos', 'En autobús y por turnos: lleva a los pasajeros mientras los demás te lo ponen difícil.', autobusScreen),
       juego('carrera', fotoCarrera, 'La carrera de cacharros', 'Todos a la vez: que no te deje atrás la pantalla.', carreraScreen),
     ),
     h('div', { class: 'abajo' }, quienes, button('Salir', () => void salir(), { cls: 'sec' })),

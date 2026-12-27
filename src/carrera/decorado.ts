@@ -1,10 +1,11 @@
 /** La pista y lo que tiene a los lados: cada circuito, con lo suyo. Colores planos, como el autobús. */
 import { azar } from '../autobus/azar';
 import { ARENA, cara, CIPRES, type Color, FIESTA, hex, Malla, MAR, marcoEn, mezcla, NEGRO, NIEVE, type Ojo, OLIVO, PALMA, PINO, POSTE, RAYA, ROCA, TRONCO, type V } from '../autobus/formas';
-import { casa, cuatroAguas, hito, molino, torre } from '../autobus/hitos';
+import { casa, hito } from '../autobus/hitos';
+import { banderita, cuatroAguas, molino, torre } from '../autobus/piezas';
 import type { Clima } from '../autobus/ruta';
 import { bloque } from '../autobus/urbe';
-import { type Clave, MEDIA, PASO, type Pista, TOPE } from './pista';
+import { ATAJO, type Clave, MEDIA, PASO, type Pista, TOPE } from './pista';
 
 /** La cámara: a cuánta altura va, cuánto mira hacia abajo y su campo de visión de alto, en grados. */
 export const CAMARA = { alto: 8.4, baja: 17, campo: 40 };
@@ -132,12 +133,25 @@ function guirnalda(m: Malla, farolillos: boolean, i: number): void {
   for (let j = -6; j <= 6; j++) {
     const x = j * 1.9;
     if (farolillos) m.copa(x, y(x), 0, 0.5, 0.5, 0.5, FIESTA[(j + 6 + i) % 4], 5);
+    else if ((j + 6 + i) % 4 === 1) banderita(m, x - 0.6, y(x) + 0.3, 1.2);
     else m.tri([x - 0.5, y(x) + 0.3, 0], [x, y(x) - 0.9, 0], [x + 0.5, y(x) + 0.3, 0], FIESTA[(j + 6 + i) % 4], 1);
   }
   for (let j = -6; j < 6; j++) {
     const [a, b] = [j * 2.05, (j + 1) * 2.05];
     m.cuad([a, y(a) + 0.3, 0.02], [b, y(b) + 0.3, 0.02], [b, y(b) + 0.4, 0.02], [a, y(a) + 0.4, 0.02], NEGRO, 1);
   }
+}
+
+/** Señal de prohibido el paso, en su poste. */
+function prohibido(m: Malla, x: number, r = 1): void {
+  const y = 2.6;
+  m.caja(x - 0.09, x + 0.09, -0.3, y, -0.09, 0.09, POSTE);
+  const p = (k: number, q: number): V => [x + Math.cos((k / 12) * Math.PI * 2) * q, y + Math.sin((k / 12) * Math.PI * 2) * q, 0.1];
+  for (let k = 0; k < 12; k++) {
+    m.tri(p(k, r), p(k + 1, r), [x, y, 0.1], RAYA, 1);
+    m.tri([p(k, r * 0.9)[0], p(k, r * 0.9)[1], 0.13], [p(k + 1, r * 0.9)[0], p(k + 1, r * 0.9)[1], 0.13], [x, y, 0.13], FIESTA[0], 1);
+  }
+  m.cuad([x - r * 0.62, y - r * 0.17, 0.16], [x + r * 0.62, y - r * 0.17, 0.16], [x + r * 0.62, y + r * 0.17, 0.16], [x - r * 0.62, y + r * 0.17, 0.16], RAYA, 1);
 }
 
 export interface Trozo {
@@ -164,9 +178,13 @@ export function* trozoPocoAPoco(c: Pista, n: number): Generator<void, Trozo> {
     const [a, b] = [sitio(i, x, alto), sitio(i + 1, x, alto)];
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   };
+  /** Lo que se aparta la valla del centro: por los atajos, más. */
+  const valla = (i: number, lado: number): number => c.tope(i * PASO, lado) + 1.4;
+  const conAtajo = (i: number, lado: number): boolean => !!c.atajoEn(i * PASO, lado);
   /** Lo que sube o baja el campo en cada franja. */
   const alto = (i: number, j: number, lado: number): number => {
     if (j > 2) return j === 3 ? -0.1 : 0;
+    if (j === 2 && conAtajo(i, lado)) return -0.1;
     const ola = [ruido(i >> 2, lado * 7), ruido(i >> 1, lado * 5), 0][j];
     if (clave === 'nieve') return lado > 0 ? [34 + 22 * ola, 13 + 7 * ola, 1.2][j] : [-26 + 10 * ola, -9 + 4 * ola, -1.4][j];
     if (clave === 'playa' && lado < 0) return [-4, -3.2, -0.9][j];
@@ -221,9 +239,9 @@ export function* trozoPocoAPoco(c: Pista, n: number): Generator<void, Trozo> {
         else m.cuad(b, a, e, d, tono[j], luz);
       }
       // La valla: de ahí no se pasa.
-      const [a, b] = [sitio(i, lado * (TOPE + 1.4)), sitio(i + 1, lado * (TOPE + 1.4))];
+      const [a, b] = [sitio(i, lado * valla(i, lado)), sitio(i + 1, lado * valla(i + 1, lado))];
       const s = (q: V, h: number): V => [q[0], q[1] + h, q[2]];
-      const tabla = (y0: number, y1: number, col: Color) => (lado > 0 ? m.cuad(s(a, y0), s(b, y0), s(b, y1), s(a, y1), col, 1) : m.cuad(s(b, y0), s(a, y0), s(a, y1), s(b, y1), col, 1));
+      const tabla = (y0: number, y1: number, col: Color) => (lado < 0 ? m.cuad(s(a, y0), s(b, y0), s(b, y1), s(a, y1), col, 1) : m.cuad(s(b, y0), s(a, y0), s(a, y1), s(b, y1), col, 1));
       if (clave === 'nieve') tabla(-0.4, 1, mezcla(NIEVE, FIESTA[2], i % 2 ? 0.12 : 0.02));
       else if (clave === 'feria') tabla(-0.2, 1.1, i % 2 ? FIESTA[3] : BLANCO);
       else {
@@ -249,6 +267,25 @@ export function* trozoPocoAPoco(c: Pista, n: number): Generator<void, Trozo> {
       const q = ruido(i, 5);
       m.cuad(en(s0 + 0.6, h.x0 + 1 + q * 2, 0.07), en(s0 + 0.6, h.x0 + 2.8 + q * 2, 0.07), en(s0 + 1.3, h.x0 + 3.2 + q * 2, 0.07), en(s0 + 1.3, h.x0 + 1.4 + q * 2, 0.07), mezcla(c0, BLANCO, 0.55), 1);
     }
+    // El atajo: tierra pisada, la señal y la tabla que alguien ha roto para colarse.
+    for (const t of c.atajos) {
+      const s = i * PASO;
+      if (s < t.s0 - PASO || s >= t.s1 + PASO) continue;
+      const franja = (x0: number, x1: number, h: number, col: Color) => {
+        const [u, v] = t.lado > 0 ? [x0, x1] : [-x1, -x0];
+        m.cuad(en(s, u, h), en(s, v, h), en(s + PASO, v, h), en(s + PASO, u, h), col, 1);
+      };
+      const TIERRA = clave === 'nieve' ? [hex('#a08a72'), hex('#988169')] : [hex('#a9713f'), hex('#a0693a')];
+      franja(ATAJO.x0, ATAJO.x1 + 0.6, 0.03, TIERRA[(i >> 1) % 2]);
+      for (const x of [10.6, 12.6]) franja(x - 0.3, x + 0.3, 0.05, mezcla(TIERRA[0], NEGRO, 0.28));
+      if (s === t.s0) dentro(0, () => {
+        prohibido(m, t.lado * 9, 1.1);
+        for (const [k, col] of [[0, FIESTA[0]], [1, RAYA], [2, FIESTA[0]]] as [number, Color][]) {
+          const q = [9.2 + k * 0.8, 10 + k * 0.8].map((x) => x * t.lado).sort((e, f) => e - f);
+          m.caja(q[0], q[1], 1 - k * 0.32, 1.3 - k * 0.32, -0.12, 0.12, col);
+        }
+      });
+    }
     const arco = c.arcos.findIndex((a) => a === i * PASO);
     if (arco >= 0) {
       const meta = arco === c.arcos.length - 1;
@@ -269,11 +306,14 @@ export function* trozoPocoAPoco(c: Pista, n: number): Generator<void, Trozo> {
       continue;
     }
     const q = [ruido(i, -61), ruido(i, 61)];
+    /** Por donde va un atajo no se planta nada pegado a la valla. */
+    const libre = (lado: number) => !conAtajo(i, lado);
+    const paso = libre(-1) && libre(1);
     if (clave === 'feria') {
-      if (i % 9 === 4) dentro(0, () => guirnalda(m, true, i));
+      if (i % 9 === 4 && paso) dentro(0, () => guirnalda(m, true, i));
       for (const [j, lado] of [-1, 1].entries()) {
         if (i % 4 === (j ? 0 : 2)) {
-          if (q[j] < 0.72) dentro(0, () => caseta(m, lado, 14, 13.5, ruido(i, lado * 9)));
+          if (q[j] < 0.72) dentro(0, () => caseta(m, lado, libre(lado) ? 14 : 17, 13.5, ruido(i, lado * 9)));
           else dentro(0, () => carpa(m, lado * 21, 0, 6, FIESTA[Math.floor(q[j] * 40) % 4]));
         }
         if (i % 46 === (j ? 11 : 34)) dentro(0, () => noria(m, lado * 40, -1));
@@ -281,12 +321,13 @@ export function* trozoPocoAPoco(c: Pista, n: number): Generator<void, Trozo> {
     } else if (clave === 'nieve') {
       for (const [j, lado] of [-1, 1].entries()) {
         for (const d of [15, 21, 30]) {
+          if (d < 16 && !libre(lado)) continue;
           const w = ruido(i, d * lado);
           if (w < (d < 16 ? 0.16 : 0.3)) pino(m, apoya(i, lado, d + w * 8), 1.7 + w * 3);
         }
         if (i % 31 === (j ? 9 : 24)) dentro(0, () => refugio(m, lado * 21));
         if (i % 3 === 0) {
-          const [x, y, z] = sitio(i, lado * (TOPE + 1.7));
+          const [x, y, z] = sitio(i, lado * (valla(i, lado) + 0.3));
           for (let k = 0; k < 3; k++) m.caja(x - 0.1, x + 0.1, y + k * 0.9, y + k * 0.9 + 0.9, z - 0.1, z + 0.1, k % 2 ? POSTE : FIESTA[0]);
         }
       }
@@ -302,14 +343,14 @@ export function* trozoPocoAPoco(c: Pista, n: number): Generator<void, Trozo> {
     } else if (clave === 'pueblo') {
       const k = i % 118;
       if (calle) {
-        if (i % 8 === 4) dentro(0, () => guirnalda(m, false, i));
+        if (i % 8 === 4 && paso) dentro(0, () => guirnalda(m, false, i));
         for (const [j, lado] of [-1, 1].entries()) {
           if (lado < 0 && Math.abs(k - 60) < 5) {
             if (k === 60) dentro(lado * 5, () => hito(m, 'iglesia', lado, false));
             continue;
           }
-          if (i % 3 === 1 && q[j] > 0.07) dentro(lado * 6, () => casa(m, lado, 12.1, ruido(i, lado * 57), ruido(i, lado * 59), false, 'color'));
-          if (i % 5 === 2) dentro(0, () => gente(m, lado * 13.2, 0, -0.1, q[j]));
+          if (i % 3 === 1 && q[j] > 0.07) dentro(lado * (libre(lado) ? 6 : 8.5), () => casa(m, lado, 12.1, ruido(i, lado * 57), ruido(i, lado * 59), false, 'color'));
+          if (i % 5 === 2 && libre(lado)) dentro(0, () => gente(m, lado * 13.2, 0, -0.1, q[j]));
         }
       } else {
         for (const [j, lado] of [-1, 1].entries()) {
@@ -323,7 +364,7 @@ export function* trozoPocoAPoco(c: Pista, n: number): Generator<void, Trozo> {
               m.caja(x - 0.2, x + 0.2, y - 0.4, y + 1.2, z - 0.2, z + 0.2, TRONCO);
               m.copa(x, y + 2.1, z, 1.9 + q[j] * 0.7, 1.1, 1.9, OLIVO[(i + d) % 3]);
             }
-          else if (q[j] > 0.86) {
+          else if (q[j] > 0.86 && libre(lado)) {
             const [x, y, z] = apoya(i, lado, 14.5);
             m.copa(x, y + 1.3, z, 1, 1.3, 7, CIPRES);
           }
@@ -336,7 +377,7 @@ export function* trozoPocoAPoco(c: Pista, n: number): Generator<void, Trozo> {
       if (w < 0.4) {
         const [x, y, z] = apoya(i, -1, 18.5 + w * 22);
         m.caja(x - 0.5, x + 0.5, y, y + 0.15, z - 1, z + 1, FIESTA[Math.floor(w * 57) % 4]);
-      } else if (w > 0.8) dentro(0, () => gente(m, -14 - (w - 0.8) * 40, 0, -0.6, w * 5 - 4));
+      } else if (w > 0.8 && libre(-1)) dentro(0, () => gente(m, -14 - (w - 0.8) * 40, 0, -0.6, w * 5 - 4));
       if (i % 23 === 9) {
         // Un patín de pedales en el agua.
         const [x, , z] = sitio(i, -52);
@@ -344,9 +385,9 @@ export function* trozoPocoAPoco(c: Pista, n: number): Generator<void, Trozo> {
         for (const l of [-1, 1]) m.caja(x + l * 1.3 - 0.4, x + l * 1.3 + 0.4, y, y + 0.7, z - 2.4, z + 2.4, FIESTA[i % 4]);
         m.caja(x - 1.3, x + 1.3, y + 0.7, y + 1, z - 1, z + 1, BLANCO);
       }
-      if (i % 5 === 2) palmera(m, sitio(i, 13.8), q[1]);
+      if (i % 5 === 2) palmera(m, sitio(i, valla(i, 1) + 1.4), q[1]);
       if (i % 4 === 0) dentro(0, () => bloque(m, 1, 19, 14.5, ruido(i, 57), ruido(i, 59), false));
-      if (i % 29 === 14) dentro(0, () => {
+      if (i % 29 === 14 && libre(-1)) dentro(0, () => {
         // Chiringuito de cañas.
         torre(m, -17, 0, 0.15, 0.15, -1.4, 3, TRONCO, 4);
         m.caja(-20, -14, -1.2, 0.6, -2, 2, hex('#b98a4e'));

@@ -257,7 +257,7 @@ describe('ruta', () => {
     expect(new Set(SEMILLAS.map((n) => new Ruta(n).recorrido.clave)).size).toBe(RECORRIDOS.length);
   });
   it('los tres carteles salen siempre al pasar por su pueblo, y a la vista', () => {
-    const textos = new Map(['andalucia', 'ademuz'].map((c) => [c, SEMILLAS.slice(0, 20).map((n) => letrerosDe(new Ruta(n, c)).filter((l) => l.lineas.length > 1))]));
+    const textos = new Map(['andalucia', 'ademuz'].map((c) => [c, SEMILLAS.slice(0, 20).map((n) => letrerosDe(new Ruta(n, c)).filter((l) => !l.flecha && l.lineas.length > 1))]));
     for (const l of textos.get('andalucia')!) expect(l.map((x) => x.lineas.join(' '))).toEqual(['Bienvenido Javi', 'Aquí nació Javi']);
     for (const l of textos.get('ademuz')!) expect(l.map((x) => x.lineas.join(' '))).toEqual(['Aquí vive Javi']);
     // Si se da un rodeo antes, siguen en su sitio.
@@ -266,7 +266,7 @@ describe('ruta', () => {
   });
   it('cada letrero está en la entrada de su sitio y cabe junto a la carretera', () => {
     for (const n of PRUEBA)
-      for (const l of letrerosDe(new Ruta(n))) {
+      for (const l of letrerosDe(new Ruta(n)).filter((x) => !x.flecha)) {
         expect(Math.min(Math.abs(l.x0), Math.abs(l.x1))).toBeGreaterThan(5);
         expect(l.x1 - l.x0).toBeLessThan(9);
         expect(l.y1).toBeGreaterThan(l.y0);
@@ -706,6 +706,25 @@ describe('la línea', () => {
 });
 
 describe('los cruces', () => {
+  it('la señal de cada cruce lleva escrito el sitio de cada lado, dice la verdad y se ve dos veces', () => {
+    for (const { clave } of RECORRIDOS)
+      for (const n of SEMILLAS.slice(0, 6)) {
+        const r = new Ruta(n, clave);
+        const carteles = r.carteles();
+        for (const q of r.cruces) {
+          const suyos = carteles.filter((x) => x.i < q.i && x.i > q.i - 20);
+          expect(suyos.length).toBeGreaterThan(0);
+          for (const x of suyos) {
+            expect(x.hacia[q.bueno]).toBe(r.paradas.find((p) => p.i > q.i)!.nombre);
+            expect(x.hacia[-q.bueno as 1 | -1]).toBe(q.otro);
+          }
+        }
+        // En la pantalla, uno a cada lado de la carretera, con su flecha.
+        const l = letrerosDe(r).filter((x) => x.flecha);
+        expect(l).toHaveLength(carteles.length * 2);
+        for (const x of l) expect(Math.sign(x.x0 + x.x1)).toBe(x.flecha);
+      }
+  });
   /** Llega a un cruce desde lejos y se va hacia `lado`; dice cómo acaba y el mayor salto que se ha visto. */
   const cruza = (n: number, lado: number, ayuda: Ayuda = 'poca') => {
     const m = new Camino(new Ruta(n));

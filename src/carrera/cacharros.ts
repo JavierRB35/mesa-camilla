@@ -3,7 +3,7 @@
  * suelo en y = 0. Son nuestros: trastos de casa con ruedas.
  */
 import { type Color, FIESTA, hex, LUZ, Malla, NEGRO, NIEVE, RAYA, TRONCO, type V } from '../autobus/formas';
-import { torre } from '../autobus/hitos';
+import { torre } from '../autobus/piezas';
 import type { Suelto } from './motor';
 import type { Estorbo } from './pista';
 import { TRASTOS } from './trastos';
@@ -206,7 +206,7 @@ export function cacharro(cual: number): Malla {
 }
 
 /** Lo que rueda, vuela o está plantado. */
-export function suelto(que: Suelto['que'] | 'paella' | 'abanico' | 'cesta' | Estorbo | 'estrella'): Malla {
+export function suelto(que: Suelto['que'] | 'cartelI' | 'guardia' | 'sirena' | 'paella' | 'abanico' | 'cesta' | Estorbo | 'estrella'): Malla {
   const m = new Malla(900);
   const BARRO = hex('#efe2c8');
   switch (que) {
@@ -228,6 +228,48 @@ export function suelto(que: Suelto['que'] | 'paella' | 'abanico' | 'cesta' | Est
           const p = (k: number): V => [Math.cos((k / 10) * Math.PI * 2) * r * (k % 2 ? 1 : 0.82) * 1.15, y, -Math.sin((k / 10) * Math.PI * 2) * r * (k % 2 ? 1 : 0.82)];
           m.tri(p(j), p((j + 1) % 10), [0, y, 0], c, 1);
         }
+      break;
+    case 'cartel':
+    case 'cartelI': {
+      // Obras: flecha enorme, muy creíble, hacia la cuneta.
+      const l = que === 'cartel' ? 1 : -1;
+      const AMBAR = hex('#f3c02b');
+      for (const x of [-1.3, 1.3]) m.caja(x - 0.1, x + 0.1, 0, 1.2, -0.1, 0.1, TRONCO);
+      m.caja(-2.3, 2.3, 1.1, 3, -0.08, 0.08, AMBAR);
+      m.caja(-2.4, 2.4, 1, 1.12, -0.1, 0.1, NEGRO);
+      m.caja(-2.4, 2.4, 2.98, 3.1, -0.1, 0.1, NEGRO);
+      const [x0, x1] = l > 0 ? [-1.8, 0.5] : [-0.5, 1.8];
+      m.cuad([x0, 1.8, 0.1], [x1, 1.8, 0.1], [x1, 2.3, 0.1], [x0, 2.3, 0.1], NEGRO, 1);
+      const punta: [V, V, V] = [[l * 0.5, 1.35, 0.1], [l * 1.9, 2.05, 0.1], [l * 0.5, 2.75, 0.1]];
+      if (l > 0) m.tri(...punta, NEGRO, 1);
+      else m.tri(punta[1], punta[0], punta[2], NEGRO, 1);
+      break;
+    }
+    case 'guardia': {
+      // En moto, de verde y con su tricornio.
+      const VERDE = hex('#4f6b3f');
+      for (const z of [-1.05, 1.05]) for (const l of [-1, 1]) rueda(m, l, 0, z, 0.52);
+      m.caja(-0.3, 0.3, 0.55, 1.15, -0.95, 0.9, BLANCO);
+      m.caja(-0.32, 0.32, 0.78, 0.98, -0.97, 0.92, VERDE);
+      m.caja(-0.62, 0.62, 1.35, 1.47, -0.9, -0.75, NEGRO);
+      m.cuad([-0.4, 1.2, -0.95], [0.4, 1.2, -0.95], [0.34, 1.95, -0.7], [-0.34, 1.95, -0.7], hex('#bcd6e2'), 1);
+      for (const l of [-1, 1]) m.caja(l * 0.45 - 0.2, l * 0.45 + 0.2, 0.7, 1.2, 0.55, 1.35, BLANCO);
+      m.caja(-0.42, 0.42, 1.15, 2, -0.05, 0.5, VERDE);
+      for (const l of [-1, 1]) {
+        m.caja(l * 0.52 - 0.12, l * 0.52 + 0.12, 1.5, 1.75, -0.75, 0.2, VERDE);
+        m.caja(l * 0.42 - 0.13, l * 0.42 + 0.13, 0.55, 1.2, -0.25, 0.1, VERDE);
+      }
+      m.caja(-0.44, 0.44, 1.22, 1.34, -0.07, 0.52, NEGRO);
+      m.caja(-0.28, 0.28, 2.04, 2.55, 0, 0.5, PIEL[0]);
+      m.caja(-0.24, 0.24, 2.12, 2.2, -0.03, 0, NEGRO);
+      // El tricornio: ala vuelta por detrás y copa baja.
+      m.caja(-0.62, 0.62, 2.55, 2.64, -0.1, 0.62, NEGRO);
+      m.caja(-0.62, 0.62, 2.6, 2.95, 0.48, 0.62, NEGRO);
+      m.caja(-0.3, 0.3, 2.62, 2.9, 0.02, 0.5, NEGRO);
+      break;
+    }
+    case 'sirena':
+      bola(m, 0, 0, 0, 0.34, () => hex('#2f7df0'), 6, 4);
       break;
     case 'abuela':
       // Grande, para que se la vea venir, con delantal, moño y su escoba.

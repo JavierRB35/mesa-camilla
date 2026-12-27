@@ -65,6 +65,15 @@ export interface Mancha {
   x1: number;
 }
 
+/** Camino de tierra por detrás de la valla, con su señal de prohibido: se corre más, pero no se puede. */
+export interface Atajo {
+  s0: number;
+  s1: number;
+  lado: number;
+}
+/** Medio ancho del atajo por dentro y por fuera, y lo que tarda la valla en volver a su sitio. */
+export const ATAJO = { x0: 9.2, x1: 14, abre: 8, cierra: 14 };
+
 export class Pista {
   readonly puntos: Punto[] = [];
   /** Metros a los que está el arco que cierra cada tramo; el último es la meta. */
@@ -72,6 +81,7 @@ export class Pista {
   readonly cestas: Cesta[] = [];
   readonly trabas: Traba[] = [];
   readonly manchas: Mancha[] = [];
+  readonly atajos: Atajo[] = [];
   readonly circuito: Circuito;
 
   constructor(
@@ -150,6 +160,14 @@ export class Pista {
       const x = (r() - 0.5) * 9;
       this.manchas.push({ que: 'corre', s0: e, s1: e + 7, x0: x - 1.6, x1: x + 1.6 });
     }
+    // Los atajos, al lado de lo que va y viene: tres por carrera.
+    const sin = [Math.floor(r() * TRAMOS), Math.floor(r() * (TRAMOS - 1))];
+    if (sin[1] >= sin[0]) sin[1]++;
+    for (let n = 0; n < TRAMOS; n++) {
+      if (sin.includes(n)) continue;
+      const s0 = PASO * Math.round(SALIDA + LARGO * (n + 0.27 + r() * 0.05));
+      this.atajos.push({ s0, s1: s0 + 64, lado: r() < 0.5 ? -1 : 1 });
+    }
     this.cestas.sort((p, q) => p.s - q.s);
     this.trabas.sort((p, q) => p.s - q.s);
     this.manchas.sort((p, q) => p.s0 - q.s0);
@@ -165,6 +183,15 @@ export class Pista {
     const [a, b] = [this.punto(i), this.punto(i + 1)];
     const m = (p: number, q: number) => p + (q - p) * t;
     return { x: m(a.x, b.x), y: m(a.y, b.y), z: m(a.z, b.z), rumbo: m(a.rumbo, b.rumbo), k: m(a.k, b.k) };
+  }
+  /** El atajo que hay a la altura de `s` por ese lado, contando por donde se entra y por donde se sale. */
+  atajoEn(s: number, lado: number): Atajo | undefined {
+    return this.atajos.find((a) => a.lado === lado && s > a.s0 - ATAJO.abre && s < a.s1 + ATAJO.cierra);
+  }
+  /** Hasta dónde se puede llegar por ese lado. */
+  tope(s: number, lado: number): number {
+    const a = this.atajoEn(s, lado);
+    return a ? ATAJO.x1 - (ATAJO.x1 - TOPE) * Math.max(0, (s - a.s1) / ATAJO.cierra) : TOPE;
   }
   manchaEn(s: number, x: number): Mancha | undefined {
     return this.manchas.find((m) => s > m.s0 && s < m.s1 && x > m.x0 && x < m.x1);

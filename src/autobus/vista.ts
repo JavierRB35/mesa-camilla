@@ -32,6 +32,9 @@ const RATO = 1.5;
 const URGE = 260;
 const RATO_URGE = 8;
 
+/** Los que dicen lo mismo en el mismo sitio comparten textura. */
+const clave = (x: Letrero) => `${x.lineas.join()}${x.estilo}${x.flecha ?? ''}`;
+
 export class Vista extends Lienzo {
   /** Letreros de cada carretera, y los ya escritos: su textura y sus esquinas. */
   private letreros = new WeakMap<Ruta, Letrero[]>();
@@ -375,7 +378,7 @@ export class Vista extends Lienzo {
       for (const x of l) {
         if (x.i < desde || x.i * PASO < s - 12) continue;
         if (x.i * PASO > s + SE_LEE) {
-          if (x.i * PASO < s + 2 * SE_LEE && !this.escritos.has(x.lineas.join())) luego ??= x;
+          if (x.i * PASO < s + 2 * SE_LEE && !this.escritos.has(clave(x))) luego ??= x;
           continue;
         }
         const e = this.escrito(x);
@@ -395,9 +398,8 @@ export class Vista extends Lienzo {
     if (puesto) gl.useProgram(this.liso);
   }
   private escrito(x: Letrero): Rotulo {
-    const clave = x.lineas.join();
-    const ya = this.escritos.get(clave) ?? this.textura(escribe(x), x);
-    this.escritos.set(clave, ya);
+    const ya = this.escritos.get(clave(x)) ?? this.textura(escribe(x), x);
+    this.escritos.set(clave(x), ya);
     return ya;
   }
 

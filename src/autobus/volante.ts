@@ -59,6 +59,8 @@ export interface Piloto {
   p: number;
   /** Se ha quedado fuera de este tramo. */
   x?: boolean;
+  /** Está cogiendo aire: todavía no puede embestir otra vez. */
+  r?: boolean;
   /** Golpes que lleva y lo que vibra el último, en ms. */
   g: number;
   d: number;

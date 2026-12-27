@@ -107,8 +107,8 @@ input {
 .conduce.carrera .pinta svg { display: block; width: 100%; height: 100%; }
 .conduce.carrera h1 { font-size: 34px; }
 .conduce.carrera p { font-size: 24px; margin-top: 8px; }
-.conduce.carrera[data-lleva=""] .lanza, .conduce.carrera[data-lleva="abre"] .lanza { background: rgba(251, 241, 220, .55); }
-.conduce.carrera[data-lleva=""] .pinta { opacity: .45; }
+.conduce.carrera[data-lleva="aire"] .lanza, .conduce.carrera[data-lleva="abre"] .lanza { background: rgba(251, 241, 220, .55); }
+.conduce.carrera[data-lleva="aire"] .pinta { opacity: .45; }
 .conduce.carrera[data-lleva="fuera"] .lanza, .conduce.carrera[data-lleva="sin"] .lanza { grid-template-columns: 1fr; text-align: center; }
 .conduce.carrera[data-lleva="fuera"] .pinta, .conduce.carrera[data-lleva="sin"] .pinta { display: none; }
 .conduce.carrera[data-lleva="fuera"] { filter: saturate(.35); }

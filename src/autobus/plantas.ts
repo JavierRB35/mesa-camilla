@@ -1,6 +1,7 @@
 /** Lo que se ve a los lados en cada tierra: el color del suelo y lo que crece en él. */
 import { CAL, CAMPOS, CIPRES, type Color, FIESTA, hex, Malla, NIEVE, OLIVO, PALMA, PASTO, PIEDRA, PINO, ROCA, TEJA, TRONCO, type V } from './formas';
-import { flamenco, LAVA, naranjo } from './hitos';
+import { flamenco, naranjo } from './hitos';
+import { LAVA } from './piezas';
 import type { Paisaje } from './ruta';
 
 const HUERTA = [hex('#8fae55'), hex('#b99a5e'), hex('#9db35f')];

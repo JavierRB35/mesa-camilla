@@ -580,7 +580,7 @@ function inicio(aviso = ''): void {
       boton('Conducir inclinando el móvil', '', con(() => void (window.isSecureContext ? inclinando() : explica()))),
       ...(guardada() ? [boton('Enseñar otra vez los gestos', 'sec', con(() => void inclinando('otra vez')))] : []),
       boton('Con los dedos en la pantalla', 'sec', con(() => void conDedo())),
-      el('p', 'nota', 'Vale para el autobús y para la carrera. Se juega mirando la tele.'),
+      el('p', 'nota', 'Vale para «España sin frenos» y para «La carrera de cacharros». Se juega mirando la tele.'),
     ),
   );
 }

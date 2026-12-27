@@ -1,5 +1,5 @@
 /**
- * El autobús de línea en la tele: turnos de dos minutos, cada uno con su móvil de volante. Gana quien
+ * «España sin frenos», el autobús de línea, en la tele: turnos de dos minutos, cada uno con su móvil de volante. Gana quien
  * más pasajeros lleva. Al parar se ve también lo que ha medido: fluidez y retraso del móvil.
  */
 import './autobus.css';
@@ -162,10 +162,7 @@ export function autobusScreen(app: App): Screen {
 
   const aviso = h('div', { class: 'aviso', hidden: true });
   const cartel = h('div', { class: 'cartel', 'data-fuera': '' });
-  // Lo que pone en el pórtico de cada cruce: siempre la verdad.
-  const senas = [h('div', {}), h('div', {})];
-  const senal = h('div', { class: 'senal', 'data-fuera': '' }, h('div', {}, h('b', {}, '◀'), senas[0]), h('div', {}, senas[1], h('b', {}, '▶')));
-  const encima = h('div', { class: 'encima', hidden: true }, cuadro, gps, tiempo, viaje, aviso, cartel, senal);
+  const encima = h('div', { class: 'encima', hidden: true }, cuadro, gps, tiempo, viaje, aviso, cartel);
   const panel = h('div', { class: 'panel paper' });
   el.append(encima, panel);
   let visitado = -1;
@@ -236,7 +233,7 @@ export function autobusScreen(app: App): Screen {
     const ajuste = ajusteAyuda();
     panel.className = 'panel paper sala';
     panel.replaceChildren(
-      h('h1', {}, 'El autobús de línea'),
+      h('h1', {}, 'España sin frenos'),
       codigo,
       h('p', { class: 'reglas' }, 'Por turnos de dos minutos: recoge gente, déjala donde pide y llega al destino. Contentos valen doble y los golpes restan. Los que miran le ponen vacas, obras y atascos.'),
       ajuste.que,
@@ -337,8 +334,12 @@ export function autobusScreen(app: App): Screen {
     clearTimeout(relevo);
     fase = 'final';
     // Un OK de más al pasar de panel no empieza otra ronda.
-    const sale = performance.now();
-    const sin = (hace: () => void) => () => performance.now() - sale > 1500 && hace();
+    // Vale desde que pasan tres segundos, y uno más desde el último que se haya colado.
+    let desde = performance.now() + 3000;
+    const sin = (hace: () => void) => () => {
+      if (performance.now() > desde) return hace();
+      desde = Math.max(desde, performance.now() + 1000);
+    };
     const l = orden.map((id) => jugadores.get(id)!).filter((j) => j?.hecho).sort((a, b) => b.hecho!.puntos - a.hecho!.puntos || b.hecho!.entregados - a.hecho!.entregados);
     if (!l.length) return espera();
     const primeros = l.filter((j) => j.hecho!.puntos === l[0].hecho!.puntos && j.hecho!.entregados === l[0].hecho!.entregados);
@@ -663,16 +664,9 @@ export function autobusScreen(app: App): Screen {
       delete cartel.dataset.fuera;
       quita = t + 4500;
     }
+    // Que no tape las señales del cruce: ahí se lee por dónde va cada camino.
     const v = camino.viene(bus);
-    const senala = alCruce(v) && v.d > -25;
-    if (senala) {
-      const bien = mayus(trasCruce());
-      setText(senas[v.q.bueno < 0 ? 0 : 1], bien);
-      setText(senas[v.q.bueno < 0 ? 1 : 0], v.q.otro);
-      cartel.dataset.fuera = '';
-    }
-    if (senala) delete senal.dataset.fuera;
-    else senal.dataset.fuera = '';
+    if (alCruce(v)) cartel.dataset.fuera = '';
     if (quita && t > quita) {
       quita = 0;
       cartel.dataset.fuera = '';

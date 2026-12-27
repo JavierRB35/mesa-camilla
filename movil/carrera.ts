@@ -35,14 +35,14 @@ export function mandoCarrera(p: Piloto, m: 'inclina' | 'dedo', lanza: () => void
     vista,
     pinta: (q, sin) => {
       di(puntos, q.p === 1 ? '1 punto' : `${q.p} puntos`);
-      const estado = sin ? 'sin' : q.x ? 'fuera' : q.o;
+      const estado = sin ? 'sin' : q.x ? 'fuera' : q.o || (q.r ? 'aire' : 'empuja');
       if (estado === antes) return;
       antes = estado;
       vista.dataset.lleva = estado;
       const tengo = !sin && !q.x && q.o && q.o !== 'abre' ? q.o : null;
-      pinta.innerHTML = sin || q.x ? '' : dibujo(tengo ?? 'cesta');
-      di(titulo, sin ? 'No llego a la tele' : q.x ? '¡Te has quedado atrás!' : tengo ? NOMBRE[tengo] : q.o ? 'A ver qué hay…' : 'No llevas nada');
-      di(texto, sin ? 'Mira que el móvil siga en el wifi de casa.' : q.x ? 'Vuelves en el próximo tramo.' : tengo ? `${HACE[tengo]}. Toca para lanzar.` : q.o ? '' : 'Pasa por una cesta.');
+      pinta.innerHTML = sin || q.x ? '' : dibujo(tengo ?? (q.o ? 'cesta' : 'empujon'));
+      di(titulo, sin ? 'No llego a la tele' : q.x ? '¡Te has quedado atrás!' : tengo ? NOMBRE[tengo] : q.o ? 'A ver qué hay…' : q.r ? 'Coges aire…' : '¡Empuja!');
+      di(texto, sin ? 'Mira que el móvil siga en el wifi de casa.' : q.x ? 'Vuelves en el próximo tramo.' : tengo ? `${HACE[tengo]}. Toca para lanzar.` : q.o || q.r ? '' : 'Toca para embestir al que tengas al lado.');
     },
   };
 }
@@ -52,7 +52,7 @@ export function esperaCarrera(t: Estado, id: string, nombre: string): { titulo: 
   const p = t.k?.[id];
   if (t.f === 'espera')
     return p
-      ? { titulo: `${nombre}, llevas ${TRASTOS[p.c].nombre}`, texto: 'Acelera sola. Tú giras, y tocas la pantalla para lanzar lo que cojas. Cuando estéis todos, «Empezar» en la tele.' }
+      ? { titulo: `${nombre}, llevas ${TRASTOS[p.c].nombre}`, texto: 'Acelera sola. Toca la pantalla para lanzar lo que lleves o, sin nada, para empujar. Se empieza en la tele.' }
       : { titulo: `Listo, ${nombre}`, texto: 'En la carrera ya no cabe nadie más.' };
   if (t.f === 'final') {
     if (!p?.q) return { titulo: 'Fin de la carrera', texto: 'Para correr, «Otra carrera» en la tele.' };
