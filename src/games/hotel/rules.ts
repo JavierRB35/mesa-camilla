@@ -1206,7 +1206,8 @@ function endTurn(s: HState, rng: Rng): void {
   if (turned && s.dirty) rumour(s, rng);
   if (turned && s.vogue) trend(s, rng);
   if (lap && finale(s)) add(s, { t: 'rise', pct: Math.round(climb(s) * 100), first: s.round === s.rise });
-  if (turned) {
+  // Si ha salido rara, eso ya es el suceso.
+  if (turned && !s.sky?.odd) {
     startEvent(s, 'season', rng);
   } else begin(s);
 }
