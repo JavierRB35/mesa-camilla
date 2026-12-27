@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_DIBUJOS } from '../src/core/save';
 import { CIEGAS } from '../src/games/ciegas';
+import { gameGuide } from '../src/games/guide';
 import { era, PALABRAS, saca, sinArticulo } from '../src/games/ciegas/palabras';
-import { abrirLoco, acabar, actual, borra, candidatos, cerrarVotos, corregir, create, empezarLoco, especial, gana, ganadores, listo, marcar, miDibujo, otroObjeto, puntos, recoger, repartir, repetirLoco, seguir, traza, valor, votar, type CState } from '../src/games/ciegas/rules';
+import { abrirLoco, acabar, actual, borra, candidatos, cerrarVotos, corregir, create, empezarLoco, especial, gana, ganadores, listo, marcar, miDibujo, otroObjeto, puntos, recoger, repartir, repetirLoco, seguir, traza, ultimo, valor, votar, type CState } from '../src/games/ciegas/rules';
 import { codifica, descodifica, encaja, MAX_ENVIO, MAX_PUNTOS, suaviza, valido, type Punto } from '../src/games/ciegas/trazos';
 
 function rnd(seed: number): () => number {
@@ -187,6 +188,47 @@ describe('A ciegas: reglas', () => {
         const suma = s.dibujos.reduce((x, d) => x + 2 * (d.quien.length ? d.vale : 0), 0) + 1;
         expect(puntos(s).reduce((a, b) => a + b, 0)).toBe(suma);
       }
+  });
+});
+
+describe('A ciegas: modalidades', () => {
+  const mesa = (n: number, variants: Record<string, string>, quick = false) =>
+    CIEGAS.create({ game: 'ciegas', seats: Array.from({ length: n }, (_, i) => ({ kind: 'persona' as const, name: `J${i}`, identity: i })), teams: null, variants, quick }, 11);
+
+  it('de serie, las dos; también solo a ciegas o solo el lápiz loco', () => {
+    expect(mesa(4, {})).toMatchObject({ rondas: 3, loco: true });
+    expect(mesa(4, { modo: 'todo', rondas: '2' })).toMatchObject({ rondas: 2, loco: true });
+    expect(mesa(4, { modo: 'ciegas' })).toMatchObject({ rondas: 3, loco: false });
+    expect(mesa(4, { modo: 'loco' })).toMatchObject({ rondas: 0, loco: true, vueltas: 3 });
+    expect(mesa(4, { modo: 'loco', rondas: '3' }, true)).toMatchObject({ rondas: 0, vueltas: 1 });
+  });
+
+  it('solo el lápiz loco: todos dibujan las mismas veces y con trucos distintos', () => {
+    for (const n of [3, 4, 5, 6])
+      for (const rondas of ['1', '2', '3']) {
+        let s = mesa(n, { modo: 'loco', rondas });
+        expect(especial(s)).toBe(true);
+        s = abrirLoco(s, saco);
+        let cierres = 0;
+        while (s.fase !== 'galeria') {
+          s = ok(traza(empezarLoco(s), actual(s)!.autor, 0, RAYA));
+          s = ok(marcar(s, (actual(s)!.autor + 1) % n, 2));
+          if (ultimo(s)) cierres++;
+          s = seguir(s, saco);
+        }
+        expect(cierres).toBe(Number(rondas));
+        for (let i = 0; i < n; i++) {
+          const suyos = s.dibujos.filter((d) => d.autor === i);
+          expect(suyos.length).toBe(Number(rondas));
+          expect(new Set(suyos.map((d) => d.truco)).size).toBe(suyos.length);
+        }
+      }
+  });
+
+  it('la guía cuenta solo lo que se va a jugar', () => {
+    expect(gameGuide('ciegas', { modo: 'ciegas' }).steps.join()).not.toMatch(/lápiz loco/);
+    expect(gameGuide('ciegas', { modo: 'loco' }).steps.join()).not.toMatch(/en blanco/);
+    expect(gameGuide('ciegas').steps.length).toBe(5);
   });
 });
 

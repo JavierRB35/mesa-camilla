@@ -57,7 +57,12 @@ export function prebake(svg: string, w: number, hh: number): void {
   );
 }
 
-export function bakeCanvas(svg: string, w: number, hh: number, cls = '', alt = '', opaque = false): Baked {
+/**
+ * `fijo`: el dibujo no se vuelve a tocar y encima hay un lienzo que cambia muchas veces por segundo.
+ * Con un lienzo 2D normal, cada uno de esos fotogramas copia también este, aunque esté quieto; con
+ * `bitmaprenderer` se entrega una vez y ya está.
+ */
+export function bakeCanvas(svg: string, w: number, hh: number, cls = '', alt = '', opaque = false, fijo = false): Baked {
   const c = document.createElement('canvas') as Baked;
   c.width = w;
   c.height = hh;
@@ -74,11 +79,14 @@ export function bakeCanvas(svg: string, w: number, hh: number, cls = '', alt = '
     });
   };
   const key = earlyKey(svg, w, hh);
+  if (fijo) prebake(svg, w, hh);
   const done = early.get(key);
   if (done) {
     early.delete(key);
     c.ready = done.then((bmp) => {
       if (!bmp) return trace();
+      const entrega = fijo ? c.getContext('bitmaprenderer', { alpha: !opaque }) : null;
+      if (entrega) return entrega.transferFromImageBitmap(bmp);
       c.getContext('2d', { alpha: !opaque })?.drawImage(bmp, 0, 0, w, hh);
       bmp.close();
     });

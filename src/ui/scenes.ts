@@ -369,7 +369,7 @@ export class SceneLayer {
     const key = sceneKey(this.game, st);
     if (key === this.key) return;
     this.key = key;
-    const img = bakeCanvas(sceneSvg(this.game, st, this.boardW), W, H, 'scene-img', '', true);
+    const img = bakeCanvas(sceneSvg(this.game, st, this.boardW), W, H, 'scene-img', '', true, this.game === 'ciegas');
     if (!this.current) {
       this.el.append(img);
       this.current = img;

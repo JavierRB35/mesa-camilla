@@ -198,8 +198,17 @@ const THREE: GameGuide = { title: 'Tres en raya', steps: [
   'Si no quedan casillas y nadie ha ganado, hay empate.',
 ] };
 
+const CIEGAS_LOCO: GameGuide = { title: 'A ciegas: el lápiz loco', steps: [
+  'Por turnos, cada uno recibe en su móvil un objeto secreto y lo dibuja mirando la tele. Todos dibujáis las mismas veces.',
+  'El lápiz no obedece: va en espejo, boca abajo, de lado o con retraso.',
+  'Los demás dicen en voz alta qué es y quien dibuja pulsa en su móvil el nombre de quien acierta. Los dos suman 3 puntos al principio, 2 después y 1 al final.',
+  'Al final votáis el dibujo más desastroso, que suma 1 punto. Gana quien más puntos tenga.',
+] };
+
 export function gameGuide(id: GameId, variants: Readonly<Record<string, string>> = {}): GameGuide {
   if (id === 'tute' && variants.modo === 'brisca') return BRISCA;
+  if (id === 'ciegas' && variants.modo === 'ciegas') return { title: 'A ciegas', steps: GUIDES.ciegas.steps.filter((s) => !s.includes('lápiz loco')) };
+  if (id === 'ciegas' && variants.modo === 'loco') return CIEGAS_LOCO;
   if (id === 'hotel') {
     const raw = variants.crudo !== 'no';
     if (variants.partida === 'uno') return raw ? HOTEL_LONG_RAW : HOTEL_LONG;

@@ -45,6 +45,11 @@ const PASOS = [
   'Después, la tele enseña los dibujos y los demás dicen en voz alta qué son. Cuanto antes, más puntos.',
 ];
 
+const PASOS_LOCO = [
+  'Por turnos, uno dibuja en su móvil mirando la tele. Pero el lápiz va en espejo, boca abajo, de lado o con retraso.',
+  'Los demás dicen en voz alta qué es. Cuanto antes, más puntos para quien acierta y para quien dibuja.',
+];
+
 const lista = (xs: string[]): string => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}` : (xs[0] ?? ''));
 const pts = (n: number): string => `${n} ${n === 1 ? 'punto' : 'puntos'}`;
 
@@ -77,7 +82,7 @@ class CiegasView extends GameView<CState> implements RemoteGame {
     this.body = h('div', { class: 'cg-body' });
     this.num = h('b', { class: 'cg-num' });
     this.vale = h('span', { class: 'cg-vale' });
-    this.papel = new Lienzo(PW, PH, 12);
+    this.papel = new Lienzo(PW, PH, 12, 0.5);
     this.board.append(h('div', { class: 'cg-board' }, this.head, this.body));
     this.actions.addEventListener('keydown', (e) => this.sinQuerer(e), true);
     this.phones = new PhoneTable(this);
@@ -162,7 +167,14 @@ class CiegasView extends GameView<CState> implements RemoteGame {
 
   // ---------- Pantalla ----------
 
+  /** Sin rondas a ciegas: el lápiz loco no es la ronda especial, es la partida. */
+  soloLoco(): boolean {
+    return this.s.rondas === 0;
+  }
+
   titulo(): string {
+    const s = this.s;
+    if (this.soloLoco()) return (s.vueltas ?? 1) > 1 ? `Ronda ${Math.floor(s.pos / s.n) + 1} de ${s.vueltas}` : 'Un turno cada uno';
     return especial(this.s) ? 'Ronda especial' : `Ronda ${this.s.ronda} de ${this.s.rondas}`;
   }
 
@@ -178,7 +190,7 @@ class CiegasView extends GameView<CState> implements RemoteGame {
       const text = s.fase === 'dibuja' ? 'Cada uno dibuja en su móvil, sin ver lo que hace.' : especial(s) ? 'Por turnos, uno dibuja mirando la tele, pero el lápiz no le obedece.' : 'Cuando estéis listos, pulsadlo en el móvil.';
       this.head.replaceChildren(h('div', { class: 'cg-tit' }, h('span', {}, this.titulo()), h('strong', {}, s.fase === 'dibuja' ? '¡A dibujar!' : especial(s) ? 'El lápiz loco' : 'A ciegas'), h('span', {}, text)), s.fase === 'dibuja' ? this.num : '');
       this.body.replaceChildren(
-        s.fase === 'prep' && s.ronda === 1 ? h('div', { class: 'cg-pasos paper' }, ...PASOS.map((t) => h('p', {}, t))) : '',
+        s.fase === 'prep' && s.ronda === 1 ? h('div', { class: 'cg-pasos paper' }, ...(this.soloLoco() ? PASOS_LOCO : PASOS).map((t) => h('p', {}, t))) : '',
         h('div', { class: `cg-ring${s.n === 4 ? ' dos' : ''}` },
           ...this.cfg.seats.map((seat, i) =>
             h('div', { class: `cg-p${s.listos[i] ? ' done' : ''}`, style: `--c:${IDENTITIES[seat.identity].color}` },
@@ -195,7 +207,7 @@ class CiegasView extends GameView<CState> implements RemoteGame {
     const seat = this.seat(d.autor);
     const who = this.name(d.autor);
     if (s.fase === 'turno') {
-      this.head.replaceChildren(h('div', { class: 'cg-tit' }, h('span', {}, 'Ronda especial'), h('strong', {}, 'El lápiz loco'), h('span', {}, `Turno ${s.pos + 1} de ${s.n}`)));
+      this.head.replaceChildren(h('div', { class: 'cg-tit' }, h('span', {}, this.titulo()), h('strong', {}, 'El lápiz loco'), h('span', {}, `Turno ${(s.pos % s.n) + 1} de ${s.n}`)));
       this.body.replaceChildren(
         h('div', { class: 'cg-cartel paper' },
           h('span', { html: tokenSvg(seat.identity, 150) }),
@@ -389,7 +401,7 @@ class CiegasView extends GameView<CState> implements RemoteGame {
     const d = actual(s);
     switch (s.fase) {
       case 'prep': {
-        const text = especial(s) ? 'Ronda especial: el lápiz loco. Uno dibuja mirando la tele, pero el lápiz no le obedece. Los demás, a adivinar.' : s.ronda === 1 ? 'Preparad los móviles. En cuanto estéis listos, cada uno verá lo que le toca dibujar.' : `Ronda ${s.ronda}. ¿Listos para dibujar otra vez a ciegas?`;
+        const text = especial(s) ? `${this.soloLoco() ? 'El' : 'Ronda especial: el'} lápiz loco. Uno dibuja mirando la tele, pero el lápiz no le obedece. Los demás, a adivinar.` : s.ronda === 1 ? 'Preparad los móviles. En cuanto estéis listos, cada uno verá lo que le toca dibujar.' : `Ronda ${s.ronda}. ¿Listos para dibujar otra vez a ciegas?`;
         const f = this.fresh && this.relata() ? this.momento('empieza') : null;
         this.fresh = false;
         this.say(text, '', false);
@@ -730,9 +742,10 @@ export const CIEGAS: GameDef<CState> = {
   boardW: BW,
   create: (cfg, seed) => {
     const v = cfg.variants;
+    const rondas = cfg.quick ? 1 : v.rondas === '1' ? 1 : v.rondas === '2' ? 2 : 3;
     return create(cfg.seats.length, {
-      rondas: cfg.quick ? 1 : v.rondas === '1' ? 1 : v.rondas === '2' ? 2 : 3,
-      loco: v.loco !== 'no',
+      // Solo el lápiz loco: las rondas son turnos, y cada uno tiene los mismos.
+      ...(v.modo === 'loco' ? { rondas: 0, loco: true, vueltas: rondas } : { rondas, loco: v.modo !== 'ciegas' }),
       nivel: v.nivel === 'facil' || v.nivel === 'dificil' ? v.nivel : 'mezcla',
       seg: v.tiempo === '30' ? 30 : v.tiempo === '60' ? 60 : 45,
     }, seed);
