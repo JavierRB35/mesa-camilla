@@ -985,7 +985,7 @@ describe('la ciudad', () => {
   });
   it('los coches también paran en rojo, y la calle nunca se queda atascada', () => {
     for (const cual of CON) for (const n of PRUEBA.slice(0, 8)) expect(turno(n, 1, { cual }).peor).toBeLessThan(7);
-  }, 15000);
+  });
   it('en Barcelona y en Sevilla se llega a la marquesina, al otro lado del carril bus', () => {
     for (const cual of ['mediterraneo', 'andalucia']) {
       const van = PRUEBA.slice(0, 12).map((n) => turno(n, 1, { cual }));

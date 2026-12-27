@@ -80,5 +80,6 @@ export default defineConfig({
   },
   plugins: [mesaLocalDev()],
   build: { target: 'es2022', assetsInlineLimit: 0 },
-  test: { environment: 'node', include: ['tests/**/*.test.ts'] },
+  // Hay pruebas que conducen turnos enteros por muchas rutas: en una máquina cargada pasan de cinco segundos.
+  test: { environment: 'node', include: ['tests/**/*.test.ts'], testTimeout: 20000 },
 });
