@@ -9,7 +9,7 @@ import type { TableConfig } from '../src/games/types';
 const opts = { laps: 3, partners: true, race: true, plus: true, raw: true, perNight: true, doors: true, dirty: true, inspector: true, clock: true, teach: true, dear: true };
 const game = (n = 4, more = {}): HState => create(n, { ...opts, ...more }, 5);
 const SPECIAL = [...new Set(SQUARES.filter((q) => typeof q === 'string' && q !== 'S'))] as Clave[];
-const ALL: Clave[] = ['meta', 'rotulos', 'casillas', 'turno', 'libre', 'noches', 'obra', 'becarios', 'salida', 'mantenimiento', 'subasta', 'entrada', 'trato', 'socios', 'estacion', 'rutas', 'precios', 'puesto', 'banco', ...SPECIAL];
+const ALL: Clave[] = ['meta', 'rotulos', 'casillas', 'turno', 'libre', 'noches', 'obra', 'becarios', 'salida', 'mantenimiento', 'subasta', 'entrada', 'trato', 'socios', 'prestamo', 'aval', 'estacion', 'rutas', 'precios', 'puesto', 'banco', ...SPECIAL];
 const say = (k: Clave, s = game()) => leccion(k, s, { who: 'Mar', owner: 'Javi', town: 10, phones: false }).text;
 
 describe('Pensión completa: el tutorial', () => {

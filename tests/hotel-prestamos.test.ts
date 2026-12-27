@@ -14,7 +14,10 @@ const table = (more: Partial<HState> = {}, o = {}): HState => {
   const s = create(3, { ...opts, ...o }, 7);
   const owner = Array(NT).fill(-1) as number[];
   owner[COMBARRO] = owner[CUDILLERO] = 0;
-  return { ...s, cash: [5000, 5000, 5000], owner, ...more };
+  // Con dos estrellas, Combarro ya le vale de aval al banco.
+  const stars = Array(NT).fill(0) as number[];
+  stars[COMBARRO] = 2;
+  return { ...s, cash: [5000, 5000, 5000], owner, stars, ...more };
 };
 const kinds = (s: HState) => s.log.map((x) => x.t);
 /** El 0 acaba de pedir; vuelve a empezar su turno una ronda después con `cash`. */
@@ -79,6 +82,12 @@ describe('Pensión completa: préstamos', () => {
     const after = next(withRival(yes), 1000);
     expect(after.cash[0]).toBe(200);
     expect(after.log.find((x) => x.t === 'quota')).toMatchObject({ by: 2, k: 800 });
+  });
+  it('el banco no se conforma con una parcela de nada', () => {
+    expect(act(table(), 0, { t: 'borrow', from: -1, k: 2000, town: CUDILLERO })).toMatch(/al menos 400/);
+    expect(act(table(), 0, { t: 'borrow', from: -1, k: 4000, town: COMBARRO })).toMatch(/al menos 800/);
+    expect(go(table(), 0, { t: 'borrow', from: 1, k: 4000, town: CUDILLERO }).phase).toBe('credit');
+    expect(bankLends(table({ stars: Array(NT).fill(0) }), 0)).toBe(false);
   });
   it('quien dice que no, no presta, y todas las cuotas salen redondas', () => {
     const s = go(go(table(), 0, { t: 'borrow', from: 1, k: 2000, town: COMBARRO }), 1, { t: 'lend', pct: 0 });

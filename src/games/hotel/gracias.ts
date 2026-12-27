@@ -127,6 +127,18 @@ const PILES = {
   finInvierno: ['Id buscando el bañador', 'La estufa hace las maletas', 'Alguien ya ha dicho “operación biquini”', 'Se retiran los polvorones que quedan'],
   climaCalor: ['El muñeco de nieve ha pedido una horchata', 'Los Reyes Magos vienen en bañador', 'Las castañas se asan solas en la acera', 'Los polvorones se toman con pajita', 'Un pingüino ha alquilado una tumbona', 'El brasero de la abuela está de baja', 'Los esquiadores bajan por las dunas', 'El abrigo se ha ido de vacaciones por su cuenta'],
   climaLluvia: ['La sombrilla trabaja de paraguas', 'La paella ha salido caldosa sin querer', 'En el chiringuito solo piden caldo', 'Los patos han reservado pensión completa', 'El castillo de arena ya tiene foso, río y pantano', 'Para ponerse moreno hay cola en la tostadora', 'Las sandías se venden con chubasquero', 'El socorrista rescata toallas'],
+  /** Préstamos: al pedir, al firmar, según el interés, si dicen que no y si no se paga. */
+  pide: ['Carraspea, mira al techo y lo suelta', 'Empieza por “¿tú y yo somos amigos?”', 'Dice que es para una cosa muy segura', 'Trae pasteles. Mala señal'],
+  presta: ['Se dan la mano y cuentan los dedos', 'Lo apuntan en una servilleta, por duplicado', 'La amistad se queda también de aval', 'Desde hoy se saludan con otra cara'],
+  usura: ['Eso no es interés, es pasión', 'Hasta el del banco se ha persignado', 'Lo llama “precio de amigo”. Menos mal', 'Con esos números se compra un yate'],
+  ganga: ['Qué buen corazón. O qué mala cabeza', 'El del banco lo mira con pena', 'Lo hace por amistad. Y por si acaso'],
+  niega: ['Dice que lo tiene todo invertido en croquetas', 'Se ha puesto a silbar', 'Que vuelva cuando no lo necesite', 'De pronto se ha quedado sin cobertura', 'Dice que el dinero estropea las amistades'],
+  nofirma: ['Prefiere vender un riñón. De momento', 'Ha leído la letra pequeña', 'Dice que ya se apañará'],
+  plazo: ['Y le duele como la primera vez', 'El del banco ya tiene llave de su casa', 'Paga en monedas, por fastidiar', 'Lo celebra con un vaso de agua'],
+  saldado: ['Sale del banco dando saltitos', 'Rompe el contrato y se come un trozo', 'El del banco se queda muy solo'],
+  embargo: ['Se llevan hasta el felpudo', 'Lo ponía en la página cuarenta y siete', 'El del maletín no parpadea', 'Le dejan quedarse el albornoz', 'Avisaron por carta. Con acuse de recibo'],
+  embargoAmigo: ['Ahora sí que eran amigos', 'Ya le está cambiando las cortinas', 'Negocios son negocios, dice, y se frota las manos', 'Le deja venir de visita. Pagando'],
+  apuro: ['El del maletín pasaba por allí. Qué casualidad', 'Se palpa los bolsillos por tercera vez', 'La recepcionista ya ha cerrado la puerta con llave'],
   cerrado: ['Duerme en el coche, y gratis', 'Se lleva la almohada y ronca en el aparcamiento', 'Ha dormido con el bicho, pero no paga'],
 } satisfies Record<string, Pile>;
 export type Pila = keyof typeof PILES;
@@ -158,6 +170,7 @@ export function awards(s: HState, n = 3): Award[] {
   const times = (k: number, one: string, many: string) => (k === 1 ? one : many.replace('#', String(k)));
   const pts = (k: number) => `${String(k).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} pesetas`;
   const list: { who: number[] | undefined; min: number; title: string; why: (k: number) => string }[] = [
+    { who: s.bank?.gained, min: 200, title: 'Usurero de Honor', why: (k) => `Ganó ${pts(k)} en intereses, y todo entre amigos` },
     { who: s.fines, min: 1, title: 'Contable Creativo', why: (k) => `Hacienda le quitó ${pts(k)} por mentir` },
     { who: s.bites, min: 100, title: 'Mano Larga', why: (k) => `Se llevó ${pts(k)} en sobres siendo inspector` },
     { who: s.flops, min: 2, title: 'Ladrillo de Plata', why: (k) => `Se le cayeron ${k} obras por ahorrar` },

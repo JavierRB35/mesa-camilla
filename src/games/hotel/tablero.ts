@@ -42,6 +42,8 @@ export interface Look {
   vogue?: { up: number; down: number };
   /** El pueblo que se ha quedado un cuñado (-1: ninguno). */
   front?: number;
+  /** Los que están de aval en un préstamo. */
+  pawns?: number[];
 }
 
 /** Benidorm sube: con las estrellas debajo, el letrero de los dados se las taparía. Marbella se aparta: el letrero le taparía el precio. */
@@ -447,7 +449,7 @@ export class HotelMap {
     const text = mine ? (L.shut?.[t] ? '' : miles(now.k)) : `${TOWNS[t].price}`;
     const stars = mine ? '★'.repeat(L.stars[t]) : '';
     const note = fame ? `${fame > 0 ? '+' : '−'}${Math.abs(fame)} %` : '';
-    const trend = L.front === t ? 'cunado' : L.vogue?.up === t ? 'sube' : L.vogue?.down === t ? 'baja' : '';
+    const trend = L.front === t ? 'cunado' : L.vogue?.up === t ? 'sube' : L.vogue?.down === t ? 'baja' : L.pawns?.includes(t) ? 'aval' : '';
     const key = `${L.owner[t]}|${L.half[t]}|${text}|${stars}|${now.high}|${note}|${trend}`;
     if (g.key === key) return;
     g.key = key;
@@ -460,6 +462,7 @@ export class HotelMap {
     g.mode.hidden = !trend;
     g.mode.className = trend;
     if (trend === 'cunado') g.mode.replaceChildren('Del cuñado');
+    else if (trend === 'aval') g.mode.replaceChildren('De aval');
     else if (trend) g.mode.replaceChildren(h('u', { html: trend === 'sube' ? STAR : RAIN }), trend === 'sube' ? 'De moda' : 'En desgracia');
     setText(g.fame, note);
     g.fame.classList.toggle('mal', fame < 0);

@@ -3,11 +3,11 @@
  * están los textos, sacados de las reglas de la partida; cuándo sale cada uno lo decide `index.ts`.
  * Cada explicación sale una vez por partida (`HState.lessons`) y son una o dos frases: se oyen enteras.
  */
-import { doorShare, HELP, MAX_DOORS, night, PER_STAR, ROUTE_ALL, ROUTE_SOME, salary, scale, SEASON_MS, skyOf, SQUARES, TOWNS, warm, type HState } from './rules';
+import { BANK_RATE, doorShare, HELP, LOANS, MAX_DOORS, night, PER_STAR, ROUTE_ALL, ROUTE_SOME, salary, scale, SEASON_MS, skyOf, SQUARES, TERMS, TOWNS, warm, type HState } from './rules';
 import { SKY_NAME } from './tablero';
 
 /** Las de las casillas llevan la letra de su casilla. */
-export type Clave = 'meta' | 'rotulos' | 'casillas' | 'turno' | 'libre' | 'noches' | 'obra' | 'becarios' | 'salida' | 'mantenimiento' | 'subasta' | 'entrada' | 'trato' | 'socios' | Repaso | 'P' | 'E' | 'I' | 'F' | 'B' | 'L' | 'Z';
+export type Clave = 'meta' | 'rotulos' | 'casillas' | 'turno' | 'libre' | 'noches' | 'obra' | 'becarios' | 'salida' | 'mantenimiento' | 'subasta' | 'entrada' | 'trato' | 'socios' | 'prestamo' | 'aval' | Repaso | 'P' | 'E' | 'I' | 'F' | 'B' | 'L' | 'Z';
 /** Las que no dependen de dónde se cae: rellenan las tiradas de la primera ronda que no traen nada nuevo. */
 export type Repaso = 'estacion' | 'rutas' | 'precios' | 'puesto' | 'banco';
 
@@ -82,6 +82,10 @@ export function leccion(k: Clave, s: HState, c: Caso = {}): Leccion {
       return { title: 'Los tratos', text: 'En tu turno puedes ofrecer dinero o un pueblo a cambio de otro. Quien recibe la oferta la acepta o la rechaza.' };
     case 'socios':
       return { title: 'Ir a medias', text: 'Al dormir en el hotel de otro, puedes proponerle comprar la mitad. Si acepta, pagáis las obras y cobráis las noches a medias.' };
+    case 'prestamo':
+      return { title: 'Los préstamos', text: `Puedes pedir ${LOANS.map((k) => pesetas(k).replace(' pesetas', '')).join(' o ')} pesetas al banco o a otro jugador, con un pueblo tuyo de aval. Se devuelven en ${TERMS === 5 ? 'cinco' : TERMS} turnos, con intereses: el banco cobra un ${BANK_RATE} %.` };
+    case 'aval':
+      return { title: 'El aval', text: 'Quien no puede pagar un plazo pierde el pueblo que dejó de aval, con todo lo construido. Se lo queda quien prestó; si es el banco, lo subasta. Lo que faltaba se perdona.' };
     case 'estacion': {
       const [up, down] = warm(s) ? ['la playa', 'el interior'] : ['el interior', 'la playa'];
       return { title: 'Las estaciones', text: `Es ${SKY_NAME[skyOf(s)].toLowerCase()}: ${up} cobra un 50 % más y ${down}, la mitad. Cambia cada ${SEASON_MS / 60_000} minutos, y la barrita dice cuánto falta.` };
@@ -93,7 +97,7 @@ export function leccion(k: Clave, s: HState, c: Caso = {}): Leccion {
     case 'puesto':
       return { title: 'El dinero y el puesto', text: `Arriba sale el dinero de cada uno. El puesto cuenta también los hoteles${s.laps ? ', que es lo que decide quién gana' : ''}.` };
     case 'banco':
-      return { title: 'Si no te llega', text: `Si no puedes pagar, el banco te compra lo que tengas a mitad de precio.${s.out && s.gates ? ' Y si no te queda nada, te haces inspector de hoteles.' : ''}` };
+      return { title: 'Si no te llega', text: `Si no puedes pagar, ${s.bank ? 'pides un préstamo o ' : ''}el banco te compra lo que tengas a mitad de precio.${s.out && s.gates ? ' Y si no te queda nada, te haces inspector de hoteles.' : ''}` };
     case 'P':
       return { title: 'La postal', text: 'Un cliente escribe desde sus vacaciones. Unas postales dan dinero y otras lo quitan.' };
     case 'E':

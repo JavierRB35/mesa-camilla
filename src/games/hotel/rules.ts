@@ -743,12 +743,16 @@ export const pledged = (s: Pick<HState, 'bank'>, t: number): boolean => !!s.bank
 /** ¿Puede pedir un préstamo ahora? Uno a la vez, con un pueblo de aval y con tiempo para devolverlo. */
 export const canOwe = (s: HState, i: number): boolean =>
   !!s.bank && !isOut(s, i) && !s.bank.debts[i] && !finale(s) && !lastRound(s) && (!s.laps || s.round <= s.laps * LAP_ROUNDS - LOAN_STOP) && soleOf(s, i).length > 0;
-/** El banco no fía a quien ya le ha dejado de pagar a alguien. */
-export const bankLends = (s: HState, i: number): boolean => canOwe(s, i) && !s.bank?.bad[i];
+/** El banco pide un aval que valga al menos esta parte del préstamo: si no, saldría a cuenta pedir 4.000 por una parcela de nada y no devolverlos. */
+export const BACKING = 5;
+/** Los pueblos que el banco acepta de aval por `k` pesetas. Otro jugador acepta el que quiera. */
+export const backs = (s: HState, i: number, k: number): number[] => soleOf(s, i).filter((t) => invested(s, t) * BACKING >= k);
+/** El banco no fía a quien ya le ha dejado de pagar a alguien, ni sin un aval que lo valga. */
+export const bankLends = (s: HState, i: number, k = LOANS[0]): boolean => canOwe(s, i) && !s.bank?.bad[i] && backs(s, i, k).length > 0;
 /** A quién se le pueden pedir `k` pesetas. */
 export const lenders = (s: HState, i: number, k: number): number[] => alive(s).filter((j) => j !== i && s.cash[j] >= k);
 /** Lo que puede pedirle al banco para salir de un apuro: lo que cubra la cuenta entera. */
-export const rescues = (s: HState, i: number, due: number): number[] => (bankLends(s, i) ? LOANS.filter((k) => s.cash[i] + k >= due) : []);
+export const rescues = (s: HState, i: number, due: number): number[] => LOANS.filter((k) => s.cash[i] + k >= due && bankLends(s, i, k));
 export const leaders = (s: HState): number[] => {
   const w = s.cash.map((_, i) => (isOut(s, i) ? -1 : worth(s, i)));
   const m = Math.max(...w);
@@ -1896,7 +1900,7 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
       if (s.phase !== 'short' || !short) return 'Ahora no hace falta ningún préstamo.';
       if (a.k) {
         if (!rescues(s, seat, night(s, s.town) * short.nights).includes(a.k)) return 'El banco no te presta eso.';
-        if (!soleOf(s, seat).includes(a.town)) return 'El aval tiene que ser un pueblo solo tuyo.';
+        if (!backs(s, seat, a.k).includes(a.town)) return 'El banco quiere de aval un pueblo solo tuyo que valga más.';
         grant(s, seat, -1, a.k, a.town, BANK_RATE, rng, false);
       }
       (s.bank as Bank).short = null;
@@ -1914,6 +1918,7 @@ export function act(s0: HState, seat: number, a: Act): HState | string {
       if (!soleOf(s, seat).includes(a.town)) return 'El aval tiene que ser un pueblo solo tuyo.';
       if (a.from < 0) {
         if (b.bad[seat]) return 'El banco ya no te fía: estás en la lista de morosos.';
+        if (!backs(s, seat, a.k).includes(a.town)) return `El banco quiere un aval que valga al menos ${a.k / BACKING} pesetas.`;
         grant(s, seat, -1, a.k, a.town, BANK_RATE, rng);
         break;
       }
