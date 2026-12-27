@@ -899,8 +899,10 @@ export class HotelView extends GameView<HState> implements RemoteGame {
         break;
       }
       case 'wedding': {
+        const title = h('h3', {}, this.eventTitle('boda'));
+        await this.allIn(title, (i) => (x.offers[i] > 0 ? null : 'No juega'));
         this.sfx('bell');
-        this.showBox(h('h3', {}, this.eventTitle('boda')), this.envelopes((i) => (x.offers[i] > 0 ? String(x.offers[i]) : 'No juega'), x.winners));
+        this.showBox(title, this.envelopes((i) => (x.offers[i] > 0 ? ptas(x.offers[i]) : 'No juega'), x.winners));
         this.say(x.winners.length > 1 ? `Empate: ${lista(x.winners.map((i) => this.name(i)))} se reparten la boda, ${pesetas(x.k)} cada uno.` : `El banquete es para ${this.name(x.winners[0])} por ${pesetas(x.k)}.`, saca('boda'));
         for (const i of x.winners) {
           void this.map.coins([266, 640], this.chipAt(i), 3, this.dur(700));
@@ -999,20 +1001,24 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     await this.beat(2000);
   }
 
-  /** Los sobres se abren de menos a más, uno a uno. */
+  /**
+   * Ya han confirmado todos: se dice y se ven los sobres cerrados un momento. Las cifras salen después,
+   * todas a la vez; si se abren de una en una, parece que alguien sigue sin confirmar (lo pidió Javi).
+   */
+  private async allIn(title: HTMLElement, plays: (i: number) => string | null): Promise<void> {
+    this.showBox(title, h('p', {}, 'Ya estáis todos.'), this.envelopes((i) => plays(i) ?? 'Listo'));
+    this.short('Ya estáis todos. Se abren los sobres.');
+    await this.beat(1100);
+    this.sfx('paper');
+  }
+
+  /** Los sobres se abren todos a la vez, cuando ya no falta nadie. */
   private async openBids(x: Extract<Step, { t: 'bids' }>): Promise<void> {
-    const open = new Set<number>();
     const title = h('h3', {}, `Subasta: ${this.town(x.town)}`);
-    const order = x.bids.map((_, i) => i).filter((i) => x.bids[i] >= 0).sort((a, b) => x.bids[a] - x.bids[b] || (a === x.winner ? 1 : -1));
-    const label = (i: number) => (x.bids[i] < 0 ? (x.lot?.seat === i ? 'Vende' : 'No juega') : open.has(i) ? (x.bids[i] > 0 ? ptas(x.bids[i]) : 'Pasa') : 'Listo');
-    this.showBox(title, this.envelopes(label));
-    await this.beat(500);
-    for (const i of order) {
-      open.add(i);
-      this.sfx('paper');
-      this.showBox(title, this.envelopes(label, open.size === order.length && x.winner >= 0 ? [x.winner] : []));
-      await this.beat(480);
-    }
+    const out = (i: number) => (x.bids[i] < 0 ? (x.lot?.seat === i ? 'Vende' : 'No juega') : null);
+    await this.allIn(title, out);
+    this.showBox(title, this.envelopes((i) => out(i) ?? (x.bids[i] > 0 ? ptas(x.bids[i]) : 'Pasa'), x.winner >= 0 ? [x.winner] : []));
+    await this.beat(900);
     if (x.winner < 0) this.say(x.lot ? `Nadie lo quiere: ${this.town(x.town)} sigue siendo de ${this.name(x.lot.seat)}.` : `Nadie puja: ${this.town(x.town)} sigue en venta.`, x.lot ? saca('nadie') : '', 'jugada');
     else {
       this.sfx('slam');
@@ -1037,7 +1043,7 @@ export class HotelView extends GameView<HState> implements RemoteGame {
     const liars = all.filter((i) => x.said[i] < x.real[i]);
     const title = h('h3', {}, 'Hacienda');
     const said = (i: number) => (x.said[i] < 0 ? 'No juega' : x.said[i] ? ptas(x.said[i]) : 'Ni un duro');
-    this.sfx('paper');
+    await this.allIn(title, (i) => (x.said[i] < 0 ? 'No juega' : null));
     this.showBox(title, h('p', {}, 'Han declarado'), this.envelopes(said));
     this.say(`Todos pagan el ${TAX} % de lo que han declarado. Y ahora, la inspección.`, '', 'jugada');
     await this.beat(2400);
