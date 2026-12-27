@@ -4,6 +4,7 @@ import { CIEGAS } from '../src/games/ciegas';
 import { gameGuide } from '../src/games/guide';
 import { era, PALABRAS, saca, sinArticulo } from '../src/games/ciegas/palabras';
 import { abrirLoco, acabar, actual, borra, candidatos, cerrarVotos, corregir, create, empezarLoco, especial, gana, ganadores, listo, marcar, miDibujo, otroObjeto, puntos, recoger, repartir, repetirLoco, seguir, traza, ultimo, valor, votar, type CState } from '../src/games/ciegas/rules';
+import { dibujoPath } from '../src/games/ciegas/lienzo';
 import { codifica, descodifica, encaja, MAX_ENVIO, MAX_PUNTOS, suaviza, valido, type Punto } from '../src/games/ciegas/trazos';
 
 function rnd(seed: number): () => number {
@@ -55,6 +56,11 @@ describe('A ciegas: trazos', () => {
     expect(descodifica(codifica(pts))).toEqual(pts);
     expect(valido(codifica(pts))).toBe(true);
     for (const x of ['', 'abc', 'zzzz', 'AAAA', '00 0', 7, null, '0000'.repeat(MAX_ENVIO + 1)]) expect(valido(x)).toBe(false);
+  });
+
+  it('un toque sin arrastrar deja su punto en la miniatura', () => {
+    // En SVG, un «mover» solo no pinta nada: hace falta una línea, aunque no vaya a ningún sitio.
+    expect(dibujoPath([codifica([[500, 500]])], 152)).toMatch(/^M\d+ \d+h0$/);
   });
 
   it('la línea suavizada empieza y acaba donde el dedo, y el dibujo cabe en su hueco', () => {

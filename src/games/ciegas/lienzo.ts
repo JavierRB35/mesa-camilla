@@ -104,10 +104,15 @@ export class Lienzo {
     for (const { a, b } of pasos) {
       const x = b[0] * k + dx;
       const y = b[1] * k + dy;
-      // Un toque sin arrastrar también deja su punto.
-      if (a) c.moveTo(a[0] * k + dx, a[1] * k + dy);
-      else c.moveTo(x, y);
-      c.lineTo(x, y);
+      if (a && (a[0] !== b[0] || a[1] !== b[1])) {
+        c.moveTo(a[0] * k + dx, a[1] * k + dy);
+        c.lineTo(x, y);
+      } else {
+        // Un toque sin arrastrar también deja su punto. El lienzo no pinta una línea que no va a ningún
+        // sitio, así que se traza un círculo mínimo y el grosor del lápiz hace el resto.
+        c.moveTo(x + 0.5, y);
+        c.arc(x, y, 0.5, 0, Math.PI * 2);
+      }
     }
     c.stroke();
   }
@@ -116,5 +121,5 @@ export class Lienzo {
 /** El dibujo como SVG, para la miniatura de «Seguir jugando». */
 export function dibujoPath(trazos: string[], lado: number): string {
   const e = encaja(trazos, lado, lado, lado * 0.1);
-  return trazos.map((t) => descodifica(t).map(([x, y], i) => `${i ? 'L' : 'M'}${(x * e.k + e.dx).toFixed(0)} ${(y * e.k + e.dy).toFixed(0)}`).join('')).join('');
+  return trazos.map((t) => descodifica(t).map(([x, y], i) => `${i ? 'L' : 'M'}${(x * e.k + e.dx).toFixed(0)} ${(y * e.k + e.dy).toFixed(0)}`).join('') + 'h0').join('');
 }
