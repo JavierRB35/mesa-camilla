@@ -1,7 +1,7 @@
 /** Lo que se ve a los lados en cada tierra: el color del suelo y lo que crece en él. */
 import { CAL, CAMPOS, CIPRES, type Color, FIESTA, hex, Malla, NEGRO, NIEVE, OLIVO, PALMA, PASTO, PIEDRA, PINO, POSTE, ROCA, TEJA, TRONCO, type V } from './formas';
 import { flamenco, naranjo } from './hitos';
-import { LAVA, torre } from './piezas';
+import { LAVA, palmera, torre } from './piezas';
 import type { Paisaje } from './ruta';
 
 const HUERTA = [hex('#8fae55'), hex('#b99a5e'), hex('#9db35f')];
@@ -28,6 +28,8 @@ export const TIERRA: Record<Paisaje, readonly Color[]> = {
   dehesa: [hex('#c4b26a'), hex('#b5ac62'), hex('#cdb874')],
   valsain: [hex('#7f9152'), hex('#8f9a58'), hex('#87964f')],
   bancal: [hex('#c08a5c'), hex('#b3a35c'), hex('#c49a62')],
+  arrozal: [hex('#8fbf55'), hex('#a3c9b8'), hex('#7fb04a')],
+  palmeral: [hex('#c9a574'), hex('#b8a06a'), hex('#cfb083')],
   paramo: [hex('#c0714a'), hex('#cf9a68'), hex('#b8663f'), hex('#c9a86a')],
 };
 /** Agua de la laguna, casi blanca de sal, y su orilla. */
@@ -159,6 +161,20 @@ export function planta(m: Malla, que: Paisaje, s: Sitio): void {
       if (i % 2 === 0) hilera([24, 31], ([x, y, z], q) => naranjo(m, x, y, z, 1 + q * 0.3, false));
       return;
     }
+    case 'arrozal': {
+      // La Albufera: tablas de arroz con el agua a la vista, cañas en el borde y barracas.
+      if (hay(28, 12, 24)) return barraca(m, s.en(24));
+      if (Math.abs((i % 28) - 12) < 3) return;
+      const crecido = Math.floor(i / 20) % 3 !== 1;
+      hilera(crecido ? [9, 11.5, 14, 17, 20.5, 25] : [9, 14, 20.5], ([x, y, z], q) => m.copa(x, y - 0.1, z, 0.7, 0, 0.7 + q * 0.4, hex(q < 0.5 ? '#7fae3f' : '#9cc24f'), 4), 0.06);
+      if (i % 28 > 22) hilera([30], ([x, y, z], q) => m.copa(x, y, z, 0.8, 0, 3 + q * 1.4, hex('#8a9a4a'), 4));
+      return;
+    }
+    case 'palmeral':
+      // Tierra seca y palmeras datileras, unas más altas que otras.
+      if (i % 3 === 0) hilera([11, 18, 27], ([x, y, z], q) => palmera(m, x, y, z, 5 + q * 4, q * 6, 6), 0.35);
+      suelto(0.12, 9, 30, ([x, y, z], q) => m.copa(x, y, z, 0.6 + q * 0.7, 0, 0.7 + q * 0.6, hex('#8f9a5a'), 5));
+      return cortijo();
     case 'vega':
       if (hay(34, 12, 24)) return secadero(m, s.en(24));
       if (Math.abs((i % 34) - 12) < 4) return;

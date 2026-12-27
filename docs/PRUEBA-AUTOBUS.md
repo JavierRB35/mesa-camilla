@@ -4,7 +4,7 @@ Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús i
 
 ## Cómo se juega
 
-- Cada uno entra con su móvil y su nombre (hasta 8). Se conduce **por turnos de dos minutos** (diez segundos más si la ruta lleva autovía, otros diez si tiene rotonda y otros diez de Granada a Sevilla, que cruza dos ciudades), todos por la misma ruta y con la misma gente esperando.
+- Cada uno entra con su móvil y su nombre (hasta 8). Se conduce **por turnos de dos minutos** (diez segundos más si la ruta lleva autovía, otros diez si tiene rotonda y otros diez si cruza dos ciudades: de Granada a Sevilla y de Málaga a Cádiz), todos por la misma ruta y con la misma gente esperando.
 - El GPS dice en voz alta cuál es la siguiente parada, quién baja y quién sube. Hay cuatro paradas y un destino, y 12 plazas.
 - Para recoger gente se frena junto a la marquesina. Con el gas se cierran las puertas antes de tiempo. Si te pasas por poco, sigue frenando: ya parado, el autobús vuelve marcha atrás hasta la parada. A más de 25 metros, la parada se pierde.
 - **Un punto por pasajero entregado y otro si baja contento.** Los golpes, los sustos a los peatones, las curvas deprisa, los frenazos y el campo quitan ánimo. Quien se queda sin su parada baja en la siguiente, y no baja contento.
@@ -22,15 +22,17 @@ Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús i
 | De Madrid a Segovia | Collado Villalba, Navacerrada, Puerto de Navacerrada, La Granja, Segovia |
 | De Granada a Sevilla | Antequera, Mollina, Sierra de Yeguas, Osuna, Sevilla |
 | De Valencia a Teruel | La Pobla de Vallbona, Llíria, Chelva, Ademuz, Teruel |
+| De Valencia a Alicante | Cullera, Calpe, Altea, Benidorm, Alicante |
+| De Málaga a Cádiz | Marbella, San Roque, Tarifa, Vejer de la Frontera, Cádiz |
 | Con turistas al Teide | La Orotava, Aguamansa, la Margarita de Piedra, El Portillo, el teleférico del Teide |
 
-La ruta sale por sorteo y no se repite hasta que han salido las siete. En la primera pantalla se puede fijar una con «Ruta: …». En una ronda, todos hacen la misma.
+La ruta sale por sorteo y no se repite hasta que han salido las nueve. En la primera pantalla se puede fijar una con «Ruta: …». En una ronda, todos hacen la misma.
 
 En los pueblos hay banderines de fiesta, con alguna bandera de España entre medias. Cada pueblo tiene su cartel, con la carretera y sus colores de verdad, y algo que se reconoce de lejos (`src/autobus/hitos.ts`): no hay marcas. Al abrir las puertas, el GPS cuenta algo cierto del sitio. En los cruces, el lado malo lleva a pueblos cercanos que también existen.
 
 **Cada cosa, en su lado.** El agua, los montes, los castillos y los monumentos quedan a la izquierda o a la derecha según se va de verdad por esa carretera. De Valencia a Barcelona, el Mediterráneo, Peñíscola y Castellón van a la derecha y el acueducto de Tarragona a la izquierda. A la derecha también, los molinos de Criptana, La Granja, el acueducto de Chelva y Teruel. Al Teide se sube con la cumbre a la izquierda y las nubes a la derecha. El lado se dice en `recorridos.ts`: `bajo` es el del agua y los barrancos. En las rutas de Barcelona, Segovia y el Teide, el GPS va arriba a la izquierda para no tapar lo de la derecha. Entre Tarragona y Roda de Berà se va siempre junto al mar, y antes de Sierra de Yeguas se pasa siempre por la laguna de los flamencos. Sin confirmar en un mapa: por qué lado se rodean Almansa y el arco de Berà. La navaja de Albacete, los barriles de Mollina, el hórreo, los espárragos y la banda de Llíria son dibujos nuestros, sin sitio exacto.
 
-**La tierra cambia por el camino** (`src/autobus/plantas.ts`; en `recorridos.ts`, `paisaje` y `luego`). De Madrid a Segovia: encinas, granito y reses, luego los pinos de tronco naranja de Valsaín y al final el cereal. De Granada a Sevilla: choperas y secaderos de la Vega, olivar, viña, la laguna, espárragos, girasoles de la campiña y naranjos. De Valencia a Teruel: barracas, chimeneas de ladrillo y hortalizas, naranjos, bancales con almendros, pinar, manzanos y la arcilla roja con sabinas y ovejas. Las estaciones van mezcladas a propósito: almendros en flor y girasoles a la vez.
+**La tierra cambia por el camino** (`src/autobus/plantas.ts`; en `recorridos.ts`, `paisaje` y `luego`). De Madrid a Segovia: encinas, granito y reses, luego los pinos de tronco naranja de Valsaín y al final el cereal. De Granada a Sevilla: choperas y secaderos de la Vega, olivar, viña, la laguna, espárragos, girasoles de la campiña y naranjos. De Valencia a Teruel: barracas, chimeneas de ladrillo y hortalizas, naranjos, bancales con almendros, pinar, manzanos y la arcilla roja con sabinas y ovejas. De Valencia a Alicante: arrozales de la Albufera, naranjos, bancales, el túnel del Mascarat y palmeras. De Málaga a Cádiz: palmeras, pinar, dehesa, girasoles y salinas con flamencos. Las estaciones van mezcladas a propósito: almendros en flor y girasoles a la vez.
 
 **Monumentos de las ciudades** (`src/autobus/sitios.ts`), dibujados mirando fotos, sin meter ninguna foto. Se sale de Madrid por la Puerta de Alcalá, el edificio Metrópolis, el Faro de Moncloa y las Cuatro Torres; de Granada, con la Alhambra a la izquierda y el Albaicín a la derecha; de Valencia, por la Alameda, con el jardín del Turia, la Ciudad de las Artes, el Miguelete y las torres de Serranos a la izquierda. A Sevilla se entra por la plaza de España, la Torre del Oro y la Giralda, y en Segovia el Alcázar y la catedral quedan tras el acueducto. En los pueblos, las iglesias de La Pobla, Llíria y Chelva y el Torico de Teruel.
 
@@ -49,7 +51,7 @@ A Barcelona y a Sevilla se entra por el centro, y de Valencia, Madrid y Granada 
 
 ### Las rotondas
 
-Cuatro rutas pasan por una rotonda de verdad (`rotonda` en `recorridos.ts`; lo del centro, en `rotondas.ts`): Cibeles en Madrid, plaza de España en Barcelona y la Puerta del Mar en Valencia, camino de Toledo o de Teruel. El autobús da la vuelta a la isla por la derecha y sale de frente.
+Cinco rutas pasan por una rotonda de verdad (`rotonda` en `recorridos.ts`; lo del centro, en `rotondas.ts`): Cibeles en Madrid, plaza de España en Barcelona, Los Luceros en Alicante y la Puerta del Mar en Valencia, camino de Toledo o de Teruel. El autobús da la vuelta a la isla por la derecha y sale de frente.
 
 - Frena solo al llegar, a unos 49 km/h, y la curva la toma casi toda él (`RODEA` y `GUIA`, en `ruta.ts`): quien conduce solo afina. Fuera de la rotonda no cambia nada.
 - No se puede subir a la isla. Quien viene de frente va por el otro lado y no choca.
@@ -58,7 +60,7 @@ Cuatro rutas pasan por una rotonda de verdad (`rotonda` en `recorridos.ts`; lo d
 
 ### La autovía
 
-Seis de las siete rutas tienen un tramo de casi 300 metros (`AUTOVIA`, en `ruta.ts`; el dibujo, en `autovia.ts`): la AP-7, la A-31, la A-66, la A-6, la A-92 y la CV-35. El Teide no.
+Ocho de las nueve rutas tienen un tramo de casi 300 metros (`AUTOVIA`, en `ruta.ts`; el dibujo, en `autovia.ts`): la AP-7, la A-31, la A-66, la A-6, la A-92, la CV-35 y la A-7. El Teide no.
 
 - Dos carriles por sentido, con mediana de adelfas. Se corre más: a fondo, unos 130 km/h en vez de 108. El volante y los frenos son los de siempre.
 - Los camiones van por la derecha y los turismos adelantan. Hay que adelantar por la izquierda. Si el autobús se acerca por detrás, algún turismo se aparta.

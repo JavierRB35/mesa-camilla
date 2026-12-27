@@ -14,7 +14,7 @@ export const PASO = 4;
 
 export type Zona = 'campo' | 'pueblo' | 'vacas' | 'puerto' | 'tunel' | 'costa' | 'atasco' | 'ciudad' | 'autovia';
 /** Lo que se cultiva o crece a los lados. */
-export type Paisaje = 'olivar' | 'naranjos' | 'mancha' | 'castilla' | 'verde' | 'pinar' | 'vina' | 'secano' | 'manzanos' | 'esparragos' | 'platanera' | 'lava' | 'laguna' | 'huerta' | 'vega' | 'girasol' | 'dehesa' | 'valsain' | 'bancal' | 'paramo';
+export type Paisaje = 'olivar' | 'naranjos' | 'mancha' | 'castilla' | 'verde' | 'pinar' | 'vina' | 'secano' | 'manzanos' | 'esparragos' | 'platanera' | 'lava' | 'laguna' | 'huerta' | 'vega' | 'girasol' | 'dehesa' | 'valsain' | 'bancal' | 'paramo' | 'arrozal' | 'palmeral';
 export type Clima = 'dia' | 'tarde' | 'gris' | 'noche';
 
 export interface Tramo {
@@ -111,6 +111,8 @@ const ENTRA = 6 / ISLA / 7;
 export const VUELTA: readonly number[] = [ENTRA / 2, ...Array(6).fill(ENTRA), ENTRA / 2, -0.5 / ISLA, ...Array(11).fill(-1 / ISLA), -0.5 / ISLA, ENTRA / 2, ...Array(6).fill(ENTRA), ENTRA / 2, 0];
 /** Puntos que ocupa, con un respiro a cada lado. */
 export const ROTONDA = VUELTA.length + 6;
+/** Puntos de un túnel de los de carretera. */
+const TUNEL = 22;
 /** A lo que se rodea, en m/s: el autobús frena solo al llegar, y la curva la lleva casi toda él. */
 const RODEA = 13.5;
 const GUIA = 0.8;
@@ -200,7 +202,8 @@ export class Ruta {
     const hasta = this.largo + 20 + COLA - (fin.puntos ?? 20 + COLA) - conRotonda(fin);
     const salida = (rec.ciudad?.puntos ?? 0) + conRotonda(rec.ciudad) + (rec.ciudad ? 12 : SALIDA) + Math.floor(r() * 5);
     const suma = (l: readonly number[]) => l.reduce((a, b) => a + b, 0);
-    let sobra = hasta - AUTOVIA * [rec, ...entre].filter((x) => x.autovia).length - salida - suma(largos) - suma(huecos);
+    const bajoTierra = entre.filter((e) => e.tunel).length * TUNEL;
+    let sobra = hasta - bajoTierra - AUTOVIA * [rec, ...entre].filter((x) => x.autovia).length - salida - suma(largos) - suma(huecos);
     const caben = entre.flatMap((e, j) => (e.zonas?.length ? [j] : []));
     const extra = sobra >= 32 && caben.length ? { j: uno(caben), puntos: Math.min(sobra, 55 + Math.floor(r() * 20)) } : null;
     if (extra) sobra -= extra.puntos;
@@ -241,6 +244,7 @@ export class Ruta {
         } else if (rec.turistas) this.fotos.push(Math.round(t.desde + huecos[j] * (0.35 + r() * 0.3)));
       }
       if (!antes) zona();
+      if (e.tunel) pon('tunel', TUNEL, e.tunel, e.luego ?? e.paisaje);
     });
     const { luego, paisaje } = entre[entre.length - 1];
     const campo = fin.paisaje ?? luego ?? paisaje;

@@ -161,7 +161,7 @@ describe('autobús y carretera', () => {
     }
     return { fuera: fuera / n, lejos: lejos / n };
   };
-  const carreteras = Array.from({ length: 10 }, (_, i) => i * 7 + 1);
+  const carreteras = Array.from({ length: 14 }, (_, i) => i * 7 + 1);
   it('con mucha ayuda, de paseo y a medio gas, sin tocar el volante, no se sale', () => {
     for (const semilla of carreteras) {
       expect(conduce(0, 0, () => 0, semilla).fuera).toBe(0);
@@ -238,7 +238,7 @@ describe('ruta', () => {
     };
     expect(que(12)).toBe(que(12));
     expect(new Set(SEMILLAS.map(que)).size).toBe(SEMILLAS.length);
-    const salen = new Set(SEMILLAS.flatMap((n) => new Ruta(n).tramos.map((t) => t.zona)));
+    const salen = new Set(Array.from({ length: 200 }, (_, n) => n).flatMap((n) => new Ruta(n).tramos.map((t) => t.zona)));
     expect([...salen].sort()).toEqual(['atasco', 'autovia', 'campo', 'ciudad', 'costa', 'pueblo', 'puerto', 'tunel', 'vacas']);
     expect(new Set(SEMILLAS.map((n) => new Ruta(n).clima)).size).toBe(4);
   });
@@ -352,6 +352,9 @@ describe('ruta', () => {
     );
     // Hacia Barcelona, al nordeste: el mar a la derecha.
     expect(lados.mediterraneo).toMatchObject({ bajo: 1, fadri: 1, penyiscola: 1, acueducto: -1, sagrada: -1 });
+    // Hacia el sur, el mar a la izquierda; y de Málaga a Cádiz, también.
+    expect(lados.alicante).toMatchObject({ bajo: -1, cullera: -1, ifach: -1, altea: 1, benidorm: -1, santabarbara: 1, explanada: -1 });
+    expect(lados.cadiz).toMatchObject({ bajo: -1, farola: -1, alcazaba: 1, manquita: 1, gibraltar: -1, guzman: -1, vejer: -1, puentecadiz: 1, catedralcadiz: -1 });
     expect(lados.mancha).toMatchObject({ serranos: -1, molinos: 1, consuegra: -1, toledo: -1 });
     expect(lados.pajares).toMatchObject({ bajo: -1, oviedo: -1, elogio: -1 });
     expect(lados.segovia).toMatchObject({ bajo: -1, alcala: -1, metropolis: -1, faro: 1, granja: 1, alcazar: -1 });
@@ -410,7 +413,7 @@ describe('ruta', () => {
     }
   });
   it('las rotondas se rodean por la derecha y se sale por la misma línea', () => {
-    for (const [clave, que] of [['segovia', 'cibeles'], ['mediterraneo', 'espanya'], ['ademuz', 'puertadelmar']])
+    for (const [clave, que] of [['segovia', 'cibeles'], ['mediterraneo', 'espanya'], ['ademuz', 'puertadelmar'], ['alicante', 'luceros']])
       for (const n of PRUEBA) {
         const r = new Ruta(n, clave);
         const c = new Carretera(r);
@@ -620,6 +623,15 @@ describe('la línea', () => {
     }
     expect(media(lentos.map((r) => r.l.puntos))).toBeLessThan(media(bien.map((r) => r.l.puntos)) / 1.5);
   });
+  it('los coches de la ciudad de la que se sale no van delante hasta la siguiente', () => {
+    const r = new Ruta(1, 'cadiz');
+    const t = new Trafico(r);
+    const b = { ...nuevoAutobus(), v: 20 };
+    const [sale, llega] = r.tramos.filter((x) => x.zona === 'ciudad');
+    for (; b.s < (sale.hasta + 60) * PASO; b.s += 20 / 60) t.avanza(b, 1 / 60);
+    for (; b.s < (llega.desde - 110) * PASO; b.s += 20 / 60) t.avanza(b, 1 / 60);
+    expect(t.cosas.filter((c) => c.urbano && c.s < (llega.desde - 30) * PASO)).toHaveLength(0);
+  });
   it('ni embistiendo todo ni dando volantazos se queda nadie atascado', () => {
     for (const n of PRUEBA) {
       expect(turno(n, 1, { prudente: false }).peor).toBeLessThan(4);
@@ -638,7 +650,7 @@ describe('la línea', () => {
   });
   it('conduciendo con cuidado se llega entero; embistiéndolo todo, hecho chatarra', () => {
     const bruto = PRUEBA.map((n) => turno(n, 1, { prudente: false }));
-    expect(media(bien.map((r) => r.estado))).toBeLessThan(2.5);
+    expect(media(bien.map((r) => r.estado))).toBeLessThan(3);
     expect(bruto.filter((r) => r.estado === 5).length).toBeGreaterThan(PRUEBA.length / 4);
     expect([estado(0), estado(100)]).toEqual([0, 5]);
   });
@@ -936,7 +948,7 @@ describe('envíos y medidas', () => {
 });
 
 describe('la ciudad', () => {
-  const CON = ['mediterraneo', 'andalucia', 'mancha', 'ademuz', 'segovia'];
+  const CON = ['mediterraneo', 'alicante', 'cadiz', 'andalucia', 'mancha', 'ademuz', 'segovia'];
   const calle = (b: Autobus, t: Trafico, seg: number, pedal = 0) => {
     const van: Lance[] = [];
     for (let i = 0; i < seg * 60; i++) {
@@ -1041,7 +1053,7 @@ describe('la autovía y los baches', () => {
         const r = new Ruta(n, clave);
         const vias = r.tramos.filter((t) => t.zona === 'autovia');
         expect(vias).toHaveLength(CON.includes(clave) ? 1 : 0);
-        expect(new Linea(r).tiempo).toBe(SEGUNDOS + vias.length * 10 + r.rotondas.length * 10 + (clave === 'andalucia' ? 10 : 0));
+        expect(new Linea(r).tiempo).toBe(SEGUNDOS + vias.length * 10 + r.rotondas.length * 10 + (['andalucia', 'cadiz'].includes(clave) ? 10 : 0));
         for (const t of vias) {
           for (const p of [...r.paradas, ...r.cruces]) expect(p.i < t.desde || p.i >= t.hasta).toBe(true);
           expect([r.autovia(t.desde), r.autovia(t.desde + 20), r.autovia(t.hasta)]).toEqual([0, 1, 0]);

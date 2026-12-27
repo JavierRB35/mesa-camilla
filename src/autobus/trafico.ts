@@ -166,7 +166,7 @@ export class Trafico {
       else if (c.v < 0 || c.aparta !== undefined) this.deFrente(c, b, dt, cortes);
       else this.cola(c, b, dt, cortes);
     }
-    this.cosas = this.cosas.filter((c) => c.s > b.s - 40 && c.s < b.s + VISTA + 250 && !(c.via && c.v > 0 && c.s > b.s + SE_PIERDE && this.pasada(c.s)));
+    this.cosas = this.cosas.filter((c) => c.s > b.s - 40 && c.s < b.s + VISTA + 250 && !(c.s > b.s + SE_PIERDE && c.v > 0 && (c.via ? this.pasada(c.s) : c.urbano && this.dejada(c.s))));
     this.toca(b);
     this.mira(b);
     const f = pisa(this.ruta.baches, this.estaba ?? b.s, b);
@@ -202,6 +202,10 @@ export class Trafico {
       const camion = fila === 1 && this.rnd() < 0.4;
       this.cosas.push({ tipo: camion ? 'camion' : 'coche', s, x: this.carril(fila, s), v: 6, largo: camion ? 9.6 : 4.2, ancho: camion ? 2.3 : 1.7, color: Math.floor(this.rnd() * 5), de: -2, via: { fila, v: camion ? 14 : fila ? 16 + this.rnd() * 2 : 21 } });
     }
+  }
+  /** ¿Ha salido de la ciudad? Quien se va, se va: si no, iría delante hasta la siguiente y haría cola a la entrada. */
+  private dejada(s: number): boolean {
+    return this.ruta.zonaEn(s) !== 'ciudad' && this.ruta.zonaEn(s + CLAREA) !== 'ciudad';
   }
   /** ¿Ha dejado atrás la autovía? */
   private pasada(s: number): boolean {

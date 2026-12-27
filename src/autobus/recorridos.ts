@@ -39,6 +39,8 @@ export interface Entre {
   sin?: number;
   /** Nada más salir del sitio, un tramo de autovía: cómo se llama. */
   autovia?: string;
+  /** Y justo antes del sitio siguiente, un túnel: cómo se llama. */
+  tunel?: string;
   /** En lugar del cruce, siempre esto. */
   fijo?: readonly [Zona, letrero: string, paisaje?: Paisaje];
   /** Lo que puede haber además del cruce. */
@@ -72,6 +74,7 @@ export interface Recorrido {
 const CV: Via = ['CV-35', 'azul'];
 const A92: Via = ['A-92', 'azul'];
 const N340: Via = ['N-340', 'rojo'];
+const N332: Via = ['N-332', 'rojo'];
 const N630: Via = ['N-630', 'rojo'];
 const TF: Via = ['TF-21', 'naranja'];
 
@@ -97,6 +100,39 @@ export const RECORRIDOS: readonly Recorrido[] = [
     ],
     entre: [{ paisaje: 'naranjos', autovia: 'Autopista AP-7', zonas: [AZAHAR, ATASCO] }, { paisaje: 'olivar', zonas: [['costa', 'Delta del Ebro']] }, { paisaje: 'pinar', fijo: DORADA }, { paisaje: 'vina', zonas: [ATASCO] }],
     destino: { nombre: 'Barcelona', zona: 'ciudad', puntos: 100, casas: 'color', via: N340, rotonda: ['espanya', 0.3, 'Plaça d’Espanya', 'Plaza de España. Rodéela por la derecha y siga por la Gran Vía.'], hitos: [['sagrada', -1, 0.8]], dice: '', cerca: [['Montserrat', 'campo'], ['Sitges', 'pueblo']] },
+  },
+  {
+    clave: 'alicante',
+    titulo: 'De Valencia a Alicante',
+    // Hacia el sur: el mar a la izquierda. Se sale por la Albufera.
+    sale: 'arrozal',
+    lugares: [
+      { nombre: 'Cullera', puntos: 36, casas: 'color', via: N332, hitos: [['cullera', -1, 0.86]], parada: 0.42, dice: 'Cullera: castillo, santuario y arroz. En ese orden o en el contrario.' },
+      { nombre: 'Calpe', zona: 'costa', puntos: 42, via: N332, hitos: [['ifach', -1, 0.92]], parada: 0.42, dice: 'Ese pedrusco es el Peñón de Ifach. No lo hemos dejado nosotros.', cerca: [['Gandía', 'pueblo'], ['Dénia', 'pueblo'], ['Jávea', 'pueblo']] },
+      { nombre: 'Altea', puntos: 38, casas: 'cal', via: N332, hitos: [['altea', 1, 0.86]], parada: 0.44, dice: 'Altea: cúpulas azules y cuestas. Los del equipaje, ánimo.', cerca: [['Guadalest', 'pueblo'], ['Callosa', 'pueblo']] },
+      { nombre: 'Benidorm', puntos: 36, casas: 'color', via: N332, hitos: [['benidorm', -1, 0.84]], parada: 0.44, dice: 'Benidorm. Hay más ascensores que semáforos.', cerca: [['Finestrat', 'pueblo'], ['Polop', 'pueblo']] },
+    ],
+    entre: [{ paisaje: 'naranjos', autovia: 'Autopista AP-7', luego: 'bancal', zonas: [ATASCO] }, { paisaje: 'bancal', luego: 'pinar', zonas: [ATASCO], tunel: 'Túnel del Mascarat' }, { paisaje: 'bancal', fijo: ['costa', 'Costa Blanca'] }, { paisaje: 'secano', luego: 'palmeral', zonas: [ATASCO] }],
+    // Por la playa del Postiguet y la Explanada, y luego hacia dentro.
+    destino: { nombre: 'Alicante', zona: 'ciudad', puntos: 88, casas: 'color', via: N332, rotonda: ['luceros', 0.62, 'Plaza de los Luceros', 'Los Luceros. Rodéela por la derecha. Los caballos no se apartan.'], hitos: [['santabarbara', 1, 0.2], ['explanada', -1, 0.44]], dice: '', cerca: [['Villajoyosa', 'pueblo'], ['Jijona', 'pueblo']] },
+    fondo: { alto: 1.2, color: '#a99c94' },
+  },
+  {
+    clave: 'cadiz',
+    titulo: 'De Málaga a Cádiz',
+    autovia: 'Autovía A-7',
+    // Hacia poniente por el paseo del Parque: el puerto a la izquierda, la Alcazaba y la catedral a la derecha.
+    ciudad: { puntos: 46, casas: 'color', hitos: [['farola', -1, 0.26], ['alcazaba', 1, 0.42], ['manquita', 1, 0.78]] },
+    sale: 'palmeral',
+    lugares: [
+      { nombre: 'Marbella', zona: 'costa', puntos: 34, casas: 'cal', paisaje: 'palmeral', via: N340, dice: 'Marbella. El autobús, aparcado entre deportivos, desentona poco.' },
+      { nombre: 'San Roque', puntos: 34, casas: 'cal', via: N340, hitos: [['gibraltar', -1, 0.8]], parada: 0.45, dice: 'Al fondo, el Peñón. Los monos no pagan billete.', cerca: [['Casares', 'pueblo'], ['Manilva', 'pueblo']] },
+      { nombre: 'Tarifa', puntos: 36, casas: 'cal', via: N340, hitos: [['guzman', -1, 0.84]], parada: 0.45, dice: 'Tarifa: enfrente, África; y de lado, el viento. Agárrense el peluquín.', cerca: [['Algeciras', 'pueblo'], ['Los Barrios', 'pueblo']] },
+      { nombre: 'Vejer de la Frontera', puntos: 36, casas: 'cal', via: N340, hitos: [['vejer', -1, 0.86]], parada: 0.44, dice: 'Vejer está ahí arriba. La cuesta no va incluida en el billete.', cerca: [['Bolonia', 'pueblo'], ['Zahara', 'pueblo']] },
+    ],
+    entre: [{ paisaje: 'pinar', luego: 'dehesa', zonas: [ATASCO] }, { paisaje: 'dehesa', zonas: [VACAS], hitos: [['aeros', 1, 0.9]] }, { paisaje: 'dehesa', luego: 'girasol', zonas: [['vacas', 'Vacas retintas'], ['costa', 'Costa de la Luz']], hitos: [['aeros', 1, 0.12]] }, { paisaje: 'pinar', fijo: ['costa', 'Salinas de la Bahía', 'laguna'] }],
+    destino: { nombre: 'Cádiz', zona: 'ciudad', puntos: 84, casas: 'color', via: ['CA-33', 'azul'], hitos: [['puentecadiz', 1, 0.3], ['catedralcadiz', -1, 0.72]], dice: '', cerca: [['Conil', 'pueblo'], ['Chiclana', 'pueblo']] },
+    fondo: { alto: 0.9, color: '#a7a08c' },
   },
   {
     clave: 'mancha',

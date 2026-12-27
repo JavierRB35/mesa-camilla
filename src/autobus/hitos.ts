@@ -3,6 +3,7 @@
  * su sitio junto a la carretera: x a la derecha, z hacia quien llega y y hacia arriba, en metros.
  */
 import { AZUL, CAL, cara, CIPRES, type Color, FACHADAS, FIESTA, hex, LUZ, Malla, MAR, mezcla, NEGRO, NIEVE, OLIVO, PALMA, PASTO, PIEDRA, POSTE, PUERTAS, RAYA, ROCA, TEJA, TRONCO, type V } from './formas';
+import { COSTA, HUECO_COSTA } from './costa';
 import { AGUA, almenado, arcos, ARENISCA, campanario, casita, castillo, cerro, cuatroAguas, DORADO, GRANITO, hueco, LADRILLO, LAVA, molino, MONTE_BAJO, PIZARRA, torre } from './piezas';
 import type { Casas } from './recorridos';
 import { ROTONDAS } from './rotondas';
@@ -23,6 +24,7 @@ type Dibujo = (m: Malla, lado: number, noche: boolean) => void;
 
 const DIBUJOS = {
   ...SITIOS,
+  ...COSTA,
   ...ROTONDAS,
   iglesia,
   /** Castellón: el Fadrí, ocho lados y solo en la plaza. */
@@ -426,6 +428,7 @@ export const HUECO_HITO: Record<Hito, number> = {
   iglesia: 4, fadri: 3, penyiscola: 9, acueducto: 2, arco: 2, serranos: 4, sagrada: 6, penon: 5, navaja: 2, molinos: 6, consuegra: 7, toledo: 8, horreo: 2, oviedo: 4, elogio: 5, granja: 4, segovia: 1,
   enamorados: 3, barriles: 3, esparragos: 2, osuna: 6, giralda: 5, musica: 3, ladera: 7, mudejar: 2, margarita: 4, caseta: 2, roques: 5, teleferico: 4, chalets: 0,
   ...HUECO_SITIO,
+  ...HUECO_COSTA,
   cibeles: 0, espanya: 0, puertadelmar: 0, luceros: 0,
 };
 
