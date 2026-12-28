@@ -1414,7 +1414,7 @@ u.casas { background: #d0663a; }
 .ae-vuelo.mal .ae-paso { color: #ff8d78; }
 .panel.ae-pie { left: 96px; top: 906px; width: 1728px; height: 120px; min-height: 0; display: flex; flex-direction: row; align-items: center; padding: 0 34px; background: var(--fieltro); color: #fff3d3; border: 4px solid var(--oro); border-radius: 18px; box-shadow: none; z-index: 8; }
 .ae-pie .turn, .ae-pie .dice, .ae-pie .side-in, .ae-pie .actions { display: none; }
-.ae-pie .msg { flex: 1; min-height: 0; font-size: 42px; line-height: 1.12; font-weight: 700; text-align: center; }
+.ae-pie .msg { flex: 1; min-height: 0; text-wrap: balance; font-size: 42px; line-height: 1.12; font-weight: 700; text-align: center; }
 .ae-pie .msg.p0 { font-size: 38px; font-weight: 400; color: #e4d9ba; }
 .ae-carta { position: absolute; left: 50%; top: 146px; z-index: 6; width: 1500px; max-height: 752px; margin-left: -750px; display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: 18px 44px 24px; }
 .ae-carta[hidden] { display: none; }

@@ -56,6 +56,8 @@ export interface Apuro {
   queda: number;
   /** Escuchando el audio del jefe: no se puede tocar nada. */
   oyendo: number;
+  /** Cuál de sus textos toca: el mismo apuro vuelve varias veces por jornada. */
+  cual: number;
 }
 export interface Grupo {
   id: GrupoId;
@@ -112,11 +114,15 @@ export interface UState {
   grupo: Grupo | null;
   /** Cuándo toca el momento de grupo, contando hacia atrás el turno (−1: ya ha salido o no hay). */
   grupoEn: number;
+  /** Momentos de grupo que ya han salido: no se repiten hasta agotarlos. */
+  grupos: GrupoId[];
+  /** Cuántas veces ha salido cada apuro (la cuenta no empieza siempre en la misma frase). */
+  cuales: Record<ApuroId, number>;
   /** Relevo o cambio de manos de la huelga: cuándo toca. */
   cambioEn: number;
   /** Mandos atascados por pulsar al tuntún, y lo que les queda. */
   atasco: Record<string, number>;
-  /** Mandos con un aviso recién caducado: llegar tarde por los pelos no es pulsar por pulsar. */
+  /** Mandos con un aviso recién arreglado o caducado: un toque doble, o llegar tarde por los pelos, no es pulsar por pulsar. */
   recien: Record<string, number>;
   mejoras: Mejora[];
   oferta: Mejora[];
@@ -206,7 +212,7 @@ export function create(n: number, o: { dif: Dificultad; turnos: number; seg: num
   const s: UState = {
     n, dif: o.dif, turnos: o.turnos, dura: o.seg * 1000, semilla: r.seed, fase: 'prep', turno: 1, t: o.seg * 1000, paciencia: 100, cerrado: false, lios,
     duenos: { factura: 0, control: 0, maletas: 0, embarque: 0, pista: 0, torre: 0 }, panel: [], avisos: [], espera: lleno(n, 0), vuelos: [], sig: 1,
-    apuros: lleno<Apuro | null>(n, null), lioPersonal: 0, grupo: null, grupoEn: -1, cambioEn: -1, atasco: {}, recien: {}, mejoras: [], oferta: [], votos: lleno<number | null>(n, null),
+    apuros: lleno<Apuro | null>(n, null), lioPersonal: 0, grupo: null, grupoEn: -1, grupos: [], cuales: { cafe: seed % 3, madre: seed % 6, bano: seed % 5, jefe: seed % 4, foto: seed % 7 }, cambioEn: -1, atasco: {}, recien: {}, mejoras: [], oferta: [], votos: lleno<number | null>(n, null),
     ritmo: 1, perro: 0, cartel: 0, peques: lleno(n, false), listos: lleno(n, false), nervios: lleno(n, 0), cuentas: Array.from({ length: n }, cuenta0),
     volados: 0, finos: 0, arreglados: 0, perdidos: 0, delTurno: { bien: 0, mal: 0, vuelos: 0 }, titulares: [], vistos: [], dichos: [],
   };
@@ -351,7 +357,10 @@ export function avanza(s0: UState, dt: number, vivos: boolean[] = TODOS(s0.n)): 
     if (s.cambioEn >= 0 && s.t <= s.cambioEn) cambia(s, r, ev);
     if (s.grupoEn >= 0 && s.t <= s.grupoEn && vivos.filter(Boolean).length > 1) {
       s.grupoEn = -1;
-      s.grupo = { id: r.pick(GRUPOS), queda: GRUPO_TOTAL, juntos: 0, dedos: lleno(s.n, false) };
+      const quedan = GRUPOS.filter((g) => !s.grupos.includes(g));
+      const id = r.pick(quedan.length ? quedan : GRUPOS);
+      s.grupos.push(id);
+      s.grupo = { id, queda: GRUPO_TOTAL, juntos: 0, dedos: lleno(s.n, false) };
       ev.push({ k: 'grupo', id: s.grupo.id });
       return;
     }
@@ -430,9 +439,11 @@ export function conLaI(t: string): string {
 const pon = (t: string, v: string, c: string): string => t.replace(/\{v\}/g, v).replace(/\{c\}/g, c);
 
 function textoAviso(s: UState, m: Mando, v: number, ciudad: string, seat: number, r: Rng): string {
-  const op = m.ops?.[v] ?? '';
+  const boton = m.ops?.[v] ?? '';
   // A los peques les dice el puesto y lo que pone en el botón, tal cual.
-  if (s.peques[seat]) return `${PUESTO[m.puesto].nombre}: «${m.nombre}»${op ? `, ${op}` : ''}`;
+  if (s.peques[seat]) return `${PUESTO[m.puesto].nombre}: «${m.nombre}»${boton ? `, ${boton}` : ''}`;
+  // En mitad de una frase va en minúscula: «la escalera de caracol».
+  const op = m.seguido ? boton.charAt(0).toLowerCase() + boton.slice(1) : boton;
   const conPista = s.turno === 1 ? 0 : NIVEL[s.dif].pistas;
   const libres = m.pistas.filter((p) => !s.dichos.includes(p));
   const t = r.float() < conPista ? r.pick(libres.length ? libres : m.pistas) : m.orden;
@@ -589,6 +600,7 @@ export function usa(s0: UState, seat: number, id: string, v: number): [UState, S
     }
     s.avisos = s.avisos.filter((x) => x.id !== a.id);
     s.espera[a.para] = siguienteEn(s, r);
+    s.recien[id] = RECIEN_MS;
     s.arreglados++;
     s.delTurno.bien++;
     const c = s.cuentas[seat];
@@ -609,7 +621,7 @@ export function usa(s0: UState, seat: number, id: string, v: number): [UState, S
 
 function apuro(s: UState, seat: number, r: Rng, ev: Suceso[]): void {
   const id = r.pick(APUROS);
-  s.apuros[seat] = { id, n: id === 'cafe' ? CAFE_GOLPES : 0, queda: 14000, oyendo: 0 };
+  s.apuros[seat] = { id, n: id === 'cafe' ? CAFE_GOLPES : 0, queda: 14000, oyendo: 0, cual: s.cuales[id]++ };
   if (id === 'cafe') s.cuentas[seat].cafes++;
   ev.push({ k: 'apuro', seat, id });
 }
