@@ -175,9 +175,12 @@ Qué se espera: 50 fotogramas por segundo o más y retraso del móvil por debajo
 
 Si en la tele sigue la aplicación aparte de las pruebas: `adb uninstall app.mesacamilla.tv.autobus`.
 
+## Medido en la Xiaomi
+
+Dentro de La Mesa Camilla (1.48.0): Barcelona, 3,79 % de fotogramas lentos; Córdoba, entre 3,04 y 3,96 %. Memoria, 170 MB.
+
 ## Sin comprobar
 
-- La fluidez en la Xiaomi dentro de La Mesa Camilla. En la aplicación aparte (`2217daf`), a 1600 × 900: Barcelona 3,64 % de fotogramas lentos y Córdoba 2,11 %.
 - El paso de la mesa al volante, y la vuelta, con móviles de verdad y con la mesa guardada como icono en un iPhone. Con tres simulados va bien.
 - Cómo se notan los baches en un móvil de verdad.
 - Turnos con varios móviles de verdad: solo con tres simulados.
