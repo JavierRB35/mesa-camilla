@@ -22,7 +22,7 @@ import { RECORRIDOS } from './recorridos';
 import { ABRE, PASO, type Rotonda, Ruta, type Tramo } from './ruta';
 import { type Lance, Trafico } from './trafico';
 import { Vista } from './vista';
-import { type Envio, type Estado, type Faena } from './volante';
+import { type Envio, esFaena, type Estado, type Faena } from './volante';
 
 /** Sin noticias del móvil durante este tiempo, el autobús frena solo. */
 const PERDIDO_MS = 700;
@@ -751,7 +751,7 @@ export function autobusScreen(app: App): Screen {
       return;
     }
     if (j.id !== orden[toca]) {
-      if (e.o && e.k) hace(j, e.o, e.k);
+      if (e.o && e.k && esFaena(e.o)) hace(j, e.o, e.k);
       return;
     }
     if (e.e === 'marcha') {

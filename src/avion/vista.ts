@@ -188,6 +188,11 @@ export class Vista extends Lienzo {
 
   /** Otro viaje. */
   nueva(w: Mundo, hora: Hora): void {
+    // Otro turno del mismo viaje: lo ya dibujado vale.
+    if (this.w && this.w.semilla === w.semilla && this.w.viaje.join() === w.viaje.join() && hora === this.hora) {
+      this.w = w;
+      return this.compon();
+    }
     this.nviaje++;
     this.w = w;
     // El aeropuerto y los monumentos cambian de luces con la hora; las piezas sueltas valen siempre.

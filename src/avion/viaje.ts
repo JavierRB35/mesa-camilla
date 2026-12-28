@@ -196,6 +196,7 @@ export class Viaje {
   /** Lo que hace ahora el botón. */
   get boton(): Boton {
     if (this.suceso?.cual === 'motor') return 'ARRANCA';
+    if (this.respiro > 0) return '';
     if (this.fase === 'frena') return 'FRENO';
     if (this.fase !== 'vuela') return '';
     if (this.t > -1800) return this.a.tren ? '' : 'TREN';
@@ -293,7 +294,7 @@ export class Viaje {
       this.aros = this.aros.filter((o) => o.final || o.hecho !== undefined || o.s < a.s || o.s > fin + 120);
       const isla = w.apeadero(fin, lado);
       const suelo = Math.max(0, w.alto(isla.x, fin));
-      w.sitios.push({ que: 'benidorm', x: isla.x + lado * 60, s: fin + 90, t: 0, r: 0, h: 0, ciudad: -1 });
+      w.sitios.push({ que: 'benidorm', x: isla.x + lado * 110, s: fin + 130, t: 0, r: 0, h: 0, ciudad: -1 });
       const y0 = w.altura(a.s + 380);
       for (const [d, f, y] of [[380, 0.4, y0], [740, 0.85, (y0 + suelo + 62) / 2], [1080, 1, suelo + 62]] as const)
         this.aros.push({ s: a.s + d, x: w.ruta(a.s + d).x * (1 - f) + isla.x * f, y: Math.max(y, w.techo(isla.x, a.s + d) + 48), r: 27, final: false, tipo: 'rodeo' });
@@ -305,6 +306,7 @@ export class Viaje {
     this.suceso = null;
     this.tiemblan = [1, 1];
     const { cual } = e;
+    this.respiro = 1.5;
     if (cual === 'parto') return;
     this.di({ que: 'suceso', cual, como: bien ? 'bien' : 'mal' });
     if (cual === 'calma') return this.anima(0.2);
@@ -339,8 +341,8 @@ export class Viaje {
         if (e.mal > 1.5) return this.acaba(false);
         break;
       case 'motor':
-        this.tiemblan[e.lado > 0 ? 1 : 0] = 0.12 + (e.n / 6) * 0.4;
-        if (e.n >= 6) return this.acaba(true);
+        this.tiemblan[e.lado > 0 ? 1 : 0] = 0.12 + (e.n / 8) * 0.4;
+        if (e.n >= 8) return this.acaba(true);
         break;
       case 'jubilados': {
         const fin = this.aros.filter((o) => o.tipo === 'rodeo');
@@ -377,6 +379,7 @@ export class Viaje {
     if (this.acabado) return;
     this.reloj += dt;
     this.inmune = Math.max(0, this.inmune - dt);
+    this.respiro = Math.max(0, this.respiro - dt);
     this.clima(dt);
     for (const o of this.aros) if (o.hecho !== undefined && o.hecho >= 0) o.hecho += dt;
     const toque = this.toque;
@@ -396,7 +399,7 @@ export class Viaje {
       this.espera -= dt;
       return;
     }
-    rueda(a, { giro: m.giro - lim(a.x / 14, -1, 1) * (this.ayuda === 'nada' ? 0 : 0.6), tira: m.tira }, a.v < 74 ? 0.52 : 0, dt);
+    rueda(a, { giro: m.giro - lim(a.x / 14, -1, 1) * (this.ayuda === 'nada' ? 0 : 0.6), tira: m.tira }, a.v < 74 ? 0.62 : 0, dt);
     a.x = lim(a.x, -PISTA.ancho + 9, PISTA.ancho - 9);
     const tira = solo || this.ayuda === 'mucha' ? 1 : m.tira;
     if (a.v >= DESPEGA && tira > 0.12) return this.alAire(0.17);
@@ -481,7 +484,7 @@ export class Viaje {
       ancho: t > -BAJADA ? 260 : ANCHO,
       rumbo,
       alto: this.sigueAlto(),
-      tiron: this.suceso?.cual === 'motor' ? this.suceso.lado * (1 - this.suceso.n / 7) * 0.75 : 0,
+      tiron: this.suceso?.cual === 'motor' ? this.suceso.lado * (1 - this.suceso.n / 9) * 0.75 : 0,
       flota: enPista ? a.y - EN_TIERRA : Infinity,
     };
     const s0 = a.s;
@@ -674,7 +677,7 @@ export class Viaje {
       if (cruza.salta === undefined) {
         cruza.x += Math.sin(this.reloj * 1.7) * 2.2 * dt;
         const d = cruza.s - a.s;
-        if (d < 300 && !this.hechos.has(`visto${this.k}`)) {
+        if (d < 210 && !this.hechos.has(`visto${this.k}`)) {
           this.hechos.add(`visto${this.k}`);
           this.di({ que: 'cruza', cual: cruza.cual });
         }
@@ -693,6 +696,8 @@ export class Viaje {
     if (a.v < 1.2) this.descarga();
   }
   private freno = 0;
+  /** Quien aporrea el botón para arrancar el motor sigue un poco más: que no salga una pirueta sin querer. */
+  private respiro = 0;
 
   /** Parados: bajan los de aquí y suben los siguientes. */
   private descarga(): void {

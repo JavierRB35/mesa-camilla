@@ -22,7 +22,7 @@ const EMPIEZA: Record<Suceso, readonly string[]> = {
   tuna: ['¡Secuestro! La tuna ha tomado el avión. No se van hasta que lo baile: ládeese a un lado y a otro.', 'Se nos ha colado la tuna. Solo paran si el avión baila: izquierda, derecha, izquierda.'],
   nino: ['El niño de la fila tres quiere montaña rusa. O sube y baja, o sigue llorando.', 'El niño exige emociones fuertes. Arriba y abajo, arriba y abajo.'],
   cabra: ['Una cabra se ha comido los mandos. Ahora todo va al revés.', 'Hay una cabra en la cabina. Lo ha cambiado todo de sitio: gire al contrario.'],
-  loro: ['Un loro se ha hecho con el GPS. Los aros verdes son mentira.', 'El loro da las indicaciones. No le haga caso: los aros verdes son suyos.'],
+  loro: ['Un loro se ha hecho con el GPS. Los aros rosas son mentira.', 'El loro da las indicaciones. No le haga caso: los aros rosas son suyos.'],
   merienda: ['Voy a servir la sopa. Ni un meneo, que quema.', 'Paso con el café, muy caliente. Manténgalo recto o hay denuncia.'],
   motor: ['Un motor tose. Dele al botón muchas veces, hasta que arranque.', 'Se ha calado el motor. Botón, botón, botón, como con el coche de mi padre.'],
   parto: ['Una señora se ha puesto de parto. Aterrice como una pluma, por lo que más quiera.', 'Viene un bebé en la fila seis. Cuando baje, con mucha suavidad.'],
@@ -56,7 +56,7 @@ const GOLPE: Record<Contra, readonly string[]> = {
   cruza: [''],
   valla: ['Nos hemos llevado la valla. Bueno, ya no hará falta.', 'Se ha acabado la pista antes que el avión.'],
   hierba: ['Eso es césped. La pista es lo gris.', 'Por el prado. Los topos, muy disgustados.'],
-  picado: ['Aro falso. Cosas del loro.', 'Ese aro era verde. Verde loro.'],
+  picado: ['Aro falso. Cosas del loro.', 'Ese aro era rosa. Los pinta él.'],
 };
 const CRUZADO: Record<Cruza, string> = {
   panadero: 'Ese era el panadero. Las barras han llegado antes que él.', oveja: 'La oveja ha dado una voltereta de concurso. Está bien, y muy enfadada.', vespa: 'El de la vespa ha saltado como en las películas. Y ha dicho cosas.', camello: 'El camello le ha escupido. Es lo que hacen.', taxi: 'El taxi pregunta si le lleva a algún sitio.',
@@ -147,11 +147,24 @@ export class Frases {
 
 /** Lo que se lee abajo mientras dura cada suceso. */
 export const HAZ: Partial<Record<Suceso, string>> = {
-  jubilados: '¡A Benidorm! Sigue los aros morados', tuna: 'Baila: a un lado y a otro', nino: 'Montaña rusa: arriba y abajo', cabra: '¡Todo va al revés!', loro: 'Los aros verdes son mentira', merienda: 'Recto y sin meneos', motor: '¡Dale al botón!', gansos: '¡Gansos! Esquívalos', globos: 'Globos: pasa entre ellos', tormenta: 'Esquiva las nubes negras', niebla: 'Niebla: de aro en aro', viento: 'Viento de lado: compensa',
+  jubilados: '¡A Benidorm! Sigue los aros morados', tuna: 'Baila: a un lado y a otro', nino: 'Montaña rusa: arriba y abajo', cabra: '¡Todo va al revés!', loro: 'Los aros rosas son mentira', merienda: 'Recto y sin meneos', motor: '¡Dale al botón!', gansos: '¡Gansos! Esquívalos', globos: 'Globos: pasa entre ellos', tormenta: 'Esquiva las nubes negras', niebla: 'Niebla: de aro en aro', viento: 'Viento de lado: compensa',
 };
 export const TITULO: Partial<Record<Suceso, string>> = { jubilados: '¡Secuestro!', tuna: '¡Secuestro!', cabra: '¡Una cabra a bordo!', loro: '¡El loro manda!', nino: '¡El niño de la fila tres!', merienda: 'Hora de la sopa', motor: '¡Se cala un motor!', parto: '¡Viene un bebé!' };
 export const DICE_NOTA: Record<Nota, string> = { mantequilla: '¡De mantequilla!', buena: 'Buen aterrizaje', golpetazo: '¡Menudo golpetazo!', boing: '¡Boing!', panza: '¡De panza!' };
 export const ROTULO: Partial<Record<Contra, string>> = { tejado: '¡El tejado!', monte: '¡El monte!', agua: '¡Al agua!', monumento: '¡El monumento!', ganso: '¡Ganso en el cristal!', globo: '¡Rebote en el globo!', rayo: '¡Calambrazo!', valla: '¡La valla!', hierba: '¡Por la hierba!', picado: '¡Has picado!' };
+
+/** Lo que se ve por la ventanilla cuando todo está en calma. */
+export type Estampa = 'avioneta' | 'ovni' | 'ballena';
+export const ESTAMPA: Record<Estampa, readonly string[]> = {
+  avioneta: ['Miren, una avioneta con publicidad. Hasta aquí arriba.', 'Esa avioneta lleva una pancarta. Léanla, que habrá pagado lo suyo.'],
+  ovni: ['Eso de ahí es un ovni. No le miren, que se crece.', 'Un platillo volante. Van con retraso, como nosotros.'],
+  ballena: ['¡Una ballena! Saluda mejor que muchos vecinos.', 'Ballena a la vista. Pónganse a este lado… no todos a la vez, por favor.'],
+};
+export const PANCARTAS = ['VENDO OPEL CORSA', 'MARI CARMEN, VUELVE', 'HOY, COCIDO', 'SE ALQUILA BAJO CON PATIO', '¿TIENES SUEGRA? YO TAMBIÉN', 'SE BUSCA GATO', 'FELICIDADES, ABUELA', 'CHURROS A 200 METROS'];
+
+const RECARGA: Record<Broma, number> = { gansos: 13, nube: 13, viento: 11, loro: 20 };
+/** Segundos hasta que quien mira puede gastar otra broma: más, cuantos más miran. */
+export const recarga = (x: Broma, miran: number): number => Math.round(RECARGA[x] * (1 + (Math.max(1, miran) - 1) * 0.55));
 
 /** Resumen del vuelo, para el final del turno. */
 export function parte(v: { tomas: readonly Nota[]; piruetas: number; resueltos: number; arosHechos: number; arosTotal: number }): string {

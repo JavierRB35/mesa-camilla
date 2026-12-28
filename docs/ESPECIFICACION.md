@@ -28,6 +28,7 @@ src/
     <juego>/index.ts vista del juego
     conducir.ts      los juegos de conducir, que traen su propia sala
   autobus/, carrera/ España sin frenos y La carrera de cacharros (WebGL)
+  avion/           El mundo sin paracaídas (WebGL)
   screens/           inicio, preparar la mesa, ajustes, pausa, diploma
   ui/                foco y mando (nav), clics, formas de jugador, horneado SVG→imagen, festejos, escenas
 ```
@@ -256,6 +257,8 @@ Aprobado por Javi el 27-12-2026. De 3 a 6 personas, cada una con su móvil; sin 
 - **La tele nunca se queda parada:** a un móvil sin conexión no se le espera, y con el mando se puede terminar el dibujo, decir quién acierta, saltar un turno o cerrar la votación.
 - **Pruebas:** `tests/ciegas.test.ts`.
 
-## 12. Al volante (España sin frenos y La carrera de cacharros)
+## 12. Al volante (España sin frenos, La carrera de cacharros y El mundo sin paracaídas)
 
 Aprobados por Javi el 28-12-2026, tras jugarlos en su tele en una aplicación aparte. De 1 a 8 personas con el móvil de volante, inclinándolo o con el dedo; también con las flechas del mando, para uno. Todo está en [España sin frenos](ESPANA-SIN-FRENOS.md) y [La carrera de cacharros](CARRERA.md): reglas, cómo pasan los móviles de la mesa al volante y qué falta por medir. No se guardan a medias ni entran en La tarde de juegos.
+
+«El mundo sin paracaídas» lo pidió Javi el mismo día: la mecánica del autobús, pero en avión y por el mundo. Reglas, mandos y cómo está hecho, en [su guía](AVION.md).

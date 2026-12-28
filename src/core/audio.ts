@@ -284,6 +284,76 @@ export function play(name: Sfx): void {
   }
 }
 
+/** Una campanita, más aguda cuanto mayor sea `n`: para rachas. */
+export function campanita(n: number): void {
+  if (vol.sfx <= 0) return;
+  const c = ensure();
+  if (!c || c.state !== 'running') return;
+  const escala = [0, 2, 4, 7, 9];
+  const k = Math.min(n, 11);
+  bell(784 * 2 ** ((escala[k % 5] + 12 * Math.floor(k / 5)) / 12), c.currentTime + 0.01, 0.7, 0.11);
+}
+
+// ---------- Motores de hélice ----------
+let zumbido: { osc: OscillatorNode[]; lfo: OscillatorNode; aire: AudioBufferSourceNode; filtro: BiquadFilterNode; g: GainNode; ga: GainNode } | null = null;
+/** Ronroneo continuo: `gas` de 0 a 1 y `prisa`, lo que silba el aire. Con `null`, se calla. */
+export function motores(gas: number | null, prisa = 0): void {
+  const c = gas === null ? ctx : ensure();
+  if (!c || !sfxGain) return;
+  const t = c.currentTime;
+  if (gas === null) {
+    const z = zumbido;
+    zumbido = null;
+    if (!z) return;
+    z.g.gain.setTargetAtTime(0, t, 0.12);
+    z.ga.gain.setTargetAtTime(0, t, 0.12);
+    for (const n of [...z.osc, z.lfo, z.aire]) n.stop(t + 0.8);
+    return;
+  }
+  if (!zumbido) {
+    const g = c.createGain();
+    g.gain.value = 0;
+    const filtro = c.createBiquadFilter();
+    filtro.type = 'lowpass';
+    // El batir de las palas: sube y baja el volumen.
+    const late = c.createGain();
+    late.gain.value = 0.75;
+    const lfo = c.createOscillator();
+    const hondo = c.createGain();
+    hondo.gain.value = 0.25;
+    lfo.connect(hondo).connect(late.gain);
+    const osc = [1, 1.013, 2.02].map((k, j) => {
+      const o = c.createOscillator();
+      o.type = j === 2 ? 'triangle' : 'sawtooth';
+      o.detune.value = Math.round(1200 * Math.log2(k));
+      o.connect(filtro);
+      o.start();
+      return o;
+    });
+    filtro.connect(late).connect(g).connect(sfxGain);
+    lfo.start();
+    const aire = c.createBufferSource();
+    aire.buffer = noiseBuf;
+    aire.loop = true;
+    const paso = c.createBiquadFilter();
+    paso.type = 'bandpass';
+    paso.frequency.value = 900;
+    paso.Q.value = 0.5;
+    const ga = c.createGain();
+    ga.gain.value = 0;
+    aire.connect(paso).connect(ga).connect(sfxGain);
+    aire.start();
+    zumbido = { osc, lfo, aire, filtro, g, ga };
+  }
+  const z = zumbido;
+  for (const o of z.osc) o.frequency.setTargetAtTime(38 + 34 * gas, t, 0.15);
+  z.lfo.frequency.setTargetAtTime(9 + 13 * gas, t, 0.15);
+  z.filtro.frequency.setTargetAtTime(170 + 330 * gas, t, 0.15);
+  const calla = ducked ? 0.55 : 1;
+  z.g.gain.setTargetAtTime((0.03 + 0.075 * gas) * calla, t, 0.15);
+  z.ga.gain.setTargetAtTime(0.05 * prisa * calla, t, 0.2);
+}
+
 /** Melodías cortas (4–5 s): pasodoble para el diploma y fanfarria de feria. */
 export function tune(name: Tune): void {
   const c = ensure();

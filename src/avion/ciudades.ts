@@ -298,6 +298,16 @@ export const VIAJES: readonly (readonly [string, string, string])[] = [
   ['barcelona', 'dubai', 'sidney'],
   ['barcelona', 'paris', 'tokio'],
 ];
+/** Grados al norte y al este. */
+const SITUA: Record<string, readonly [number, number]> = {
+  valencia: [39.5, -0.4], barcelona: [41.4, 2.2], madrid: [40.4, -3.7], paris: [48.9, 2.4], londres: [51.5, -0.1], roma: [41.9, 12.5],
+  cairo: [30, 31.2], nuevayork: [40.7, -74], rio: [-22.9, -43.2], dubai: [25.2, 55.3], tokio: [35.7, 139.7], sidney: [-33.9, 151.2],
+};
+/** Lo que hay de verdad de una ciudad a otra, en línea recta. */
+export function kilometros(de: string, a: string): number {
+  const [[n1, e1], [n2, e2]] = [SITUA[de], SITUA[a]].map(([n, e]) => [(n * Math.PI) / 180, (e * Math.PI) / 180]);
+  return 6371 * Math.acos(Math.min(1, Math.sin(n1) * Math.sin(n2) + Math.cos(n1) * Math.cos(n2) * Math.cos(e1 - e2)));
+}
 export const claveDe = (v: readonly string[]): string => v.join('-');
 export const tituloDe = (v: readonly string[]): string => `${CIUDADES[v[0]].nombre}, ${CIUDADES[v[1]].nombre} y ${CIUDADES[v[2]].nombre}`;
 export { casual, nada };

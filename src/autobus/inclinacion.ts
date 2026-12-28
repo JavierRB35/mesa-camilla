@@ -34,6 +34,8 @@ export const VUELTO = 9;
 const RAD = Math.PI / 180;
 const GIRO = { muerto: 3, tope: 30, curva: 1.4 };
 const PEDAL = { muerto: 4, tope: 16 };
+/** En el avión se afina más: para posarlo hacen falta medias tintas. */
+const MORRO = { muerto: 2.5, tope: 21, curva: 1.25 };
 
 const lim = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const punto = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -106,4 +108,11 @@ export function leer(v: Vec, p: Postura): Volante {
   const muerto = PEDAL.muerto + Math.abs(grados) * 0.15;
   const pedal = lim((Math.abs(cabeceo) - muerto) / (PEDAL.tope - PEDAL.muerto), 0, 1);
   return { giro: Math.sign(grados) * giro || 0, pedal: Math.sign(cabeceo) * pedal || 0, grados };
+}
+/** Como el pedal, para el avión: hacia delante, positivo. */
+export function leerMorro(v: Vec, p: Postura): number {
+  const d = cambio(v, p.centro);
+  const cabeceo = punto(d, p.adelante);
+  const muerto = MORRO.muerto + Math.abs(punto(d, p.derecha)) * 0.1;
+  return Math.sign(cabeceo) * lim((Math.abs(cabeceo) - muerto) / (MORRO.tope - MORRO.muerto), 0, 1) ** MORRO.curva || 0;
 }

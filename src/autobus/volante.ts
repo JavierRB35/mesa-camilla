@@ -1,5 +1,6 @@
 /** Une los juegos de conducir con el móvil: en la tele, el plugin nativo `Volante`; en el ordenador, Vite. */
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import type { Broma } from '../avion/viaje';
 import type { Objeto } from '../carrera/objetos';
 
 /** Lo que manda el móvil, unas decenas de veces por segundo mientras conduce. */
@@ -20,15 +21,19 @@ export interface Envio {
   /** Nombre de quien lo lleva. */
   q?: string;
   /** Lo último que ha querido poner delante de quien conduce, y qué vez es. */
-  o?: Faena;
+  o?: Faena | Broma;
   k?: number;
-  /** En la carrera: cuántas veces ha tocado para lanzar. */
+  /** En la carrera y en el avión: cuántas veces ha tocado la pantalla. */
   l?: number;
 }
 
 /** Lo que pueden hacer los que miran. */
 export type Faena = 'vacas' | 'obras' | 'atasco' | 'gps';
 export const FAENAS: readonly Faena[] = ['vacas', 'obras', 'atasco', 'gps'];
+/** Lo mismo, en el avión. */
+export const BROMAS: readonly Broma[] = ['gansos', 'nube', 'viento', 'loro'];
+export const esFaena = (x: string): x is Faena => (FAENAS as readonly string[]).includes(x);
+export const esBroma = (x: string): x is Broma => (BROMAS as readonly string[]).includes(x);
 
 /** Lo que la tele cuenta a todos los móviles; vuelve en la respuesta de cada envío. */
 export interface Estado {
@@ -50,6 +55,8 @@ export interface Estado {
   d: number;
   /** Última faena atendida de cada móvil y segundos que tarda en recargar (0: no cabía). */
   o: Record<string, { k: number; s: number }>;
+  /** En el avión: que lo es, y lo que hace ahora tocar la pantalla ('' si nada). */
+  b?: string;
   /** Solo en la carrera, donde conducen todos a la vez: lo de cada móvil. */
   k?: Record<string, Piloto>;
 }
@@ -73,7 +80,7 @@ export interface Piloto {
 export function esEnvio(x: unknown): x is Envio {
   const o = x as Envio;
   const uno = (v: unknown) => typeof v === 'number' && Math.abs(v) <= 1;
-  return !!o && typeof o === 'object' && typeof o.i === 'string' && o.i.length <= 40 && Number.isInteger(o.n) && Number.isInteger(o.c) && ['hola', 'listo', 'marcha', 'para'].includes(o.e) && (o.m === 'inclina' || o.m === 'dedo') && uno(o.g) && uno(o.a) && Number.isFinite(o.r) && (o.q === undefined || (typeof o.q === 'string' && o.q.length <= 14)) && (o.o === undefined || (FAENAS.includes(o.o) && Number.isInteger(o.k))) && (o.l === undefined || Number.isInteger(o.l));
+  return !!o && typeof o === 'object' && typeof o.i === 'string' && o.i.length <= 40 && Number.isInteger(o.n) && Number.isInteger(o.c) && ['hola', 'listo', 'marcha', 'para'].includes(o.e) && (o.m === 'inclina' || o.m === 'dedo') && uno(o.g) && uno(o.a) && Number.isFinite(o.r) && (o.q === undefined || (typeof o.q === 'string' && o.q.length <= 14)) && (o.o === undefined || (typeof o.o === 'string' && (esFaena(o.o) || esBroma(o.o)) && Number.isInteger(o.k))) && (o.l === undefined || Number.isInteger(o.l));
 }
 
 interface VolantePlugin {

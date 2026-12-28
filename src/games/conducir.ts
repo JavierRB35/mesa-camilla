@@ -4,10 +4,11 @@
  */
 import type { App, Screen } from '../app';
 import fotoAutobus from '../autobus/foto-autobus.webp';
+import fotoAvion from '../avion/foto-avion.webp';
 import fotoCarrera from '../autobus/foto-carrera.webp';
 
 export interface Conducir {
-  id: 'autobus' | 'carrera';
+  id: 'autobus' | 'carrera' | 'avion';
   name: string;
   min: number;
   max: number;
@@ -36,5 +37,14 @@ export const CONDUCIR: readonly Conducir[] = [
     blurb: 'Todos a la vez, a empujones y con trampas.',
     foto: fotoCarrera,
     carga: async () => (await import('../carrera/pantalla')).carreraScreen,
+  },
+  {
+    id: 'avion',
+    name: 'El mundo sin paracaídas',
+    min: 1,
+    max: 8,
+    blurb: 'En avión por doce ciudades, con el móvil de mandos.',
+    foto: fotoAvion,
+    carga: async () => (await import('../avion/pantalla')).avionScreen,
   },
 ];

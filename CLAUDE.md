@@ -42,7 +42,7 @@ En el navegador, `window.__mesa` es la app (útil para probar pantallas sin reco
 
 ### Los juegos de conducir
 
-Van aparte (`src/games/conducir.ts`): traen su sala, no se guardan y no están en `REGISTRY` ni en `GAMES`. Mira `docs/ESPANA-SIN-FRENOS.md` y `docs/CARRERA.md`. La conducción, con la ayuda en «Poca», se queda como está: a Javi le gusta así.
+Van aparte (`src/games/conducir.ts`): traen su sala, no se guardan y no están en `REGISTRY` ni en `GAMES`. Mira `docs/ESPANA-SIN-FRENOS.md`, `docs/CARRERA.md` y `docs/AVION.md`. La conducción, con la ayuda en «Poca», se queda como está: a Javi le gusta así.
 
 ### Publica una versión
 
