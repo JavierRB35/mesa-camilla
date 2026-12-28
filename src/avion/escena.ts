@@ -103,7 +103,8 @@ export class Escena {
     e.t += dt;
     const r = w.ruta(e.s).x;
     if (e.t > (e.que === 'ovni' ? 8 : 12)) this.estampa = null;
-    if (e.que === 'avioneta') return [{ que: 'avioneta', x: r + e.lado * (150 - e.t * 26), y: w.altura(e.s) + 24, s: e.s + e.t * 38, rumbo: -e.lado * 1.1, balanceo: -e.lado * 0.1, g: 1.5 }];
+    // La avioneta cruza por delante, a distancia de leer la pancarta.
+    if (e.que === 'avioneta') return [{ que: 'avioneta', x: w.ruta(a.s).x + e.lado * (105 - e.t * 17), y: a.y + 24 + Math.sin(e.t) * 2, s: a.s + Math.max(112, 520 - e.t * 130), rumbo: -e.lado * 1.1, balanceo: -e.lado * 0.1, g: 1.5 }];
     if (e.que === 'ovni') {
       // Se acerca, se para a mirar y sale disparado.
       const huye = Math.max(0, e.t - 6);
