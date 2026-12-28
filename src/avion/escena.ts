@@ -49,13 +49,13 @@ export class Escena {
     for (const o of this.viaje.aros) {
       if (!this.ve(o.s)) continue;
       const tono = TONOS[o.tipo ?? (o.final ? 'final' : 'aro')];
-      // Al pasarlo no se mueve de su sitio: se aclara, se abre y se apaga. El que se falla se cierra.
+      // Al pasarlo no se mueve de su sitio: da un destello, se abre y se apaga. El que se falla se cierra.
       const k = o.hecho === undefined ? 0 : Math.max(0, Math.min(1, (a.s - o.s) / HASTA_CAMARA));
       const abre = o.hecho === -1 ? 1 - k * 2.5 : 1 + k * k * 1.5;
       // Se apaga antes de llegar a la cámara: pasado por el borde, taparía el avión.
       const alfa = Math.min(1, (0.7 - k) * 2.5);
       if (abre <= 0 || alfa <= 0) continue;
-      const claro = o.hecho === -1 || o.tipo === 'falso' ? 0 : Math.min(1, k * 2);
+      const claro = o.hecho === -1 || o.tipo === 'falso' ? 0 : Math.min(1, k * 6);
       l.push({ que: 'aro', x: o.x, y: o.y, s: o.s, g: o.r * abre, rumbo: w.ruta(o.s).rumbo, tinte: [0, 1, 2].map((c) => tono[c] + (HECHO[c] - tono[c]) * claro) as [number, number, number], alfa });
     }
     return l;

@@ -1,6 +1,6 @@
 /* El juego del avión: lo del autobús y, además, la diana del GPS, el viaje arriba y el telón entre escenas. */
 .avion .cortina { position: absolute; inset: 0; background: #14233f; opacity: 0; pointer-events: none; }
-.avion .panel.sala { width: 1500px; gap: 16px; }
+.avion .panel.sala { width: 1728px; gap: 16px; }
 .avion .panel.sala .abajo { gap: 18px 24px; }
 .avion .gps { width: 560px; grid-template-columns: 130px 1fr; background: rgba(20, 35, 63, .88); }
 .avion .gps svg { width: 130px; height: 130px; }

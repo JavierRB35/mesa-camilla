@@ -209,7 +209,7 @@ export function avionScreen(app: App): Screen {
   const pintaLista = () => {
     if (fase !== 'espera') return;
     const l = [...jugadores.values()].filter((j) => j.id !== FLECHAS);
-    setText(lista, l.map((j) => `${j.nombre}${j.envio?.e === 'listo' ? ' ✓' : ''}`).join(' · '));
+    setText(lista, l.map((j) => `${j.nombre}${j.envio?.e === 'listo' ? '\u00a0✓' : ''}`).join(' · '));
     setText(estado, l.length ? `${l.length === 1 ? 'Un móvil dentro' : `${l.length} móviles dentro`}. ${l.length < MAX_JUGADORES ? 'Pueden entrar más.' : 'Ya no caben más.'}` : esperando());
     if (empezar.disabled !== !l.length) {
       empezar.disabled = !l.length;
@@ -235,7 +235,7 @@ export function avionScreen(app: App): Screen {
       h('p', { class: 'reglas' }, 'Por turnos: despega, pasa por los aros, aguanta lo que venga y aterriza con suavidad. Los pasajeros contentos valen doble. Los que miran le mandan gansos, nubes y un loro.'),
       ajuste.que,
       lista,
-      h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => ronda([FLECHAS]), { cls: 'sec' }), ajuste.b, alterna(CUAL, [['', 'Viaje: sorpresa'], ...VIAJES.map((v) => [claveDe(v), `Viaje: ${tituloDe(v)}`] as const)]), alterna(DIRECTO, [['', 'Con escala: 3 minutos'], ['si', 'Directo: minuto y medio']]), alterna(REVES, [['', 'Subir y bajar: normal'], ['si', 'Subir y bajar: al revés']])),
+      h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => ronda([FLECHAS]), { cls: 'sec' }), ajuste.b, alterna(REVES, [['', 'Subir y bajar: normal'], ['si', 'Subir y bajar: al revés']]), alterna(CUAL, [['', 'Viaje: sorpresa'], ...VIAJES.map((v) => [claveDe(v), tituloDe(v)] as const)]), alterna(DIRECTO, [['', 'Con escala: 3 min'], ['si', 'Directo: 1,5 min']])),
     );
     ensena();
     pintaLista();
@@ -545,6 +545,8 @@ export function avionScreen(app: App): Screen {
         play('door');
         break;
       case 'puntos':
+        // El marcador, a la vez que el aro.
+        reparto = 0;
         if (x.n < 0) {
           setText(resta, `−${-x.n}`);
           quitaResta = antes + 1800;

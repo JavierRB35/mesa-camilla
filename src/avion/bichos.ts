@@ -347,11 +347,11 @@ export const polizon = (que: Polizon): Malla => POLIZONES[que]();
 /** Aro del GPS: tumbado de frente, de radio 1 y grueso. */
 export function aro(): Malla {
   const m = new Malla(700);
-  const [N, K, R, r] = [18, 4, 1, 0.055];
+  const [N, K, R, r] = [36, 4, 1, 0.055];
   const p = (i: number, j: number): V => {
     const [a, b] = [(i / N) * 6.2832, (j / K) * 6.2832];
     return [Math.cos(a) * (R + Math.cos(b) * r), Math.sin(a) * (R + Math.cos(b) * r), Math.sin(b) * r];
   };
-  for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) m.cuad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), [255, 255, 255], i % 2 ? 1 : 0.86);
+  for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) m.cuad(p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1), [255, 255, 255], i % 4 < 2 ? 1 : 0.86);
   return m;
 }

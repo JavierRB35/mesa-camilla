@@ -69,6 +69,9 @@ En el móvil, `movil/avion.ts`. Usa la misma página que el autobús y la carrer
 
 ## Qué falta
 
-- Medirlo en la Xiaomi. En cada fotograma pinta entre 110 y 180 piezas y de 24.000 a 42.000 vértices, más que el autobús. Si va lento, baja la resolución él solo, como los otros. Al pausar se ve lo medido.
 - Probarlo con móviles de verdad, también iPhone, y con varias personas.
 - Que Javi diga cómo se vuela y qué nombre le pone.
+
+## Medido en la Xiaomi
+
+Con la 1.50.1, en dos viajes enteros: entre 0,84 % y 3,18 % de fotogramas lentos por tramo. Lo peor, el último tramo a Nueva York y la llegada a El Cairo. Memoria, de 153 a 182 MB. En reposo, 0 fotogramas.
