@@ -53,6 +53,27 @@ describe('Pensión completa: tres categorías', () => {
     expect(mean[2]).toBeLessThan(1250);
     expect(full(MARBELLA)).toBe(1200);
   });
+  it('con las noches caras: un 50 % más con el hotel terminado y mucho más a medio hacer', () => {
+    TOWNS.forEach((_, t) => {
+      const w = TOWNS[t].kind === 'p' ? summer : winter;
+      const times = [0, 1, 2, 3, 4].map((k) => night({ ...w, dear: true }, t, k) / night(w, t, k));
+      expect(times[4]).toBeCloseTo(1.5, 1);
+      expect(Math.min(...times)).toBeGreaterThan(1.4);
+      for (const k of [0, 1, 2]) expect(times[k]).toBeGreaterThan(1.8);
+      // La última estrella sigue siendo el salto grande.
+      const jump = [1, 2, 3, 4].map((k) => night({ ...w, dear: true }, t, k) - night({ ...w, dear: true }, t, k - 1));
+      expect(Math.max(...jump)).toBe(jump[3]);
+    });
+    expect(night({ ...summer, dear: true }, MARBELLA, 4)).toBe(1800);
+  });
+  it('con las noches caras hay más dinero, y las partidas guardadas siguen con lo suyo', () => {
+    const o = { laps: 3, partners: false, race: true, plus: true, perNight: true, doors: true };
+    expect(create(3, { ...o, dear: true }, 3).cash).toEqual([12000, 13500, 15000]);
+    expect(create(3, o, 3).cash).toEqual([8000, 9500, 11000]);
+    const paid = (s: HState) => { const r = landOn({ ...s, pos: [30, 0, 0] }, 2); const x = r.log.find((q) => q.t === 'salary'); return x?.t === 'salary' ? x.k - (x.help ? 600 : 0) : 0; };
+    expect(paid(fresh(3, { dear: true }))).toBe(2400);
+    expect(paid(fresh(3))).toBe(1200);
+  });
   it('de verano a invierno hay menos distancia que antes', () => {
     expect(night(summer, MARBELLA, 4) / night(winter, MARBELLA, 4)).toBeCloseTo(1.5, 1);
   });

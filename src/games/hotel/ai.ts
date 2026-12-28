@@ -1,6 +1,6 @@
 /** Los rivales del Hotel: cuentas y un poco de azar, en tres niveles (paseo, tertulia y maestro). */
 import type { Level } from '../../core/players';
-import { act, alive, bankPrice, bill, bribes, buildable, buildShare, canBuild, canCard, canScoop, coastBribe, greasable, cheapShare, doorsFor, doorShare, doorsOf, hostOf, tens, topPurse, sellable, upkeep, finale, halfPrice, holds, invested, isOut, LAP_ROUNDS, MAX_STARS, pending, PER_STAR, r10, ROUTES, routeOf, rulings, SALARY, scale, soleOf, STAYS, TOWNS, townsOf, SQUARES, usual, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
+import { act, alive, backs, bankLends, bankPrice, bill, canOwe, BANK_RATE, lenders, LOANS, pledged, quota, rescues, night, type Bank, bribes, buildable, buildShare, canBuild, canCard, canScoop, coastBribe, greasable, cheapShare, doorsFor, doorShare, doorsOf, hostOf, tens, topPurse, sellable, upkeep, finale, halfPrice, holds, invested, isOut, LAP_ROUNDS, MAX_STARS, pending, PER_STAR, r10, ROUTES, routeOf, rulings, SALARY, scale, soleOf, STAYS, TOWNS, townsOf, SQUARES, usual, WEDDING_MIN, worth, type Act, type HState, type Offer } from './rules';
 
 /** Lo que puede doler la próxima noche: la media de lo que cobran los demás. */
 function threat(s: HState, i: number): number {
@@ -107,6 +107,53 @@ function wantDoor(s: HState, i: number, lvl: Level, rnd: () => number): Act {
   return gain(best.town) > doorShare(s, best.town) * 0.4 ? { t: 'door', ...best } : none;
 }
 
+/** Cuántas veces lo que puede doler una tirada quiere llevar encima. */
+const CUSHION = 8;
+/** El aval que menos le duele perder. */
+const pawn = (s: HState, i: number, k = 0): number => backs(s, i, k).sort((a, b) => invested(s, a) - invested(s, b))[0];
+/** Pide dinero cuando una buena obra lo dejaría temblando: al banco o, si hay alguien con dinero de sobra, a él. */
+function wantLoan(s: HState, i: number, lvl: Level, rnd: () => number): Act | null {
+  if (!canOwe(s, i) || rnd() > { paseo: 0.05, tertulia: 0.35, maestro: 0.5 }[lvl]) return null;
+  const keep = reserve(s, i, lvl);
+  const cost = (t: number) => buildShare(s, t);
+  const works = townsOf(s, i).filter((t) => s.stars[t] < MAX_STARS && s.half[t] < 0 && s.works !== t);
+  const gain = (t: number) => (usual(s, t, s.stars[t] + 1) - usual(s, t)) * spots(s, t);
+  const best = works.sort((a, b) => gain(b) - gain(a))[0];
+  // También como colchón: con poco dinero y muchos hoteles caros por ahí, la próxima cuenta le haría malvender.
+  const short = best !== undefined && s.cash[i] - cost(best) < keep;
+  if (lvl !== 'paseo' && !short && s.cash[i] >= threat(s, i) * CUSHION) return null;
+  const k = LOANS.find((x) => s.cash[i] + x - (short && best !== undefined ? cost(best) : 0) >= keep) ?? LOANS[LOANS.length - 1];
+  const b = s.bank as Bank;
+  const rich = lenders(s, i, k).filter((j) => s.cash[j] >= k * 2 && !b.snubs.some(([f, t, r]) => f === i && t === j && s.round - r < 5));
+  if (!b.asked && rich.length && (b.bad[i] || rnd() < 0.5)) return { t: 'borrow', from: rich[Math.floor(rnd() * rich.length)], k, town: pawn(s, i) };
+  // Si ningún aval da para tanto, algo menos.
+  const less = [...LOANS].reverse().find((x) => x <= k && bankLends(s, i, x));
+  return less ? { t: 'borrow', from: -1, k: less, town: pawn(s, i, less) } : null;
+}
+/** Con qué interés presta: por debajo del banco, para que no se vaya a él; si el banco ya no le fía, aprieta. */
+function usury(s: HState, i: number, lvl: Level, rnd: () => number): number {
+  const p = s.bank?.plea;
+  if (!p || s.cash[i] - p.k < reserve(s, i, lvl)) return 0;
+  if (lvl === 'paseo') return rnd() < 0.3 ? 0 : 10 + Math.floor(rnd() * 5) * 10;
+  // A quien va ganando no se le echa una mano.
+  if (lvl === 'maestro' && Math.max(...alive(s).map((j) => worth(s, j))) === worth(s, p.from)) return 0;
+  return s.bank?.bad[p.from] ? 50 + Math.floor(rnd() * 6) * 10 : 20;
+}
+/** ¿Firma? Más de lo que cobra el banco, solo si el banco no le fía. */
+function signs(s: HState, i: number, lvl: Level, rnd: () => number): boolean {
+  const pct = s.bank?.plea?.pct ?? 100;
+  if (lvl === 'paseo') return rnd() < 0.7;
+  return pct <= (bankLends(s, i) ? 20 : 70);
+}
+/** No le llega para la cuenta: el banco le presta lo justo; malvender sale peor. */
+function rescue(s: HState, i: number, lvl: Level, rnd: () => number): Act {
+  const due = night(s, s.town) * (s.bank?.short?.nights ?? 1);
+  const can = rescues(s, i, due);
+  // Que quede algo para el primer plazo.
+  const k = can.find((x) => s.cash[i] + x - due >= quota(x, BANK_RATE)) ?? can[can.length - 1] ?? 0;
+  return { t: 'rescue', k: lvl === 'paseo' && rnd() < 0.3 ? 0 : k, town: k ? pawn(s, i, k) : -1 };
+}
+
 /** De vez en cuando propone un trato: comprar un pueblo o cambiarlo por otro que al rival le haga ruta. */
 function wantTrade(s: HState, i: number, lvl: Level, rnd: () => number): Offer | null {
   if (lvl === 'paseo' || s.done || s.offered || rnd() > (s.plus ? 0.5 : 0.12) || (s.plus ? left(s) < 3 : late(s))) return null;
@@ -127,9 +174,10 @@ function wantTrade(s: HState, i: number, lvl: Level, rnd: () => number): Offer |
   for (let j = 0; j < s.n; j++) {
     if (j === i || isOut(s, j)) continue;
     for (const get of soleOf(s, j)) {
+      if (pledged(s, get)) continue;
       // Solo pide lo que le hace ruta, y no insiste con lo que le acaban de negar.
       if (!mates(s, i, get) || s.refused?.some(([a, t, r]) => a === i && t === get && s.round - r < 4)) continue;
-      for (const give of [null, ...soleOf(s, i).filter((t) => routeOf[t] !== routeOf[get])]) {
+      for (const give of [null, ...soleOf(s, i).filter((t) => routeOf[t] !== routeOf[get] && !pledged(s, t))]) {
         const lose = worthTo(s, j, get) * 1.18;
         const cash = Math.ceil((lose - (give === null ? 0 : worthTo(s, j, give))) / 10) * 10;
         if (cash > spare || -cash > s.cash[j] - 100) continue;
@@ -209,7 +257,7 @@ function bribe(s: HState, i: number, lvl: Level, rnd: () => number): number {
 }
 
 function bid(s: HState, i: number, lvl: Level, rnd: () => number): number {
-  if (s.lot) return bidLot(s, i, lvl, rnd);
+  if (s.lot || s.bank?.hammer) return bidLot(s, i, lvl, rnd);
   const p = TOWNS[s.town].price * (1 + 0.15 * (lvl === 'paseo' ? 0 : mates(s, i, s.town)));
   const want = lvl === 'maestro' ? p * (0.75 + rnd() * (late(s) ? 0.2 : 0.35)) : lvl === 'tertulia' ? p * (0.5 + rnd() * 0.55) : p * (0.2 + rnd() * 0.8);
   const k = Math.floor(Math.min(want, s.cash[i] - reserve(s, i, lvl) / 2) / 10) * 10;
@@ -261,6 +309,8 @@ export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act
     case 'turn': {
       if (canScoop(s, i) && s.cash[i] - TOWNS[s.dirty!.tip!.town].price >= reserve(s, i, lvl) * 0.5 && rnd() < 0.8) return { t: 'scoop' };
       if (!s.done && !isOut(s, i)) {
+        const loan = wantLoan(s, i, lvl, rnd);
+        if (loan) return loan;
         const t = wantBuild(s, i, lvl, rnd);
         // De vez en cuando va a ver al concejal en vez de llamar a los albañiles.
         if (t?.t === 'build' && (s.works ?? -1) < 0 && greasable(s, i).includes(t.town) && rnd() < GREASE[lvl]) return { t: 'grease', town: t.town };
@@ -285,6 +335,12 @@ export function decide(s: HState, i: number, lvl: Level, rnd: () => number): Act
       return wantDoor(s, i, lvl, rnd);
     case 'nights':
       return { t: 'nights', ...(wantCard(s, i, lvl, rnd) ? { card: true } : {}) };
+    case 'credit':
+      return { t: 'lend', pct: usury(s, i, lvl, rnd) };
+    case 'terms':
+      return { t: 'accept', yes: signs(s, i, lvl, rnd) };
+    case 'short':
+      return rescue(s, i, lvl, rnd);
     case 'sell':
       return { t: 'sell', yes: sells(s, i, lvl, rnd) };
     case 'bribe':
