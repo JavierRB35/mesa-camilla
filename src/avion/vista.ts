@@ -685,7 +685,7 @@ export class Vista extends Lienzo {
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     let px = h * 0.72;
-    do c.font = `800 ${px}px Nunito, system-ui, sans-serif`;
+    do c.font = `700 ${px}px "Atkinson Hyperlegible", sans-serif`;
     while (c.measureText(texto).width > w * 0.94 && (px -= 4) > 20);
     c.fillText(texto, w / 2, h * 0.54);
     return this.textura(l, en);

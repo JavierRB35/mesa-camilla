@@ -282,4 +282,4 @@ Reglas aceptadas por Javi el 28-12-2026, con el nombre elegido por él y una pet
 - **Tele:** el reloj avanza cada 200 ms pero solo toca lo que cambia (en un turno sin sucesos, una vez por segundo). Sin animaciones infinitas. Con la pausa se para todo.
 - **Móvil sin conexión:** cuando la mesa lo nota (unos 30 s sin contestar), no le llegan avisos, no se piden los suyos y no se le espera.
 - **Guardado:** al cambiar de fase y al pausar, no en cada aviso.
-- **Pruebas:** `tests/aeropuerto.test.ts`. Falta medir en la Xiaomi y probar con móviles de verdad.
+- **Pruebas:** `tests/aeropuerto.test.ts`. Medido en la Xiaomi (1.50.1), una partida entera: 3,37 % de fotogramas lentos y 202 MB. Falta probar con móviles de verdad.

@@ -1,6 +1,6 @@
 # El mundo sin paracaídas
 
-Idea de Javi (28-12-2026): con la misma mecánica del autobús, un avión que recoge y lleva pasajeros por el mundo, con despegues, aterrizajes, GPS, niebla, vientos, vuelos tranquilos, secuestros y situaciones que den risa y nervios. Está en el inicio, en «Al volante». **El nombre es provisional.**
+Idea de Javi (28-12-2026): con la misma mecánica del autobús, un avión que recoge y lleva pasajeros por el mundo, con despegues, aterrizajes, GPS, niebla, vientos, vuelos tranquilos, secuestros y situaciones que den risa y nervios. Está en el inicio, en «Al volante».
 
 ## Cómo se juega
 
@@ -74,4 +74,4 @@ En el móvil, `movil/avion.ts`. Usa la misma página que el autobús y la carrer
 
 ## Medido en la Xiaomi
 
-Con la 1.50.1, en dos viajes enteros: entre 0,84 % y 3,18 % de fotogramas lentos por tramo. Lo peor, el último tramo a Nueva York y la llegada a El Cairo. Memoria, de 153 a 182 MB. En reposo, 0 fotogramas.
+Con la 1.50.1, en dos viajes enteros: entre 0,84 % y 3,18 % de fotogramas lentos por tramo. Lo peor, el último tramo a Nueva York y la llegada a El Cairo. Memoria, de 153 a 182 MB. En reposo, 0 fotogramas. Con la 1.50.3: entre 0,53 % y 2,09 %, y de 167 a 174 MB.

@@ -75,8 +75,9 @@ Con el mando: «Solo con las flechas». Izquierda y derecha giran, OK lanza o em
 - El móvil manda la posición unas 30 veces por segundo, y casi nada si no se mueve: pueden ser ocho a la vez.
 - `tests/carrera.test.ts` corre carreras enteras. En las simuladas de seis duran de 86 a 105 segundos, y en cada una salen por la valla dos o tres.
 
+En la Xiaomi, dentro de La Mesa Camilla (1.48.0): 0,47 % de fotogramas lentos.
+
 ## Sin comprobar
 
-- La fluidez en la Xiaomi dentro de La Mesa Camilla. En la aplicación aparte (`2217daf`): 0,69 % de fotogramas lentos.
 - Varias personas con móviles de verdad: si el giro resulta cómodo y si se distingue cada uno desde el sofá.
 - Un iPhone.
