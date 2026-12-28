@@ -286,13 +286,15 @@ function sala(): void {
       ? 'Mira que el móvil siga en el wifi de casa.'
       : otra ? otra.texto
       : toca
-        ? `${esAvion() ? forma!.vuelo : forma!.consejo} ${tele!.s ? `${f === 'pausa' ? 'Sigues' : 'Arrancas'} en ${tele!.s}…` : `Toca la pantalla para ${f === 'pausa' ? 'seguir' : 'arrancar'}.`}`
+        ? `${esAvion() ? forma!.vuelo : forma!.consejo} ${tele!.s ? `${f === 'pausa' ? 'Sigues' : esAvion() ? 'Sales' : 'Arrancas'} en ${tele!.s}…` : `Toca la pantalla para ${f === 'pausa' ? 'seguir' : esAvion() ? 'salir' : 'arrancar'}.`}`
         : f === 'final'
           ? 'Para repetir, «Otra vez» en la tele.'
           : f && f !== 'espera' ? (puntos === undefined ? 'Mira la tele, que luego vas tú.' : `Tú ya tienes ${puntos}. A ver si te gana.`) : 'Cuando estéis todos, «Empezar» en la tele.';
     vuelve.style.display = perdido() && mesa ? '' : 'none';
-    if (antes === titulo + texto) return;
-    antes = titulo + texto;
+    // También cambia el dibujo: al entrar aún no se sabe qué juego hay en la tele.
+    const nuevo = `${esAvion()} ${titulo}${texto}`;
+    if (antes === nuevo) return;
+    antes = nuevo;
     // En la carrera, un marco del color de su cacharro.
     const suyo = tele?.k?.[id];
     const marco = suyo ? `inset 0 0 0 14px ${color(suyo.c)}` : '';
@@ -524,7 +526,7 @@ async function inclinando(como?: 'otra vez' | 'solo'): Promise<void> {
       paso(MOVIL(''), 'Bien. Vuelve al centro', '');
       alMover = (x) => {
         if (inclinado(x, centro) > VUELTO) return;
-        paso(MOVIL(FLECHA(0)), 'Inclínalo hacia delante', 'Como si lo volcaras hacia la tele. Así se acelera.');
+        paso(MOVIL(FLECHA(0)), 'Inclínalo hacia delante', `Como si lo volcaras hacia la tele. Así se ${esAvion() ? 'mueve el morro' : 'acelera'}.`);
         alMover = (a) => {
           if (!esAdelante(a, centro, d)) return;
           hecho();
@@ -653,13 +655,13 @@ function inicio(aviso = ''): void {
     el(
       'section',
       'hoja',
-      el('h1', '', 'Tu móvil es el volante'),
+      el('h1', '', 'Tu móvil es el mando'),
       mal,
       campo,
-      boton('Conducir inclinando el móvil', '', con(() => void (window.isSecureContext ? inclinando() : explica()))),
+      boton('Inclinando el móvil', '', con(() => void (window.isSecureContext ? inclinando() : explica()))),
       ...(guardada() ? [boton('Enseñar otra vez los gestos', 'sec', con(() => void inclinando('otra vez')))] : []),
-      boton('Con los dedos en la pantalla', 'sec', con(() => void conDedo())),
-      el('p', 'nota', 'Vale para todos los juegos de «Al volante»: el autobús, la carrera y el avión. Se juega mirando la tele.'),
+      boton('Con los dedos', 'sec', con(() => void conDedo())),
+      el('p', 'nota', 'Vale para el autobús, la carrera y el avión. Se juega mirando la tele.'),
     ),
   );
 }

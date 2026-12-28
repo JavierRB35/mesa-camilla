@@ -97,7 +97,8 @@ export function avionScreen(app: App): Screen {
   let viaje!: Viaje;
   let escena!: Escena;
   let medidas = new Medidas();
-  let frases = new Frases();
+  /** Las mismas barajas toda la sesión: en la ronda siguiente no vuelven a empezar. */
+  const frases = new Frases();
   let golpes = 0;
   let vibra = 0;
   let cerrar: (() => void) | null = null;
@@ -248,9 +249,17 @@ export function avionScreen(app: App): Screen {
     ruta = otroViaje();
     grano = semilla();
     nhora++;
-    frases = new Frases();
     anuncia();
   }
+
+  /** Un OK de más al cambiar de panel no hace nada: no se salta a nadie ni empieza otra ronda. */
+  const sinQuerer = (ms: number) => {
+    let desde = performance.now() + ms;
+    return (hace: () => void) => () => {
+      if (performance.now() > desde) return hace();
+      desde = Math.max(desde, performance.now() + 1000);
+    };
+  };
 
   const enPuntos = (j: Jugador) => (j.hecho!.puntos === 1 ? '1 punto' : `${j.hecho!.puntos} puntos`);
   const cifras = (j: Jugador) => {
@@ -309,6 +318,7 @@ export function avionScreen(app: App): Screen {
     gastada = j.envio?.c ?? -1;
     leido = antesDe ? performance.now() + LEER_MS : 0;
     nueva();
+    const sin = sinQuerer(1500);
     panel.className = 'panel paper corto';
     panel.replaceChildren(
       ...(antesDe ? resultado(antesDe) : []),
@@ -316,7 +326,7 @@ export function avionScreen(app: App): Screen {
       h('p', { class: 'destino' }, itinerario()),
       ...(antesDe ? [] : [h('p', { class: 'reglas' }, comoSeVuela(j))]),
       h('p', { class: 'toca' }),
-      h('div', { class: 'abajo' }, ...(conFlechas() ? [button('Salir ya', () => arranca()), button('Volver', () => espera(), { cls: 'sec' })] : [button('Saltar su turno', () => siguiente(), { cls: 'sec' })])),
+      h('div', { class: 'abajo' }, ...(conFlechas() ? [button('Salir ya', () => arranca()), button('Volver', () => espera(), { cls: 'sec' })] : [button('Saltar su turno', sin(() => siguiente()), { cls: 'sec' })])),
     );
     ensena();
     cuentaAtras(antesDe ? LEER_MS / 1000 : SALE);
@@ -330,7 +340,7 @@ export function avionScreen(app: App): Screen {
     // El último también ve lo suyo antes de saber quién gana.
     fase = 'final';
     panel.className = 'panel paper corto';
-    panel.replaceChildren(...resultado(antesDe), h('div', { class: 'abajo' }, button('Ver quién gana', () => final())));
+    panel.replaceChildren(...resultado(antesDe), h('div', { class: 'abajo' }, button('Ver quién gana', sinQuerer(1500)(() => final()))));
     ensena();
     relevo = window.setTimeout(() => final(), LEER_MS + 2000);
   }
@@ -338,12 +348,7 @@ export function avionScreen(app: App): Screen {
   function final(): void {
     clearTimeout(relevo);
     fase = 'final';
-    // Un OK de más al pasar de panel no empieza otra ronda.
-    let desde = performance.now() + 3000;
-    const sin = (hace: () => void) => () => {
-      if (performance.now() > desde) return hace();
-      desde = Math.max(desde, performance.now() + 1000);
-    };
+    const sin = sinQuerer(3000);
     const l = orden.map((id) => jugadores.get(id)!).filter((j) => j?.hecho).sort((a, b) => b.hecho!.puntos - a.hecho!.puntos || b.hecho!.contentos - a.hecho!.contentos);
     if (!l.length) return espera();
     const primeros = l.filter((j) => j.hecho!.puntos === l[0].hecho!.puntos && j.hecho!.contentos === l[0].hecho!.contentos);
@@ -421,7 +426,8 @@ export function avionScreen(app: App): Screen {
     escena = new Escena(viaje);
     dicha = false;
     quitaResta = quitaRotulo = 0;
-    ciudades.replaceChildren(...ruta.map((c) => h('span', {}, CIUDADES[c].nombre)));
+    // En la raya, el nombre de andar por casa: «Río de Janeiro» no cabe junto a «Nueva York».
+    ciudades.replaceChildren(...ruta.map((c) => h('span', {}, CIUDADES[c].nombre.replace(' de Janeiro', ''))));
     vista.pancarta('');
   }
 
@@ -629,7 +635,7 @@ export function avionScreen(app: App): Screen {
   function cifra(): void {
     const { a, w } = viaje;
     setText(kmh, String(Math.round((a.v * 7.5) / 5) * 5));
-    setText(metros, String(Math.max(0, Math.round(a.y - SUELO_PISTA - 4) * 10)));
+    setText(metros, conPuntos(Math.max(0, Math.round(a.y - SUELO_PISTA - 4) * 10)));
     const o = viaje.sigue();
     const baja = viaje.t > -620;
     // Al final ya no quedan aros: la diana lleva a la pista.
