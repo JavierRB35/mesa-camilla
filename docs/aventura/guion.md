@@ -1,19 +1,9 @@
 # Juego Total · La Mesa Camilla y el robo de los 52 domingos
 
-**Guion íntegro de aventura cooperativa para televisión** · 1–6 personas · 8–80 años · 8 capítulos · 120 minutos previstos · Guardado por capítulo.
+**Propuesta narrativa para revisión · Apartados 1 a 4**  
+Aventura cooperativa para televisión · 1–6 personas · 8–80 años · 8 capítulos · 120 minutos previstos · Guardado por capítulo.
 
-Este documento reúne la propuesta aprobada y el acceso al guion. Contiene la solución del misterio. Para leerlo en orden de juego, empezar por [Anselmo ha perdido las llaves](juego-total/01.md). Es documentación de diseño. El viaje todavía no forma parte de una versión jugable.
-
-| Lectura | Contenido |
-| --- | --- |
-| 1–4 | Títulos, verdad, personajes y mapa, en esta página |
-| [5 · Dirección de la partida](juego-total/direccion.md) | Reparto de cuadernos, ayudas, mandos, ritmo y guardado |
-| 5 · Guion por capítulos | [1 · El cajón](juego-total/01.md) · [2 · El vuelo](juego-total/02.md) · [3 · El hotel](juego-total/03.md) · [4 · La cochera](juego-total/04.md) · [5 · La carrera](juego-total/05.md) · [6 · El taller](juego-total/06.md) · [7 · El regreso](juego-total/07.md) · [8 · La mesa](juego-total/08.md) |
-| 6 · Fichas y tres ayudas por prueba | [Capítulos 1–2](juego-total/fichas-12.md) · [3–4](juego-total/fichas-34.md) · [5–6](juego-total/fichas-56.md) · [7–8](juego-total/fichas-78.md) · [El juego 53](juego-total/secreto.md) |
-| [7 · Tabla de pistas](juego-total/pruebas.md) | Origen, uso, valor probatorio y coartadas |
-| [8 · Los cuatro finales](juego-total/finales.md) | Decisión, diálogos, prueba secreta y álbum |
-| [9 · Humor](juego-total/humor.md) | Diez situaciones y treinta frases de reserva |
-| [10 · Repaso final](juego-total/repaso.md) | Soluciones, continuidad, recorrido en solitario y validación pendiente en equipo real |
+> Este documento revela el truco del robo y la identidad del culpable. Los nombres de los capítulos son de trabajo. En pantalla, «La consigna» y «El circuito de los Carteros» evitan adelantar los giros de los capítulos 3 y 5.
 
 ## 1. Tres títulos y un resumen
 
@@ -35,7 +25,7 @@ Hace cincuenta años, la abuela Amparo y seis amigos fundaron una sociedad secre
 
 **Que nadie se quedara sin jugar un domingo por no tener con quién hacerlo.**
 
-Contactaron por carta y radio con familias y pequeños clubes de distintos lugares del mundo. Cada uno inventó un juego y bordó su tablero sobre un cuadrado de tela. Amparo reunió los 52 cuadrados y confeccionó un enorme mantel. Un juego diferente para cada domingo del año.
+Contactaron por carta y radio con familias y pequeños clubes de distintos lugares del mundo. Cada grupo inventó un juego y bordó su tablero sobre un cuadrado de tela. Amparo reunió los 52 cuadrados y confeccionó un enorme mantel. Un juego diferente para cada domingo del año.
 
 Las instrucciones se escribieron mediante un alfabeto de símbolos inventado por la Orden. La clave para interpretarlos quedó custodiada en una antigua estafeta, al otro lado del desierto de los Faroles. Para proteger el mantel y sus secretos, la Orden construyó una sucesión de cerraduras que únicamente podían abrirse jugando.
 
@@ -43,7 +33,7 @@ Durante décadas, aquellas partidas aparentemente inocentes de la abuela, Remedi
 
 ### El motivo del viaje
 
-Ha llegado el cincuentenario. Antes de morir, Amparo dejó grabadas las instrucciones para que su familia realizara el último recorrido de la Orden, recuperase la clave y compartiese los 52 juegos con todas las familias participantes. La celebración tendrá lugar el domingo por la tarde. La aventura comienza el viernes.
+Ha llegado el cincuentenario. Antes de morir, Amparo dejó grabadas las instrucciones para que su familia realizara el último recorrido de la Orden, recuperase la clave y compartiese los 52 juegos con todas las familias participantes. El mantel debe viajar hasta la estafeta. Allí se guarda la única llave del estuche de transporte, junto con la clave de los símbolos. La celebración tendrá lugar el domingo por la tarde. La aventura comienza el viernes.
 
 Existe, sin embargo, un problema que Amparo había previsto perfectamente. Don Anselmo ha perdido las llaves.
 
@@ -72,7 +62,7 @@ En el primer capítulo, el mantel aparece colgado verticalmente en un expositor 
 4. El cilindro se retira, se introduce en un estuche y se precinta.
 5. La prima Lola fotografía la ceremonia.
 
-Modesto ha encargado una modificación clandestina del mecanismo. Un segundo rodillo oculto en la parte superior recoge el mantel detrás del retrato. El cilindro inferior ya contiene otra cosa.
+Modesto ha encargado una modificación clandestina del mecanismo. El retrato tiene su propio eje. Un pasador desvía la manivela a un segundo rodillo oculto en la parte superior. Este recoge el mantel detrás del retrato. La esquina inferior queda asomando por la ranura de arriba. La manivela mueve también un anillo exterior del cilindro inferior. A través de la ventanilla parece que el cilindro gira. Dentro ya hay otra cosa.
 
 **Una sábana bajera de noventa.**
 
@@ -96,7 +86,7 @@ Al abrir el estuche en el capítulo cinco aparece la sábana. Comienza una inves
 
 Hasta que, en el capítulo siete, la familia vuelve a examinar la fotografía de la ceremonia. En el primer capítulo, todos habían hecho bromas sobre un pequeño lazo que parecía adornar el moño de la abuela. Ahora saben que ese lazo es un remiendo en forma de golondrina, confeccionado por Remedios en una esquina del mantel.
 
-**El mantel ya estaba enrollado detrás del retrato antes de que salieran de casa.** La primera fotografía de la aventura contenía la prueba del robo.
+**El mantel ya estaba enrollado detrás del retrato antes de que salieran de casa.** La primera fotografía de la aventura contenía la prueba del robo. Las tres puntadas desiguales del remiendo permiten cotejar la esquina con la imagen anterior al embalaje.
 
 ### La deducción final
 
@@ -148,7 +138,7 @@ Además, Amparo dejó preparada una sorpresa que ni siquiera conocen los miembro
 
 **Carácter.** Curiosa, impulsiva y convencida de que prácticamente todo el mundo oculta algo.
 
-**Secreto.** Durante la ceremonia dejó activada la fotografía automática porque Anselmo siempre salía con los ojos cerrados. Su cámara, que permanece en el salón, conserva toda la secuencia del robo.
+**Secreto.** Antes de que empezara la ceremonia dejó activada la fotografía automática porque Anselmo siempre salía con los ojos cerrados. Su cámara, que permanece en el salón, conserva toda la secuencia del robo.
 
 - «Un momento, que esto luego hay que enseñarlo.»
 - «Yo no quiero meter cizaña, pero tengo una fotografía.»
@@ -216,19 +206,21 @@ Además, Amparo dejó preparada una sorpresa que ni siquiera conocen los miembro
 
 ## 4. Mapa de capítulos
 
-La aventura transcurre durante un único fin de semana. Comienza y termina en el mismo salón. Los escenarios exteriores, los lugares, las instituciones y los acontecimientos de la Orden son ficticios.
+La aventura transcurre durante un único fin de semana. Comienza y termina en el mismo salón. Puerto Azafrán, Las Tres Sombras, el desierto de los Faroles, las instituciones, las fechas relativas y los acontecimientos de la Orden son ficticios. El alfabeto será propio.
 
 | Capítulo | Lugar y objetivo | Juegos utilizados | Min | Descubrimiento |
 | --- | --- | --- | ---: | --- |
-| [1. Anselmo ha perdido las llaves](juego-total/01.md) | Salón de la abuela. Descubrir el cajón y preparar la expedición. | Veo veo, dominó, dibujar a ciegas | 15 | Existencia de la Orden, medio mapa, billete, ficha y fotografía de la ceremonia. |
-| [2. Atención, pasajeros](juego-total/02.md) | Aeropuerto y vuelo a Puerto Azafrán. Recuperar la documentación del viaje. | Aeropuerto con prisas, palabras partidas, avión con aros, viento, niebla y aterrizaje | 14 | El billete de Amparo nunca fue utilizado. El precinto está intacto. |
-| [3. El huésped de dos centímetros](juego-total/03.md) | Hotel Mirador de Puerto Azafrán. Acceder a la antigua consigna. | Hoteles con pujas e inspector, sopa de letras con jeroglíficos I, la cuenta de la vieja | 16 | El equipaje registrado a nombre de Amparo tenía dos centímetros de grosor. Aparece la ruta del autobús. |
-| [4. Próxima parada, ninguna](juego-total/04.md) | Desierto de los Faroles y pueblo de Las Tres Sombras. Localizar la antigua cochera. | Autobús con GPS y desvíos, escoba, qué ha cambiado | 15 | Primer gran giro. La abuela de cartón y la verdadera misión de la Orden. |
-| [5. Una carrera por una sábana](juego-total/05.md) | Circuito de los Carteros y estafeta del desierto. Recuperar la clave del mantel. | Carrera de cacharros, hundir la flota, sopa de letras con jeroglíficos II | 16 | Segunda mitad del mapa, clave de los símbolos y desaparición del mantel. |
-| [6. Una mentira de cada tres](juego-total/06.md) | Taller de Teo y regreso a casa. Reconstruir la procedencia de la sábana. | El mentiroso, el lápiz que va al revés, el intruso | 14 | Mecanismo clandestino, resguardo del encargo y verdadera identidad de Vera. |
-| [7. Aquí ha entrado alguien](juego-total/07.md) | Salón de la abuela. Investigar los cambios y recuperar las fotografías originales. | Siete diferencias, damas, cada oveja con su pareja | 15 | Segundo gran giro. El mantel nunca salió de casa. |
-| [8. La última partida de Amparo](juego-total/08.md) | La propia mesa camilla. Abrirla, reunir las pruebas y reconstruir el robo. | Oca, dominó y reconstrucción del misterio | 15 | Identidad del culpable, recuperación del mantel y posible descubrimiento del juego 53. |
+| **1. Anselmo ha perdido las llaves** | Salón de la abuela. Descubrir el cajón y preparar la expedición. | Veo veo, dominó, A ciegas (dibujo) | 15 | Existencia de la Orden, medio mapa, billete, ficha y fotografía de la ceremonia. |
+| **2. Atención, pasajeros** | Aeropuerto y vuelo a Puerto Azafrán. Recuperar la documentación del viaje. | Aeropuerto con prisas, palabras partidas, avión con aros, viento, niebla y aterrizaje | 14 | El billete de Amparo nunca fue utilizado. El precinto está intacto. |
+| **3. El huésped de dos centímetros** | Hotel Mirador de Puerto Azafrán. Acceder a la antigua consigna. | Pensión completa (hoteles con pujas e inspector), sopa de letras con jeroglíficos I, la cuenta de la vieja | 16 | El equipaje registrado a nombre de Amparo tenía dos centímetros de grosor. Aparece la ruta del autobús. |
+| **4. Próxima parada, ninguna** | Desierto de los Faroles y pueblo de Las Tres Sombras. Localizar la antigua cochera. | Autobús con GPS y desvíos, escoba, qué ha cambiado | 15 | Primer gran giro. La abuela de cartón y la verdadera misión de la Orden. |
+| **5. Una carrera por una sábana** | Circuito de los Carteros y estafeta del desierto. Recuperar la clave del mantel. | Carrera de cacharros, hundir la flota, sopa de letras con jeroglíficos II | 16 | Segunda mitad del mapa, clave de los símbolos y desaparición del mantel. |
+| **6. Una mentira de cada tres** | Taller de Teo y regreso a casa. Reconstruir la procedencia de la sábana. | El mentiroso, El lápiz loco (en espejo), el intruso | 14 | Mecanismo clandestino, resguardo del encargo y verdadera identidad de Vera. |
+| **7. Aquí ha entrado alguien** | Salón de la abuela. Investigar los cambios y recuperar las fotografías originales. | Siete diferencias, damas, cada oveja con su pareja | 15 | Segundo gran giro. El mantel nunca salió de casa. |
+| **8. La última partida de Amparo** | La propia mesa camilla. Abrirla, reunir las pruebas y reconstruir el robo. | Oca, dominó y reconstrucción del misterio | 15 | Identidad del culpable, recuperación del mantel y posible descubrimiento del juego 53. |
 | **Total** | **Un fin de semana** | **21 modalidades del encargo** | **120** | **Tres finales y uno secreto** |
+
+Las modalidades se refieren al repertorio propuesto para la aventura. Los nombres en la app son Pensión completa para hoteles y El lápiz loco para la variante de A ciegas. El encargo incluye aeropuerto, avión, autobús y carrera. Conviene confirmar con el equipo cómo se incorporarán esos cuatro tramos.
 
 ### Las tres cajas de escape
 
@@ -254,7 +246,7 @@ La aventura transcurre durante un único fin de semana. Comienza y termina en el
 | 2–3 | Información complementaria y controles diferentes. Tendrán que comunicarse para avanzar. |
 | 4–6 | Se distribuyen observaciones, símbolos, instrucciones y mecanismos. Los cometidos rotan en cada prueba. |
 
-La televisión sigue siendo el centro de la aventura. Los móviles son instrumentos de investigación. Las pruebas duran entre dos y cinco minutos. Fallar una de habilidad provoca consecuencias cómicas y deja constancia del desastre en el álbum familiar, sin bloquear el avance.
+La televisión sigue siendo el centro de la aventura. Los móviles son instrumentos de investigación. Las pruebas duran entre dos y cinco minutos. La tele narra y subtitula las escenas. Cada dato combina forma y texto. Siempre hay un mando alternativo a un gesto, y una tarea o una comparación disponible para cada participante antes de un minuto. No hay azar ni consultas externas. Cada enigma admite tres ayudas progresivas. Fallar una de habilidad provoca consecuencias cómicas y deja constancia del desastre en el álbum familiar, sin bloquear el avance.
 
 Pedir pistas tiene un pequeño coste humorístico. Entre otras cosas, los jugadores tendrán que concederle públicamente la razón a Don Anselmo. Él llevará la cuenta.
 
@@ -274,5 +266,3 @@ Pedir pistas tiene un pequeño coste humorístico. Entre otras cosas, los jugado
 La calidad de la investigación, las pruebas recuperadas y la demostración final determinan los tres desenlaces ordinarios. El cuarto exige descubrir una cadena adicional de indicios escondidos durante toda la aventura.
 
 La apuesta es que, después de dos horas viajando por el mundo, el lugar más emocionante que quede por explorar sea la parte de debajo de la mesa de la abuela.
-
-**Siguiente lectura · [5. Dirección de la partida](juego-total/direccion.md)**
