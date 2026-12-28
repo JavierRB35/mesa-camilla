@@ -6,6 +6,7 @@ import '../autobus/autobus.css';
 import './avion.css';
 import type { App, Screen } from '../app';
 import { type Ayuda, AYUDAS } from '../autobus/fisica';
+import { conTecla0, lineaMedidas } from '../autobus/linea-medidas';
 import { ANCHOS, Medidas, Tamano } from '../autobus/medidas';
 import { esperando, moviles } from '../autobus/moviles';
 import { type Envio, esBroma, type Estado } from '../autobus/volante';
@@ -261,11 +262,6 @@ export function avionScreen(app: App): Screen {
   };
   const resumen = (j: Jugador) => h('p', { class: 'factura' }, j.hecho!.parte);
   const resultado = (j: Jugador) => [h('h1', {}, `${j.nombre}: ${enPuntos(j)}`), cifras(j), resumen(j)];
-  const medido = () => {
-    const r = medidas.resumen();
-    if (!r.fps) return '';
-    return h('p', { class: 'medido' }, `${r.fps} fps · ${String(r.lentos).replace('.', ',')} % lentos · peor ${r.peor} ms · ${tamano.pasos.join(' › ')} × ${canvas.height}${r.envios ? ` · móvil ${r.retraso} ms (${r.retrasoMalo})` : ''}`);
-  };
 
   function noCuentes(): void {
     clearInterval(tic);
@@ -367,7 +363,7 @@ export function avionScreen(app: App): Screen {
       h('h1', {}, 'En pausa'),
       h('p', { class: 'reglas toca' }, conFlechas() ? 'El avión se queda ahí quieto, no pregunten cómo.' : `El avión está parado en el aire. Para seguir, ${quien()?.nombre ?? 'quien pilota'} toca la pantalla de su móvil.`),
       ajuste.que,
-      medido(),
+      lineaMedidas(medidas, tamano, canvas.height),
       h('div', { class: 'abajo' }, button(conFlechas() ? 'Seguir' : 'Seguir jugando', () => (conFlechas() ? arranca() : reanuda())), ajuste.b, button('Acabar el turno', () => acaba(), { cls: 'sec' })),
     );
     ensena();
@@ -729,6 +725,7 @@ export function avionScreen(app: App): Screen {
       teclas.add(e.key);
     } else teclas.delete(e.key);
   };
+  conTecla0(el);
   el.addEventListener('keydown', tecla);
   el.addEventListener('keyup', tecla);
 

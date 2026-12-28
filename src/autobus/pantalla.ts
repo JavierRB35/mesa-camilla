@@ -1,6 +1,6 @@
 /**
  * «España sin frenos», el autobús de línea, en la tele: turnos de dos minutos, cada uno con su móvil de volante. Gana quien
- * más pasajeros lleva. En la pausa se ve también lo que ha medido: fluidez y retraso del móvil.
+ * más pasajeros lleva. En la pausa, con la tecla 0, sale lo que ha medido: fluidez y retraso del móvil.
  */
 import './autobus.css';
 import type { App, Screen } from '../app';
@@ -17,6 +17,7 @@ import { type Ayuda, AYUDAS, CARRIL_BUS, enCampo, nuevoAutobus, paso } from './f
 import { cruce, DE_VUELTA, EN_AUTOVIA, EN_CIUDAD, HAY_BACHES, DISGUSTO, distancia, elegido, faena, frase, liado, nombre, perdon, protesta, recarga, reloj, ROTULO, VIBRA } from './gps';
 import { Linea, PLAZAS } from './linea';
 import { guinoEn } from './malla';
+import { conTecla0, lineaMedidas } from './linea-medidas';
 import { ANCHOS, Medidas, Tamano } from './medidas';
 import { esperando, moviles } from './moviles';
 import { RECORRIDOS } from './recorridos';
@@ -263,11 +264,6 @@ export function autobusScreen(app: App): Screen {
     return h('p', { class: 'reglas' }, `${d.entregados === 1 ? 'Un pasajero entregado' : `${d.entregados} pasajeros entregados`}, ${!d.contentos ? 'ninguno contento' : d.contentos === 1 ? 'uno contento' : `${d.contentos} contentos`}.${d.multa ? ` Los golpes quitan ${d.multa}.` : ''}`);
   };
   const factura = (j: Jugador) => h('p', { class: 'factura' }, j.hecho!.parte);
-  const medido = () => {
-    const r = medidas.resumen();
-    if (!r.fps) return '';
-    return h('p', { class: 'medido' }, `${r.fps} fps · ${String(r.lentos).replace('.', ',')} % lentos · peor ${r.peor} ms · ${tamano.pasos.join(' › ')} × ${canvas.height}${r.envios ? ` · móvil ${r.retraso} ms (${r.retrasoMalo})` : ''}`);
-  };
 
   const resultado = (j: Jugador) => [h('h1', {}, `${j.nombre}: ${enPuntos(j)}`), cifras(j), factura(j)];
   const enPuntos = (j: Jugador) => (j.hecho!.puntos === 1 ? '1 punto' : `${j.hecho!.puntos} puntos`);
@@ -374,7 +370,7 @@ export function autobusScreen(app: App): Screen {
       h('h1', {}, 'En pausa'),
       h('p', { class: 'reglas toca' }, conFlechas() ? 'El tiempo está parado.' : `El tiempo está parado. Para seguir, ${quien()?.nombre ?? 'quien conduce'} toca la pantalla de su móvil.`),
       ajuste.que,
-      medido(),
+      lineaMedidas(medidas, tamano, canvas.height),
       h('div', { class: 'abajo' }, button(conFlechas() ? 'Seguir' : 'Seguir jugando', () => (conFlechas() ? arranca() : reanuda())), ajuste.b, button('Acabar el turno', () => acaba(), { cls: 'sec' })),
     );
     ensena();
@@ -779,6 +775,7 @@ export function autobusScreen(app: App): Screen {
     if (e.type === 'keydown') teclas.add(e.key);
     else teclas.delete(e.key);
   };
+  conTecla0(el);
   el.addEventListener('keydown', tecla);
   el.addEventListener('keyup', tecla);
 

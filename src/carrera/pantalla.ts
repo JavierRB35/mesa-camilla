@@ -8,6 +8,7 @@ import type { App, Screen } from '../app';
 import { play, type Sfx, unlockAudio } from '../core/audio';
 import { speak, stop } from '../core/voice';
 import { qrSvg } from '../remote/qr';
+import { conTecla0, lineaMedidas } from '../autobus/linea-medidas';
 import { ANCHOS, Medidas, Tamano } from '../autobus/medidas';
 import { esperando, moviles } from '../autobus/moviles';
 import type { Envio, Estado, Piloto } from '../autobus/volante';
@@ -303,7 +304,7 @@ export function carreraScreen(app: App): Screen {
     panel.replaceChildren(
       h('h1', {}, 'En pausa'),
       h('p', { class: 'reglas' }, `${mayus(c.pista.circuito.titulo)}, tramo ${Math.min(TRAMOS, c.tramo + 1)} de ${TRAMOS}.`),
-      medido(),
+      lineaMedidas(medidas, tamano, canvas.height),
       h('div', { class: 'abajo' }, button('Seguir', () => sigue()), button('Acabar la carrera', () => espera(), { cls: 'sec' })),
     );
     ensena();
@@ -313,11 +314,6 @@ export function carreraScreen(app: App): Screen {
     parado = c.reloj > 0 ? SIGUE : 0;
     marcha();
   }
-
-  const medido = () => {
-    const r = medidas.resumen();
-    return r.fps ? h('p', { class: 'medido' }, `${r.fps} fps · ${String(r.lentos).replace('.', ',')} % lentos · peor ${r.peor} ms · ${tamano.pasos.join(' › ')} × ${canvas.height}${r.envios ? ` · móvil ${r.retraso} ms (${r.retrasoMalo})` : ''}`) : '';
-  };
 
   function final(): void {
     fase = 'final';
@@ -569,6 +565,7 @@ export function carreraScreen(app: App): Screen {
     teclas.add(e.key);
     if (!e.repeat && (e.key === 'Enter' || e.key === 'ArrowUp') && jugadores.has(FLECHAS)) lanzan.add(FLECHAS);
   };
+  conTecla0(el);
   el.addEventListener('keydown', tecla);
   el.addEventListener('keyup', tecla);
 

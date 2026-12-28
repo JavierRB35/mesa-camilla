@@ -167,7 +167,7 @@ Para probar en el ordenador, con los móviles en la dirección de red: `VITE_VOL
 1. En el inicio, bajar hasta «Al volante» y elegir «España sin frenos». Los móviles de la mesa entran solos; los demás, con el QR, en el mismo wifi.
 2. Escribir el nombre y elegir cómo conducir. Inclinando hay que aceptar el aviso y hacer los dos gestos que pide.
 3. Pulsar «Empezar» en la tele. A quien le toque, toca su móvil para arrancar.
-4. Atrás en el mando, o «Parar» en el móvil, pone la pausa. Ahí se ven las medidas y se cambia la ayuda.
+4. Atrás en el mando, o «Parar» en el móvil, pone la pausa. Ahí se cambia la ayuda. Las medidas salen con la tecla 0, que el mando no tiene: `adb shell input keyevent KEYCODE_0`.
 5. Al acabar la ronda, «Otra vez» inventa otra ruta.
 6. Atrás en la pantalla del código vuelve al inicio.
 
