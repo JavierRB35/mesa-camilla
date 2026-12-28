@@ -259,3 +259,24 @@ Aprobado por Javi el 27-12-2026. De 3 a 6 personas, cada una con su móvil; sin 
 ## 12. Al volante (España sin frenos y La carrera de cacharros)
 
 Aprobados por Javi el 28-12-2026, tras jugarlos en su tele en una aplicación aparte. De 1 a 8 personas con el móvil de volante, inclinándolo o con el dedo; también con las flechas del mando, para uno. Todo está en [España sin frenos](ESPANA-SIN-FRENOS.md) y [La carrera de cacharros](CARRERA.md): reglas, cómo pasan los móviles de la mesa al volante y qué falta por medir. No se guardan a medias ni entran en La tarde de juegos.
+
+## 13. Última llamada (el aeropuerto, entre todos)
+
+Reglas aceptadas por Javi el 28-12-2026, con el nombre elegido por él y una petición: mucho humor y situaciones cómicas por la tensión. De 2 a 6 personas, cada una con su móvil; sin máquinas. Id `aeropuerto`, código en `src/games/aeropuerto/` y `movil/aeropuerto.ts`.
+
+- **A una:** gana o pierde la mesa entera. Hay seis puestos (facturación, seguridad, maletas, embarque, pista y torre) que se reparten entre todos; cada turno cambian los puestos y los botones.
+- **Hay que hablar:** a cada uno le sale en el móvil un aviso, y nueve de cada diez veces el botón lo tiene otro. Se dice en voz alta. Unas veces dice lo que hay que pulsar y otras es una pista («El gaitero ha empezado otra»).
+- **Paciencia de los pasajeros:** es la vida del equipo y se ve en la tele. Un aviso perdido la gasta (30 puntos entre el número de jugadores, en Normal); arreglarlo suma 2 entre todos. Pulsar por pulsar atasca el botón 2,5 s y gasta 3 entre todos. A cero, se cierra el aeropuerto.
+- **Jornada:** cinco turnos de dos minutos (o tres; en partida rápida, tres de 90 s). El primero es tranquilo y el último, el puente de agosto; en medio, sin repetir: niebla (el aviso sale empañado y se frota), huelga en la torre (sus botones van de mano en mano), megafonía rota (los avisos, solo con la i), cambio de turno (a la mitad, cada uno hereda los botones de otro) y animales sueltos.
+- **Vuelos:** los que salen pasan por varios puestos y acaban en la torre; los que llegan empiezan por ella. Sin pista, dan dos vueltas y aterrizan donde pueden.
+- **Apuros:** con los nervios, a alguien le cae el café en los botones, le llama su madre, le preguntan por el baño, le manda un audio el jefe o le confunden con un famoso. Tapan sus botones hasta que contesta.
+- **Todos a la vez:** una vez por turno, desde el segundo, hay que apretar juntos dos segundos y medio (la foto, la inspectora, la ola…). El reloj del turno espera.
+- **Mejoras:** entre turnos se vota una de tres. Gana la más votada; con empate, la primera.
+- **Final:** de una a cinco estrellas (65 % avisos arreglados, 35 % paciencia) y una medalla en broma para cada uno, todas distintas.
+- **Dificultad:** Tranquilo, Normal y Caos cambian el tiempo, el castigo y cuántas pistas salen. Además el tiempo se ajusta solo (`ritmo`): se acorta si la mesa va sobrada y se alarga con cada fallo. Probado con personas simuladas de distinta soltura; la prueba automática vigila que Caos sea más difícil que Normal.
+- **Avisos fáciles:** cada uno los pone en su móvil antes de empezar el turno (para los peques). Dicen el puesto y el botón tal cual, con más tiempo.
+- **Botones** (`mandos.ts`): unos sesenta. Se tocan, se elige una opción, se dan golpes o se mantienen apretados. Como mucho seis por persona y cuatro filas de opciones, y ninguna palabra de más de ocho letras en las opciones, para que quepan en 360 × 640.
+- **Tele:** el reloj avanza cada 200 ms pero solo toca lo que cambia (en un turno sin sucesos, una vez por segundo). Sin animaciones infinitas. Con la pausa se para todo.
+- **Móvil sin conexión:** cuando la mesa lo nota (unos 30 s sin contestar), no le llegan avisos, no se piden los suyos y no se le espera.
+- **Guardado:** al cambiar de fase y al pausar, no en cada aviso.
+- **Pruebas:** `tests/aeropuerto.test.ts`. Falta medir en la Xiaomi y probar con móviles de verdad.
