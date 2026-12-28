@@ -6,8 +6,12 @@
 .av-velo.juega { opacity: 1; }
 .av-figs, .av-velo, .av-fondo { pointer-events: none; }
 
+/* En las escenas, cada pieza en su capa desde el principio: al moverse un personaje, el navegador ya no junta el globo y
+   los botones en otra capa a pantalla completa, que se pintaba entera al empezar y al acabar cada línea. */
+.av-fig, .av-globo, .av-barra, .av-cosa { will-change: transform, opacity; }
+
 /* ---------- Escenas ---------- */
-.av-fig { position: absolute; bottom: 150px; height: 800px; transform-origin: 50% 100%; transition: transform .25s, opacity .25s; opacity: 1; transform: translateY(26px) scale(.93); animation: av-entra .35s both; }
+.av-fig { position: absolute; bottom: 150px; height: 800px; transform-origin: 50% 100%; transition: transform .25s, opacity .25s; opacity: 1; transform: translateY(26px) scale(.93); animation: av-entra .35s; }
 .av-fig img { height: 100%; width: auto; display: block; }
 .av-fig.l0 { left: 130px; }
 .av-fig.l1 { right: 130px; }
@@ -29,8 +33,8 @@
 .av-globo:focus { outline: 0; box-shadow: 0 0 0 9px var(--limon), 0 0 0 13px var(--tinta); }
 .av-barra { position: absolute; top: 54px; right: 96px; display: flex; gap: 20px; z-index: 3; }
 .av-barra .btn { min-height: 76px; font-size: 36px; padding-inline: 28px; }
-.av-cosa { position: absolute; left: 50%; top: 150px; width: 760px; height: 590px; margin-left: -380px; display: grid; place-items: center; z-index: 2; }
-.av-cosa img { max-width: 100%; max-height: 590px; display: block; animation: av-sale .3s both; }
+.av-cosa { position: absolute; left: 50%; top: 150px; width: 760px; height: 590px; margin-left: -380px; display: grid; place-items: center; z-index: 2; animation: av-sale .3s; }
+.av-cosa img { max-width: 100%; max-height: 590px; display: block; }
 .av-cosa.foto img { border: 16px solid #fbf4e2; border-radius: 8px; box-shadow: 0 10px 0 rgba(0, 0, 0, .3); }
 .av-cosa.nada { display: none; }
 @keyframes av-sale { from { opacity: 0; transform: translateY(30px); } }

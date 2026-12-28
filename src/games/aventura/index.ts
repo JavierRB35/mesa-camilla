@@ -37,6 +37,9 @@ const SEGUIDO = (p: Prueba | null, a: string): boolean => p?.mec === 'espejo' ||
 const CEREZA = `<svg viewBox="-28 -28 60 56" aria-hidden="true">${cerezas(0, 0, 1)}</svg>`;
 /** Lo que se enseña como una foto, con su borde blanco. */
 const ES_FOTO = new Set(['grupo']);
+/** Quien no se ve no tiene dibujo. */
+const seVe = (q: Quien): boolean => q !== 'nadie' && q !== 'amparo';
+const retrato = (l: Linea) => persona(l.q, l.g ?? (l.x.includes('¡') ? 'sorprendido' : undefined));
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
 /** Pruebas en las que hace falta el alfabeto. */
@@ -59,6 +62,9 @@ class AventuraView extends GameView<AState> implements RemoteGame {
   /** Lo último que se ha tocado en la prueba, y quién pasó la última línea desde su móvil. */
   ya = { a: '', t: 0 };
   pasa = { asiento: -1, t: 0 };
+  /** Las imágenes de lo que viene, ya abiertas, y cuándo se preparan. */
+  listas: HTMLImageElement[] = [];
+  luego = 0;
   flowing = false;
   mostrando = false;
 
@@ -103,6 +109,7 @@ class AventuraView extends GameView<AState> implements RemoteGame {
   }
   destroy(): void {
     super.destroy();
+    clearTimeout(this.luego);
     this.phones?.destroy();
   }
   swapSeat(i: number, seat: Seat): void {
@@ -281,9 +288,7 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     const ls = lineas(s);
     const l = ls[s.linea] as Linea | undefined;
     const p = paso(s);
-    // El último fondo que se ha dicho sigue puesto hasta que se diga otro.
-    const dicho = ls.slice(0, s.linea + 1).reduce<string | undefined>((f, x) => x.fondo ?? f, undefined);
-    this.ponFondo(dicho ?? (s.fase === 'cap' || s.fase === 'fincap' ? capitulo(s).fondo : s.fase === 'final' ? 'salon-ahora' : (p.fondo ?? capitulo(s).fondo)));
+    this.ponFondo(this.fondoDe(s));
     const lee = !!l;
     this.velo.className = `av-velo ${lee ? 'lee' : 'juega'}`;
     this.figuras(lee ? ls.slice(0, s.linea + 1) : []);
@@ -293,6 +298,28 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     else if (s.fase === 'secreto') this.mesa({ juego: 'El juego 53', titulo: 'La última partida contra Amparo', pide: 'Por turnos se quitan uno, dos o tres garbanzos. Quien coja el último, friega. Amparo ya jugó hace cincuenta años: ahora os toca.', mec: 'garbanzos', d: GARBANZOS } as Prueba);
     else if (p.t === 'prueba') this.mesa(p);
     else if (p.t === 'conduce') this.tramo(p);
+    // Con la pantalla ya quieta, se abren las imágenes de lo siguiente: así no se abren a la vez que se mueve todo.
+    clearTimeout(this.luego);
+    this.luego = window.setTimeout(() => this.prepara(), 500);
+  }
+
+  fondoDe(s: AState): string {
+    // El último fondo que se ha dicho sigue puesto hasta que se diga otro.
+    const dicho = lineas(s).slice(0, s.linea + 1).reduce<string | undefined>((f, x) => x.fondo ?? f, undefined);
+    return dicho ?? (s.fase === 'cap' || s.fase === 'fincap' ? capitulo(s).fondo : s.fase === 'final' ? 'salon-ahora' : (paso(s).fondo ?? capitulo(s).fondo));
+  }
+  prepara(): void {
+    if (!this.alive || this.s.fase === 'secreto') return;
+    const s: AState = this.s.fase === 'juega' ? { ...this.s, fase: 'bien', linea: 0 } : sigue(this.s);
+    if (s.fase === 'fin') return;
+    const l = lineas(s)[s.linea] as Linea | undefined;
+    const urls = [...capas(this.fondoDe(s)), ...(l && seVe(l.q) ? [retrato(l).url] : []), ...(l?.cosa && hayDibujo(l.cosa) ? [img(l.cosa)] : [])];
+    this.listas = urls.map((src) => {
+      const i = new Image();
+      i.src = src;
+      void i.decode?.().catch(() => undefined);
+      return i;
+    });
   }
 
   ponFondo(clave: string): void {
@@ -326,7 +353,7 @@ class AventuraView extends GameView<AState> implements RemoteGame {
 
   /** Habla uno, y al otro lado sigue quien habló antes. */
   figuras(ls: Linea[]): void {
-    const gente = [...new Set(ls.map((l) => l.q).filter((q): q is Quien => q !== 'nadie' && q !== 'amparo'))];
+    const gente = [...new Set(ls.map((l) => l.q).filter(seVe))];
     const habla = ls.at(-1)?.q;
     const ult = ls.map((l) => l.q).filter((q) => gente.includes(q)).reverse();
     const dos = [...new Set(ult)].slice(0, 2);
@@ -342,19 +369,19 @@ class AventuraView extends GameView<AState> implements RemoteGame {
       previo = q;
     }
     const vivos = new Map([...this.figs.children].map((c) => [(c as HTMLElement).dataset.q, c as HTMLElement]));
-    this.figs.replaceChildren(
-      ...puestos.flatMap((q, i) => {
-        if (!q) return [];
-        const viejo = vivos.get(q);
-        const l = ls.filter((x) => x.q === q).at(-1);
-        const { url, entero } = persona(q, l?.g ?? (l?.x.includes('¡') ? 'sorprendido' : undefined));
-        const cara = viejo?.querySelector('img');
-        if (cara && !cara.src.endsWith(url)) cara.src = url;
-        const el = viejo ?? h('div', { 'data-q': q }, h('img', { src: url, alt: NOMBRE[q], draggable: 'false' }));
-        el.className = `av-fig l${i}${entero ? '' : ' busto'}${q === habla ? ' habla' : ''}`;
-        return [el];
-      }),
-    );
+    for (const [q, el] of vivos) if (!puestos.includes(q as Quien)) el.remove();
+    // Quien sigue en escena no se quita y se vuelve a poner: parpadearía y habría que pintarlo otra vez.
+    puestos.forEach((q, i) => {
+      if (!q) return;
+      const viejo = vivos.get(q);
+      const { url, entero } = retrato(ls.filter((x) => x.q === q).at(-1)!);
+      const cara = viejo?.querySelector('img');
+      if (cara && !cara.src.endsWith(url)) cara.src = url;
+      const el = viejo ?? h('div', { 'data-q': q }, h('img', { src: url, alt: NOMBRE[q], draggable: 'false' }));
+      const clase = `av-fig l${i}${entero ? '' : ' busto'}${q === habla ? ' habla' : ''}`;
+      if (el.className !== clase) el.className = clase;
+      if (!viejo) this.figs.append(el);
+    });
   }
 
   globo(l: Linea, n: number): void {
