@@ -51,7 +51,7 @@ function datos(c: GameCtx, g: V): HTMLElement {
     ...g.datos.map((x) => el('p', {}, x)),
     g.letras ? el('h2', {}, 'Signos que conocéis') : null,
     g.letras ? abc(c, g.letras) : null,
-    hay ? null : el('p', { class: 'nada' }, 'En esta prueba no tienes ningún dato. Ayuda mirando la tele.'),
+    hay ? null : el('p', { class: 'nada' }, g.reparto ? 'Esta vez no te ha tocado ningún dato.' : 'En esta prueba está todo en la tele.'),
     ...g.pistas.map((x, i) => el('p', { class: 'pista' }, `Pista ${i + 1}: ${x}`)),
   );
 }
@@ -87,7 +87,7 @@ export function renderAventura(g: V, c: GameCtx): void {
   cojo.addEventListener('click', () => void manda(c, { t: 'aventura', que: 'llevo' }));
   const conDatos = g.jugando && !!(g.aviso || g.datos.length || g.letras || g.pistas.length);
   const titulo = c.paused ? 'Mesa en pausa' : !g.jugando ? (g.globo?.q || g.titulo) : g.lleva ? 'Llevas el mando' : `Lleva el mando ${g.quien}`;
-  const sub = c.paused ? 'La tele sigue cuando queráis.' : !g.jugando ? (g.globo?.x ?? g.capitulo) : g.lleva ? 'Mira la tele. Los demás tienen los datos: pregúntales.' : g.aviso ? '¡Canta el aviso en voz alta!' : 'Cuenta en voz alta lo que tienes.';
+  const sub = c.paused ? 'La tele sigue cuando queráis.' : !g.jugando ? (g.globo?.x ?? g.capitulo) : g.lleva ? (g.reparto ? 'Mira la tele. Los demás tienen los datos: pregúntales.' : 'Mira la tele y ve probando.') : g.aviso ? '¡Canta el aviso en voz alta!' : g.datos.length || g.letras ? 'Cuenta en voz alta lo que tienes.' : 'Mira la tele y ayuda en voz alta.';
   c.screen(
     c.header(c.seat, el('div', { class: 'bar-right' }, el('div', { class: 'pts' }, g.capitulo))),
     el('div', { class: `dom-status${g.jugando && g.lleva ? ' mine' : ''}` }, el('strong', {}, titulo), el('span', {}, sub)),

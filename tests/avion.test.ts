@@ -50,6 +50,18 @@ describe('el juego del avión', () => {
     }
   });
 
+  it('el vuelo de la aventura llega a Puerto Azafrán, con los aros por encima de los tejados', () => {
+    const ruta = ['valencia', 'azafran'];
+    for (const n of [1, 2, 3]) {
+      const { v } = entero(ruta, 'poca', n);
+      expect(v.acabado).toBe(true);
+      expect(v.reloj).toBeLessThan(170);
+      expect(v.tomas).toHaveLength(1);
+      const w = new Mundo(n, ruta);
+      for (const o of w.aros) if (!o.final) expect(o.y - w.techo(o.x, o.s)).toBeGreaterThan(20);
+    }
+  });
+
   it('si se pierde el móvil, el avión llega solo; y con mucha ayuda, sin tocar nada', () => {
     expect(entero(['valencia', 'paris', 'londres'], 'nada', 3, nada, true).v.entregados).toBe(16);
     expect(entero(['madrid', 'nuevayork', 'rio'], 'mucha', 4, nada).v.entregados).toBe(16);

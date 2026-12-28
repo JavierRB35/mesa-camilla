@@ -1836,7 +1836,9 @@ main.aero .ae-mgo:disabled { font-size: 22px; }
   .aventura > .bar { grid-column: 1 / -1; }
   .aventura > .dom-status { grid-column: 1; grid-row: 2; align-self: center; overflow: auto; max-height: 100%; }
   .aventura > .av-mcruz, .aventura > .av-mdatos { grid-column: 2; grid-row: 2 / 4; }
-  .av-mnav { grid-column: 1; grid-row: 3; }
+  .av-mnav { grid-column: 1; grid-row: 3; flex-wrap: wrap; }
+  .av-mnav .btn { min-height: 48px; }
+  .av-mnav .btn:first-child:nth-last-child(3) { flex-basis: 100%; }
   .av-mcruz .ok { font-size: 32px; }
   .av-mcruz .btn svg { width: 38px; height: 38px; }
 }

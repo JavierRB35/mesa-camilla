@@ -30,15 +30,17 @@ export const busca: Mecanica<DBusca, SBusca> = {
   },
   hecha: (d, s) => s.bien.length >= d.rondas.length,
   pinta(d, s, v) {
+    // El foco no empieza encima de una respuesta.
+    const inicio = d.cosas.find((c) => !d.rondas.some((r) => r.id === c.id))?.id;
     const pide = d.libre ? `Encontradas: ${s.bien.length} de ${d.rondas.length}` : (d.rondas[s.bien.length]?.dice ?? '');
-    return `<div class="av-pide">${pide}${d.antes ? ` ${bot('gira', s.antes ? 'Estáis viendo: ANTES' : 'Estáis viendo: AHORA', 'av-t')}` : ''}</div><div class="av-lienzos n${d.lienzos.length}">${d.lienzos
+    return `<div class="av-pide">${pide}${d.antes ? ` ${bot('gira', s.antes ? 'Estáis viendo: ANTES' : 'Estáis viendo: AHORA', 'av-t focus-no-grow')}` : ''}</div><div class="av-lienzos n${d.lienzos.length}">${d.lienzos
       .map(
         (l, i) =>
           `<div class="av-lienzo">${v.capas(s.antes && d.antes ? d.antes : l).map((u) => `<img src="${u}" alt="" draggable="false">`).join('')}${d.cosas
             .filter((c) => c.en === undefined || c.en === i)
             .map((c) => {
               const ok = s.bien.includes(c.id);
-              return bot(`o:${c.id}`, ok ? '<b>✓</b>' : '', `av-zona focus-no-grow${ok ? ' bien' : ''}`, `aria-label="Zona del dibujo" style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%"`, d.lienzos.length > 1 ? `av-${c.id}-${i}` : undefined);
+              return bot(`o:${c.id}`, ok ? '<b>✓</b>' : '', `av-zona focus-no-grow${ok ? ' bien' : ''}`, `aria-label="Zona del dibujo" ${c.id === inicio && !i ? 'data-autofocus' : ''} style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%"`, d.lienzos.length > 1 ? `av-${c.id}-${i}` : undefined);
             })
             .join('')}</div>`,
       )

@@ -11,7 +11,7 @@ import { pisa } from '../src/autobus/baches';
 import { Linea, PLAZAS, SEGUNDOS } from '../src/autobus/linea';
 import { letrerosDe } from '../src/autobus/letreros';
 import { guinoEn, Malla, TROZO, trozo } from '../src/autobus/malla';
-import { RECORRIDOS } from '../src/autobus/recorridos';
+import { DESIERTO, RECORRIDOS } from '../src/autobus/recorridos';
 import { Medidas, Tamano } from '../src/autobus/medidas';
 import { ABRE, ISLA, Ruta, VUELTA } from '../src/autobus/ruta';
 import { type Cosa, type Lance, MORRO, Trafico } from '../src/autobus/trafico';
@@ -284,6 +284,23 @@ describe('ruta', () => {
         expect(malla.n).toBeLessThan(45000);
       }
     }
+  });
+  it('el desierto de la aventura se dibuja entero, tiene destino y no sale en el menú', () => {
+    expect(RECORRIDOS.map((x) => x.clave)).not.toContain(DESIERTO.clave);
+    for (const n of SEMILLAS.slice(0, 12)) {
+      const r = new Ruta(n, DESIERTO);
+      expect(r.paradas).toHaveLength(4);
+      expect(r.paradas.at(-1)!.nombre).toBe('Las Tres Sombras');
+      for (const q of r.cruces) for (const p of r.paradas) expect(p.i < q.i - 9 || p.i > q.i + ABRE).toBe(true);
+    }
+    const c = new Carretera(new Ruta(5, DESIERTO));
+    const n = Array.from({ length: 21 }, (_, k) => {
+      const { malla } = trozo(c, k);
+      const f = new Float32Array(malla.datos().buffer, 0, malla.n * 4);
+      for (let v = 0; v < malla.n; v += 7) expect(Number.isFinite(f[v * 4] + f[v * 4 + 1] + f[v * 4 + 2])).toBe(true);
+      return malla.compacta().v.length / 4;
+    });
+    for (let k = 0; k < 16; k++) expect(n.slice(k, k + 6).reduce((a, b) => a + b, 0)).toBeLessThan(42000);
   });
   it('se dibuja poco: ni vértices repetidos ni lo que nunca da la cara', () => {
     for (const { clave } of RECORRIDOS) {

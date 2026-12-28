@@ -509,6 +509,8 @@ export interface AventuraPhoneView {
   aviso: string | null;
   /** Signos del alfabeto que tiene este móvil. */
   letras: string;
+  /** En esta prueba hay datos repartidos entre los móviles. */
+  reparto: boolean;
   /** Páginas del cuaderno: claves de `cuaderno.ts`. */
   cuaderno: string[];
   pistas: string[];

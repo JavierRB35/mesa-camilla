@@ -7,7 +7,7 @@ import { play } from '../core/audio';
 import { IDENTITIES, initial, LEVELS, MACHINE, NAMES, seatName, type Seat } from '../core/players';
 import { newSeed } from '../core/rng';
 import { MAX_TABLES, relativeDate, type SavedTable } from '../core/save';
-import { defaultVariants, meta } from '../games/meta';
+import { defaultVariants, meta, sinMaquina } from '../games/meta';
 import { REGISTRY } from '../games/registry';
 import { warmTable } from '../games/base';
 import { gameGuide } from '../games/guide';
@@ -186,7 +186,7 @@ export async function editSeat(app: App, d: Pick<Draft, 'game' | 'seats'>, i: nu
   const phone = !!s?.device && !!s.fromPhone;
   const kinds = [
     { value: 'persona', label: 'Persona', sub: phone ? 'jugará con el mando; elige el nombre de la lista' : 'con el mando; elige el nombre de la lista', selected: s?.kind === 'persona' && !phone },
-    ...(meta(d.game).humansOnly ? [] : LEVELS).map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: `${MACHINE[l].levelName}. ${MACHINE[l].desc}`, selected: s?.kind === 'maquina' && s.level === l })),
+    ...(sinMaquina(d.game) ? [] : LEVELS).map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: `${MACHINE[l].levelName}. ${MACHINE[l].desc}`, selected: s?.kind === 'maquina' && s.level === l })),
   ];
   const opts = [
     // El asiento de un móvil: primero lo que se hace con esa persona (dejarla fuera o darla de baja).
@@ -521,7 +521,7 @@ export async function changeSeatsCfg(app: App, t: SavedTable): Promise<void> {
   const what = await app.choose<string>(
     seatName(s),
     [
-      ...(meta(t.game).humansOnly ? [] : LEVELS).map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: MACHINE[l].levelName, selected: s.kind === 'maquina' && s.level === l })),
+      ...(sinMaquina(t.game) ? [] : LEVELS).map((l) => ({ value: `m:${l}`, label: `Máquina: ${MACHINE[l].name}`, sub: MACHINE[l].levelName, selected: s.kind === 'maquina' && s.level === l })),
       { value: 'p', label: 'Persona', selected: s.kind === 'persona' },
     ],
     { cancel: 'Volver' },

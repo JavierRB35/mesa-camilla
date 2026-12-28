@@ -283,3 +283,16 @@ Reglas aceptadas por Javi el 28-12-2026, con el nombre elegido por él y una pet
 - **Móvil sin conexión:** cuando la mesa lo nota (unos 30 s sin contestar), no le llegan avisos, no se piden los suyos y no se le espera.
 - **Guardado:** al cambiar de fase y al pausar, no en cada aviso.
 - **Pruebas:** `tests/aeropuerto.test.ts`. Falta medir en la Xiaomi y probar con móviles de verdad.
+
+## 14. La aventura (El robo de los 52 domingos)
+
+Pedida por Javi el 28-12-2026, que no quiere que se le cuente el final: **aquí no se destripa nada**. La historia la escribió el creativo (`docs/aventura/guion.md`, en su rama) y también las pinturas. De una a seis personas, sin máquinas. Id `aventura`, código en `src/games/aventura/` y `movil/aventura.ts`. Cómo se toca, en [su guía](AVENTURA.md).
+
+- **Ocho capítulos.** Se guarda sola en cada paso, y al salir queda en «Seguir jugando». En el inicio va la primera, en grande.
+- **Tres clases de paso:** escenas que se leen (y se oyen) con OK, pruebas y tres tramos al volante: avión, autobús y carrera de cacharros. En los tramos vale llegar de cualquier manera, y «Que conduzca Anselmo» los salta.
+- **Pruebas:** dieciocho mecánicas, casi todas con el aire de un juego de la casa (sopa de letras con signos, dominó, escoba, damas, oca, diferencias, mostrador del aeropuerto…). Las cajas de escape son cuatro cerraduras seguidas.
+- **Nadie se queda atascado:** cada prueba tiene tres pistas (cuestan decir en voz alta que don Anselmo tiene razón) y «Enséñanoslo», que la resuelve a la vista. No hay reloj ni se pierde nada.
+- **Una persona sola** lo ve todo en la tele. **Con móviles**, quien lleva el mando tiene flechas y OK; los datos y el alfabeto se reparten entre los demás, que los cuentan en voz alta. El mando pasa de uno a otro en cada prueba y cualquiera puede cogerlo. «Datos en la tele» los enseña a todos.
+- **Cuaderno**, en la tele y en el móvil, con todo lo encontrado, el alfabeto y el álbum de los desastres.
+- **Cerezas escondidas** en algunas pruebas: con las suficientes hay una última partida.
+- **Pruebas automáticas** (`tests/aventura.test.ts`): se juega entera de una a seis personas, y cada prueba está bien planteada y se puede terminar.

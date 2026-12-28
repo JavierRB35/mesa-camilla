@@ -16,6 +16,8 @@ export interface GameMeta {
   check?: (n: number, v: Record<string, string>, seats?: { kind: string }[]) => string | null;
   /** Solo personas (se juega con el móvil de cada uno). */
   humansOnly?: boolean;
+  /** La máquina no juega, haya móviles o no. */
+  noMachine?: boolean;
   /** Las personas juegan siempre con su móvil (la máquina puede rellenar asientos). */
   phones?: boolean;
   /** Grupo en el que sale en el inicio. */
@@ -63,6 +65,7 @@ export const GAMES: GameMeta[] = [
     variants: [
       { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil es el mando, y cada uno tiene una parte de los datos: hay que contárselos en voz alta.', options: SI_NO, def: 'no' },
     ],
+    noMachine: true,
     check: (_n, _v, seats) => (seats?.some((s) => s.kind === 'maquina') ? 'En la aventura solo juegan personas.' : null),
   },
   {
@@ -573,6 +576,8 @@ export const GAMES: GameMeta[] = [
   },
 ];
 
+/** Juegos en los que un asiento no puede ser de la máquina. */
+export const sinMaquina = (id: GameId): boolean => !!(meta(id).humansOnly || meta(id).noMachine);
 export function meta(id: GameId): GameMeta {
   return GAMES.find((g) => g.id === id)!;
 }

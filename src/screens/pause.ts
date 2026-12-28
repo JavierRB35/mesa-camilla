@@ -5,7 +5,7 @@ import { IDENTITIES, LEVELS, MACHINE, NAMES, seatName, type Seat } from '../core
 import type { GameView } from '../games/base';
 import type { PanelButton } from '../games/types';
 import { tokenSvg } from '../ui/shapes';
-import { meta } from '../games/meta';
+import { meta, sinMaquina } from '../games/meta';
 import { gameGuide } from '../games/guide';
 import { getHub } from '../remote/hub';
 import { callTable, endCall, lendSeat, remoteSeat, seatResumed, strangers, withoutPhone } from '../remote/sitting';
@@ -21,7 +21,7 @@ export async function openPause<S>(app: App, view: GameView<S>, extras: PanelBut
     ...(canPhones ? [{ value: 'moviles', label: 'Jugar con los móviles', sub: 'entran los de la mesa; después, cada persona juega con el suyo' }] : []),
     // Y al revés: si alguien no tiene móvil, la partida puede seguir con el mando.
     ...(view.cfg.variants.movil === 'si' && remoteOk(view.table) ? [{ value: 'mando', label: 'Jugar con el mando', sub: 'sin móviles: todos juegan desde la tele' }] : []),
-    ...(meta(view.table.game).humansOnly ? [] : [{ value: 'asientos', label: 'Cambiar quién juega', sub: 'persona o máquina' }]),
+    ...(sinMaquina(view.table.game) ? [] : [{ value: 'asientos', label: 'Cambiar quién juega', sub: 'persona o máquina' }]),
     { value: 'guardar', label: 'Guardar y salir', sub: 'la partida queda en «Seguir jugando»' },
     { value: 'abandonar', label: 'Abandonar la partida' },
   ]);

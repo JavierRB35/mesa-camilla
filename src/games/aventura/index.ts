@@ -33,7 +33,12 @@ const FLECHA: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right',
 /** Un OK de más al cambiar de pantalla no se salta lo que acaba de salir. */
 const CALMA = { pagina: 700, linea: 280 };
 const CEREZA = `<svg viewBox="-28 -28 60 56" aria-hidden="true">${cerezas(0, 0, 1)}</svg>`;
+/** Lo que se enseña como una foto, con su borde blanco. */
+const ES_FOTO = new Set(['grupo']);
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/** Pruebas en las que hace falta el alfabeto. */
+const usaSignos = (p: Prueba): boolean => ['sopa', 'arena'].includes(p.mec) || !!(p.d as { signos?: true }).signos;
 
 class AventuraView extends GameView<AState> implements RemoteGame {
   phones: PhoneTable | null = null;
@@ -186,7 +191,7 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     const p = prueba(this.s);
     if (!p) return;
     if (this.s.pistas < 3) {
-      const ok = await this.app.confirm('Una pista tiene su precio', `Alguien tiene que decir en voz alta: «${LETANIA[this.s.pistas]}»`, 'Dicho está', 'Antes muerta');
+      const ok = await this.app.confirm('Una pista tiene su precio', `Alguien tiene que decir en voz alta: «${LETANIA[this.s.pistas]}»`, 'Dicho está', 'Antes muerta', true);
       if (!ok || !this.alive || prueba(this.s)?.id !== p.id) return;
       this.commit(pista(this.s));
       this.render();
@@ -274,7 +279,7 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     this.fondo.replaceChildren(...capas(clave).map((src) => h('img', { src, alt: '', draggable: 'false' })));
   }
   /** Cambia lo que hay en la capa. Si es la misma página, solo se toca lo que varía. */
-  pon(clave: string, html: string, foco = ''): void {
+  pon(clave: string, html: string, ...focos: string[]): void {
     const next = fromHtml(`<div class="av-hoja">${html}</div>`);
     const old = this.capa.firstElementChild;
     const trazo = (x: Element | null) => x?.querySelector<HTMLElement>('.av-trazo')?.dataset.vez;
@@ -288,7 +293,7 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     if (misma) return;
     setTimeout(() => {
       if (!next.isConnected || this.app.hasDialog()) return;
-      const el = foco ? next.querySelector<HTMLElement>(foco) : null;
+      const el = focos.map((f) => next.querySelector<HTMLElement>(f)).find(Boolean);
       if (el) show(el);
       else focusFirst();
     }, 40);
@@ -303,20 +308,14 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     const k = dos.sort().join() + ls.length;
     if (this.figs.dataset.k === k) return;
     this.figs.dataset.k = k;
-    // Cada uno conserva su lado durante toda la escena.
-    const lado = new Map<Quien, number>();
-    let a = -1;
-    let b = -1;
-    for (const l of ls) {
-      if (!gente.includes(l.q)) continue;
-      const g = gente.indexOf(l.q);
-      if (lado.get(l.q) !== undefined && (g === a || g === b)) continue;
-      const donde = a < 0 ? 0 : b < 0 ? 1 : gente[a] === ls.filter((x) => gente.includes(x.q) && x.q !== l.q).at(-1)?.q ? 1 : 0;
-      if (donde) b = g;
-      else a = g;
-      lado.set(l.q, donde);
+    // Cada uno conserva su lado; quien llega nuevo ocupa el de quien no acaba de hablar.
+    const puestos: (Quien | null)[] = [null, null];
+    let previo: Quien | null = null;
+    for (const { q } of ls) {
+      if (!gente.includes(q)) continue;
+      if (!puestos.includes(q)) puestos[!puestos[0] ? 0 : !puestos[1] ? 1 : puestos[0] === previo ? 1 : 0] = q;
+      previo = q;
     }
-    const puestos = [a, b].map((g) => (g >= 0 ? gente[g] : null));
     const vivos = new Map([...this.figs.children].map((c) => [(c as HTMLElement).dataset.q, c as HTMLElement]));
     this.figs.replaceChildren(
       ...puestos.flatMap((q, i) => {
@@ -337,7 +336,7 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     const { s } = this;
     const quien = NOMBRE[l.q];
     const k = `${s.cap}.${s.paso}.${s.fase}`;
-    const cosa = l.cosa && hayDibujo(l.cosa) ? `<div class="av-cosa"><img src="${img(l.cosa)}" alt="" draggable="false"></div>` : '<div class="av-cosa nada"></div>';
+    const cosa = l.cosa && hayDibujo(l.cosa) ? `<div class="av-cosa${ES_FOTO.has(l.cosa) ? ' foto' : ''}"><img src="${img(l.cosa)}" alt="" draggable="false"></div>` : '<div class="av-cosa nada"></div>';
     this.pon(
       `lee.${k}`,
       `${cosa}<div class="av-barra"><button type="button" class="btn sec" data-a="!atras" data-focus-key="av-atras" ${s.linea ? '' : 'disabled'}>Anterior</button><button type="button" class="btn sec" data-a="!cuaderno" data-focus-key="av-cuaderno">Cuaderno</button><button type="button" class="btn sec" data-a="!menu" data-focus-key="av-menu">Menú</button></div>
@@ -384,12 +383,12 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     const { s } = this;
     const m = MECANICAS[p.mec];
     const secreto = s.fase === 'secreto';
-    const conSignos = ['sopa', 'arena'].includes(p.mec) || !!(p.d as { signos?: true }).signos;
+    const conSignos = usaSignos(p);
     const lejos = this.repartidos();
     const aviso = m.aviso?.(p.d, s.p) ?? null;
     const oidor = lejos && aviso ? this.oidor() : -1;
     const lado: string[] = [];
-    if (this.phones && this.cfg.seats.length > 1 && !secreto) lado.push(`<div class="av-lleva">Lleva el mando <b>${this.name(s.lleva)}</b></div>`);
+    if (this.phones && this.cfg.seats.length > 1 && !secreto && !s.aqui) lado.push(`<div class="av-lleva">Lleva el mando <b>${this.name(s.lleva)}</b></div>`);
     if (aviso) lado.push(oidor >= 0 ? `<div class="av-dato fuerte">${this.name(oidor)} tiene el aviso en su móvil. ¡Que lo cante!</div>` : `<div class="av-dato fuerte">${aviso}</div>`);
     if (p.datos && lejos) lado.push('<div class="av-dato">Cada móvil tiene una parte de los datos. Contáoslos en voz alta.</div>');
     else if (p.datos) lado.push(...p.datos.map((x) => `<div class="av-dato">${x}</div>`));
@@ -400,14 +399,14 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     const reparto = this.phones && (p.datos || conSignos || aviso) && this.oyentes().length;
     const botones = secreto
       ? b('menu', 'Menú')
-      : `${b('pista', s.pistas ? `Pistas (${s.pistas} de 3)` : 'Una pista')}${b('cuaderno', 'Cuaderno')}${p.siempre ? '' : b('ensena', 'Enséñanoslo')}${reparto ? b('aqui', s.aqui ? 'Datos al móvil' : 'Datos en la tele') : ''}${b('menu', 'Menú')}`;
+      : `${b('pista', s.pistas ? `Pistas: ${s.pistas}/3` : 'Una pista')}${p.siempre ? '' : b('ensena', 'Enséñanoslo')}${b('cuaderno', 'Cuaderno')}${b('menu', 'Menú')}${reparto ? b('aqui', s.aqui ? 'Datos al móvil' : 'Datos en la tele') : ''}`;
     const cereza = p.cereza && !s.cerezas.includes(p.id) && !secreto ? `<button type="button" class="av-cereza focusable" data-a="cereza" data-focus-key="av-cereza" aria-label="Algo bordado en la esquina">${CEREZA}</button>` : '<span class="av-cereza"></span>';
     const k = `${s.fase}.${p.id}`;
     this.pon(
       `mesa.${k}`,
       `<div class="av-prueba paper m-${p.mec}"><header><small>${p.juego}</small><h2>${p.titulo}</h2><p>${p.pide}</p></header><main>${m.pinta(p.d, s.p, VER)}</main><footer class="${this.eco.mal ? 'mal' : ''}"><span aria-live="polite">${this.eco.x}</span></footer>${cereza}</div>
       <aside class="av-lado paper"><div class="av-datos">${lado.join('')}</div><div class="av-bs">${botones}</div></aside>`,
-      '.av-prueba main [data-autofocus], .av-prueba main button:not([disabled])',
+      '.av-prueba main [data-autofocus]', '.av-prueba main button:not([disabled])',
     );
     this.di(`mesa.${k}`, `${p.titulo}. ${p.pide}`);
   }
@@ -528,7 +527,8 @@ class AventuraView extends GameView<AState> implements RemoteGame {
       pide: jugando ? p.pide : '',
       datos: jugando && !s.aqui ? mios(p.datos ?? []) : [],
       aviso,
-      letras: jugando && !s.aqui ? mios([...s.letras]).join('') : s.letras,
+      letras: !jugando ? s.letras : usaSignos(p) && !s.aqui ? mios([...s.letras]).join('') : '',
+      reparto: jugando && !s.aqui && !!(p.datos || m?.aviso || usaSignos(p)),
       cuaderno: s.cuaderno,
       pistas: p ? p.pistas.slice(0, s.pistas) : [],
     };

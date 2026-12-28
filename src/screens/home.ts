@@ -6,7 +6,7 @@ import { relativeDate, type SavedTable } from '../core/save';
 import { availableUpdate, checkForUpdate, INSTALLED_VERSION } from '../core/updates';
 import { CONDUCIR, CONDUCIR_GRUPO, type Conducir } from '../games/conducir';
 import portada from '../games/aventura/img/portada.webp';
-import { FAMILIES, GAMES, meta } from '../games/meta';
+import { FAMILIES, GAMES, meta, sinMaquina } from '../games/meta';
 import { REGISTRY } from '../games/registry';
 import { bakeImg } from '../ui/bake';
 import { cardArt } from '../ui/cards';
@@ -273,7 +273,7 @@ async function resumeDialog(app: App, t: SavedTable, name: string, facts: string
           'div',
           { class: 'actions' },
           h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: () => close('go') }, 'Seguir jugando'),
-          meta(t.game).humansOnly ? null : h('button', { class: 'btn sec', type: 'button', onclick: () => close('seats') }, 'Cambiar quién juega'),
+          sinMaquina(t.game) ? null : h('button', { class: 'btn sec', type: 'button', onclick: () => close('seats') }, 'Cambiar quién juega'),
           h('button', { class: 'btn sec', type: 'button', onclick: () => close(null) }, 'Volver'),
         ),
       ),

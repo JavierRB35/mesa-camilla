@@ -57,7 +57,7 @@ export const C7: Capitulo = {
       id: 'c7-damas',
       juego: 'Damas',
       titulo: 'La partida pendiente',
-      pide: 'Jugáis con las claras. En damas hay que comer siempre lo más que se pueda. Encuentra la jugada que se lleva cuatro: elige la ficha y luego cada casilla donde cae.',
+      pide: 'Jugáis con las claras. Hay que comer todo lo que se pueda: elige la ficha que se lleva cuatro y luego cada casilla donde cae.',
       mec: 'damas',
       cereza: true,
       d: { tablero: ['...n...n', 'B...n...', '...b....', 'b.n.n.n.', '.....b..', 'b.......', '.n...n..', '........'] },

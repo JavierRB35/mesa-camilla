@@ -27,7 +27,7 @@ export const C3: Capitulo = {
       pide: 'Se puja de cinco en cinco y gana quien pase a los demás. Con lo que sabéis de los rivales, dad la puja justa: ni una moneda de más.',
       mec: 'elige',
       caja: ['maletin', 1],
-      datos: ['La señora del sombrero puja por todo, pero nunca pasa de 30.', 'El señor del bigote llega siempre a 10 más que la señora, menos con el cuero, que le da alergia y no puja.', 'El inspector solo puja por lo que tiene cerradura, y llega a 45. Si además es de cuero, se planta en 35.'],
+      datos: ['La señora del sombrero puja por todo, sin pasar de 30.', 'El del bigote llega a 10 más que ella. El cuero le da alergia: por eso no puja.', 'El inspector solo puja si hay cerradura: llega a 45, o a 35 si es de cuero.'],
       d: {
         cols: 3,
         malo: 'Con esa puja no.',

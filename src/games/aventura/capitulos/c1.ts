@@ -46,7 +46,7 @@ export const C1: Capitulo = {
         rondas: [
           { dice: 'Veo, veo… algo que habla todo el día y nunca pide la palabra.', id: 'radio' },
           { dice: 'Veo, veo… algo que bebe todas las semanas y nunca invita.', id: 'geranio' },
-          { dice: 'Veo, veo… algo de cristal que se abre cada mañana y no tiene llave.', id: 'ventana' },
+          { dice: 'Veo, veo… algo de cristal que se abre cada mañana, sin llave.', id: 'ventana' },
           { dice: 'Veo, veo… algo que da vueltas y vueltas y nunca se marea.', id: 'manivela' },
         ],
       },

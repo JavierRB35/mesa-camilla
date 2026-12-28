@@ -113,7 +113,7 @@ export function toca(s: AState, a: string): Efecto {
   if (a === 'cereza') return s.cerezas.includes(p.id) || !p.cereza ? { s } : { s: { ...s, cerezas: [...s.cerezas, p.id] }, dice: `¡Unas cerezas bordadas! Por aquí ha pasado Amparo. Lleváis ${s.cerezas.length + 1}.`, son: 'xylo' };
   const m = MECANICAS[p.mec];
   const r = m.toca(p.d, s.p, a);
-  const t: AState = r.mal ? { ...s, p: r.s, fallos: { ...s.fallos, [p.id]: (s.fallos[p.id] ?? 0) + 1 }, album: [...s.album.filter((x) => x.id !== p.id), { id: p.id, x: r.mal }] } : { ...s, p: r.s };
+  const t: AState = r.mal ? { ...s, p: r.s, fallos: { ...s.fallos, [p.id]: (s.fallos[p.id] ?? 0) + 1 }, album: p.mec === 'busca' ? s.album : [...s.album.filter((x) => x.id !== p.id), { id: p.id, x: r.mal }] } : { ...s, p: r.s };
   if (!m.hecha(p.d, r.s)) return { ...r, s: t };
   return { ...r, s: acaba(t), hecha: true };
 }

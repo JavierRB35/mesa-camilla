@@ -26,7 +26,7 @@ export const C6: Capitulo = {
       titulo: 'De tres en tres',
       pide: 'De cada tres cosas que dice Teo, una es mentira. Compáralas con los papeles del taller y señálala.',
       mec: 'elige',
-      datos: ['Libro de encargos: «Arreglo de un expositor. Lo pide un socio de la Orden».', 'Recibo: «El expositor salió del taller el miércoles».', 'Factura: «Doce sábanas bajeras de noventa, para atrezo». En el armario quedan once.', 'Albarán: «Un pasador de latón, número 8. Recogido en mano el jueves».', 'Parte del jueves: «Teo no sale del taller. Espera al fontanero».'],
+      datos: ['Libro: «Arreglar un expositor, para un socio de la Orden».', 'Recibo: «Expositor fuera el miércoles».', 'Factura: «Doce sábanas de noventa». En el armario, once.', 'Albarán: «Pasador n.º 8, en mano, el jueves».', 'Jueves: «Teo no sale. Espera al fontanero».'],
       d: {
         cols: 1,
         malo: 'Eso es verdad: lo dicen sus propios papeles.',
