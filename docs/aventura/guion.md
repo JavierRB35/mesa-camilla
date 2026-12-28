@@ -35,9 +35,27 @@ Durante décadas, aquellas partidas aparentemente inocentes de la abuela, Remedi
 
 ### El motivo del viaje
 
-Ha llegado el cincuentenario. Antes de morir, Amparo dejó grabadas las instrucciones para que su familia realizara el último recorrido de la Orden, recuperase la clave y compartiese los 52 juegos con todas las familias participantes. La regla de la Orden exige cotejar la orla del mantel con la clave de la estafeta antes de entregar las instrucciones. En el capítulo 1, una sola frase de Amparo explica el viaje. «Llevaos el mantel, que la única llave del estuche está en la estafeta.» Al abrir el estuche encuentran la sábana. El protocolo de la Orden mantiene la clave en un sobre sellado hasta comprobar la orla. Vera se identifica en el capítulo 6 y acompaña a la familia de vuelta con el sobre. La celebración tendrá lugar el domingo por la tarde. La aventura comienza el viernes.
+Ha llegado el cincuentenario. Antes de morir, Amparo dejó grabadas las instrucciones para que su familia realizara el último recorrido de la Orden, recuperase la clave y compartiese los 52 juegos con todas las familias participantes. La celebración tendrá lugar el domingo por la tarde. La aventura comienza el viernes.
+
+La Orden exige cotejar la orla del mantel con la muestra cosida en el exterior del sobre de la estafeta antes de abrirlo. En el capítulo 1, una sola frase de Amparo explica el viaje.
+
+> «Llevaos el mantel, que la única llave del estuche está en la estafeta.»
 
 Existe, sin embargo, un problema que Amparo había previsto perfectamente. Don Anselmo ha perdido las llaves del cajón y del archivo de la mesa. Un juego de dominó corriente abre el cajón por el mecanismo de reserva. La ficha especial que hay dentro y el mapa permiten abrir el archivo al regreso. Las llaves de casa y la llave postal siguen donde deben.
+
+#### Qué símbolos se pueden leer en cada momento
+
+Los signos de aprendizaje son pares de dibujo y letra. El cuaderno guarda cada pareja sin depender de la memoria ni del número de jugadores. Los 27 signos son invención de Amparo. La hoja maestra también contiene el orden de lectura de los tableros. Los pequeños alfabetos de viaje bastan para las dos sopas.
+
+| Capítulo | Soporte que ve el grupo | Letras aprendidas y uso |
+| --- | --- | --- |
+| 1 | Orillo de la primera mitad del mapa | A, D, E, H, I. Se conservan cinco parejas. |
+| 2 | Reverso del resguardo de Puri | L, N, O, T, Z. Ya se conocen diez. |
+| 3 | El cuaderno reúne los dos soportes | La primera sopa emplea exclusivamente esas diez letras en sus pistas cifradas. No necesita ninguna letra del interior del maletín. |
+| 4 | Estampillas pegadas al dorso de la silueta de cartón | M, P, R, S, U, V. Se conocen dieciséis. |
+| 5 | La segunda sopa usa solo las dieciséis conocidas. Al abrir la máquina salen tres objetos | La mitad del mapa que faltaba, la llave postal suelta y el sobre sellado. La llave abre el estuche. La sábana no tiene la orla de comprobación. El sobre queda intacto. |
+| 6–7 | Vera se identifica, recoge el sobre en presencia del grupo y vuelve con él | Se conserva el mismo precinto. Los recibos, fotos y planos que se necesitan para localizar el mantel se leen sin la hoja maestra. |
+| 8 | Tras recuperar el mantel, Vera alinea su orla con la muestra del sobre y rompe el precinto | B, C, F, G, J, K, Ñ, Q, W, X, Y. Con las once restantes y la pauta de lectura se pueden compartir los 52 juegos. |
 
 ### El villano y su plan
 
@@ -59,7 +77,7 @@ Durante los cinco primeros capítulos, Modesto se gana la confianza del grupo. H
 En el primer capítulo, el mantel aparece colgado verticalmente en un expositor con dos compartimentos. Para despedirlo se realiza una pequeña ceremonia.
 
 1. Desciende un retrato enrollable de la abuela que cubre el mantel.
-2. Don Anselmo gira una manivela.
+2. Don Anselmo gira una manivela. La tele encuadra sus manos y la ventanilla inferior hasta que termina de girar. Solo volvemos a ver el retrato quieto en la foto de grupo.
 3. Todos creen que el mantel se enrolla dentro del cilindro inferior.
 4. El cilindro se retira, se introduce en un estuche y se precinta.
 5. La cámara fija de Lola registra toda la ceremonia. La familia se lleva solo la copia de grupo.
@@ -68,7 +86,9 @@ Modesto ha encargado una modificación clandestina del mecanismo. El retrato tie
 
 **Una sábana bajera de noventa.**
 
-El mantel permanece en el salón durante toda la aventura, enrollado encima de la cabeza de la abuela. Remedios se queda de anfitriona y guarda el expositor hasta la recogida pactada para el domingo. Al preparar la sala para la fiesta y el desmontaje, deja siete cambios que permiten reconstruir lo ocurrido en ausencia del grupo. Modesto no puede retirarlo antes sin dar explicaciones. Cuando la familia regrese, estará a punto de llevárselo.
+El mantel permanece en el salón durante toda la aventura, enrollado encima de la cabeza de la abuela. Remedios se queda de anfitriona y guarda el expositor hasta la recogida pactada para el domingo. Modesto no puede retirarlo antes sin dar explicaciones. Cuando la familia regrese, estará a punto de llevárselo.
+
+Modesto ha acordonado el mueble con su cinta de terciopelo «para que nadie lo roce». Remedios hace respetar el cordón incluso cuando coloca las sillas de la fiesta. Deja siete cambios alrededor del perímetro. Ve el retrato desde el otro lado del cordón con las gafas de costura colgadas de su cadena. El remiendo está a contraluz, en alto y parcialmente tapado. Reconoce su trabajo cuando Lola le enseña la ampliación y se pone las gafas. Así se distingue el dibujo del tipo de puntada que solo ella identifica.
 
 #### Por qué el lazo queda sobre el moño
 
@@ -80,7 +100,7 @@ El estor del retrato tiene un pequeño calado ovalado en el moño. Con la máqui
 
 #### Qué grabó Lola
 
-El jueves, al ensayar la foto de grupo, Lola instala una cámara fija que toma una ráfaga cada vez que detecta movimiento. La pantalla indica que seguirá hasta el viernes por la tarde. Primero registra una prueba de recogida normal con una tela de ensayo. Después capta a Modesto preparando el cambio, con el retrato levantado y el mantel aún fuera del bastidor. El viernes registra el remiendo antes de bajar el retrato y luego la supuesta recogida. La memoria original se queda en el salón. En el capítulo 7 se recuperan las imágenes completas. Modesto parece estar quitando el chirrido que le molestaba a Anselmo. El registro de socios y los planos que permiten interpretar la pieza están en la mesa.
+El jueves, antes de que llegue Modesto, Lola encaja la cámara en la caja de un viejo reloj de cuco que ya no funciona. El objetivo ocupa la ventanilla del pájaro. Apaga el piloto para evitar su reflejo en el cristal. La cámara toma una ráfaga cada vez que detecta movimiento. La pantalla indica que seguirá hasta el viernes por la tarde. Primero registra una prueba de recogida normal con una tela de ensayo. Después capta a Modesto preparando el cambio, con el retrato levantado y el mantel aún fuera del bastidor. El viernes registra el remiendo antes de bajar el retrato y luego la supuesta recogida. Para la foto Lola pide que miren al cuco. Modesto cree que se ha hecho una sola foto con el temporizador. Ignora que la cámara lleva un día trabajando y Remedios se queda al cargo de la sala. La memoria original se queda en el reloj. En el capítulo 7 se recuperan las imágenes completas. Modesto parece estar quitando el chirrido que le molestaba a Anselmo. El registro de socios y los planos que permiten interpretar la pieza están en la mesa.
 
 ### Primer gran giro · La abuela nunca hizo aquel viaje
 
@@ -121,7 +141,7 @@ Hasta que, en el capítulo siete, la familia vuelve a examinar la fotografía de
 | ¿Cómo desapareció? | Mediante un rodillo oculto y un pasador que invierte el mecanismo. | Los planos originales y el encargo de la modificación. |
 | ¿Quién preparó el robo? | Don Modesto Galardón. | Su resguardo de socio, el pedido del mecanismo y las fotografías de Lola colocándolo. |
 
-Una vez rescatado el mantel y cotejada la orla, el equipo deberá reproducir el truco utilizando la propia sábana bajera en lugar del original. Acertar el nombre del culpable por intuición será insuficiente para conseguir el mejor desenlace.
+La acusación se formula con el sobre cerrado. Una vez rescatado el mantel y cotejada la orla, el equipo deberá reproducir el truco utilizando la propia sábana bajera en lugar del original. Acertar el nombre del culpable por intuición será insuficiente para conseguir el mejor desenlace.
 
 ### El último secreto de la abuela
 
@@ -241,7 +261,7 @@ La aventura transcurre durante un único fin de semana. Comienza y termina en el
 | **2. Atención, pasajeros** | Aeropuerto y vuelo a Puerto Azafrán. Recuperar la documentación del viaje. | Aeropuerto con prisas, palabras partidas, avión con aros, viento, niebla y aterrizaje | 14 | El billete de Amparo nunca fue utilizado. El precinto está intacto. |
 | **3. El huésped de dos centímetros** | Hotel Mirador de Puerto Azafrán. Acceder a la antigua consigna. | Pensión completa (hoteles con pujas e inspector), sopa de letras con jeroglíficos I, la cuenta de la vieja | 16 | El equipaje registrado a nombre de Amparo tenía dos centímetros de grosor. Aparece la ruta del autobús. |
 | **4. Próxima parada, ninguna** | Desierto de los Faroles y pueblo de Las Tres Sombras. Localizar la antigua cochera. | Autobús con GPS y desvíos, escoba, qué ha cambiado | 15 | Primer gran giro. La abuela de cartón y la verdadera misión de la Orden. |
-| **5. Una carrera por una sábana** | Circuito de los Carteros y estafeta del desierto. Recuperar la clave del mantel. | Carrera de cacharros, hundir la flota, sopa de letras con jeroglíficos II | 16 | Segunda mitad del mapa, clave de los símbolos y desaparición del mantel. |
+| **5. Una carrera por una sábana** | Circuito de los Carteros y estafeta del desierto. Recuperar la clave del mantel. | Carrera de cacharros, hundir la flota, sopa de letras con jeroglíficos II | 16 | Segunda mitad del mapa, sobre sellado de la clave y desaparición del mantel. |
 | **6. Una mentira de cada tres** | Taller de Teo y regreso a casa. Reconstruir la procedencia de la sábana. | Declaración de Teo (reconstrucción), El lápiz loco (en espejo), el intruso | 14 | Mecanismo clandestino, resguardo del encargo y verdadera identidad de Vera. |
 | **7. Aquí ha entrado alguien** | Salón de la abuela. Investigar los cambios y recuperar las fotografías originales. | Siete diferencias, damas, cada oveja con su pareja | 15 | Segundo gran giro. El mantel nunca salió de casa. |
 | **8. La última partida de Amparo** | La propia mesa camilla. Abrirla, reunir las pruebas y reconstruir el robo. | Oca, dominó y reconstrucción del misterio | 15 | Identidad del culpable, recuperación del mantel y posible descubrimiento del juego 53. |
@@ -263,7 +283,7 @@ Cada fila incluye los juegos de su capítulo. Los pasos de la caja ya están inc
 | Objeto | Paso 1 | Paso 2 | Paso 3 | Paso 4 |
 | --- | --- | --- | --- | --- |
 | Maletín del botones · Hotel Mirador | Recuperar en la puja las etiquetas del maletín de cuero y levantar los cierres | Leer los símbolos con la primera sopa | Reconstruir peso y grosor en el ábaco interior | Ajustar las ruedas y liberar el itinerario del falso fondo |
-| Estafeta de los siete sellos · Desierto | Localizar la cámara sobre el plano con Flota | Despejar con el dedo la arena de las ventanillas | Orientar los sellos de latón con la segunda sopa | Girar la manivela y extraer mapa, clave y llave postal |
+| Estafeta de los siete sellos · Desierto | Localizar la cámara sobre el plano con Flota | Despejar con el dedo la arena de las ventanillas | Orientar los sellos de latón con la segunda sopa | Girar la manivela y extraer medio mapa, sobre sellado y llave postal |
 | Mesa camilla · Salón | Unir el mapa por el reverso y alinear el billete con el tablero | Recorrer la oca entre patas y travesaños | Colocar la ficha en el soporte del brasero y mirar por la perforación | Liberar el archivo de planos, registro y mensaje. Al extender las faldas se recuperan las llaves |
 
 ### Presupuesto de tiempo y atajos
