@@ -119,7 +119,7 @@ export const CIUDADES: Record<string, Ciudad> = {
       { que: 'sacrecoeur', x: -400, t: 940, r: 70, h: 130 },
     ],
     cruza: 'panadero', llegada: 'calma',
-    datos: ['La torre Eiffel iba a estar solo veinte años. Ya ven, como la obra de mi casa.', 'En verano la torre Eiffel crece unos centímetros, por el calor.'],
+    datos: ['La torre Eiffel iba a estar solo veinte años. Ya ven, como la obra de mi casa.', 'En verano la torre Eiffel crece unos centímetros, por el calor.', 'La torre Eiffel se pinta a mano, con brocha. Y usted, con el pasillo a medias.'],
   },
   londres: {
     clave: 'londres', nombre: 'Londres', a: 'a Londres',
@@ -138,7 +138,7 @@ export const CIUDADES: Record<string, Ciudad> = {
       { que: 'noria', x: -330, t: 980, r: 34, h: 140 },
     ],
     cruza: 'oveja', llegada: 'niebla',
-    datos: ['El Big Ben es la campana, no la torre. La torre se llama Elizabeth.', 'Aquí ponen leche al té. Aterrizar así lo entiende cualquiera.'],
+    datos: ['El Big Ben es la campana, no la torre. La torre se llama Elizabeth.', 'Aquí ponen leche al té. Aterrizar así lo entiende cualquiera.', 'El metro de Londres es de 1863. El más antiguo del mundo, y algún vagón lo nota.', 'El puente de la Torre se abre para los barcos. Para nosotros, no.'],
   },
   roma: {
     clave: 'roma', nombre: 'Roma', a: 'a Roma',
@@ -154,7 +154,7 @@ export const CIUDADES: Record<string, Ciudad> = {
       { que: 'coliseo', x: 300, t: 1120, r: 88, h: 54 },
     ],
     cruza: 'vespa', llegada: 'calma',
-    datos: ['En la Fontana de Trevi se recogen miles de euros en monedas al día. Van para obras de caridad.', 'El Coliseo tenía un toldo que manejaban marineros.'],
+    datos: ['En la Fontana de Trevi se recogen miles de euros en monedas al día. Van para obras de caridad.', 'El Coliseo tenía un toldo que manejaban marineros.', 'Dentro de Roma hay otro país, el Vaticano. No llega a medio kilómetro cuadrado.', 'Los gatos de Roma están protegidos. Los peatones, menos.'],
   },
   cairo: {
     clave: 'cairo', nombre: 'El Cairo', a: 'al Cairo',
@@ -169,7 +169,7 @@ export const CIUDADES: Record<string, Ciudad> = {
       { que: 'ciudadela', x: -430, t: 900, r: 110, h: 124 },
     ],
     cruza: 'camello', llegada: 'arena',
-    datos: ['La Gran Pirámide fue lo más alto del mundo durante casi cuatro mil años.', 'La Esfinge no tiene nariz, y no ha sido usted. Todavía.'],
+    datos: ['La Gran Pirámide fue lo más alto del mundo durante casi cuatro mil años.', 'La Esfinge no tiene nariz, y no ha sido usted. Todavía.', 'Cleopatra vivió más cerca del viaje a la Luna que de la Gran Pirámide.', 'Las pirámides están al lado de la ciudad. Hay pisos con vistas a un faraón.'],
   },
   nuevayork: {
     clave: 'nuevayork', nombre: 'Nueva York', a: 'a Nueva York',
@@ -189,7 +189,7 @@ export const CIUDADES: Record<string, Ciudad> = {
       { que: 'flatiron', x: 330, t: -990, r: 34, h: 100 },
     ],
     cruza: 'taxi', llegada: 'viento',
-    datos: ['La Estatua de la Libertad era de color cobre. Se puso verde con los años, como mi cuñado al despegar.', 'Central Park es más grande que Mónaco.'],
+    datos: ['La Estatua de la Libertad era de color cobre. Se puso verde con los años, como mi cuñado al despegar.', 'Central Park es más grande que Mónaco.', 'El Empire State tiene código postal propio. Así se le pierden las cartas a él solo.', 'Los taxis son amarillos para que se vean de lejos. Pararse ya es otra cosa.'],
   },
   rio: {
     clave: 'rio', nombre: 'Río de Janeiro', a: 'a Río de Janeiro',
@@ -208,7 +208,7 @@ export const CIUDADES: Record<string, Ciudad> = {
       { que: 'maracana', x: 330, t: 900, r: 122, h: 40 },
     ],
     cruza: 'capibara', llegada: 'viento',
-    datos: ['El Cristo Redentor mide treinta metros, sin contar el pedestal.', 'Los portugueses llegaron un uno de enero y creyeron que la bahía era un río. De ahí el nombre.'],
+    datos: ['El Cristo Redentor mide treinta metros, sin contar el pedestal.', 'Los portugueses llegaron un uno de enero y creyeron que la bahía era un río. De ahí el nombre.', 'El Pan de Azúcar tiene teleférico desde 1912. Y no se come, ya lo han probado.', 'Aquí la playa es una oficina: van todos los días y a la misma hora.'],
   },
   dubai: {
     clave: 'dubai', nombre: 'Dubái', a: 'a Dubái',
@@ -226,7 +226,7 @@ export const CIUDADES: Record<string, Ciudad> = {
       { que: 'torresdubai', x: 330, t: 950, r: 110, h: 270 },
     ],
     cruza: 'camello', llegada: 'arena',
-    datos: ['El Burj Khalifa mide 828 metros. Si se va la luz, a ver quién baja la basura.', 'Aquí hay carreras de camellos, y los jinetes son robots.'],
+    datos: ['El Burj Khalifa mide 828 metros. Si se va la luz, a ver quién baja la basura.', 'Aquí hay carreras de camellos, y los jinetes son robots.', 'La isla con forma de palmera la hicieron echando arena. Como en la playa, con más dinero.', 'Hay una pista de esquí dentro de un centro comercial. Fuera, cuarenta grados.'],
   },
   tokio: {
     clave: 'tokio', nombre: 'Tokio', a: 'a Tokio',
@@ -241,7 +241,7 @@ export const CIUDADES: Record<string, Ciudad> = {
       { que: 'fuji', x: -1080, t: 1150, r: 400, h: 370 },
     ],
     cruza: 'sumo', llegada: 'viento',
-    datos: ['La torre de Tokio es algo más alta que la Eiffel y pesa bastante menos. Eso es ir a dieta.', 'En Tokio hay cafeterías con gatos, con búhos y hasta con erizos.'],
+    datos: ['La torre de Tokio es algo más alta que la Eiffel y pesa bastante menos. Eso es ir a dieta.', 'En Tokio hay cafeterías con gatos, con búhos y hasta con erizos.', 'El monte Fuji es un volcán. Lleva callado desde 1707: no griten.', 'Aquí el tren pide perdón si llega un minuto tarde. Nosotros, ni miramos el reloj.'],
   },
   sidney: {
     clave: 'sidney', nombre: 'Sídney', a: 'a Sídney',
@@ -259,7 +259,7 @@ export const CIUDADES: Record<string, Ciudad> = {
       { que: 'torresidney', x: 420, t: -860, r: 60, h: 300 },
     ],
     cruza: 'canguro', llegada: 'calma',
-    datos: ['Los canguros no saben andar hacia atrás. Usted, por lo visto, tampoco.', 'La Ópera costó catorce veces lo previsto. Se ve que la reforma la llevó mi cuñado.'],
+    datos: ['Los canguros no saben andar hacia atrás. Usted, por lo visto, tampoco.', 'La Ópera costó catorce veces lo previsto. Se ve que la reforma la llevó mi cuñado.', 'Al puente de Sídney lo llaman la percha. Cuelguen la chaqueta.', 'Aquí la Navidad cae en verano. Papá Noel, en bañador.'],
   },
 };
 function ondea(x: number, t: number): number {

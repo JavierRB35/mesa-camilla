@@ -149,6 +149,20 @@ describe('el juego del avión', () => {
     expect(new Set(dos).size).toBe(2);
   }, 20_000);
 
+  it('en una ronda de cuatro casi nada se repite, sin nombre no quedan huecos y todo cabe en el cartel', () => {
+    const f = new Frases(3);
+    const veces = new Map<string, number>();
+    for (let j = 0; j < 4; j++)
+      for (const x of entero(VIAJES[2], 'poca', 40 + j).pasa) {
+        const dice = f.dice(x, VIAJES[2], '');
+        expect(dice.length, dice).toBeLessThanOrEqual(110);
+        expect(dice).not.toMatch(/\{|undefined|pilota {2}|pilota \.|lleva \./);
+        if (dice) veces.set(dice, (veces.get(dice) ?? 0) + 1);
+      }
+    expect(Math.max(...veces.values()), [...veces].filter(([, n]) => n > 2).join()).toBeLessThanOrEqual(2);
+    expect([...veces.values()].filter((n) => n > 1).length).toBeLessThan(veces.size / 8);
+  }, 20_000);
+
   it('las ciudades están a la distancia de verdad, y todas entran en algún viaje', () => {
     expect(Math.abs(kilometros('madrid', 'nuevayork') - 5770)).toBeLessThan(60);
     expect(Math.abs(kilometros('valencia', 'paris') - 1065)).toBeLessThan(40);

@@ -16,11 +16,11 @@
 /* El botón, encima del cuadro: verde cuando es para lucirse, rojo cuando corre prisa. */
 .avion .accion { position: absolute; right: 96px; bottom: 286px; padding: 12px 32px; border-radius: 20px; font-size: 40px; font-weight: 700; background: rgba(20, 35, 63, .82); color: #8fe89b; }
 .avion .accion[data-ya="si"] { background: #c22f35; color: #fff; }
-.avion .senda { position: absolute; left: 96px; top: 54px; width: 600px; padding: 18px 28px 12px; border-radius: 24px; background: rgba(20, 35, 63, .82); color: var(--crema); }
+.avion .senda { position: absolute; left: 96px; top: 54px; width: 640px; padding: 18px 28px 14px; border-radius: 24px; background: rgba(20, 35, 63, .82); color: var(--crema); }
 .avion .senda .linea { position: relative; height: 40px; }
 .avion .senda .linea::before { content: ''; position: absolute; left: 0; right: 0; top: 17px; height: 6px; border-radius: 3px; background: rgba(243, 233, 210, .4); }
 .avion .senda .linea svg { position: absolute; left: -10px; top: -5px; width: 50px; height: 50px; }
-.avion .senda .ciudades { position: relative; height: 40px; font-size: 32px; font-weight: 700; white-space: nowrap; }
+.avion .senda .ciudades { position: relative; height: 44px; font-size: 36px; font-weight: 700; white-space: nowrap; }
 .avion .senda .ciudades span { position: absolute; left: 50%; transform: translateX(-50%); }
 .avion .senda .ciudades span:first-child { left: 0; transform: none; }
 .avion .senda .ciudades span:last-child { left: auto; right: 0; transform: none; }

@@ -131,7 +131,7 @@ Los navegadores solo la dan en páginas `https`. La tele sirve la suya por `http
 | Página pública que hable con la tele por WebRTC | Nada, o un permiso | Una página en Internet y dos pestañas abiertas en el móvil. Frágil, sobre todo en iPhone |
 | Opción oculta de Chrome (`chrome://flags`) | Tocar ajustes raros en cada móvil. En iPhone no existe | Nada |
 | App propia para el móvil | Instalarla. En iPhone, pasar por la tienda | Otra app que mantener |
-| **Con los dedos en la pantalla** (siempre disponible) | Nada | Nada, pero no se inclina |
+| **Con los dedos** (siempre disponible) | Nada | Nada, pero no se inclina |
 
 El QR abre la página normal, sin avisos. Desde ahí se elige: con los dedos se conduce ya; inclinando, la página explica primero el aviso que va a salir y qué tocar.
 

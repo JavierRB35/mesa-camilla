@@ -57,6 +57,7 @@ input {
 .conduce.sala .rueda { min-height: 0; height: 100%; grid-row: 1 / -1; pointer-events: none; }
 .conduce.sala h1 { font-size: 40px; overflow-wrap: anywhere; }
 .conduce.sala p { margin-top: 12px; font-size: 24px; }
+.conduce.sala h1, .conduce.sala p { text-wrap: balance; }
 .conduce.sala button { justify-self: start; }
 .conduce.sala.toca { background: #1f7a43; }
 
