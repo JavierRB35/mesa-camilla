@@ -14,7 +14,7 @@ export const PASO = 4;
 
 export type Zona = 'campo' | 'pueblo' | 'vacas' | 'puerto' | 'tunel' | 'costa' | 'atasco' | 'ciudad' | 'autovia';
 /** Lo que se cultiva o crece a los lados. */
-export type Paisaje = 'olivar' | 'naranjos' | 'mancha' | 'castilla' | 'verde' | 'pinar' | 'vina' | 'secano' | 'manzanos' | 'esparragos' | 'platanera' | 'lava' | 'laguna' | 'huerta' | 'vega' | 'girasol' | 'dehesa' | 'valsain' | 'bancal' | 'paramo' | 'arrozal' | 'palmeral';
+export type Paisaje = 'olivar' | 'naranjos' | 'mancha' | 'castilla' | 'verde' | 'pinar' | 'vina' | 'secano' | 'manzanos' | 'esparragos' | 'platanera' | 'lava' | 'laguna' | 'huerta' | 'vega' | 'girasol' | 'dehesa' | 'valsain' | 'bancal' | 'paramo' | 'arrozal' | 'palmeral' | 'desierto';
 export type Clima = 'dia' | 'tarde' | 'gris' | 'noche';
 
 export interface Tramo {
@@ -160,15 +160,15 @@ export class Ruta {
   /** Tramos que son un cruce. */
   private abren: Tramo[] = [];
 
-  /** `cual`: clave del recorrido. Sin ella, el que toque con la semilla. */
+  /** `cual`: clave del recorrido, o uno que no está en el menú. Sin ella, el que toque con la semilla. */
   constructor(
     public semilla = 7,
-    cual?: string,
+    cual?: string | Recorrido,
   ) {
     const r = azar(semilla * 7919 + 13);
     const uno = <T>(l: readonly T[]): T => l[Math.floor(r() * l.length)];
     const alguno = uno(RECORRIDOS);
-    const rec = (this.recorrido = RECORRIDOS.find((x) => x.clave === cual) ?? alguno);
+    const rec = (this.recorrido = typeof cual === 'object' ? cual : (RECORRIDOS.find((x) => x.clave === cual) ?? alguno));
     let i = 0;
     const pon = (zona: Zona, puntos: number, letrero: string, paisaje: Paisaje, mas: Partial<Tramo> = {}): Tramo => {
       const t = { zona, n: this.tramos.length, desde: i, hasta: i + puntos, letrero, paisaje, ...mas };

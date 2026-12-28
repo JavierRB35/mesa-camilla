@@ -167,7 +167,7 @@ describe('el juego del avión', () => {
   it('las ciudades están a la distancia de verdad, y todas entran en algún viaje', () => {
     expect(Math.abs(kilometros('madrid', 'nuevayork') - 5770)).toBeLessThan(60);
     expect(Math.abs(kilometros('valencia', 'paris') - 1065)).toBeLessThan(40);
-    expect(new Set(VIAJES.flat())).toEqual(new Set(Object.keys(CIUDADES)));
+    expect(new Set(VIAJES.flat())).toEqual(new Set(Object.keys(CIUDADES).filter((c) => c !== 'azafran')));
     expect(PLAZAS).toBeGreaterThanOrEqual(11);
   });
 

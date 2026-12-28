@@ -30,8 +30,9 @@ export interface GameMeta {
  * Grupos del inicio, en orden. Para un juego nuevo basta con ponerle su `family`; si no encaja en
  * ninguno, se añade aquí otro grupo. Todos caben a la vista: la rejilla se adapta al número de juegos.
  */
-export type FamilyId = 'todos' | 'tablero' | 'fichas' | 'cartas' | 'salon';
+export type FamilyId = 'aventura' | 'todos' | 'tablero' | 'fichas' | 'cartas' | 'salon';
 export const FAMILIES: { id: FamilyId; name: string }[] = [
+  { id: 'aventura', name: 'La aventura' },
   { id: 'tablero', name: 'De tablero' },
   { id: 'fichas', name: 'Fichas y dados' },
   { id: 'cartas', name: 'Cartas' },
@@ -50,6 +51,20 @@ const escenario = {
 };
 
 export const GAMES: GameMeta[] = [
+  {
+    id: 'aventura',
+    quick: false,
+    family: 'aventura',
+    name: 'El robo de los 52 domingos',
+    min: 1,
+    max: 6,
+    start: 2,
+    blurb: 'Una aventura de misterio en ocho capítulos. Para uno o para toda la familia.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil es el mando, y cada uno tiene una parte de los datos: hay que contárselos en voz alta.', options: SI_NO, def: 'no' },
+    ],
+    check: (_n, _v, seats) => (seats?.some((s) => s.kind === 'maquina') ? 'En la aventura solo juegan personas.' : null),
+  },
   {
     id: 'parchis',
     family: 'tablero',

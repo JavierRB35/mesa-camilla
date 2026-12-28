@@ -31,6 +31,7 @@ export const TIERRA: Record<Paisaje, readonly Color[]> = {
   bancal: [hex('#c08a5c'), hex('#b3a35c'), hex('#c49a62')],
   arrozal: [hex('#8fbf55'), hex('#a3c9b8'), hex('#7fb04a')],
   palmeral: [hex('#c9a574'), hex('#b8a06a'), hex('#cfb083')],
+  desierto: [hex('#dda15e'), hex('#e3ad6c'), hex('#d4935a'), hex('#e8b97c')],
   paramo: [hex('#c0714a'), hex('#cf9a68'), hex('#b8663f'), hex('#c9a86a')],
 };
 /** Agua de la laguna, casi blanca de sal, y su orilla. */
@@ -171,6 +172,16 @@ export function planta(m: Malla, que: Paisaje, s: Sitio): void {
       if (i % 28 > 22) hilera([30], ([x, y, z], q) => m.copa(x, y, z, 0.8, 0, 3 + q * 1.4, hex('#8a9a4a'), 4));
       return;
     }
+    case 'desierto':
+      // Arena, piedras rojas, matas secas y, cada tanto, uno de los faroles que le dan nombre.
+      if (i % 9 === 0) hilera([9.6], ([x, y, z]) => {
+        m.caja(x - 0.16, x + 0.16, y - 0.3, y + 4.4, z - 0.16, z + 0.16, hex('#3b342e'));
+        m.caja(x - 0.42, x + 0.42, y + 4.4, y + 5.5, z - 0.42, z + 0.42, hex('#ffd98a'));
+        m.copa(x, y + 5.5, z, 0.7, 0, 0.6, hex('#3b342e'), 4);
+      }, 0);
+      suelto(0.3, 13, 46, ([x, y, z], q) => m.copa(x, y - 0.3, z, 1.2 + q * 2.6, 0.2, 1 + q * 3.4, hex(q < 0.5 ? '#b5653c' : '#c67d4c'), 5));
+      suelto(0.14, 9, 26, ([x, y, z], q) => m.copa(x, y, z, 0.5 + q * 0.6, 0, 0.6 + q * 0.5, hex('#9a8a4a'), 5));
+      return;
     case 'palmeral':
       // Tierra seca y palmeras datileras, unas más altas que otras.
       if (i % 3 === 0) hilera([11, 18, 27], ([x, y, z], q) => palmera(m, x, y, z, 5 + q * 4, q * 6, 6), 0.35);

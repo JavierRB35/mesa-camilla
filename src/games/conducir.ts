@@ -18,6 +18,14 @@ export interface Conducir {
   carga(): Promise<(app: App) => Screen>;
 }
 
+/** Un viaje dentro de otro juego (la aventura): por dónde se va y qué se hace al acabar o al salir. */
+export interface Encargo<R> {
+  titulo: string;
+  ruta: R;
+  acaba(puntos: string): void;
+  vuelve(): void;
+}
+
 export const CONDUCIR_GRUPO = 'Al volante';
 export const CONDUCIR: readonly Conducir[] = [
   {

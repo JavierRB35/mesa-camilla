@@ -12,6 +12,7 @@ import { conTecla0, lineaMedidas } from '../autobus/linea-medidas';
 import { ANCHOS, Medidas, Tamano } from '../autobus/medidas';
 import { esperando, moviles } from '../autobus/moviles';
 import type { Envio, Estado, Piloto } from '../autobus/volante';
+import type { Encargo } from '../games/conducir';
 import { button, fromHtml, h, setText } from '../ui/dom';
 import { focusFirst } from '../ui/nav';
 import { sinQuerer } from '../ui/sin-querer';
@@ -78,7 +79,7 @@ function otroCircuito(): Clave {
   return clave;
 }
 
-export function carreraScreen(app: App): Screen {
+export function carreraScreen(app: App, encargo?: Encargo<Clave>): Screen {
   const canvas = h('canvas');
   const el = h('div', { class: 'autobus carrera', tabindex: '-1' }, canvas);
   const vista = new VistaCarrera(canvas, ANCHOS[0]);
@@ -217,6 +218,8 @@ export function carreraScreen(app: App): Screen {
     });
   }
 
+  /** Dentro de otro juego, salir es volver a él. */
+  const salir = () => (encargo ? encargo.vuelve() : app.goHome());
   function espera(): void {
     fase = 'espera';
     vuelta++;
@@ -225,11 +228,11 @@ export function carreraScreen(app: App): Screen {
     delete lista.dataset.firma;
     panel.className = 'panel paper sala';
     panel.replaceChildren(
-      h('h1', {}, 'La carrera de cacharros'),
+      h('h1', {}, encargo?.titulo ?? 'La carrera de cacharros'),
       codigo,
       h('p', { class: 'reglas' }, 'Acelera sola. Toca el móvil para lanzar lo que lleves o, sin nada, para empujar. Echar a otro por encima de la valla da un punto, y quien se quede fuera de la pantalla pierde el tramo. Se pueden hacer trampas, si no te pillan.'),
       lista,
-      h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => conFlechas(), { cls: 'sec' }), ajusteCircuito(), ajusteNivel()),
+      h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => conFlechas(), { cls: 'sec' }), ...(encargo ? [] : [ajusteCircuito()]), ajusteNivel(), ...(encargo ? [button('Volver a la aventura', salir, { cls: 'sec' })] : [])),
     );
     fondo();
     ensena();
@@ -262,7 +265,7 @@ export function carreraScreen(app: App): Screen {
 
   function corre(quienes: readonly Jugador[]): void {
     if (!quienes.length) return;
-    prepara(otroCircuito(), quienes);
+    prepara(encargo?.ruta ?? otroCircuito(), quienes);
     vuelta++;
     medidas = new Medidas();
     tamano.empieza();
@@ -333,7 +336,7 @@ export function carreraScreen(app: App): Screen {
     panel.replaceChildren(
       h('h1', {}, titulo),
       h('ol', { class: 'puestos' }, ...clasificados.map((k) => h('li', { ...(!k.maquina && { class: 'persona' }) }, h('i', { style: `background:${TRASTOS[k.cual].color}` }), h('span', {}, mayus(k.nombre)), h('small', {}, resumen(k)), h('b', {}, String(k.puntos))))),
-      h('div', { class: 'abajo' }, button('Otra carrera', sin(otra)), button('Cambiar jugadores', sin(espera), { cls: 'sec' })),
+      h('div', { class: 'abajo' }, ...(encargo ? [button('Seguir la aventura', sin(() => encargo.acaba(titulo)))] : []), button('Otra carrera', sin(otra), encargo && { cls: 'sec' }), button('Cambiar jugadores', sin(espera), { cls: 'sec' })),
     );
     ensena();
     play(g.maquina ? 'nope' : 'applause');
@@ -588,7 +591,7 @@ export function carreraScreen(app: App): Screen {
     back: () => {
       if (fase === 'marcha') pausa();
       else if (fase === 'pausa') sigue();
-      else if (fase === 'espera') app.goHome();
+      else if (fase === 'espera') salir();
       else espera();
     },
     destroy: () => {

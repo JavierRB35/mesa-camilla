@@ -13,6 +13,7 @@ import { type Envio, esBroma, type Estado } from '../autobus/volante';
 import { campanita, motores, play, unlockAudio } from '../core/audio';
 import { speak, stop } from '../core/voice';
 import { qrSvg } from '../remote/qr';
+import type { Encargo } from '../games/conducir';
 import { button, fromHtml, h, setText } from '../ui/dom';
 import { focusFirst } from '../ui/nav';
 import { sinQuerer } from '../ui/sin-querer';
@@ -83,7 +84,7 @@ function otroViaje(): readonly string[] {
   return Math.random() < 0.5 ? v.slice(0, 2) : v.slice(1);
 }
 
-export function avionScreen(app: App): Screen {
+export function avionScreen(app: App, encargo?: Encargo<readonly string[]>): Screen {
   const canvas = h('canvas');
   const el = h('div', { class: 'autobus avion', tabindex: '-1' }, canvas);
   const vista = new Vista(canvas, ANCHOS[0]);
@@ -219,6 +220,8 @@ export function avionScreen(app: App): Screen {
     }
   };
 
+  /** Dentro de otro juego, salir es volver a él. */
+  const salir = () => (encargo ? encargo.vuelve() : app.goHome());
   const espera = () => {
     clearTimeout(relevo);
     noCuentes();
@@ -231,12 +234,12 @@ export function avionScreen(app: App): Screen {
     const ajuste = ajusteAyuda();
     panel.className = 'panel paper sala';
     panel.replaceChildren(
-      h('h1', {}, NOMBRE),
+      h('h1', {}, encargo?.titulo ?? NOMBRE),
       codigo,
       h('p', { class: 'reglas' }, 'Por turnos: despega, pasa por los aros, aguanta lo que venga y aterriza con suavidad. Los pasajeros contentos valen doble. Los que miran le mandan gansos, nubes y un loro.'),
       ajuste.que,
       lista,
-      h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => ronda([FLECHAS]), { cls: 'sec' }), ajuste.b, alterna(REVES, [['', 'Subir y bajar: normal'], ['si', 'Subir y bajar: al revés']]), alterna(CUAL, [['', 'Viaje: sorpresa'], ...VIAJES.map((v) => [claveDe(v), tituloDe(v)] as const)]), alterna(DIRECTO, [['', 'Con escala: 3 min'], ['si', 'Directo: 1,5 min']])),
+      h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => ronda([FLECHAS]), { cls: 'sec' }), ajuste.b, alterna(REVES, [['', 'Subir y bajar: normal'], ['si', 'Subir y bajar: al revés']]), ...(encargo ? [button('Volver a la aventura', salir, { cls: 'sec' })] : [alterna(CUAL, [['', 'Viaje: sorpresa'], ...VIAJES.map((v) => [claveDe(v), tituloDe(v)] as const)]), alterna(DIRECTO, [['', 'Con escala: 3 min'], ['si', 'Directo: 1,5 min']])])),
     );
     ensena();
     pintaLista();
@@ -248,7 +251,7 @@ export function avionScreen(app: App): Screen {
     for (const j of jugadores.values()) j.hecho = null;
     orden = ids;
     toca = 0;
-    ruta = otroViaje();
+    ruta = encargo?.ruta ?? otroViaje();
     grano = semilla();
     nhora++;
     anuncia();
@@ -345,7 +348,7 @@ export function avionScreen(app: App): Screen {
     panel.replaceChildren(
       h('h1', {}, titulo),
       ...(l.length === 1 ? [cifras(l[0]), resumen(l[0])] : [h('dl', {}, ...l.flatMap((j) => [h('dt', {}, j.nombre), h('dd', { class: 'taller' }, j.hecho!.mejor), h('dd', {}, enPuntos(j))]))]),
-      h('div', { class: 'abajo' }, button('Otra vez', sin(() => ronda(orden.filter((id) => jugadores.has(id))))), button('Cambiar jugadores', sin(() => espera()), { cls: 'sec' })),
+      h('div', { class: 'abajo' }, ...(encargo ? [button('Seguir la aventura', sin(() => encargo.acaba(titulo)))] : []), button('Otra vez', sin(() => ronda(orden.filter((id) => jugadores.has(id)))), encargo && { cls: 'sec' }), button('Cambiar jugadores', sin(() => espera()), { cls: 'sec' })),
     );
     ensena();
     if (l.length > 1) speak(primeros.length > 1 ? 'Empate. Habrá que repetir.' : `Gana ${l[0].nombre}, con ${l[0].hecho!.puntos} puntos.`, 'jugada');
@@ -749,7 +752,7 @@ export function avionScreen(app: App): Screen {
     back: () => {
       if (fase === 'marcha') pausa();
       else if (fase === 'pausa') conFlechas() ? arranca() : reanuda();
-      else if (fase === 'espera') app.goHome();
+      else if (fase === 'espera') salir();
       else espera();
     },
     destroy: () => {

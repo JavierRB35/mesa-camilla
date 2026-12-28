@@ -19,6 +19,7 @@ import { CUENTA_GAME, ENTENDEDOR_GAME, OVEJA_GAME, CAMBIO_GAME, INTRUSO_GAME, TI
 import { TARTA } from './tarta';
 import { CIEGAS } from './ciegas';
 import { AEROPUERTO } from './aeropuerto';
+import { AVENTURA } from './aventura';
 import { CHINCHON } from './chinchon';
 import { IMPOSTOR } from './impostor';
 import { FLOTA } from './flota';
@@ -57,6 +58,7 @@ export const REGISTRY: Record<GameId, GameDef<any>> = {
   tarta: TARTA,
   ciegas: CIEGAS,
   aeropuerto: AEROPUERTO,
+  aventura: AVENTURA,
   chinchon: CHINCHON,
   impostor: IMPOSTOR,
   flota: FLOTA,

@@ -1,0 +1,102 @@
+import type { Capitulo } from '../tipos';
+
+export const C6: Capitulo = {
+  titulo: 'Una mentira de cada tres',
+  lugar: 'El taller de Teo Bobinas. Sábado por la noche',
+  fondo: 'taller',
+  resumen: 'Teo construyó un rodillo con truco para el expositor. El pasador lo recogió en mano el socio número 31. Vera es la inspectora de la Orden.',
+  pasos: [
+    {
+      t: 'escena',
+      id: 'c6-llegada',
+      fondo: 'taller',
+      da: ['expediente'],
+      lineas: [
+        { q: 'teo', g: 'sospechoso', x: 'Cerrado. Está cerrado. Y yo tampoco estoy.' },
+        { q: 'lola', x: '¿Esta sábana es suya?', cosa: 'sabana' },
+        { q: 'teo', x: 'No la he visto en mi vida. Bueno, un poco. ¿De frente o de lado?' },
+        { q: 'anselmo', x: 'Lola, este hombre dice una mentira de cada tres. Lo sé porque yo hago lo mismo con el médico.' },
+        { q: 'vera', g: 'sospechoso', x: 'Entonces hay que preguntarle de tres en tres. Y tener a mano sus papeles.', cosa: 'expediente' },
+      ],
+    },
+    {
+      t: 'prueba',
+      id: 'c6-teo',
+      juego: 'La declaración',
+      titulo: 'De tres en tres',
+      pide: 'De cada tres cosas que dice Teo, una es mentira. Compáralas con los papeles del taller y señálala.',
+      mec: 'elige',
+      datos: ['Libro de encargos: «Arreglo de un expositor. Lo pide un socio de la Orden».', 'Recibo: «El expositor salió del taller el miércoles».', 'Factura: «Doce sábanas bajeras de noventa, para atrezo». En el armario quedan once.', 'Albarán: «Un pasador de latón, número 8. Recogido en mano el jueves».', 'Parte del jueves: «Teo no sale del taller. Espera al fontanero».'],
+      d: {
+        cols: 1,
+        malo: 'Eso es verdad: lo dicen sus propios papeles.',
+        rondas: [
+          { pide: '¿Cuál de estas tres es mentira?', ops: [{ t: '«El expositor estuvo aquí, en mi taller.»' }, { t: '«El encargo me lo hizo un socio de la Orden.»' }, { t: '«El expositor salió de aquí el viernes por la mañana.»' }], buena: 2, bien: 'Salió el miércoles. Teo se pone colorado hasta los lápices.' },
+          { pide: '¿Y ahora?', ops: [{ t: '«Tenía doce sábanas bajeras y sigo teniendo doce.»' }, { t: '«Son todas de noventa.»' }, { t: '«Las uso para los decorados.»' }], buena: 0, bien: 'Quedan once. La que falta la llevamos en el estuche.' },
+          { pide: 'La última tanda.', ops: [{ t: '«Hice un pasador de latón y lleva el número 8.»' }, { t: '«El jueves fui a vuestra casa a colocarlo.»' }, { t: '«Vinieron a por él y se lo llevaron en mano.»' }], buena: 1, bien: 'El jueves estuvo todo el día esperando al fontanero. Que sigue sin venir.' },
+        ],
+      },
+      pistas: ['Cada frase habla de algo que está en los papeles: fechas, sábanas o el pasador.', 'Fijaos en los días: el miércoles salió el expositor y el jueves recogieron el pasador.', 'Son mentira lo del viernes, lo de que sigue teniendo doce y lo de que fue a casa.'],
+      bien: [
+        { q: 'teo', x: 'Vale, vale. Hice un rodillo con truco. Me dijeron que era para una sorpresa. En eso fueron sinceros.' },
+        { q: 'teo', x: 'El plano lo tengo dibujado al revés, para que no me lo copien. Ni yo lo entiendo. Repasadlo, por favor.' },
+      ],
+      da: ['albaran'],
+    },
+    {
+      t: 'prueba',
+      id: 'c6-espejo',
+      juego: 'El lápiz loco',
+      titulo: 'El plano en el espejo',
+      pide: 'Repasa el plano con el lápiz: pasa por el 1, el 2 y el 3 y acaba en la estrella. Pero mira al espejo: la izquierda es la derecha, y al revés.',
+      mec: 'espejo',
+      cereza: true,
+      d: {
+        mapa: [
+          '#################',
+          '#S....#...a.....#',
+          '#####.#.#######.#',
+          '#...#...#.....#.#',
+          '#.#.#####.###.#.#',
+          '#.#...b...#.#...#',
+          '#.#########.###.#',
+          '#......c......M##',
+          '#################',
+        ],
+      },
+      pistas: ['Arriba y abajo van como siempre. Solo están cambiados los lados.', 'Para ir a la derecha, pulsa izquierda. Ve de esquina en esquina, sin prisa.', 'Desde la salida, todo a la derecha, baja, sigue y sube hasta el 1. Con «Enséñanoslo» se ve el camino entero.'],
+      bien: [
+        { q: 'lola', x: 'Hay un segundo rodillo, escondido arriba. Y un pasador que cambia para dónde va la tela.', cosa: 'plano' },
+        { q: 'teo', x: 'Es un truco de teatro precioso. Que nadie lo fuerce. Trae, que lo fuerzo yo.' },
+      ],
+      da: ['plano'],
+    },
+    {
+      t: 'prueba',
+      id: 'c6-intruso',
+      juego: 'El intruso',
+      titulo: 'El papel que sobra',
+      pide: 'Entre los papeles de Teo siempre hay uno que no pinta nada con los demás. ¿Cuál?',
+      mec: 'elige',
+      d: {
+        cols: 2,
+        malo: 'Ese sí pega con los demás.',
+        rondas: [
+          { pide: 'Cuatro encargos. Tres son para el teatro.', ops: [{ t: 'Una luna que baja con una cuerda' }, { t: 'Un dragón para tres personas' }, { t: 'Un rodillo doble, para el salón de una casa' }, { t: 'Una nube con dos poleas' }], buena: 2, bien: 'Un rodillo doble en una casa particular. Para enrollar, ¿qué?' },
+          { pide: 'Cuatro notas. Tres las escribió la Orden.', ops: [{ t: '«Aquí cabe uno más.»' }, { t: '«Se ruega no tocar.»' }, { t: '«Trae silla, que hay sitio.»' }, { t: '«El domingo os espero a todos.»' }], buena: 1, bien: 'La Orden no ha pedido nunca que no se toque nada. Eso lo escribe otra persona.' },
+          { pide: 'Recogidas del domingo, después de la fiesta. Una no vuelve a su sitio.', ops: [{ t: 'Sillas plegables: al casino' }, { t: 'Guirnaldas: a la parroquia' }, { t: 'Vasos y platos: al bar' }, { t: 'Expositor completo: a una colección particular' }], buena: 3, bien: 'Se llevan el expositor entero. Y vacío, ¿para qué lo quieren?' },
+        ],
+      },
+      pistas: ['Buscad qué tienen en común tres de los cuatro. El que queda es el intruso.', 'En los encargos, el sitio. En las notas, el tono. En las recogidas, de quién es cada cosa.', 'El rodillo doble, «Se ruega no tocar» y el expositor.'],
+      bien: [
+        { q: 'lola', x: 'La orden de recogida va firmada por don Modesto. Bueno, él organiza la fiesta. Será normal.', cosa: 'recogida' },
+        { q: 'vera', g: 'sospechoso', x: 'Normal, no sé. Me presento otra vez: Vera Rueda, inspectora general de la Orden del Brasero.' },
+        { q: 'anselmo', x: '¿Inspectora? ¡Y yo que he viajado sin cinturón!' },
+        { q: 'vera', x: 'Miro el precinto: la muesca que apuntó Puri está igual. Por el camino no lo ha abierto nadie. Ni en el avión, ni en mi autobús.', cosa: 'resguardo' },
+        { q: 'lola', x: 'Pero entonces… si nadie lo abrió por el camino…' },
+        { q: 'vera', x: 'Yo guardo el sobre, sin abrir. Lo de dar explicaciones va en otro billete: el de vuelta a casa.', cosa: 'sobre' },
+      ],
+      da: ['recogida'],
+    },
+  ],
+};

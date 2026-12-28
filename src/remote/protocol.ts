@@ -488,6 +488,32 @@ export interface TartaPhoneView {
   result: string;
 }
 
+// ---------- La aventura ----------
+
+export interface AventuraPhoneView {
+  game: 'aventura';
+  key: string;
+  /** «Capítulo 3». */
+  capitulo: string;
+  titulo: string;
+  /** Este móvil lleva el mando, y si no, quién. */
+  lleva: boolean;
+  quien: string;
+  jugando: boolean;
+  /** Puede mover la tele ahora mismo: en las escenas, cualquiera. */
+  mando: boolean;
+  globo: { q: string; x: string } | null;
+  pide: string;
+  /** La parte de los datos que le ha tocado a este asiento. */
+  datos: string[];
+  aviso: string | null;
+  /** Signos del alfabeto que tiene este móvil. */
+  letras: string;
+  /** Páginas del cuaderno: claves de `cuaderno.ts`. */
+  cuaderno: string[];
+  pistas: string[];
+}
+
 // ---------- A ciegas ----------
 
 export interface CiegasPhoneView {

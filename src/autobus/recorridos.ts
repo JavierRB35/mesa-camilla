@@ -282,3 +282,19 @@ export const RECORRIDOS: readonly Recorrido[] = [
     turistas: true,
   },
 ];
+
+/** La ruta de la aventura, que no es de verdad y por eso no sale en el menú. */
+const LF: Via = ['LF-52', 'naranja'];
+export const DESIERTO: Recorrido = {
+  clave: 'desierto',
+  titulo: 'El desierto de los Faroles',
+  sale: 'desierto',
+  lugares: [
+    { nombre: 'Puerto Azafrán', puntos: 40, casas: 'cal', paisaje: 'palmeral', via: LF, dice: 'Puerto Azafrán. Última sombra en muchos kilómetros: aprovéchenla.' },
+    { nombre: 'La Duna Quieta', zona: 'campo', puntos: 34, paisaje: 'desierto', via: LF, dice: 'La Duna Quieta. Se llama así porque ayer estaba en otro sitio.', cerca: [['La Duna Inquieta', 'campo'], ['Ninguna Parte', 'campo']] },
+    { nombre: 'Pozo del Farolero', puntos: 38, casas: 'cal', paisaje: 'desierto', via: LF, dice: 'Pozo del Farolero. Aquí se enciende un farol por cada viajero que se pierde. Hay muchos faroles.', cerca: [['Pozo Seco', 'pueblo'], ['El Espejismo', 'campo']] },
+  ],
+  entre: [{ paisaje: 'desierto', luego: 'palmeral', zonas: [['vacas', 'Vacas perdidas']] }, { paisaje: 'desierto', zonas: [ATASCO, ['campo', 'Los Faroles']] }, { paisaje: 'desierto', luego: 'palmeral', zonas: [['vacas', 'Las mismas vacas']] }],
+  destino: { nombre: 'Las Tres Sombras', puntos: 40, casas: 'cal', paisaje: 'palmeral', via: LF, dice: '', cerca: [['Las Dos Sombras', 'pueblo']] },
+  fondo: { alto: 0.7, color: '#c98a5a' },
+};

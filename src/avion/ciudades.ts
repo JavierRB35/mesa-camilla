@@ -282,9 +282,17 @@ const CAMINOS: Record<string, readonly [Paisaje, Paisaje]> = {
   'valencia-paris': ['campo', 'alpes'], 'paris-londres': ['campo', 'mar'], 'barcelona-roma': ['mar', 'islas'], 'roma-cairo': ['islas', 'desierto'],
   'madrid-nuevayork': ['campo', 'hielo'], 'nuevayork-rio': ['islas', 'selva'], 'madrid-londres': ['alpes', 'mar'], 'londres-nuevayork': ['mar', 'hielo'],
   'valencia-roma': ['mar', 'islas'], 'barcelona-cairo': ['mar', 'desierto'], 'cairo-dubai': ['desierto', 'alpes'], 'dubai-tokio': ['alpes', 'mar'], 'barcelona-dubai': ['alpes', 'desierto'],
-  'dubai-sidney': ['selva', 'islas'], 'madrid-rio': ['mar', 'selva'], 'paris-tokio': ['alpes', 'islas'], 'tokio-sidney': ['islas', 'islas'], 'barcelona-paris': ['alpes', 'campo'],
+  'dubai-sidney': ['selva', 'islas'], 'madrid-rio': ['mar', 'selva'], 'paris-tokio': ['alpes', 'islas'], 'tokio-sidney': ['islas', 'islas'], 'barcelona-paris': ['alpes', 'campo'], 'valencia-azafran': ['mar', 'desierto'],
 };
 export const camino = (de: string, a: string): readonly [Paisaje, Paisaje] => CAMINOS[`${de}-${a}`] ?? ['campo', 'mar'];
+
+/** Puerto Azafrán, el de la aventura: no está en ningún mapa ni sale en el menú. */
+CIUDADES.azafran = {
+  ...CIUDADES.barcelona, clave: 'azafran', nombre: 'Puerto Azafrán', a: 'a Puerto Azafrán',
+  muros: H('#f3e2c4', '#f1d3a0', '#f7f1e3', '#e9b98f'), tejados: H('#c97a50', '#bf6a45', '#d8c5a4'),
+  casas: (_x, _t, q) => 9 + q * 9, sitios: [], cruza: 'camello', llegada: 'viento',
+  datos: ['Puerto Azafrán: ni puerto, ni azafrán. Pero el nombre estaba libre.'],
+};
 
 /** Los viajes: de casa, a una escala y al final. */
 export const VIAJES: readonly (readonly [string, string, string])[] = [
@@ -302,6 +310,7 @@ export const VIAJES: readonly (readonly [string, string, string])[] = [
 const SITUA: Record<string, readonly [number, number]> = {
   valencia: [39.5, -0.4], barcelona: [41.4, 2.2], madrid: [40.4, -3.7], paris: [48.9, 2.4], londres: [51.5, -0.1], roma: [41.9, 12.5],
   cairo: [30, 31.2], nuevayork: [40.7, -74], rio: [-22.9, -43.2], dubai: [25.2, 55.3], tokio: [35.7, 139.7], sidney: [-33.9, 151.2],
+  azafran: [31.6, 8.1],
 };
 /** Lo que hay de verdad de una ciudad a otra, en línea recta. */
 export function kilometros(de: string, a: string): number {

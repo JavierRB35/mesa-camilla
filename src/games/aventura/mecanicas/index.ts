@@ -1,0 +1,21 @@
+import type { Mecanica } from '../tipos';
+import { arena } from './arena';
+import { busca } from './busca';
+import { damas } from './damas';
+import { domino } from './domino';
+import { elige } from './elige';
+import { escoba } from './escoba';
+import { espejo } from './espejo';
+import { flota } from './flota';
+import { garbanzos } from './garbanzos';
+import { oca } from './oca';
+import { orden } from './orden';
+import { panel } from './panel';
+import { parejas } from './parejas';
+import { ruedas } from './ruedas';
+import { sopa } from './sopa';
+import { suma } from './suma';
+import { trazo } from './trazo';
+import { visor } from './visor';
+
+export const MECANICAS: Record<string, Mecanica> = { arena, busca, damas, domino, elige, escoba, espejo, flota, garbanzos, oca, orden, panel, parejas, ruedas, sopa, suma, trazo, visor };

@@ -5,6 +5,7 @@ import { seatName } from '../core/players';
 import { relativeDate, type SavedTable } from '../core/save';
 import { availableUpdate, checkForUpdate, INSTALLED_VERSION } from '../core/updates';
 import { CONDUCIR, CONDUCIR_GRUPO, type Conducir } from '../games/conducir';
+import portada from '../games/aventura/img/portada.webp';
 import { FAMILIES, GAMES, meta } from '../games/meta';
 import { REGISTRY } from '../games/registry';
 import { bakeImg } from '../ui/bake';
@@ -46,18 +47,18 @@ export function homeScreen(app: App): Screen {
         onfocus: () => setText(tip, g.blurb),
         'data-focus-key': `game-${g.id}`,
         'aria-label': `${g.name}. ${players(g)}. ${g.blurb}`,
-        'data-autofocus': (volvio ? g.id === volvio : !tables.length && g.id === 'parchis') || undefined,
+        'data-autofocus': (volvio ? g.id === volvio : !tables.length && g.id === GAMES[0].id) || undefined,
         onclick: () => {
           play('click');
           open();
         },
       },
       h('span', { class: 'art' }, art),
-      h('span', { class: 'caption' }, h('span', { class: 'name' }, g.name), h('span', { class: 'players' }, players(g))),
+      h('span', { class: 'caption' }, h('span', { class: 'name' }, g.name), h('span', { class: 'players' }, players(g)), g.id === 'aventura' ? h('span', { class: 'blurb' }, 'Ocho capítulos de misterio, enigmas y viajes. Se guarda sola.') : null),
     );
   // Una familia por pantalla, con portadas apaisadas en los grupos grandes. La lista baja con las flechas (scroll).
   const groups = [
-    ...FAMILIES.map((f) => ({ name: f.name, list: GAMES.filter((g) => g.family === f.id).map((g) => card(g, bakeImg(cardArt(g.id)), () => startSetup(app, g.id))) })),
+    ...FAMILIES.map((f) => ({ name: f.name, list: GAMES.filter((g) => g.family === f.id).map((g) => card(g, g.id === 'aventura' ? h('img', { src: portada, alt: '' }) : bakeImg(cardArt(g.id)), () => startSetup(app, g.id))) })),
     { name: CONDUCIR_GRUPO, list: CONDUCIR.map((g) => card(g, h('img', { src: g.foto, alt: '' }), () => void abreConducir(app, g))) },
   ].filter((x) => x.list.length);
   const sections = groups.map(({ name, list }, i) =>
@@ -72,7 +73,7 @@ export function homeScreen(app: App): Screen {
         groups[i + 1] ? h('span', { class: 'next' }, `↓  ${groups[i + 1].name}`) : null,
       ),
       i === groups.length - 1 ? h('div', { class: 'lobby-end' }, `La Mesa Camilla · versión ${INSTALLED_VERSION} · ${AUTHOR}`) : null,
-      h('div', { class: `gsec-cards${list.length > 4 ? ' horizontal' : list.length <= 2 ? ' small-family' : ''}`, style: `--cols:${list.length > 4 ? 3 : list.length}` }, ...list),
+      h('div', { class: `gsec-cards${name === FAMILIES[0].name ? ' aventura-sola' : list.length > 4 ? ' horizontal' : list.length <= 2 ? ' small-family' : ''}`, style: `--cols:${list.length > 4 ? 3 : list.length}` }, ...list),
     ),
   );
   const savedLabel = h('span', {}, 'Seguir jugando');

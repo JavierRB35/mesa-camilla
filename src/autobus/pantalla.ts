@@ -7,6 +7,7 @@ import type { App, Screen } from '../app';
 import { play, unlockAudio } from '../core/audio';
 import { speak, stop } from '../core/voice';
 import { qrSvg } from '../remote/qr';
+import type { Encargo } from '../games/conducir';
 import { button, fromHtml, h, setText } from '../ui/dom';
 import { focusFirst } from '../ui/nav';
 import { sinQuerer } from '../ui/sin-querer';
@@ -20,7 +21,7 @@ import { guinoEn } from './malla';
 import { conTecla0, lineaMedidas } from './linea-medidas';
 import { ANCHOS, Medidas, Tamano } from './medidas';
 import { esperando, moviles } from './moviles';
-import { RECORRIDOS } from './recorridos';
+import { type Recorrido, RECORRIDOS } from './recorridos';
 import { ABRE, PASO, type Rotonda, Ruta, type Tramo } from './ruta';
 import { type Lance, Trafico } from './trafico';
 import { Vista } from './vista';
@@ -73,7 +74,7 @@ function otraRuta(): Ruta {
   return new Ruta(semilla(), clave);
 }
 
-export function autobusScreen(app: App): Screen {
+export function autobusScreen(app: App, encargo?: Encargo<Recorrido>): Screen {
   const canvas = h('canvas');
   const el = h('div', { class: 'autobus', tabindex: '-1' }, canvas);
   const vista = new Vista(canvas, ANCHOS[0]);
@@ -201,6 +202,10 @@ export function autobusScreen(app: App): Screen {
     return { b, que };
   };
 
+  /** Dentro de otro juego, salir es volver a él. */
+  const salir = () => (encargo ? encargo.vuelve() : app.goHome());
+  const deVuelta = () => button('Volver a la aventura', salir, { cls: 'sec' });
+
   /** Ruta fija, o sorpresa. */
   const ajusteRuta = () => {
     const claves = ['', ...RECORRIDOS.map((r) => r.clave)];
@@ -237,12 +242,12 @@ export function autobusScreen(app: App): Screen {
     const ajuste = ajusteAyuda();
     panel.className = 'panel paper sala';
     panel.replaceChildren(
-      h('h1', {}, 'España sin frenos'),
+      h('h1', {}, encargo?.titulo ?? 'España sin frenos'),
       codigo,
       h('p', { class: 'reglas' }, 'Por turnos de dos minutos: recoge gente, déjala donde pide y llega al destino. Contentos valen doble y los golpes restan. Los que miran le ponen vacas, obras y atascos.'),
       ajuste.que,
       lista,
-      h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => ronda([FLECHAS]), { cls: 'sec' }), ajuste.b, ajusteRuta()),
+      h('div', { class: 'abajo' }, empezar, button('Solo con las flechas', () => ronda([FLECHAS]), { cls: 'sec' }), ajuste.b, encargo ? deVuelta() : ajusteRuta()),
     );
     ensena();
     pintaLista();
@@ -254,7 +259,7 @@ export function autobusScreen(app: App): Screen {
     for (const j of jugadores.values()) j.hecho = null;
     orden = ids;
     toca = 0;
-    base = otraRuta();
+    base = encargo ? new Ruta(semilla(), encargo.ruta) : otraRuta();
     anuncia();
   }
 
@@ -343,7 +348,7 @@ export function autobusScreen(app: App): Screen {
       h('h1', {}, titulo),
       ...(l.length === 1 ? [cifras(l[0]), factura(l[0])] : [h('dl', {}, ...l.flatMap((j) => [h('dt', {}, j.nombre), h('dd', { class: 'taller' }, j.hecho!.taller ? `Taller: ${enEuros(j.hecho!.taller)}` : 'Ni un rasguño'), h('dd', {}, enPuntos(j))]))]),
       ...(l.length > 1 && roto(l) ? [h('p', { class: 'reglas' }, roto(l))] : []),
-      h('div', { class: 'abajo' }, button('Otra vez', sin(() => ronda(orden.filter((id) => jugadores.has(id))))), button('Cambiar jugadores', sin(() => espera()), { cls: 'sec' })),
+      h('div', { class: 'abajo' }, ...(encargo ? [button('Seguir la aventura', sin(() => encargo.acaba(titulo)))] : []), button('Otra vez', sin(() => ronda(orden.filter((id) => jugadores.has(id)))), encargo && { cls: 'sec' }), button('Cambiar jugadores', sin(() => espera()), { cls: 'sec' })),
     );
     ensena();
     if (l.length > 1) speak(primeros.length > 1 ? 'Empate. Habrá que repetir.' : `Gana ${l[0].nombre}, con ${l[0].hecho!.puntos} puntos.`, 'jugada');
@@ -798,7 +803,7 @@ export function autobusScreen(app: App): Screen {
     back: () => {
       if (fase === 'marcha') pausa();
       else if (fase === 'pausa') conFlechas() ? arranca() : reanuda();
-      else if (fase === 'espera') app.goHome();
+      else if (fase === 'espera') salir();
       else espera();
     },
     destroy: () => {
