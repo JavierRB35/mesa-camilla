@@ -207,7 +207,7 @@ export class App {
         'div',
         { style: 'display:flex;flex-direction:column;gap:30px;align-items:center;text-align:center' },
         h('h2', {}, title),
-        text ? h('p', {}, text) : null,
+        ...text.split('\n').filter(Boolean).map((l) => h('p', { style: 'max-width:1300px' }, l)),
         h(
           'div',
           { class: 'actions' },

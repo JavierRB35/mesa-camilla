@@ -20,6 +20,8 @@
 
 **Que quepa.** En la mesa de una prueba entran dos líneas de enunciado. En el lateral, unas quince líneas de datos de 25 letras; con cerraduras y móviles, once.
 
+**Toques de más.** En una prueba, repetir el mismo toque antes de 0,45 s no cuenta (un doble OK contestaba a la pregunta siguiente), salvo en lo que se toca seguido: las flechas del lápiz, las ruedas y las casillas del plano. En las escenas, si dos móviles dan a OK casi a la vez, se pasa una sola línea. Los tiempos están en `CALMA`, en `index.ts`.
+
 ## Qué falta por medir
 
 Fluidez y memoria en la Xiaomi (las escenas son pinturas quietas y solo se animan `transform` y `opacity`), móviles de verdad, oír la voz y una partida entera con gente para ajustar la dificultad y saber cuánto dura.

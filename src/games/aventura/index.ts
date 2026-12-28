@@ -31,7 +31,9 @@ import type { Conduce, Linea, Prueba, Quien, Ver } from './tipos';
 const VER: Ver = { img, capas };
 const FLECHA: Record<string, string> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 /** Un OK de más al cambiar de pantalla no se salta lo que acaba de salir. */
-const CALMA = { pagina: 700, linea: 280 };
+const CALMA = { pagina: 700, linea: 280, rebote: 450, toque: 300, otro: 1400 };
+/** Lo que sí se toca varias veces seguidas: las flechas del lápiz, las ruedas y las casillas del plano. */
+const SEGUIDO = (p: Prueba | null, a: string): boolean => p?.mec === 'espejo' || p?.mec === 'flota' || a.startsWith('r:');
 const CEREZA = `<svg viewBox="-28 -28 60 56" aria-hidden="true">${cerezas(0, 0, 1)}</svg>`;
 /** Lo que se enseña como una foto, con su borde blanco. */
 const ES_FOTO = new Set(['grupo']);
@@ -52,7 +54,11 @@ class AventuraView extends GameView<AState> implements RemoteGame {
   puesto = '';
   pagina = '';
   dicho = '';
-  desde = 0;
+  /** Al abrir la mesa, o al volver de un tramo, un OK que venga de antes no pasa la primera línea. */
+  desde = performance.now() + CALMA.pagina;
+  /** Lo último que se ha tocado en la prueba, y quién pasó la última línea desde su móvil. */
+  ya = { a: '', t: 0 };
+  pasa = { asiento: -1, t: 0 };
   flowing = false;
   mostrando = false;
 
@@ -137,17 +143,30 @@ class AventuraView extends GameView<AState> implements RemoteGame {
   adelante(): void {
     const ahora = performance.now();
     if (ahora < this.desde) return;
-    const s = sigue(this.s);
+    const s = this.conMovil(sigue(this.s));
     this.desde = ahora + (s.fase !== this.s.fase || s.paso !== this.s.paso ? CALMA.pagina : CALMA.linea);
     this.eco = { x: '', mal: false };
     this.sfx(s.fase === 'cap' || s.fase === 'juega' ? 'paper' : 'click');
     this.commit(s);
     this.render();
   }
+  /** El mando no le toca a quien se ha quedado sin móvil: pasa al siguiente que lo tenga. */
+  conMovil(s: AState): AState {
+    const hub = this.phones?.hub;
+    if (!hub || s.lleva === this.s.lleva) return s;
+    const n = this.cfg.seats.length;
+    const lleva = this.cfg.seats.map((_, i) => (s.lleva + i) % n).find((i) => hub.isOnline(i));
+    return lleva === undefined ? s : { ...s, lleva };
+  }
   toca(a: string): void {
     if (this.mostrando) return;
     if (a[0] === '!') return this.orden(a.slice(1));
     if (this.s.fase !== 'juega' && this.s.fase !== 'secreto') return;
+    // Un doble OK no contesta también a la pregunta siguiente, ni cuenta dos veces el mismo fallo.
+    const ahora = performance.now();
+    const rebota = ahora - this.ya.t < (this.ya.a === a ? CALMA.rebote : CALMA.toque) && !SEGUIDO(prueba(this.s), a);
+    if (ahora < this.desde || rebota) return;
+    this.ya = { a, t: ahora };
     this.efecto(toca(this.s, a));
   }
   efecto(r: ReturnType<typeof toca>): void {
@@ -191,7 +210,8 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     const p = prueba(this.s);
     if (!p) return;
     if (this.s.pistas < 3) {
-      const ok = await this.app.confirm('Una pista tiene su precio', `Alguien tiene que decir en voz alta: «${LETANIA[this.s.pistas]}»`, 'Dicho está', 'Antes muerta', true);
+      const antes = p.pistas.slice(0, this.s.pistas).map((x, i) => `${i + 1}. ${x}`);
+      const ok = await this.app.confirm(antes.length ? 'Ya sabéis esto. ¿Otra pista?' : 'Una pista tiene su precio', `${antes.length ? `${antes.join('\n')}\n` : ''}Alguien tiene que decir en voz alta: «${LETANIA[this.s.pistas]}»`, 'Dicho está', 'Antes muerta', true);
       if (!ok || !this.alive || prueba(this.s)?.id !== p.id) return;
       this.commit(pista(this.s));
       this.render();
@@ -215,6 +235,8 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     const ms = Math.max(140, Math.min(700, 14000 / pasos.length));
     for (const a of pasos) {
       await this.wait(ms);
+      // Con la pausa puesta no se sigue enseñando: se vería el final sin haberlo mirado.
+      while (this.alive && (this.app.hasDialog() || this.phones?.hub.paused)) await this.wait(250);
       if (!this.alive) return;
       const r = toca(this.s, a);
       if (r.hecha) await this.wait(500);
@@ -228,7 +250,7 @@ class AventuraView extends GameView<AState> implements RemoteGame {
   /** Un tramo al volante: se abre su propio juego y, al acabar, se vuelve aquí con lo hecho. */
   async conduce(): Promise<void> {
     const p = paso(this.s);
-    if (p.t !== 'conduce' || this.mostrando) return;
+    if (p.t !== 'conduce' || this.mostrando || performance.now() < this.desde) return;
     this.mostrando = true;
     try {
       const { abreTramo } = await import('./tramos');
@@ -288,9 +310,12 @@ class AventuraView extends GameView<AState> implements RemoteGame {
       return;
     }
     const misma = this.pagina === clave;
+    const foco = (document.activeElement as HTMLElement | null)?.dataset.focusKey;
     this.pagina = clave;
     this.capa.replaceChildren(next);
-    if (misma) return;
+    // El dibujo empieza de nuevo, pero el foco sigue en el mismo sitio.
+    const tenia = misma && next.querySelector<HTMLElement>(`[data-focus-key="${foco}"]`);
+    if (tenia) return show(tenia);
     setTimeout(() => {
       if (!next.isConnected || this.app.hasDialog()) return;
       const el = focos.map((f) => next.querySelector<HTMLElement>(f)).find(Boolean);
@@ -394,12 +419,14 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     else if (p.datos) lado.push(...p.datos.map((x) => `<div class="av-dato">${x}</div>`));
     if (conSignos && !lejos) lado.push(`<div class="av-abc${s.letras.length > 10 ? ' muchas' : ''}">${this.alfabeto()}</div>`);
     else if (conSignos && !p.datos) lado.push('<div class="av-dato">El alfabeto está repartido entre los móviles.</div>');
+    // La última pista se queda a la vista, si cabe: volver a leerla no cuesta nada.
+    if (s.pistas && !secreto && (lejos || !(p.datos || conSignos))) lado.push(`<div class="av-dato pista"><b>Pista ${s.pistas}.</b> ${p.pistas[s.pistas - 1]}</div>`);
     if (p.caja) lado.push(`<div class="av-cerr">${[1, 2, 3, 4].map((i) => `<i class="${i < p.caja![1] ? 'ok' : i === p.caja![1] ? 'toca' : ''}">${i < p.caja![1] ? '✓' : i}</i>`).join('')}</div>`);
     const b = (a: string, t: string, mas = '') => `<button type="button" class="btn sec" data-a="!${a}" data-focus-key="av-l-${a}" ${mas}>${t}</button>`;
     const reparto = this.phones && (p.datos || conSignos || aviso) && this.oyentes().length;
     const botones = secreto
       ? b('menu', 'Menú')
-      : `${b('pista', s.pistas ? `Pistas: ${s.pistas}/3` : 'Una pista')}${p.siempre ? '' : b('ensena', 'Enséñanoslo')}${b('cuaderno', 'Cuaderno')}${b('menu', 'Menú')}${reparto ? b('aqui', s.aqui ? 'Datos al móvil' : 'Datos en la tele') : ''}`;
+      : `${b('pista', s.pistas ? `Pista ${s.pistas}/3` : 'Una pista')}${p.siempre ? '' : b('ensena', 'Enséñanoslo')}${b('cuaderno', 'Cuaderno')}${b('menu', 'Menú')}${reparto ? b('aqui', s.aqui ? 'Datos al móvil' : 'Datos en la tele') : ''}`;
     const cereza = p.cereza && !s.cerezas.includes(p.id) && !secreto ? `<button type="button" class="av-cereza focusable" data-a="cereza" data-focus-key="av-cereza" aria-label="Algo bordado en la esquina">${CEREZA}</button>` : '<span class="av-cereza"></span>';
     const k = `${s.fase}.${p.id}`;
     this.pon(
@@ -491,6 +518,12 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     }
     if (cmd.que !== 'tecla') return { ok: false };
     if (seat !== this.s.lleva && this.s.fase === 'juega') return { ok: false, msg: `Ahora lleva el mando ${this.name(this.s.lleva)}.` };
+    // Si varios dan a OK a la vez para pasar la página, vale uno: los demás se saltarían líneas sin leer.
+    if (cmd.k === 'ok' && this.s.fase !== 'juega' && !this.app.hasDialog()) {
+      const t = performance.now();
+      if (seat !== this.pasa.asiento && t - this.pasa.t < CALMA.otro) return { ok: true };
+      this.pasa = { asiento: seat, t };
+    }
     this.tecla(String(cmd.k));
     return { ok: true };
   }
@@ -527,7 +560,7 @@ class AventuraView extends GameView<AState> implements RemoteGame {
       pide: jugando ? p.pide : '',
       datos: jugando && !s.aqui ? mios(p.datos ?? []) : [],
       aviso,
-      letras: !jugando ? s.letras : usaSignos(p) && !s.aqui ? mios([...s.letras]).join('') : '',
+      letras: s.fase !== 'juega' ? s.letras : !jugando ? '' : usaSignos(p) && !s.aqui ? mios([...s.letras]).join('') : '',
       reparto: jugando && !s.aqui && !!(p.datos || m?.aviso || usaSignos(p)),
       cuaderno: s.cuaderno,
       pistas: p ? p.pistas.slice(0, s.pistas) : [],
