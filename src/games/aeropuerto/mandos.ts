@@ -39,6 +39,8 @@ export interface Mando {
   /** Es un paso de los vuelos: siempre está en el panel de su puesto. */
   vuelo?: true;
   bicho?: true;
+  /** La opción se dice en mitad de la frase: va en minúscula. */
+  seguido?: true;
 }
 
 export const MANDOS: readonly Mando[] = [
@@ -81,7 +83,7 @@ export const MANDOS: readonly Mando[] = [
     mal: ['La maleta ha reventado. Hay calcetines hasta en el techo', 'Ha volado una faja. La reclaman dos personas'],
   },
   {
-    id: 'asiento', puesto: 'factura', tipo: 'elige', nombre: 'Dar asiento', dib: 'asiento', ops: ['Ventana', 'Pasillo', 'En medio', 'En el ala'],
+    id: 'asiento', puesto: 'factura', tipo: 'elige', nombre: 'Dar asiento', dib: 'asiento', ops: ['Ventana', 'Pasillo', 'En medio', 'En el ala'], seguido: true,
     orden: 'Un señor quiere asiento: {v}', pistas: ['Hay un señor que solo viaja si le toca: {v}'], grito: '¡Protesto!',
     mal: ['El señor del asiento viaja de pie. Y lo va contando', 'Le ha tocado en el maletero. Dice que hay más sitio'],
   },
@@ -106,7 +108,7 @@ export const MANDOS: readonly Mando[] = [
     mal: ['El niño ha salido facturado: dieciocho kilos, frágil', 'El niño ha montado una atracción. Cobra a dos euros'],
   },
   {
-    id: 'idioma', puesto: 'factura', tipo: 'elige', nombre: 'Atender turistas', dib: 'bocas', ops: ['En inglés', 'En francés', 'Por señas', 'A gritos'],
+    id: 'idioma', puesto: 'factura', tipo: 'elige', nombre: 'Atender turistas', dib: 'bocas', ops: ['En inglés', 'En francés', 'Por señas', 'A gritos'], seguido: true,
     orden: 'Unos turistas preguntan. Contestad {v}', pistas: ['Esos turistas solo lo entienden {v}'], grito: '¿Mande?',
     mal: ['Los turistas no han entendido nada. Se han comprado una sandía', 'Los turistas preguntaban por el baño. Van camino de Soria'],
   },
@@ -143,7 +145,7 @@ export const MANDOS: readonly Mando[] = [
     mal: ['Cada uno se ha ido con los zapatos de otro. Hay quien ha salido ganando', 'Un señor embarca con una bota y un tacón. Le sienta bien'],
   },
   {
-    id: 'bandeja', puesto: 'control', tipo: 'elige', nombre: 'Sacar bandeja', dib: 'bandeja', ops: ['Cintos', 'Quesos', 'Relojes', 'Dientes'],
+    id: 'bandeja', puesto: 'control', tipo: 'elige', nombre: 'Sacar bandeja', dib: 'bandeja', ops: ['Cintos', 'Quesos', 'Relojes', 'Dientes'], seguido: true,
     orden: '¡Falta la bandeja de {v}!', pistas: ['Preguntan por la bandeja de {v}'], grito: '¡Es mío!',
     mal: ['Se han mezclado las bandejas. Hay una dentadura que sonríe sola', 'Medio aeropuerto camina sujetándose los pantalones'],
   },
@@ -237,7 +239,7 @@ export const MANDOS: readonly Mando[] = [
     mal: ['El del banco se ha despertado. Su avión era ayer', 'Le han echado una manta. Ya es del mobiliario'],
   },
   {
-    id: 'megafonia', puesto: 'embarque', tipo: 'elige', nombre: 'Megafonía', dib: 'megafono', ops: ['Más alto', 'Más bajo', 'Despacio', 'Cantando'],
+    id: 'megafonia', puesto: 'embarque', tipo: 'elige', nombre: 'Megafonía', dib: 'megafono', ops: ['Más alto', 'Más bajo', 'Despacio', 'Cantando'], seguido: true,
     orden: 'Que lo digan por megafonía… {v}', pistas: ['La gente pide que se lo digan por megafonía… {v}'], grito: '¡Grrrchss!',
     mal: ['Por megafonía se ha oído «grrrchss». Han embarcado igual', 'Se han dejado el micrófono abierto. Ya sabemos lo de la cuñada'],
   },
@@ -252,7 +254,7 @@ export const MANDOS: readonly Mando[] = [
     mal: ['Los novios no se sueltan. Han embarcado los dos, y uno no viajaba', 'Se han prometido. Hay que hacer sitio para la boda'],
   },
   {
-    id: 'primero', puesto: 'embarque', tipo: 'elige', nombre: 'Dejar subir a', dib: 'escalera', ops: ['Abuelos', 'Niños', 'Los del fondo', 'La tuna'],
+    id: 'primero', puesto: 'embarque', tipo: 'elige', nombre: 'Dejar subir a', dib: 'escalera', ops: ['Abuelos', 'Niños', 'Los del fondo', 'La tuna'], seguido: true,
     orden: 'Primero suben: {v}', pistas: ['Dejad paso, que primero van: {v}'], grito: '¡Sin empujar!',
     mal: ['Han subido todos a la vez. Por la misma puerta. Siguen ahí', 'Se ha colado uno. Lo saben hasta en Badajoz'],
   },
@@ -280,7 +282,7 @@ export const MANDOS: readonly Mando[] = [
   },
   {
     id: 'gasolina', puesto: 'pista', tipo: 'manten', nombre: 'Llenar el depósito', dib: 'gasolina',
-    orden: '¡Llenad el depósito!', pistas: ['Un piloto confiesa que va en reserva desde Burgos'], grito: '¡Put, put!',
+    orden: '¡Llenad el depósito!', pistas: ['Un piloto confiesa que va en reserva desde Burgos'], grito: '¡Prrr… prrr…!',
     mal: ['Se ha quedado a medias. Bajarán en punto muerto', 'Le han echado gaseosa. Vuela con burbujas'],
   },
   {
@@ -289,7 +291,7 @@ export const MANDOS: readonly Mando[] = [
     mal: ['El avión no arranca. Han llamado a un primo con pinzas', 'Lo han empujado los pasajeros. Ahora no lo alcanzan'],
   },
   {
-    id: 'escalerilla', puesto: 'pista', tipo: 'elige', nombre: 'Arrimar escalera', dib: 'escalera', ops: ['Alta', 'Baja', 'De mano', 'De caracol'],
+    id: 'escalerilla', puesto: 'pista', tipo: 'elige', nombre: 'Arrimar escalera', dib: 'escalera', ops: ['Alta', 'Baja', 'De mano', 'De caracol'], seguido: true,
     orden: '¡Arrimad la escalera {v}!', pistas: ['A ese avión solo le va bien la escalera {v}'], grito: '¡Socorro!',
     mal: ['Escalera equivocada: hay uno colgando del ala. Dice que bien', 'Han bajado por la cola, como en el tobogán'],
   },
@@ -326,7 +328,7 @@ export const MANDOS: readonly Mando[] = [
     mal: ['El globo no se aparta. Han lanzado el ramo y lo ha cogido un piloto', 'El globo se ha posado en la torre. Piden dos cafés'],
   },
   {
-    id: 'cafe', puesto: 'torre', tipo: 'elige', nombre: 'Servir café', dib: 'cafe', ops: ['Solo', 'Cortado', 'Con leche', 'Con hielo'],
+    id: 'cafe', puesto: 'torre', tipo: 'elige', nombre: 'Servir café', dib: 'cafe', ops: ['Solo', 'Cortado', 'Con leche', 'Con hielo'], seguido: true,
     orden: 'En la torre quieren un café: {v}', pistas: ['Sin su café, la torre no contesta. Lo toma: {v}'], grito: '¡Bostezo!',
     mal: ['Sin café, la torre contesta en morse', 'Le han dado un descafeinado. Ha notado la traición'],
   },
@@ -346,7 +348,7 @@ export const MANDOS: readonly Mando[] = [
     mal: ['Las palomas han pedido pista. Y se la hemos dado', 'Una paloma ha tomado el mando. De momento, va mejor'],
   },
   {
-    id: 'radio', puesto: 'torre', tipo: 'elige', nombre: 'Poner la radio', dib: 'radio', ops: ['Coplas', 'Fútbol', 'Noticias', 'Jotas'],
+    id: 'radio', puesto: 'torre', tipo: 'elige', nombre: 'Poner la radio', dib: 'radio', ops: ['Coplas', 'Fútbol', 'Noticias', 'Jotas'], seguido: true,
     orden: 'Un piloto pide que le pongan {v}', pistas: ['Un piloto solo aterriza si oye {v}'], grito: '¡Olé!',
     mal: ['Le han puesto otra emisora. Aterriza llorando', 'El piloto se ha puesto a cantar. Para todos los pasajeros'],
   },

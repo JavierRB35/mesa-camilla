@@ -18,7 +18,7 @@ import { GameView, pausedMsg, type GameDef, type Voz } from '../base';
 import type { PanelButton, Summary, TableConfig } from '../types';
 import { dibujo } from './dibujos';
 import { avion, EN_EL_AIRE, EN_TIERRA, fondo, humorSvg, nieblaSvg, sala, SITIO, trabajador } from './escena';
-import { AMBIENTE, APURO, BALDE, Baraja, CAMPAMENTO, CIERRE, FIN_TURNO, GRUPO, HORAS, LIO, LLEGA_FINO, LLEGA_MAL, MEDALLA, MEJORA, NOTA, PERRO, RAPIDO, SALE_FINO, SALE_MAL, VUELTA } from './frases';
+import { ABREN, AMBIENTE, APURO, BALDE, Baraja, CAMPAMENTO, CIERRE, FIN_TURNO, GRUPO, HORAS, LIO, LLEGA_FINO, LLEGA_MAL, MEDALLA, MEJORA, NOTA, PERRO, RAPIDO, SALE_FINO, SALE_MAL, textoApuro, VUELTA } from './frases';
 import { mando, PUESTO, PUESTOS, type Puesto } from './mandos';
 import {
   acabar, aprieta, avanza, comprar, contesta, create, empezar, estrellas, golpes, GRUPO_MS, lio, listo, masVotada, medallas, panelDe, peque, puestosDe, usa, votar,
@@ -449,7 +449,7 @@ class AeropuertoView extends GameView<UState> implements RemoteGame {
     const gana = masVotada(s);
     const hay = s.votos.some((v) => v !== null);
     this.carta.replaceChildren(
-      h('div', { class: 'ae-ct' }, h('span', {}, `${d.bien} avisos arreglados, ${d.mal} perdidos y ${d.vuelos} ${d.vuelos === 1 ? 'vuelo' : 'vuelos'}`), h('strong', {}, '¿Qué mejoramos?'), h('p', {}, 'Votadlo en el móvil. Los pasajeros descansan un poco.')),
+      h('div', { class: 'ae-ct' }, h('span', {}, `Avisos: ${d.bien} arreglados y ${d.mal} perdidos. ${d.vuelos} ${d.vuelos === 1 ? 'vuelo' : 'vuelos'}`), h('strong', {}, '¿Qué mejoramos?'), h('p', {}, 'Votadlo en el móvil. Los pasajeros descansan un poco.')),
       h('div', { class: 'ae-mejoras' },
         ...s.oferta.map((m, i) =>
           h('div', { class: hay && i === gana ? 'on' : '' }, bakeImg(dibujo(MEJORA[m].dib), ''), h('b', {}, MEJORA[m].nombre), h('span', {}, MEJORA[m].que), h('div', { class: 'ae-votos' }, ...s.votos.flatMap((v, k) => (v === i ? [h('i', { html: tokenSvg(this.seat(k).identity, 48) })] : [])))),
@@ -464,7 +464,7 @@ class AeropuertoView extends GameView<UState> implements RemoteGame {
     this.carta.replaceChildren(
       h('div', { class: 'ae-ct' }, h('span', {}, 'El Diario de la Pista'), h('strong', {}, NOTA[e].titular), h('div', { class: 'ae-est', role: 'img', 'aria-label': `${e} de 5 estrellas` }, ...[1, 2, 3, 4, 5].map((i) => h('i', { class: i <= e ? 'on' : '' }, '★')))),
       h('div', { class: `ae-med${s.n > 2 ? ' dos' : ''}` }, ...medallas(s).map((m) => h('div', {}, h('i', { html: tokenSvg(this.seat(m.seat).identity, 60) }), h('div', {}, h('b', {}, this.slotName(m.seat)), h('span', {}, MEDALLA[m.id](m.n)))))),
-      h('p', { class: 'ae-res' }, `${s.volados} vuelos, ${s.finos} sin un solo fallo. ${s.arreglados} avisos arreglados y ${s.perdidos} perdidos.`),
+      h('p', { class: 'ae-res' }, `${s.volados} ${s.volados === 1 ? 'vuelo' : 'vuelos'}${s.finos ? `, ${s.finos} sin un solo fallo` : ''}. Avisos: ${s.arreglados} arreglados y ${s.perdidos} perdidos.`),
     );
   }
 
@@ -707,7 +707,7 @@ class AeropuertoView extends GameView<UState> implements RemoteGame {
       }
       case 'turno':
         this.sfx('whistle');
-        this.dice(s.turno === s.turnos ? '¡Se abren las puertas! Todas. A la vez' : '¡Se abren las puertas! Leed vuestro aviso en voz alta', 3);
+        this.dice(s.turno === s.turnos ? '¡Se abren las puertas! Todas. A la vez' : s.turno === 1 ? '¡Se abren las puertas! Leed vuestro aviso en voz alta' : this.baraja.saca(ABREN), 3);
         this.corre(200, (dt) => this.tic(dt));
         break;
       case 'mejora': {
@@ -758,8 +758,9 @@ class AeropuertoView extends GameView<UState> implements RemoteGame {
     const e = estrellas(s);
     const todos = this.cfg.seats.map((_, i) => i);
     const med = medallas(s);
-    // La medalla más vistosa que quepa: el diploma lleva tres líneas.
-    const peor = [...s.titulares].sort((a, b) => a.length - b.length).find((t) => t.length > 24);
+    // Un titular que no se vaya a tres líneas; no siempre el más corto, que sería siempre el mismo.
+    const caben = s.titulares.filter((t) => t.length > 24 && t.length <= 60);
+    const peor = caben[s.semilla % Math.max(1, caben.length)];
     await this.finish({
       winner: s.cerrado ? 'Ha ganado la paella' : `${'★'.repeat(e)}${'☆'.repeat(5 - e)}`,
       identity: -1,
@@ -830,7 +831,7 @@ class AeropuertoView extends GameView<UState> implements RemoteGame {
     const a = s.fase === 'turno' ? s.avisos.find((x) => x.para === seat) : undefined;
     const ap = s.fase === 'turno' ? s.apuros[seat] : null;
     const A = ap && APURO[ap.id];
-    const vez = ap && ap.id !== 'cafe' && ap.n > 0 ? A!.otra?.[ap.n - 1] : null;
+    const T = ap && ((ap.id !== 'cafe' && ap.n > 0 && A!.otra?.[ap.n - 1]) || textoApuro(ap.id, ap.cual));
     const L = LIO[lio(s)];
     const final = s.fase === 'balance' || s.fase === 'fin';
     const med = final ? medallas(s).find((m) => m.seat === seat)! : null;
@@ -850,7 +851,7 @@ class AeropuertoView extends GameView<UState> implements RemoteGame {
       peque: s.peques[seat],
       aviso: a ? { id: a.id, txt: a.txt, queda: a.queda, total: a.total } : null,
       panel: panelDe(s, seat).map((m) => ({ id: m.id, nombre: m.nombre, puesto: PUESTO[m.puesto].nombre, dib: m.dib, tipo: m.tipo, ops: [...(m.ops ?? [])], golpes: golpes(s, m), atasco: s.atasco[m.id] ?? 0 })),
-      apuro: ap ? { id: ap.id, titulo: vez?.titulo ?? A!.titulo, que: vez?.que ?? A!.que, ops: A!.ops ? [...A!.ops] : [], dib: A!.dib, n: ap.n, oyendo: ap.oyendo > 0 } : null,
+      apuro: ap ? { id: ap.id, titulo: T!.titulo, que: T!.que, ops: A!.ops ? [...A!.ops] : [], dib: A!.dib, n: ap.n, oyendo: ap.oyendo > 0 } : null,
       grupo: s.grupo ? { titulo: GRUPO[s.grupo.id].titulo, que: GRUPO[s.grupo.id].que, boton: GRUPO[s.grupo.id].boton, dib: GRUPO[s.grupo.id].dib, mio: s.grupo.dedos[seat], faltan: this.cfg.seats.flatMap((_, i) => (s.grupo!.dedos[i] || !this.conMovil(i) ? [] : [this.name(i)])) } : null,
       mejoras: s.fase === 'mejora' ? s.oferta.map((m) => ({ nombre: MEJORA[m].nombre, que: MEJORA[m].que, dib: MEJORA[m].dib })) : [],
       voto: s.votos[seat],

@@ -16,7 +16,9 @@ const OLVIDA_MS = 3500;
 /** Cuadros de vaho y cuántos hay que limpiar para leer el aviso. */
 const VAHO = 18;
 const VAHO_LIMPIO = 11;
-const OCIO = ['Sin avisos. Disfruta, que dura poco.', 'Todo en orden. Sospechoso.', 'Silencio. Algo se está cayendo en algún sitio.', 'Nada por ahora. Pon cara de trabajar.', 'Un respiro. Coge aire.', 'Calma. Escucha qué piden los demás.'];
+const OCIO = ['Sin avisos. Disfruta, que dura poco.', 'Todo en orden. Sospechoso.', 'Silencio. Algo se está cayendo en algún sitio.', 'Nada por ahora. Pon cara de trabajar.', 'Un respiro. Coge aire.', 'Calma. Escucha qué piden los demás.', 'Nadie te grita. Aprovecha.', 'Todo va bien. ¿Quién lo ha gafado?', 'Minuto libre. Son diez segundos.', 'Escucha: seguro que alguien te busca.', 'Sin avisos. Finge que tecleas.', 'Paz. Huele a tortilla.'];
+/** Al cambiar lo que hay bajo el dedo, un toque que iba para lo de antes no cuenta. */
+const CALMA_MS = 450;
 const HUMOR = ['#6fae4a', '#e2b32e', '#e07a3a', '#d23a2e'];
 
 let ctx: GameCtx | null = null;
@@ -29,6 +31,7 @@ let tapa = '';
 let avisoId = -1;
 let avisado = false;
 let ocio = 0;
+let calma = 0;
 let enviando = false;
 let apretando = false;
 let limpiados = 0;
@@ -52,7 +55,7 @@ async function manda(cmd: Record<string, unknown> & { t: string }, calla = false
 
 /** Botones de fuera del turno: uno cada vez. */
 async function act(cmd: Record<string, unknown> & { t: string }): Promise<void> {
-  if (enviando || !ctx) return;
+  if (enviando || !ctx || Date.now() < calma) return;
   enviando = true;
   ctx.buzz(25);
   try {
@@ -65,6 +68,7 @@ async function act(cmd: Record<string, unknown> & { t: string }): Promise<void> 
 // ---------- El panel ----------
 
 function usa(b: Boton, v = -1): void {
+  if (Date.now() < calma) return;
   ctx?.buzz(35);
   void manda({ t: 'usa', m: b.id, v });
 }
@@ -74,7 +78,7 @@ function fabrica(c: GameCtx, b: Boton): HTMLElement {
   const ico = () => el('i', { class: 'ae-mi', html: dibujo(b.dib, 44) });
   if (b.tipo === 'elige') {
     const caja = el('div', { class: 'ae-mb elige', 'data-m': b.id }, el('div', { class: 'ae-mn' }, ico(), el('span', {}, b.nombre)));
-    const fila = el('div', { class: `ae-mops${b.ops.some((o) => o.length > 6) ? ' largas' : ''}` });
+    const fila = el('div', { class: `ae-mops${b.ops.some((o) => o.length > 6) ? ' largas' : ''}${b.ops.length === 4 ? ' cuatro' : ''}` });
     b.ops.forEach((o, i) => {
       const x = el('button', { type: 'button', class: 'ae-mo' }, o);
       x.addEventListener('click', () => usa(b, i));
@@ -97,7 +101,7 @@ function fabrica(c: GameCtx, b: Boton): HTMLElement {
     };
     // Al tocar, no al soltar: a golpes rápidos se pierden clics.
     const golpe = () => {
-      if (x.classList.contains('atasco')) return;
+      if (x.classList.contains('atasco') || Date.now() < calma) return;
       ctx?.buzz(12);
       cta.n++;
       nivel(Math.min(1, cta.n / b.golpes));
@@ -256,6 +260,8 @@ function pintaTapa(): void {
   const { apuro: a, grupo: G } = g;
   const key = G ? `g${G.titulo}` : a ? `a${a.id}${a.id === 'cafe' ? '' : a.n}${a.oyendo}` : '';
   if (key !== tapa) {
+    // Se destapan los botones, o aparecen dos donde se estaba dando golpes. El café se limpia ya.
+    if (tapa !== '?') calma = Date.now() + CALMA_MS;
     tapa = key;
     apretando = false;
     sitio.hidden = !key;
@@ -334,7 +340,10 @@ export function renderAeropuerto(v: V, c: GameCtx): void {
   montado = key;
   if (key) {
     // Cambian los botones a mitad de turno (relevo o huelga): que se note en la mano.
-    if (antes && antes.split('|')[0] === v.key) c.buzz(250);
+    if (antes && antes.split('|')[0] === v.key) {
+      c.buzz(250);
+      calma = Date.now() + 2 * CALMA_MS;
+    }
     tapa = '?';
     avisoId = -2;
     cuentas.clear();
@@ -344,7 +353,7 @@ export function renderAeropuerto(v: V, c: GameCtx): void {
     raiz = el('div', { class: 'ae-mcuerpo' },
       el('section', { class: 'ae-mav', 'aria-live': 'polite' }, el('small', { class: 'ae-mdi' }), el('strong', { class: 'ae-mtx' }), el('div', { class: 'ae-mqq' }, el('div', { class: 'ae-mq' }))),
       el('div', { class: 'ae-mpan' },
-        el('div', { class: 'ae-mrej' }, ...v.panel.filter((b) => b.tipo === 'elige').map((b) => fabrica(c, b)), el('div', { class: `ae-mdos${cols === 2 && mitad.length % 2 ? ' impar' : ''}${mitad.length < 4 ? ' pocos' : ''}${cols === 3 ? ' tres' : ''}`, style: `--cols:${cols};--filas:${Math.ceil(mitad.length / cols)};--n:${mitad.length}` }, ...mitad.map((b) => fabrica(c, b)))),
+        el('div', { class: `ae-mrej${v.panel.filter((b) => b.tipo === 'elige').length < 3 ? ' holgado' : ''}` }, ...v.panel.filter((b) => b.tipo === 'elige').map((b) => fabrica(c, b)), el('div', { class: `ae-mdos${cols === 2 && mitad.length % 2 ? ' impar' : ''}${mitad.length < 4 ? ' pocos' : ''}${cols === 3 ? ' tres' : ''}`, style: `--cols:${cols};--filas:${Math.ceil(mitad.length / cols)};--n:${mitad.length}` }, ...mitad.map((b) => fabrica(c, b)))),
         el('div', { class: 'ae-mtapa', hidden: true }),
       ),
     );
@@ -363,7 +372,7 @@ const clase = (x: string): void => void (document.getElementById('app')!.classNa
 
 function cabecera(c: GameCtx, v: V): HTMLElement {
   const { el } = c;
-  return c.header(c.seat, el('div', { class: 'bar-right' }, el('div', { class: 'pts ae-mp' }, el('i', { class: 'ae-mh', title: 'Paciencia de los pasajeros', style: `background:${HUMOR[v.humor]}` }), el('span', { class: 'ae-mt' }, v.fase === 'turno' ? '' : `Turno ${v.turno} de ${v.turnos}`))));
+  return c.header(c.seat, el('div', { class: 'bar-right' }, el('div', { class: 'pts ae-mp' }, el('i', { class: 'ae-mh', title: 'Paciencia de los pasajeros', style: `background:${HUMOR[v.humor]}` }), el('span', { class: 'ae-mt' }, v.fase === 'turno' ? '' : `Turno ${v.turno}`))));
 }
 const estado = (c: GameCtx, t: string, s: string, mio = false): HTMLElement => c.el('div', { class: `dom-status${mio ? ' mine' : ''}` }, c.el('strong', {}, t), s ? c.el('span', {}, s) : null);
 

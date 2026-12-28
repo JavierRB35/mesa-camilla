@@ -30,35 +30,77 @@ export const MEJORA: Record<Mejora, { nombre: string; que: string; dib: string }
   centralita: { nombre: 'Centralita', que: 'La mitad de llamadas, cafés y visitas inoportunas.', dib: 'telefono' },
 };
 
-/** Los apuros, en el móvil de quien los sufre y en la tele. `{j}` es su nombre. */
-export const APURO: Record<ApuroId, { titulo: string; que: string; ops: [string, string] | null; dib: string; otra?: { titulo: string; que: string }[]; tele: string[]; fin: Record<string, string[]> }> = {
+/**
+ * Los apuros, en el móvil de quien los sufre y en la tele. `{j}` es su nombre. Cada uno sale de cinco a
+ * diez veces por jornada: `mas` son sus otros textos, y todos valen con los mismos botones.
+ */
+export interface TextoApuro {
+  titulo: string;
+  que: string;
+}
+export const APURO: Record<ApuroId, TextoApuro & { ops: [string, string] | null; dib: string; mas: TextoApuro[]; otra?: TextoApuro[]; tele: string[]; fin: Record<string, string[]> }> = {
   cafe: {
     titulo: '¡Se te ha caído el café!', que: 'Está todo el panel perdido. Límpialo a golpes.', ops: null, dib: 'cafe',
-    tele: ['{j} ha tirado el café encima de los botones', 'A {j} le tiembla el pulso. Y el café', 'El café de {j} se ha tomado el panel'],
-    fin: { limpio: ['Panel limpio. {j} lo ha secado con la corbata', '{j} ha limpiado el café con el manual de instrucciones'], cansado: ['El café de {j} se ha secado solo'] },
+    mas: [
+      { titulo: '¡Cuidado con el codo!', que: 'Tarde. Cortado, con dos de azúcar. Límpialo a golpes.' },
+      { titulo: '¡El café, otra vez!', que: 'Con leche, y era el de otro. Límpialo a golpes.' },
+      { titulo: '¡Chof!', que: 'El vaso ponía «cuidado, quema». Límpialo a golpes.' },
+    ],
+    tele: ['{j} ha tirado el café encima de los botones', 'A {j} le tiembla el pulso. Y el café', 'El café de {j} se ha tomado el panel', '{j} riega los botones, a ver si crecen', 'Hay marea alta en los botones de {j}. Marea de café', '{j} ha estornudado con la taza en la mano'],
+    fin: { limpio: ['Panel limpio. {j} lo ha secado con la corbata', '{j} ha limpiado el café con el manual de instrucciones', 'Los botones de {j} brillan. Y no pegarán ojo esta noche', '{j} ha dejado el panel como los chorros del oro'], cansado: ['El café de {j} se ha secado solo', 'El café de {j} ya es parte del panel'] },
   },
   madre: {
     titulo: 'Te llama tu madre', que: '«Una cosa rápida: ¿has comido?»', ops: ['Sí, mamá', 'Luego te llamo'], dib: 'telefono',
-    otra: [{ titulo: 'Tu madre, otra vez', que: '«¿Me has colgado? ¿Has comido o no?»' }, { titulo: 'Tu madre y tu tía', que: '«Que dice tu tía que no comes nada».' }],
-    tele: ['La madre de {j} pregunta si ha comido', 'Llaman a {j} en el peor momento: es su madre', 'Teléfono para {j}. Es quien os imagináis'],
-    fin: { hablado: ['{j} ha comido. Su madre ya puede dormir', '{j} dice que sí a todo y sigue trabajando'], cansado: ['La madre de {j} ha dejado un mensaje de seis minutos'] },
+    mas: [
+      { titulo: 'Te llama tu madre', que: '«¿Llevas la rebeca? Que en los aeropuertos refresca».' },
+      { titulo: 'Te llama tu madre', que: '«¿Te acuerdas de Maricarmen, la del tercero?»' },
+      { titulo: 'Te llama tu madre', que: '«He tocado un botón y la tele habla en alemán. ¿Es grave?»' },
+      { titulo: 'Te llama tu madre', que: '«¿Vienes el domingo? Hago croquetas. Ya he hecho doscientas».' },
+      { titulo: 'Te llama tu madre', que: '«¿Estás trabajando? No te molesto. Verás…»' },
+    ],
+    otra: [{ titulo: 'Tu madre, otra vez', que: '«¿Me has colgado? ¿A mí?»' }, { titulo: 'Tu madre y tu tía', que: '«Que dice tu tía que no comes nada».' }],
+    tele: ['La madre de {j} pregunta si ha comido', 'Llaman a {j} en el peor momento: es su madre', 'Teléfono para {j}. Es quien os imagináis', 'La madre de {j} solo quería una cosa. Van tres', 'Suena un pasodoble: es el móvil de {j}. Y es su madre', 'La madre de {j} llama para decir que no quiere molestar'],
+    fin: { hablado: ['{j} dice que sí a todo y sigue trabajando', 'La madre de {j} ya puede dormir', '{j} ha colgado con siete besos. Los ha contado ella', '{j} irá a comer el domingo. Con táper de vuelta'], cansado: ['La madre de {j} ha dejado un mensaje de seis minutos', 'La madre de {j} ha llamado al director. Se llevan muy bien'] },
   },
   bano: {
     titulo: 'Un señor te pregunta', que: '«Perdone, ¿el baño?» Y da saltitos.', ops: ['Al fondo a la derecha', 'Ni idea'], dib: 'bano',
+    mas: [
+      { titulo: 'Un señor te pregunta', que: '«¿El baño? Es para un amigo». No hay ningún amigo.' },
+      { titulo: 'Un señor te pregunta', que: '«¿El baño? He desayunado ciruelas». Está muy serio.' },
+      { titulo: 'Un señor te pregunta', que: '«¿El baño? Sin prisa». Lo dice con las piernas cruzadas.' },
+      { titulo: 'Un señor te pregunta', que: '«¿El baño?» Ya se ha quitado el cinturón.' },
+    ],
     otra: [{ titulo: 'El señor ha vuelto', que: 'Con su primo. Los dos dan saltitos.' }],
-    tele: ['Un señor le pregunta a {j} por el baño, dando saltitos', '{j} atiende una urgencia. De las otras'],
-    fin: { fondo: ['Al fondo a la derecha. {j} ha salvado una vida', 'El señor del baño le manda besos a {j}'], perdido: ['El señor del baño ha usado una maceta. La maceta está mejor que nunca', 'El señor y su primo han llegado al baño del avión. Que despega'], cansado: ['El del baño se ha cansado de esperar a {j}. Mejor no preguntar'] },
+    tele: ['Un señor le pregunta a {j} por el baño, dando saltitos', '{j} atiende una urgencia. De las otras', 'Un señor cruza las piernas delante de {j}. Busca algo', 'A {j} le preguntan por el baño. Con los ojos muy abiertos', 'Alguien baila delante de {j}. No es un baile', 'Un señor muy serio le habla a {j} al oído. Es por el baño'],
+    fin: { fondo: ['Al fondo a la derecha. {j} ha salvado una vida', 'El señor del baño le manda besos a {j}', 'El del baño ha llegado. Se ha oído el suspiro', 'El señor del baño ha batido el récord de los cien metros'], perdido: ['El señor del baño ha usado una maceta. La maceta está mejor que nunca', 'El señor y su primo han llegado al baño del avión. Que despega', 'El señor y su primo se han hecho amigos del jardinero'], cansado: ['El del baño se ha cansado de esperar a {j}. Mejor no preguntar', 'El señor del baño ya no da saltitos. No es buena señal'] },
   },
   jefe: {
     titulo: 'Audio del jefe', que: 'Dura cuatro minutos y empieza por «a ver».', ops: ['Contestar «ok, jefe»', 'Escucharlo entero'], dib: 'audio',
-    tele: ['El jefe le manda a {j} un audio de cuatro minutos', 'A {j} le ha llegado un audio que empieza por «a ver»'],
-    fin: { ok: ['{j} contesta «ok, jefe». Ha dicho que sí a algo', '«Ok, jefe». {j} acaba de aceptar trabajar en Nochebuena'], oido: ['{j} ha escuchado el audio entero. Era para otro', 'El audio del jefe era la lista de la compra. {j} la sabe de memoria'], cansado: ['El jefe ha borrado el audio. {j} vive en paz'] },
+    mas: [
+      { titulo: 'Audio del jefe', que: '«Es solo un segundito». Dura nueve minutos.' },
+      { titulo: 'Tres audios del jefe', que: 'En el segundo está cantando.' },
+      { titulo: 'Audio del jefe', que: 'Lo ha grabado en la piscina. Se oye hasta el trampolín.' },
+      { titulo: 'Audio del jefe', que: 'Empieza por «no es por meter prisa».' },
+    ],
+    tele: ['El jefe le manda a {j} un audio larguísimo', 'A {j} le ha llegado un audio que empieza por «a ver»', 'El jefe le ha grabado a {j} un audio. Con introducción', '{j} recibe un audio del jefe. Trae descanso y todo', 'El jefe de {j} ha descubierto los mensajes de voz'],
+    fin: { ok: ['{j} contesta «ok, jefe». Ha dicho que sí a algo', '«Ok, jefe». {j} acaba de aceptar trabajar en Nochebuena', '«Ok, jefe». {j} se queda con el loro del jefe todo el verano', '«Ok, jefe». {j} organiza la cena de empresa. Desde ya'], oido: ['{j} ha escuchado el audio entero. Era para otro', 'El audio del jefe era la lista de la compra. {j} la sabe de memoria', 'El audio terminaba en «ah, pues ya está». {j} respira hondo'], cansado: ['El jefe ha borrado el audio. {j} vive en paz', 'El jefe ha mandado otro audio para resumir el primero. Dura más'] },
   },
   foto: {
     titulo: 'Unos turistas te piden una foto', que: '«¡Una, por favor!» Son catorce.', ops: ['¡Patata!', 'Sacarles la foto'], dib: 'foto',
-    tele: ['Catorce turistas rodean a {j} para una foto', 'Confunden a {j} con alguien del cine. Foto'],
-    fin: { patata: ['{j} sale en la foto con los ojos cerrados', '{j} ya está en catorce álbumes de vacaciones'], dedo: ['La foto de {j} es un dedo. Un dedo precioso', '{j} ha cortado a todos por la frente. Quedan mejor'], cansado: ['Los turistas se han hecho la foto con una papelera'] },
+    mas: [
+      { titulo: 'Unos turistas te rodean', que: '«¡Usted sale en la tele!» Y no hay quien los convenza.' },
+      { titulo: 'Otra foto, por favor', que: '«He salido con los ojos cerrados». Van por la novena.' },
+      { titulo: 'Foto con la gorra', que: '«¡Una con la gorra!» La gorra es la tuya.' },
+      { titulo: 'Foto de boda', que: 'Son unos novios. No sabes de quién, pero ya sales en el álbum.' },
+    ],
+    tele: ['Catorce turistas rodean a {j} para una foto', 'Confunden a {j} con alguien del cine. Foto', 'Unos turistas creen que {j} es un monumento', 'Le piden una foto a {j}. Y la gorra', 'A {j} le ha salido un club de admiradores'],
+    fin: { patata: ['{j} sale en la foto con los ojos cerrados', '{j} ya está en catorce álbumes de vacaciones', '{j} ha firmado un autógrafo. Con el nombre de otro', 'La foto de {j} ya es un imán de nevera'], dedo: ['La foto de {j} es un dedo. Un dedo precioso', '{j} ha cortado a todos por la frente. Quedan mejor', '{j} les ha hecho la foto a los zapatos. Muy artística'], cansado: ['Los turistas se han hecho la foto con una papelera', 'Los turistas se han ido con la foto de un extintor. Encantados'] },
   },
+};
+/** El texto que toca esta vez. */
+export const textoApuro = (id: ApuroId, cual: number): TextoApuro => {
+  const xs = [APURO[id], ...APURO[id].mas];
+  return xs[cual % xs.length];
 };
 
 /** Lo de todos a la vez: hay que apretar todos los móviles juntos. */
@@ -104,6 +146,8 @@ export const BALDE = [
   '«{b}», dice {j}. El aeropuerto pregunta por qué',
   '{j} se adelanta a los acontecimientos. A ninguno en concreto',
   '{j} ha pulsado «{b}» para que no se sienta solo',
+  '{j} prueba «{b}», como quien aprieta el botón del ascensor dos veces',
+  '«{b}». Gracias, {j}, pero no hacía falta',
 ] as const;
 
 /** Un arreglo rapidísimo. */
@@ -114,12 +158,17 @@ export const RAPIDO = [
   '{j} lo tenía en la punta del dedo',
   'A {j} no le tiembla el pulso. Todavía',
   '{j}, visto y no visto',
+  '{j} desenfunda primero',
+  '{j} lo ha hecho sin mirar. Mejor no se lo digáis',
+  'A {j} le ha sobrado tiempo para peinarse',
+  '{j} pulsa como quien mata una mosca',
+  'Que alguien le tome la temperatura al dedo de {j}',
 ] as const;
 
-export const SALE_FINO = ['El de {c} despega como la seda. Aplauden hasta las maletas', 'El de {c} sale en hora. Nadie recordaba cómo era eso', 'Despega el de {c}. Con todos dentro y las maletas correctas', 'El de {c}, perfecto. Lo van a poner en los folletos'] as const;
-export const SALE_MAL = ['El de {c} despega. Más o menos entero', 'El de {c} se va. Cada cual con la maleta de otro', 'Despega el de {c}. Mejor no miréis la lista de pasajeros', 'El de {c} ya vuela. El piloto ha preguntado hacia dónde'] as const;
-export const LLEGA_FINO = ['Aterriza el de {c}. Suave como un flan', 'Llega el de {c} y nadie ha gritado', 'Los de {c} bajan peinados. Eso es un buen aterrizaje'] as const;
-export const LLEGA_MAL = ['Ha llegado el de {c}. Las maletas, otro día', 'Los de {c} besan el suelo. Con motivo', 'Aterriza el de {c}. Ha sido, digamos, una llegada'] as const;
+export const SALE_FINO = ['El de {c} despega como la seda. Aplauden hasta las maletas', 'El de {c} sale en hora. Nadie recordaba cómo era eso', 'Despega el de {c}. Con todos dentro y las maletas correctas', 'El de {c}, perfecto. Lo van a poner en los folletos', 'El de {c} despega sin despeinar a nadie', 'El de {c} ya está arriba. Desde abajo se oyen los aplausos'] as const;
+export const SALE_MAL = ['El de {c} despega. Más o menos entero', 'El de {c} se va. Cada cual con la maleta de otro', 'Despega el de {c}. Mejor no miréis la lista de pasajeros', 'El de {c} ya vuela. El piloto ha preguntado hacia dónde', 'El de {c} despega con un pasajero de menos y una gallina de más', 'El de {c} se ha ido. Las chanclas se quedan'] as const;
+export const LLEGA_FINO = ['Aterriza el de {c}. Suave como un flan', 'Llega el de {c} y nadie ha gritado', 'Los de {c} bajan peinados. Eso es un buen aterrizaje', 'Aterriza el de {c}. No se ha derramado ni un café', 'Los de {c} han llegado antes que sus suegras'] as const;
+export const LLEGA_MAL = ['Ha llegado el de {c}. Las maletas, otro día', 'Los de {c} besan el suelo. Con motivo', 'Aterriza el de {c}. Ha sido, digamos, una llegada', 'El de {c} ya está en tierra. En casi toda', 'Los de {c} bajan contando dedos. Están todos'] as const;
 export const VUELTA = [
   ['El de {c} no tiene pista y da otra vuelta. Ya saludan a las cigüeñas', 'El de {c} vuelve a pasar. Los pasajeros hacen la ola'],
   ['El de {c} da la tercera vuelta. Han sacado las cartas', 'El de {c} sigue dando vueltas. El piloto ha puesto la misma canción'],
@@ -135,10 +184,18 @@ export const CAMPAMENTO = [
 ] as const;
 
 export const CIERRE = ['Los pasajeros han tomado el aeropuerto. El alcalde nuevo es el del botijo', 'Se acabó la paciencia. El aeropuerto cierra y la paella sigue', 'Cierre por aclamación popular. Se van todos en autobús, cantando'] as const;
+/** Al abrir las puertas, desde el segundo turno (en el primero se explica lo que hay que hacer). */
+export const ABREN = [
+  '¡Se abren las puertas! Que alguien esconda el cruasán',
+  '¡Arriba la persiana! Y abajo la tranquilidad',
+  '¡Abrimos! El primero de la cola ya se ha equivocado de cola',
+  '¡Se abren las puertas! Los pasajeros vienen con ideas propias',
+  '¡Todos a sus puestos! Los de fuera ya están empujando',
+] as const;
 export const FIN_TURNO = [
-  { min: 0.9, txt: ['Turno impecable. En la oficina sospechan', 'Un turno de libro. Del primer libro que leemos'] },
-  { min: 0.7, txt: ['Turno superado. Nadie ha llorado en público', 'Turno superado, con alguna maleta en el tejado'] },
-  { min: 0, txt: ['Turno superado, por decir algo', 'El turno ha terminado. El aeropuerto casi también'] },
+  { min: 0.9, txt: ['Turno impecable. En la oficina sospechan', 'Un turno de libro. Del primer libro que leemos', 'Todo ha salido bien. Que alguien lo apunte, por si no vuelve a pasar', 'Turno redondo. Hasta el botijo ha llegado'] },
+  { min: 0.7, txt: ['Turno superado. Nadie ha llorado en público', 'Turno superado, con alguna maleta en el tejado', 'Se acabó el turno. Quedan pasajeros y queda café', 'Turno hecho. Las gallinas han votado que sí'] },
+  { min: 0, txt: ['Turno superado, por decir algo', 'El turno ha terminado. El aeropuerto casi también', 'Fin del turno. Barred un poco y no miréis arriba'] },
 ] as const;
 
 export const NOTA: Record<number, { lema: string; titular: string }> = {
@@ -149,15 +206,15 @@ export const NOTA: Record<number, { lema: string; titular: string }> = {
   5: { lema: 'El mejor aeropuerto a este lado de la mesa', titular: 'Turistas viajan solo para ver el aeropuerto por dentro' },
 };
 
-/** Medallas de broma. `{n}` es su cuenta. */
+/** Medallas de broma. `n` es su cuenta. En una línea (34 letras): con seis, la tarjeta de la tele va justa. */
 export const MEDALLA: Record<string, (n: number) => string> = {
   maletas: (n) => (n === 1 ? 'Perdió una maleta y le puso nombre' : `Perdió ${n} maletas y ni se inmutó`),
-  balde: (n) => (n === 1 ? 'Pulsó un botón solo por verlo brillar' : `Pulsó ${n} botones que nadie había pedido`),
+  balde: (n) => (n === 1 ? 'Pulsó un botón por verlo brillar' : `Pulsó ${n} botones por si acaso`),
   madre: (n) => (n === 1 ? 'Le colgó a su madre. Ya hablarán' : `Le colgó a su madre ${n} veces`),
-  bano: (n) => (n === 1 ? 'No sabe dónde está el baño' : `Mandó a ${n} señores a buscar el baño`),
+  bano: (n) => (n === 1 ? 'No sabe dónde está el baño' : `Despistó a ${n} señores con prisa`),
   bichos: (n) => (n === 1 ? 'Se hizo amigo de un animal suelto' : `Pastoreo de altura: ${n} animales`),
   callados: (n) => (n === 1 ? 'Se calló un aviso. Por educación' : `Se guardó ${n} avisos como secreto`),
-  golpes: (n) => `Dio ${Math.round(n)} golpes. El panel pide la baja`,
+  golpes: (n) => `Dio ${Math.round(n)} golpes al pobre panel`,
   cafes: (n) => (n === 1 ? 'Bautizó el panel con café' : `Derramó ${n} cafés. No bebió ninguno`),
   cantados: (n) => (n === 1 ? 'Cantó un aviso con sentimiento' : `Mejor garganta: ${n} avisos a voces`),
   hechos: (n) => (n === 1 ? 'Arregló una cosa, y bien arreglada' : `Mano de santo: ${n} arreglos`),

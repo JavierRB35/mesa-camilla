@@ -1700,6 +1700,8 @@ button.ae-mb:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0,
 .ae-mg strong { font: 700 27px/1.1 Lora, serif; }
 .ae-mr { display: flex; flex-direction: column; gap: 12px; }
 .ae-mr .btn { min-height: 62px; }
+/* Durante lo de todos, el aviso espera: que no parezca que toca frotarlo. */
+.ae-mcuerpo:has(.ae-mtapa.todos:not([hidden])) .ae-mav { opacity: .3; }
 .ae-mtapa.todos { background: #1F5F7A; color: #FFF8E7; }
 .ae-mjun { flex: 1 1 0; min-height: 90px; max-height: 240px; font-size: 34px !important; touch-action: none; }
 .ae-mjun.on { background: #8fd694 !important; transform: translateY(5px); box-shadow: 0 1px 0 #2B211B; }
@@ -1729,6 +1731,15 @@ main.aero .ae-mgo:disabled { font-size: 22px; }
 .ae-mmed { margin: auto 0; padding: 26px 18px; border: 4px solid #D9A441; border-radius: 22px; background: #FFF8E7; color: #2B211B; text-align: center; }
 .ae-mmed small { display: block; margin-bottom: 8px; font-size: 18px; font-weight: 700; color: #7D1F26; }
 .ae-mmed strong { font: 700 30px/1.15 Lora, serif; }
+/* Con sitio de alto, las opciones largas van de dos en dos y se leen mejor. */
+@media (min-height: 700px) and (orientation: portrait) {
+  .ae-mrej.holgado .ae-mb.elige:has(.largas.cuatro) { flex-grow: 1.35; }
+  .ae-mrej.holgado .ae-mops.largas.cuatro { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); }
+  .ae-mrej.holgado .ae-mops.largas.cuatro .ae-mo { font-size: 20px; }
+  .ae-mver { gap: 16px 12px; }
+  .ae-mver div { font-size: 19px; }
+  .ae-mver svg { width: 46px; height: 46px; }
+}
 @media (max-height: 700px) and (orientation: portrait) {
   .ae-mcuerpo, .ae-mrej { gap: 7px; }
   .ae-mav { min-height: 112px; }

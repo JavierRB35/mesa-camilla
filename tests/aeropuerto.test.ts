@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { DIBUJOS } from '../src/games/aeropuerto/dibujos';
-import { APURO, GRUPO, LIO, MEDALLA, MEJORA } from '../src/games/aeropuerto/frases';
+import { APURO, GRUPO, LIO, MEDALLA, MEJORA, textoApuro } from '../src/games/aeropuerto/frases';
 import { CIUDADES, mando, MANDOS, PUESTOS } from '../src/games/aeropuerto/mandos';
 import {
   acabar, aprieta, avanza, CAFE_GOLPES, comprar, conLaI, contesta, create, duracion, empezar, estrellas, golpes, GRUPO_MS, lio, listo, LIOS_SUELTOS, masVotada, medallas, MEJORAS, panelDe, peque, puestosDe, usa, votar,
@@ -127,6 +127,20 @@ describe('Última llamada: los avisos', () => {
     expect(s.atasco).toEqual({});
   });
 
+  it('un toque doble no castiga: el segundo no cuenta', () => {
+    const s = hastaAviso(empezar(mesa(3, 5)));
+    const a = s.avisos[0];
+    const d = dueno(s, a.m);
+    const [x] = ok(usa(s, d, a.m, a.v));
+    const [y, ev] = ok(usa(x, d, a.m, a.v));
+    expect(ev).toHaveLength(0);
+    expect(y.paciencia).toBe(x.paciencia);
+    expect(y.atasco[a.m]).toBeUndefined();
+    // Pasado el momento, vuelve a ser pulsar por pulsar.
+    const z = ok(usa({ ...y, recien: {}, avisos: [] }, d, a.m, a.v))[1];
+    expect(z[0]?.k).toBe('balde');
+  });
+
   it('con la opción equivocada no se arregla', () => {
     let s = empezar(mesa(3, 5));
     for (let i = 0; i < 400 && !s.avisos.some((a) => a.v >= 0); i++) s = avanza(s, 250)[0];
@@ -245,7 +259,7 @@ describe('Última llamada: el tiempo, los líos y los nervios', () => {
 
   it('los apuros tapan los botones hasta que se contestan', () => {
     const s = quieto(mesa(2));
-    const con = (id: 'cafe' | 'madre' | 'jefe', n = 0): UState => ({ ...s, apuros: [{ id, n, queda: 14000, oyendo: 0 }, null] });
+    const con = (id: 'cafe' | 'madre' | 'jefe', n = 0): UState => ({ ...s, apuros: [{ id, n, queda: 14000, oyendo: 0, cual: 0 }, null] });
     expect(usa(con('madre'), 0, panelDe(s, 0)[0].id, 0)).toBe('Primero, lo tuyo.');
     let c = con('cafe', CAFE_GOLPES);
     for (let i = 0; i < CAFE_GOLPES; i++) c = ok(contesta(c, 0, 0))[0];
@@ -274,6 +288,43 @@ describe('Última llamada: el tiempo, los líos y los nervios', () => {
       for (const a of s.avisos) expect([a.para, dueno(s, a.m)]).not.toContain(1);
       expect(s.apuros[1]).toBeNull();
     }
+  });
+});
+
+describe('Última llamada: que no se repita', () => {
+  it('lo de todos a la vez no se repite en una jornada', () => {
+    for (let seed = 1; seed < 12; seed++) {
+      const ids: string[] = [];
+      let s = mesa(3, seed);
+      while (s.fase !== 'balance') {
+        s = { ...empezar(s), espera: s.espera.map(() => 1e9), lioPersonal: 1e9, cambioEn: -1 };
+        const [x, ev] = pasa(s, 200000);
+        for (const e of ev) if (e.k === 'grupo') ids.push(e.id);
+        s = x.fase === 'mejora' ? comprar(x) : x;
+      }
+      expect(ids.length).toBeGreaterThan(2);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it('cada apuro tiene varios textos y salen por turno', () => {
+    for (const id of Object.keys(APURO) as (keyof typeof APURO)[]) {
+      const n = APURO[id].mas.length + 1;
+      expect(n).toBeGreaterThan(3);
+      expect(new Set(Array.from({ length: n }, (_, i) => textoApuro(id, i).que)).size).toBe(n);
+      for (const t of [...APURO[id].tele, ...Object.values(APURO[id].fin).flat()]) expect(t.length, t).toBeLessThan(85);
+    }
+  });
+
+  it('en mitad de la frase, la opción va en minúscula; la pista y la cinta, como en el botón', () => {
+    for (const m of MANDOS.filter((x) => x.ops)) {
+      const entera = m.orden.includes('«{v}»') || m.vuelo;
+      expect(!!m.seguido, m.id).toBe(!entera);
+    }
+  });
+
+  it('las medallas caben en una línea de la tele', () => {
+    for (const [id, f] of Object.entries(MEDALLA)) for (const n of id === 'rapido' ? [2600] : [1, 3, 24]) expect(f(n).length, f(n)).toBeLessThanOrEqual(34);
   });
 });
 
