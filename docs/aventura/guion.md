@@ -3,6 +3,8 @@
 **Propuesta narrativa para revisión · Apartados 1 a 4**  
 Aventura cooperativa para televisión · 1–6 personas · 8–80 años · 8 capítulos · 120 minutos previstos · Guardado por capítulo.
 
+[Ver la lámina de ambiente y los tres bocetos](estilo/README.md)
+
 > Este documento revela el truco del robo y la identidad del culpable. Los nombres de los capítulos son de trabajo. En pantalla, «La consigna» y «El circuito de los Carteros» evitan adelantar los giros de los capítulos 3 y 5.
 
 ## 1. Tres títulos y un resumen
@@ -43,9 +45,9 @@ Existe, sin embargo, un problema que Amparo había previsto perfectamente. Don A
 
 Su nueva sala de exposiciones tiene una única pieza pendiente. El mantel de Amparo.
 
-Ha financiado el viaje, organizado la ceremonia y encargado la restauración del antiguo expositor de la Orden. Gracias a ello, conoce el itinerario y puede anticiparse a la familia. Su intención es que el mantel desaparezca durante el viaje, que las sospechas recaigan sobre quienes lo transportan y recuperarlo discretamente cuando retiren el decorado del salón.
+Ha financiado el viaje, organizado la ceremonia y encargado la restauración del antiguo expositor de la Orden. Gracias a ello, conoce el itinerario y puede anticiparse a la familia. Su intención es que parezca que el mantel ha desaparecido durante el viaje, que las sospechas recaigan sobre quienes lo transportan y recuperarlo discretamente cuando retiren el decorado del salón.
 
-Durante los cinco primeros capítulos, Modesto se gana la confianza del grupo. Ha conseguido los billetes y se queda a organizar la fiesta. Los avisos que ha dejado por adelantado en las paradas van sin firma y parecen notas de cortesía de la Orden. En el 6 aparece el duplicado firmado de la orden de retirada del decorado. Permite reconocer su papel y su insólita despedida. Gestionar la retirada entra en su trabajo. Que sea el autor de las notas no prueba que haya robado el mantel. La placa de su museo solo se verá tras la deducción.
+Durante los cinco primeros capítulos, Modesto se gana la confianza del grupo. Ha conseguido los billetes y se queda a organizar la fiesta. Los avisos que ha dejado por adelantado en las paradas van sin firma y parecen notas de cortesía de la Orden. En el 6, en el taller de Teo, aparece el duplicado firmado de la orden de retirada del decorado. Permite reconocer su papel y su insólita despedida. Gestionar la retirada entra en su trabajo. Que sea el autor de las notas no prueba que haya robado el mantel. La placa de su museo solo se verá tras la deducción.
 
 > **EL MANTEL DE LOS 52 DOMINGOS**  
 > Colección particular de don Modesto Galardón.  
@@ -60,13 +62,13 @@ En el primer capítulo, el mantel aparece colgado verticalmente en un expositor 
 2. Don Anselmo gira una manivela.
 3. Todos creen que el mantel se enrolla dentro del cilindro inferior.
 4. El cilindro se retira, se introduce en un estuche y se precinta.
-5. La cámara fija de Lola registra la ceremonia. La familia se lleva solo la copia de grupo.
+5. La cámara fija de Lola registra toda la ceremonia. La familia se lleva solo la copia de grupo.
 
 Modesto ha encargado una modificación clandestina del mecanismo. El retrato tiene su propio eje. Un pasador desvía la manivela a un segundo rodillo oculto en la parte superior. Este recoge el mantel detrás del retrato. El borde superior del mantel está sujeto al rodillo oculto en vez de colgar suelto de los ganchos. El inferior queda libre en vez de engancharse al tubo. El tope detiene la costura inferior a la altura de una pequeña abertura en el retrato. La manivela mueve también un anillo exterior del cilindro inferior. A través de la ventanilla parece que el cilindro gira. Dentro ya hay otra cosa.
 
 **Una sábana bajera de noventa.**
 
-El mantel permanece en el salón durante toda la aventura, enrollado encima de la cabeza de la abuela. Remedios se queda de anfitriona y guarda el expositor hasta la recogida pactada para el domingo. Modesto no puede retirarlo antes sin dar explicaciones. Cuando la familia regrese, estará a punto de llevárselo.
+El mantel permanece en el salón durante toda la aventura, enrollado encima de la cabeza de la abuela. Remedios se queda de anfitriona y guarda el expositor hasta la recogida pactada para el domingo. Al preparar la sala para la fiesta y el desmontaje, deja siete cambios que permiten reconstruir lo ocurrido en ausencia del grupo. Modesto no puede retirarlo antes sin dar explicaciones. Cuando la familia regrese, estará a punto de llevárselo.
 
 #### Por qué el lazo queda sobre el moño
 
@@ -78,7 +80,7 @@ El estor del retrato tiene un pequeño calado ovalado en el moño. Con la máqui
 
 #### Qué grabó Lola
 
-El jueves, al ensayar la foto de grupo, Lola deja la cámara fija. La cámara toma una ráfaga cada vez que detecta movimiento. La pantalla indica que seguirá hasta el viernes por la tarde. Primero registra una prueba de recogida normal con una tela de ensayo. Después capta a Modesto preparando el cambio, con el retrato levantado y el mantel aún fuera del bastidor. El viernes registra el remiendo antes de bajar el retrato y luego la supuesta recogida. La memoria original se queda en el salón. En el capítulo 7 se recuperan las imágenes completas. Modesto parece estar quitando el chirrido que le molestaba a Anselmo. El registro de socios y los planos que permiten interpretar la pieza están en la mesa.
+El jueves, al ensayar la foto de grupo, Lola instala una cámara fija que toma una ráfaga cada vez que detecta movimiento. La pantalla indica que seguirá hasta el viernes por la tarde. Primero registra una prueba de recogida normal con una tela de ensayo. Después capta a Modesto preparando el cambio, con el retrato levantado y el mantel aún fuera del bastidor. El viernes registra el remiendo antes de bajar el retrato y luego la supuesta recogida. La memoria original se queda en el salón. En el capítulo 7 se recuperan las imágenes completas. Modesto parece estar quitando el chirrido que le molestaba a Anselmo. El registro de socios y los planos que permiten interpretar la pieza están en la mesa.
 
 ### Primer gran giro · La abuela nunca hizo aquel viaje
 
@@ -96,7 +98,7 @@ Y entonces se comprende lo que significaba aquella frase que repetía cada domin
 
 ### Segundo gran giro · El robo ocurrió delante de todos
 
-Al abrir el estuche en el capítulo cinco aparece la sábana. Comienza una investigación sobre los pasajeros, los empleados del hotel, la conductora del autobús y los participantes de la carrera. Todo indica que alguien ha sustituido el contenido durante el viaje.
+Al abrir el estuche en el capítulo cinco aparece la sábana. En la etiqueta figura el sello del taller de utilería de Teo, junto a la estafeta. Es la pista que lleva hasta él. Comienza una investigación sobre los pasajeros, los empleados del hotel, la conductora del autobús y los participantes de la carrera. Todo indica que alguien ha sustituido el contenido durante el viaje.
 
 Hasta que, en el capítulo siete, la familia vuelve a examinar la fotografía de la ceremonia. En el primer capítulo, Lola había bromeado una sola vez sobre el lazo que parecía adornar el moño de la abuela. Ahora saben que ese lazo es un remiendo en forma de golondrina, confeccionado por Remedios en una esquina del mantel.
 
@@ -123,7 +125,7 @@ Una vez rescatado el mantel y cotejada la orla, el equipo deberá reproducir el 
 
 ### El último secreto de la abuela
 
-Al retirar las faldas viejas en el capítulo 1, un bulto en el dobladillo golpea la pata. Se puede ver el bulto y leer «Algo duro en la costura». Las faldas se quedan dobladas en una silla. En el 8, al abrir el archivo por el mecanismo de reserva, aparece el patrón que indica dónde se guardan las llaves. Al extender las faldas sobre la mesa se distinguen los dos ojales ocultos. Al deshacer el lazo caen las dos llaves que Anselmo ató allí el jueves para tenerlas a mano. Abren el cajón y el archivo que el grupo acaba de abrir por el camino largo. Por fin puede volver a llenar su llavero.
+Al retirar las faldas viejas en el capítulo 1, un bulto en el dobladillo golpea la pata. Se puede ver el bulto y leer «Algo duro en la costura». Las faldas se quedan dobladas en una silla. En el 8, al abrir el archivo por el mecanismo de reserva, aparece el patrón que indica dónde se guardan las llaves. Al extender las faldas sobre la mesa se distinguen los dos ojales ocultos. Al deshacer el lazo caen las dos llaves que Anselmo ató allí el jueves para tenerlas a mano. La primera abre el cajón del viernes. La segunda abre el archivo que el grupo acaba de abrir por el camino largo. Por fin puede volver a llenar su llavero.
 
 La ficha de dominó pertenece a un juego doméstico que solamente llega hasta el seis. El séptimo punto es una perforación. Sirve como visor para interpretar el mapa completo y descubrir los mecanismos ocultos de la mesa camilla.
 
