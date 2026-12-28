@@ -18,7 +18,12 @@ import { startSetup } from './setup';
 import { getHub } from '../remote/hub';
 import { callTable, endCall, onSitting, resumeLine, seatResumed, withoutPhone } from '../remote/sitting';
 
+/** El juego de conducir del que se vuelve: el inicio se abre en su ficha, que está al final, junto al otro. */
+let vuelveDe = '';
+
 export function homeScreen(app: App): Screen {
+  const volvio = vuelveDe;
+  vuelveDe = '';
   stopAmbient();
   const tables = [...app.save.data.tables].sort((a, b) => b.updated - a.updated);
   const settingsBtn = h(
@@ -41,7 +46,7 @@ export function homeScreen(app: App): Screen {
         onfocus: () => setText(tip, g.blurb),
         'data-focus-key': `game-${g.id}`,
         'aria-label': `${g.name}. ${players(g)}. ${g.blurb}`,
-        'data-autofocus': !tables.length && g.id === 'parchis' ? true : undefined,
+        'data-autofocus': (volvio ? g.id === volvio : !tables.length && g.id === 'parchis') || undefined,
         onclick: () => {
           play('click');
           open();
@@ -77,7 +82,7 @@ export function homeScreen(app: App): Screen {
         { class: 'gsec cont', 'aria-label': 'Seguir jugando' },
         h('h2', { class: 'gsec-h' }, savedLabel),
         h('div', { class: 'cont-row' }, ...tables.map((t, i) => {
-          const c = contCard(app, t, i === 0);
+          const c = contCard(app, t, i === 0 && !volvio);
           c.addEventListener('focus', () => setText(tip, 'Pulsa OK para retomar la partida o cambiar quién juega.'));
           if (tables.length > 3) {
             c.addEventListener('focus', () => setText(savedLabel, `Seguir jugando · ${i + 1} de ${tables.length}`));
@@ -174,6 +179,7 @@ async function abreConducir(app: App, g: Conducir): Promise<void> {
   if (app.current !== desde) return;
   if (!pantalla) return void app.notice(g.name, 'No se ha podido abrir. Prueba otra vez.');
   app.show(pantalla(app));
+  vuelveDe = g.id;
 }
 
 async function askExit(app: App): Promise<void> {
