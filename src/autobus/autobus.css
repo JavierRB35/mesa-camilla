@@ -1,0 +1,64 @@
+/* Prueba del autobús: la carretera a pantalla completa y, encima, lo justo. */
+.autobus canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.autobus:focus { outline: none; }
+.autobus .panel { position: absolute; left: 96px; top: 54px; bottom: 54px; width: 900px; padding: 40px 52px; display: flex; flex-direction: column; gap: 24px; }
+.autobus .panel.sala { width: 1380px; gap: 20px; padding: 34px 48px; }
+.autobus .panel .ayuda { margin: 0; font-size: 38px; font-weight: 700; color: #173f34; }
+.autobus .panel .qr p { margin: 0 0 12px; }
+.autobus .panel h1 { font-size: 64px; }
+.autobus .panel .qr { display: flex; gap: 32px; align-items: center; }
+.autobus .panel .qr svg { flex: none; border-radius: 12px; }
+.autobus .panel h2 { font-size: 52px; margin: 0; }
+.autobus .panel .reglas { margin: 0; font-size: 38px; line-height: 1.3; }
+.autobus .panel p.toca { margin: 0; font-size: 46px; font-weight: 700; line-height: 1.25; }
+.autobus .panel .destino { margin: 0; font-size: 46px; font-weight: 700; color: #7b1f24; }
+.autobus .panel .lista { font-size: 42px; font-weight: 700; line-height: 1.25; }
+.autobus .panel .medido { margin: 0; font-size: 36px; color: #5a4a3c; }
+.autobus .panel.corto { bottom: auto; }
+.autobus .panel ol { margin: 0; padding-left: 52px; display: flex; flex-direction: column; gap: 14px; font-size: 38px; }
+.autobus .panel .dir { font-size: 38px; font-weight: 700; white-space: nowrap; }
+.autobus .panel .abajo { margin-top: auto; display: flex; gap: 28px; flex-wrap: wrap; }
+.autobus .estado { font-weight: 700; color: #781820; }
+.autobus dl { display: grid; grid-template-columns: 1fr auto auto; gap: 14px 40px; align-items: baseline; margin: 0; font-size: 40px; }
+.autobus dd { margin: 0; font-weight: 700; text-align: right; }
+.autobus dt { overflow-wrap: anywhere; }
+.autobus dd.taller { font-size: 36px; font-weight: 400; }
+.autobus .cuadro { position: absolute; right: 96px; bottom: 54px; display: flex; align-items: center; gap: 28px; padding: 16px 32px 16px 20px; border-radius: 24px; background: rgba(43, 33, 27, .82); color: var(--crema); }
+.autobus .cuadro svg { width: 130px; height: 130px; display: block; }
+.autobus .cuadro .kmh { display: inline-block; font-size: 132px; font-weight: 700; line-height: 1; min-width: 236px; text-align: right; }
+.autobus .cuadro small { font-size: 40px; }
+.autobus .cuadro .barra { position: relative; width: 36px; height: 190px; border-radius: 10px; overflow: hidden; background: rgba(243, 233, 210, .22); }
+.autobus .cuadro .barra i { position: absolute; left: 0; right: 0; top: 50%; height: 50%; transform: scaleY(0); transform-origin: top; background: #ff6a55; }
+.autobus .cuadro[data-pisa="gas"] .barra i { background: #7ddc8a; }
+.autobus .cuadro .pedal { font-size: 48px; font-weight: 700; text-align: right; }
+.autobus .cuadro[data-pisa="gas"] .pedal { color: #8fe89b; }
+.autobus .cuadro[data-pisa="freno"] .pedal { color: #ff9c8b; }
+/* Abajo, sobre el asfalto que ya ha pasado: no tapa la carretera ni lo que viene. */
+.autobus .aviso { position: absolute; left: 970px; bottom: 54px; width: 440px; transform: translateX(-50%); font-size: 36px; font-weight: 700; line-height: 1.2; padding: 12px 16px; border-radius: 18px; background: rgba(43, 33, 27, .82); color: var(--limon); white-space: pre-line; text-align: center; }
+.autobus [hidden] { display: none; }
+.autobus .cartel { position: absolute; left: 520px; top: 54px; font-size: 52px; font-weight: 700; padding: 14px 40px; border-radius: 14px; background: #fff; color: #1d1b1c; box-shadow: inset 0 0 0 6px #1d1b1c; white-space: nowrap; transition: opacity 0.4s, transform 0.4s; }
+.autobus .cartel[data-fuera] { opacity: 0; transform: translateY(-40px); }
+.autobus .encima { position: absolute; inset: 0; pointer-events: none; }
+.autobus .gps { position: absolute; right: 96px; top: 54px; width: 620px; padding: 20px 28px; border-radius: 28px; background: rgba(23, 45, 36, .9); color: #f4f7ee; box-shadow: inset 0 0 0 5px #7ddc8a; display: grid; grid-template-columns: 150px 1fr; gap: 6px 26px; align-items: center; }
+.autobus .gps[data-liado="si"] { box-shadow: inset 0 0 0 5px #ff6a55; }
+.autobus .gps svg { width: 150px; height: 150px; display: block; }
+.autobus .gps .lejos { font-size: 76px; font-weight: 700; line-height: 1; }
+.autobus .gps .sitio { font-size: 44px; font-weight: 700; line-height: 1.15; }
+.autobus .gps .gente { font-size: 38px; }
+.autobus .gps .dice { grid-column: 1 / -1; font-size: 36px; line-height: 1.2; min-height: 2.4em; }
+.autobus .tiempo, .autobus .viaje { position: absolute; left: 96px; padding: 16px 30px; border-radius: 24px; background: rgba(43, 33, 27, .82); color: var(--crema); font-size: 40px; font-weight: 700; }
+.autobus .tiempo { top: 54px; }
+.autobus .hora { font-size: 120px; line-height: 1; min-width: 270px; }
+.autobus .tiempo[data-poco="si"] .hora { color: #ff9c8b; }
+.autobus .viaje { bottom: 54px; }
+/* En las rutas con el mar o el monumento a la derecha, lo de arriba cambia de lado. */
+.autobus .encima[data-gps="izquierda"] .gps { left: 96px; right: auto; }
+.autobus .encima[data-gps="izquierda"] .tiempo { left: auto; right: 96px; }
+.autobus .encima[data-gps="izquierda"] .cartel { left: auto; right: 500px; }
+.autobus .viaje > div:first-child { font-size: 56px; }
+.autobus .viaje .resta { margin-left: 24px; padding: 0 16px; border-radius: 12px; background: #c22f35; color: #fff; }
+.autobus .panel .factura { margin: 0; font-size: 38px; line-height: 1.3; padding: 16px 24px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 4px #1d1b1c; }
+.autobus .animo { display: flex; align-items: center; gap: 20px; }
+.autobus .animo .raya { width: 220px; height: 30px; border-radius: 10px; overflow: hidden; background: rgba(243, 233, 210, .22); }
+.autobus .animo i { display: block; height: 100%; transform-origin: left; background: #7ddc8a; }
+.autobus .animo i[data-mal="si"] { background: #ff6a55; }

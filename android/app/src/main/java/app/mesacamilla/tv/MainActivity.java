@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(VozPlugin.class);
         registerPlugin(MesaLocalPlugin.class);
         registerPlugin(PantallaPlugin.class);
+        registerPlugin(VolantePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         hideSystemBars();

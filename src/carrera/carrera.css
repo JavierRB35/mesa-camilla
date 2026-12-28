@@ -1,0 +1,28 @@
+/* La carrera: la tira de quién va ganando arriba, sobre el cielo, y lo demás pegado abajo. */
+.carrera .tira { position: absolute; left: 96px; right: 96px; top: 54px; display: grid; gap: 14px; }
+.carrera .ficha { height: 68px; padding: 0 16px 0 10px; border-radius: 14px; display: flex; align-items: center; gap: 8px; font-size: 36px; font-weight: 700; box-shadow: inset 0 0 0 4px rgba(29, 27, 28, .55); }
+.carrera .ficha span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.carrera .ficha i { flex: none; width: 52px; height: 52px; border-radius: 10px; background: rgba(255, 253, 244, .92); }
+.carrera .ficha i:empty { display: none; }
+.carrera .ficha i svg { display: block; width: 100%; height: 100%; }
+.carrera .ficha b { font-size: 44px; }
+.carrera .ficha[data-maquina] { opacity: .82; }
+.carrera .ficha.fuera { opacity: .4; }
+.carrera .tramo { position: absolute; left: 96px; bottom: 54px; padding: 12px 24px; border-radius: 18px; background: rgba(43, 33, 27, .82); color: var(--crema); font-size: 38px; font-weight: 700; }
+/* En la esquina, encima del tramo: por el centro de abajo es por donde se queda uno fuera. */
+.carrera .grito { position: absolute; left: 96px; bottom: 140px; max-width: 640px; padding: 12px 24px; border-radius: 18px; background: rgba(43, 33, 27, .82); color: var(--limon); font-size: 42px; font-weight: 700; line-height: 1.2; white-space: pre-line; }
+.carrera .cuenta { position: absolute; left: 0; right: 0; top: 300px; text-align: center; font-size: 300px; font-weight: 700; line-height: 1; color: #fff; -webkit-text-stroke: 14px #1d1b1c; paint-order: stroke fill; }
+/* Lo que se lleva, para quien juega con las flechas. */
+.carrera .bolsillo { position: absolute; right: 96px; bottom: 54px; display: flex; align-items: center; gap: 18px; padding: 12px 24px; border-radius: 18px; background: rgba(43, 33, 27, .82); color: var(--crema); font-size: 36px; font-weight: 700; line-height: 1.2; white-space: pre-line; }
+.carrera .bolsillo svg { width: 96px; height: 96px; }
+.carrera .quienes { display: flex; flex-wrap: wrap; gap: 14px; min-height: 60px; }
+.carrera .quienes span { padding: 6px 22px; border-radius: 14px; font-size: 40px; font-weight: 700; }
+.carrera .panel .puestos { list-style: none; padding: 0; gap: 8px; }
+.carrera .puestos li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 80px; gap: 20px; align-items: center; font-size: 40px; padding: 2px 14px; border-radius: 12px; }
+.carrera .puestos li.persona { font-weight: 700; background: #fff; }
+.carrera .puestos i { width: 44px; height: 44px; border-radius: 10px; }
+.carrera .puestos small { font-size: 36px; font-weight: 400; }
+.carrera .puestos b { text-align: right; font-size: 46px; }
+.carrera .encima [hidden] { display: none; }
+/* Siempre igual de anchos: si cambiaran con el texto, el de al lado se movería debajo del ratón y se llevaría el foco. */
+.carrera .panel .ajuste { width: calc(50% - 14px); padding-left: 12px; padding-right: 12px; font-size: 36px; white-space: nowrap; }
