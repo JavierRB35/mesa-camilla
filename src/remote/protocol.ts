@@ -496,6 +496,8 @@ export interface AventuraPhoneView {
   /** «Capítulo 3». */
   capitulo: string;
   titulo: string;
+  /** La aventura ha terminado: en la tele está el diploma. */
+  fin: boolean;
   /** Este móvil lleva el mando, y si no, quién. */
   lleva: boolean;
   quien: string;

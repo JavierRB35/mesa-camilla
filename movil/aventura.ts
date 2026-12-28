@@ -69,6 +69,15 @@ function cuaderno(c: GameCtx, g: V): HTMLElement {
 
 export function renderAventura(g: V, c: GameCtx): void {
   const { el } = c;
+  if (g.fin) {
+    c.screen(
+      c.header(c.seat),
+      el('div', { class: 'dom-status' }, el('strong', {}, '¡Caso cerrado!'), el('span', {}, 'El diploma está en la tele. El cuaderno, de recuerdo:')),
+      cuaderno(c, g),
+    );
+    document.getElementById('app')!.className = 'oca aventura';
+    return;
+  }
   if (clave !== g.key + g.lleva) {
     clave = g.key + g.lleva;
     ver = 'juego';

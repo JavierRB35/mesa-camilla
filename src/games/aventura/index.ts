@@ -21,7 +21,7 @@ import { capas, hayDibujo, img, persona } from './arte';
 import { CAPITULOS } from './capitulos';
 import { cerezas, NOMBRE } from './caras';
 import { PAGINAS } from './cuaderno';
-import { signo } from './letras';
+import { signo, TODAS } from './letras';
 import { MECANICAS } from './mecanicas';
 import {
   atras, BASTAN, capitulo, CEREZAS, crea, desdeCero, ensena, final, GARBANZOS, LETANIA, lineas, llega, paso, pista, prueba, reparte, sigue, TITULO_FINAL, toca, type AState,
@@ -552,6 +552,7 @@ class AventuraView extends GameView<AState> implements RemoteGame {
       key: `${s.cap}.${s.paso}.${s.fase}`,
       capitulo: `Capítulo ${s.cap + 1}`,
       titulo: jugando ? p.titulo : capitulo(s).titulo,
+      fin: s.fase === 'fin',
       lleva: s.lleva === seat,
       quien: this.name(s.lleva),
       jugando: s.fase === 'juega',
@@ -560,7 +561,8 @@ class AventuraView extends GameView<AState> implements RemoteGame {
       pide: jugando ? p.pide : '',
       datos: jugando && !s.aqui ? mios(p.datos ?? []) : [],
       aviso,
-      letras: s.fase !== 'juega' ? s.letras : !jugando ? '' : usaSignos(p) && !s.aqui ? mios([...s.letras]).join('') : '',
+      // Al final ya se tiene el alfabeto entero.
+      letras: s.fase === 'fin' ? TODAS.join('') : s.fase !== 'juega' ? s.letras : !jugando ? '' : usaSignos(p) && !s.aqui ? mios([...s.letras]).join('') : '',
       reparto: jugando && !s.aqui && !!(p.datos || m?.aviso || usaSignos(p)),
       cuaderno: s.cuaderno,
       pistas: p ? p.pistas.slice(0, s.pistas) : [],
