@@ -686,9 +686,10 @@ export class RemoteHub {
   }
 
   /** Hay cambios: todos los móviles que esperan reciben su vista nueva. */
-  publish(): void {
+  /** Manda la vista nueva a los móviles que esperan. `solo`: a quién le interesa ya; los demás la verán en su siguiente consulta. */
+  publish(solo?: readonly number[]): void {
     this.rev++;
-    for (const p of [...this.polls]) this.endPoll(p, { status: 200, body: this.view(p.seat) });
+    for (const p of [...this.polls]) if (!solo || solo.includes(p.seat)) this.endPoll(p, { status: 200, body: this.view(p.seat) });
   }
 
   view(seat: number): PhoneView {

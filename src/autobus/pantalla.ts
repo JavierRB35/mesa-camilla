@@ -9,6 +9,7 @@ import { speak, stop } from '../core/voice';
 import { qrSvg } from '../remote/qr';
 import { button, fromHtml, h, setText } from '../ui/dom';
 import { focusFirst } from '../ui/nav';
+import { sinQuerer } from '../ui/sin-querer';
 import { Camino } from './camino';
 import { FLECHA_GPS, VOLANTE } from './dibujo';
 import { arruga, DICE_ESTADO, enEuros, estado as chapa, multa, parte, taller } from './danos';
@@ -313,7 +314,7 @@ export function autobusScreen(app: App): Screen {
       h('p', { class: 'destino' }, `${base.recorrido.titulo}.`),
       ...(antesDe ? [] : [h('p', { class: 'reglas' }, `${conFlechas() ? 'Arriba acelera, abajo frena. ' : ''}Para subir gente, frena junto a la parada.`)]),
       h('p', { class: 'toca' }),
-      h('div', { class: 'abajo' }, ...(sigue ? [sigue] : []), button(sigue ? 'Volver' : 'Saltar su turno', () => (sigue ? espera() : siguiente()), { cls: 'sec' })),
+      h('div', { class: 'abajo' }, ...(sigue ? [sigue] : []), sigue ? button('Volver', () => espera(), { cls: 'sec' }) : button('Saltar su turno', sinQuerer(1500)(() => siguiente()), { cls: 'sec' })),
     );
     ensena();
     cuentaAtras(antesDe ? LEER_MS / 1000 : SALE);
@@ -327,7 +328,7 @@ export function autobusScreen(app: App): Screen {
     // El último también ve su factura antes de saber quién gana.
     fase = 'final';
     panel.className = 'panel paper corto';
-    panel.replaceChildren(...resultado(antesDe), h('div', { class: 'abajo' }, button('Ver quién gana', () => final())));
+    panel.replaceChildren(...resultado(antesDe), h('div', { class: 'abajo' }, button('Ver quién gana', sinQuerer(1500)(() => final()))));
     ensena();
     relevo = window.setTimeout(() => final(), LEER_MS + 2000);
   }
@@ -336,12 +337,7 @@ export function autobusScreen(app: App): Screen {
     clearTimeout(relevo);
     fase = 'final';
     // Un OK de más al pasar de panel no empieza otra ronda.
-    // Vale desde que pasan tres segundos, y uno más desde el último que se haya colado.
-    let desde = performance.now() + 3000;
-    const sin = (hace: () => void) => () => {
-      if (performance.now() > desde) return hace();
-      desde = Math.max(desde, performance.now() + 1000);
-    };
+    const sin = sinQuerer(3000);
     const l = orden.map((id) => jugadores.get(id)!).filter((j) => j?.hecho).sort((a, b) => b.hecho!.puntos - a.hecho!.puntos || b.hecho!.entregados - a.hecho!.entregados);
     if (!l.length) return espera();
     const primeros = l.filter((j) => j.hecho!.puntos === l[0].hecho!.puntos && j.hecho!.entregados === l[0].hecho!.entregados);

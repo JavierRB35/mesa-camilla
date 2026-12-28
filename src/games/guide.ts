@@ -129,6 +129,13 @@ const GUIDES: Record<GameId, GameGuide> = {
     'En la ronda especial, «El lápiz loco», cada uno dibuja mirando la tele, pero el lápiz va en espejo, girado o con retraso.',
     'Al final votáis el dibujo más desastroso, que suma 1 punto. Gana quien más puntos tenga.',
   ] },
+  aeropuerto: { title: 'Última llamada', steps: [
+    'Jugáis todos contra el caos. Cada uno lleva en su móvil uno o varios puestos: torre, pista, facturación, seguridad, maletas o embarque.',
+    'A cada uno le salen avisos que casi siempre arregla otro. Dilo en voz alta: quien tenga ese botón, que lo pulse.',
+    'Lo que no se arregla a tiempo gasta la paciencia de los pasajeros. Si llega a cero, se cierra el aeropuerto.',
+    'Cada turno trae más prisa y un lío nuevo. Entre turno y turno votáis una mejora. Al final, de una a cinco estrellas y una medalla para cada uno.',
+    'Antes de cada turno, los peques pueden pedir «Avisos fáciles» en su móvil: dicen el puesto y el botón tal cual.',
+  ] },
   ahorcado: { title: 'Ahorcado', steps: [
     'La tele elige una palabra del tema. Cada uno, en su turno, dice una letra con el mando o con su móvil.',
     'Si está, se descubre y suma un punto por cada vez que sale. Si no, se dibuja una parte de la figura.',

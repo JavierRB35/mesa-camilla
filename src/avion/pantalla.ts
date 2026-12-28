@@ -14,6 +14,7 @@ import { speak, stop } from '../core/voice';
 import { qrSvg } from '../remote/qr';
 import { button, fromHtml, h, setText } from '../ui/dom';
 import { focusFirst } from '../ui/nav';
+import { sinQuerer } from '../ui/sin-querer';
 import { CIUDADES, claveDe, kilometros, PISTA, tituloDe, VIAJES } from './ciudades';
 import { Escena } from './escena';
 import { DICE_NOTA, ESTAMPA, Frases, HAY_CRUZA, HAZ, PANCARTAS, parte, recarga, ROTULO, TITULO } from './frases';
@@ -251,15 +252,6 @@ export function avionScreen(app: App): Screen {
     nhora++;
     anuncia();
   }
-
-  /** Un OK de más al cambiar de panel no hace nada: no se salta a nadie ni empieza otra ronda. */
-  const sinQuerer = (ms: number) => {
-    let desde = performance.now() + ms;
-    return (hace: () => void) => () => {
-      if (performance.now() > desde) return hace();
-      desde = Math.max(desde, performance.now() + 1000);
-    };
-  };
 
   const enPuntos = (j: Jugador) => (j.hecho!.puntos === 1 ? '1 punto' : `${j.hecho!.puntos} puntos`);
   const cifras = (j: Jugador) => {

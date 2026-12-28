@@ -13,6 +13,7 @@ import { esperando, moviles } from '../autobus/moviles';
 import type { Envio, Estado, Piloto } from '../autobus/volante';
 import { button, fromHtml, h, setText } from '../ui/dom';
 import { focusFirst } from '../ui/nav';
+import { sinQuerer } from '../ui/sin-querer';
 import { dibujo } from './dibujos';
 import { type Cacharro, Carrera, type Corredor, type Mando, type Novedad, type Trampa } from './motor';
 import { a, de, lanza, NOMBRE, type Objeto } from './objetos';
@@ -324,12 +325,7 @@ export function carreraScreen(app: App): Screen {
     medidas.corta();
     tamano.corta();
     // Un OK de más al cruzar la meta no empieza otra carrera.
-    // Vale desde que pasan tres segundos, y uno más desde el último que se haya colado.
-    let desde = performance.now() + 3000;
-    const sin = (hace: () => void) => () => {
-      if (performance.now() > desde) return hace();
-      desde = Math.max(desde, performance.now() + 1000);
-    };
+    const sin = sinQuerer(3000);
     const [g] = clasificados;
     const titulo = g.id === FLECHAS ? '¡Has ganado!' : `Gana ${g.nombre}`;
     const otra = () => {

@@ -101,6 +101,15 @@ No tiene situaciones propias. La voz dice de quién es cada dibujo, quién lo ac
 | `lider`, `empate`, `remontada` | Cambia la cabeza por puntos al acabar una ronda |
 | `victoria`, `ultimo`, `final` | Diploma |
 
+## Última llamada
+
+Sus frases están en `src/games/aeropuerto/frases.ts` y salen escritas abajo, en la tele. La voz solo dice lo gordo (un aviso perdido, un apuro, el lío de cada turno, lo de todos a la vez) y calla unos nueve segundos entre una frase y otra, porque las voces que cuentan son las de la mesa. Del repertorio general solo usa dos situaciones.
+
+| Id | Evento real |
+|---|---|
+| `empieza` | Antes del primer turno |
+| `final` | Diploma |
+
 ## Bromas recurrentes
 
 | Tema | Paso 1 | Paso 2 | Paso 3 |
