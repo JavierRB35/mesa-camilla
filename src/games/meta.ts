@@ -402,6 +402,21 @@ export const GAMES: GameMeta[] = [
     humansOnly: true,
   },
   {
+    id: 'aeropuerto',
+    family: 'salon',
+    name: 'Última llamada',
+    min: 2,
+    max: 6,
+    start: 4,
+    blurb: 'Llevad un aeropuerto entre todos y a gritos.',
+    quickHelp: () => 'Tres turnos de minuto y medio. Unos 7 minutos.',
+    variants: [
+      { key: 'dificultad', label: 'Dificultad', help: 'Tranquilo: más tiempo y avisos claros. Caos: menos tiempo y casi todo son pistas.', options: [{ value: 'normal', label: 'Normal' }, { value: 'tranquilo', label: 'Tranquilo' }, { value: 'caos', label: 'Caos' }], def: 'normal' },
+      { key: 'jornada', label: 'Jornada', help: 'Cinco turnos de dos minutos son un cuarto de hora. Tres, unos nueve minutos.', options: [{ value: 'entera', label: 'Cinco turnos' }, { value: 'media', label: 'Tres turnos' }], def: 'entera' },
+    ],
+    humansOnly: true,
+  },
+  {
     id: 'ahorcado',
     family: 'salon',
     name: 'Ahorcado',

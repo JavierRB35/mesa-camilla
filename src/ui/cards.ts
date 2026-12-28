@@ -12,6 +12,7 @@ import { cardSvg } from '../cards/baraja';
 import { facade } from '../games/hotel';
 import { cakeSvg } from '../games/tarta/art';
 import { papelSvg } from '../games/ciegas/art';
+import { portada } from '../games/aeropuerto/escena';
 import { figureSvg } from '../games/ahorcado/art';
 
 const ink = '#30201a';
@@ -202,6 +203,8 @@ ${[11, 12, 13, 14, 15].map((c, k) => `<g transform="translate(${30 + k * 50} ${5
     }
     case 'tarta':
       return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/><g transform="translate(12 24) scale(.92)">${cakeSvg([2, 2, 2, 2, 0, 2]).replace(/<\/?svg[^>]*>/g, '').replace(/^/, '<g transform="translate(150 132)">')}</g></g>`;
+    case 'aeropuerto':
+      return portada();
     case 'ciegas':
       return `<rect width="300" height="260" fill="${PARTY_COLOR[g]}"/>${papelSvg().replace(/<\/?svg[^>]*>/g, '')}`;
     case 'impostor': {

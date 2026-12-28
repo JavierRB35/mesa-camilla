@@ -526,6 +526,41 @@ export interface CiegasPhoneView {
   final: string;
 }
 
+// ---------- Última llamada ----------
+
+export interface AeropuertoPhoneView {
+  game: 'aeropuerto';
+  key: string;
+  fase: 'prep' | 'turno' | 'mejora' | 'balance' | 'fin';
+  turno: number;
+  turnos: number;
+  /** Milisegundos que quedaban de turno al mandar esta vista. */
+  restan: number;
+  /** Cara de los pasajeros, de 0 (contentos) a 3 (furiosos). */
+  humor: number;
+  lio: string;
+  lioNombre: string;
+  lioQue: string;
+  /** Los puestos que lleva. */
+  puestos: string[];
+  listo: boolean;
+  /** Tiene puestos los avisos fáciles. */
+  peque: boolean;
+  /** Lo que tiene que decir en voz alta. */
+  aviso: { id: number; txt: string; queda: number; total: number } | null;
+  /** Sus botones. `atasco`: milisegundos que le faltan para volver a funcionar. */
+  panel: { id: string; nombre: string; puesto: string; dib: string; tipo: 'toca' | 'elige' | 'machaca' | 'manten'; ops: string[]; golpes: number; atasco: number }[];
+  /** Algo que le tapa los botones hasta que conteste. */
+  apuro: { id: string; titulo: string; que: string; ops: string[]; dib: string; n: number; oyendo: boolean } | null;
+  /** Todos tienen que apretar a la vez. */
+  grupo: { titulo: string; que: string; boton: string; dib: string; mio: boolean; faltan: string[] } | null;
+  mejoras: { nombre: string; que: string; dib: string }[];
+  voto: number | null;
+  estrellas: number;
+  medalla: string;
+  lema: string;
+}
+
 // ---------- La Pocha ----------
 
 export interface PochaPhoneView {
