@@ -1,4 +1,4 @@
-/* Prueba del autobús: la carretera a pantalla completa y, encima, lo justo. */
+/* España sin frenos: la carretera a pantalla completa y, encima, lo justo. */
 .autobus canvas { position: absolute; inset: 0; width: 1920px; height: 1080px; }
 .autobus:focus { outline: none; }
 .autobus .panel { position: absolute; left: 96px; top: 54px; bottom: 54px; width: 900px; padding: 40px 52px; display: flex; flex-direction: column; gap: 24px; }

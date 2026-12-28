@@ -22,13 +22,6 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode appVersionCode
         versionName appVersion
-        manifestPlaceholders = [etiqueta: '@string/app_name']
-        // Aplicación aparte para una prueba (MESA_PRUEBA=autobus): convive con la de siempre.
-        def prueba = System.getenv('MESA_PRUEBA')
-        if (prueba) {
-            applicationIdSuffix ".$prueba"
-            manifestPlaceholders = [etiqueta: "Prueba: $prueba"]
-        }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

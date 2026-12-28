@@ -31,7 +31,7 @@ function mesaLocalDev(): Plugin {
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(d.body);
       });
-      // Prueba del autobús: igual que `ServidorVolante`, contesta al momento y pasa la posición a la tele.
+      // Los juegos de conducir: igual que `ServidorVolante`, contesta al momento y pasa la posición a la tele.
       let estado = '';
       server.ws.on('mc:volante-estado', (d: string) => (estado = d));
       server.middlewares.use('/v1/volante', (req, res) => {
@@ -74,7 +74,6 @@ export default defineConfig({
   base: './',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
-    __PRUEBA__: JSON.stringify(process.env.MESA_PRUEBA ?? ''),
     // Misma fórmula que android/app/build.gradle: 1.2.3 → 10203.
     __APP_VERSION_CODE__: String(maj * 10000 + min * 100 + pat),
   },

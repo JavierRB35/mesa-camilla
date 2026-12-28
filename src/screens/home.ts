@@ -4,7 +4,8 @@ import { play, stopAmbient } from '../core/audio';
 import { seatName } from '../core/players';
 import { relativeDate, type SavedTable } from '../core/save';
 import { availableUpdate, checkForUpdate, INSTALLED_VERSION } from '../core/updates';
-import { FAMILIES, GAMES, meta, type GameMeta } from '../games/meta';
+import { CONDUCIR, CONDUCIR_GRUPO, type Conducir } from '../games/conducir';
+import { FAMILIES, GAMES, meta } from '../games/meta';
 import { REGISTRY } from '../games/registry';
 import { bakeImg } from '../ui/bake';
 import { cardArt } from '../ui/cards';
@@ -29,8 +30,9 @@ export function homeScreen(app: App): Screen {
   // Consejo del juego con el foco, en la franja fija de abajo.
   const tip = h('div', { class: 'lobby-tip', 'aria-hidden': 'true' });
   settingsBtn.addEventListener('focus', () => setText(tip, 'Sonido, animaciones, velocidad y actualizaciones.'));
-  const players = (g: GameMeta) => g.min === g.max ? `${g.min} jugadores` : `${g.min}–${g.max} jugadores`;
-  const card = (g: GameMeta) =>
+  type Ficha = { id: string; name: string; min: number; max: number; blurb: string };
+  const players = (g: Ficha) => g.min === g.max ? `${g.min} jugadores` : `${g.min}–${g.max} jugadores`;
+  const card = (g: Ficha, art: HTMLElement, open: () => void) =>
     h(
       'button',
       {
@@ -42,27 +44,30 @@ export function homeScreen(app: App): Screen {
         'data-autofocus': !tables.length && g.id === 'parchis' ? true : undefined,
         onclick: () => {
           play('click');
-          startSetup(app, g.id);
+          open();
         },
       },
-      h('span', { class: 'art' }, bakeImg(cardArt(g.id))),
+      h('span', { class: 'art' }, art),
       h('span', { class: 'caption' }, h('span', { class: 'name' }, g.name), h('span', { class: 'players' }, players(g))),
     );
   // Una familia por pantalla, con portadas apaisadas en los grupos grandes. La lista baja con las flechas (scroll).
-  const groups = FAMILIES.map((f) => ({ f, list: GAMES.filter((g) => g.family === f.id) })).filter((x) => x.list.length);
-  const sections = groups.map(({ f, list }, i) =>
+  const groups = [
+    ...FAMILIES.map((f) => ({ name: f.name, list: GAMES.filter((g) => g.family === f.id).map((g) => card(g, bakeImg(cardArt(g.id)), () => startSetup(app, g.id))) })),
+    { name: CONDUCIR_GRUPO, list: CONDUCIR.map((g) => card(g, h('img', { src: g.foto, alt: '' }), () => void abreConducir(app, g))) },
+  ].filter((x) => x.list.length);
+  const sections = groups.map(({ name, list }, i) =>
     h(
       'section',
-      { class: 'gsec', 'aria-label': f.name },
+      { class: 'gsec', 'aria-label': name },
       h(
         'h2',
         { class: 'gsec-h' },
-        h('span', {}, f.name),
+        h('span', {}, name),
         h('span', { class: 'n' }, list.length === 1 ? '1 juego' : `${list.length} juegos`),
-        groups[i + 1] ? h('span', { class: 'next' }, `↓  ${groups[i + 1].f.name}`) : null,
+        groups[i + 1] ? h('span', { class: 'next' }, `↓  ${groups[i + 1].name}`) : null,
       ),
       i === groups.length - 1 ? h('div', { class: 'lobby-end' }, `La Mesa Camilla · versión ${INSTALLED_VERSION} · ${AUTHOR}`) : null,
-      h('div', { class: `gsec-cards${list.length > 4 ? ' horizontal' : list.length <= 2 ? ' small-family' : ''}`, style: `--cols:${list.length > 4 ? 3 : list.length}` }, ...list.map(card)),
+      h('div', { class: `gsec-cards${list.length > 4 ? ' horizontal' : list.length <= 2 ? ' small-family' : ''}`, style: `--cols:${list.length > 4 ? 3 : list.length}` }, ...list),
     ),
   );
   const savedLabel = h('span', {}, 'Seguir jugando');
@@ -160,6 +165,15 @@ function makeRail(...kids: (HTMLElement | null)[]): { view: HTMLElement } {
     if (view.scrollTop) view.scrollTop = 0;
   });
   return { view };
+}
+
+/** Los de conducir traen su propia sala. Si mientras se cargan ya se ha ido a otra pantalla, no se abren. */
+async function abreConducir(app: App, g: Conducir): Promise<void> {
+  const desde = app.current;
+  const pantalla = await g.carga().catch(() => null);
+  if (app.current !== desde) return;
+  if (!pantalla) return void app.notice(g.name, 'No se ha podido abrir. Prueba otra vez.');
+  app.show(pantalla(app));
 }
 
 async function askExit(app: App): Promise<void> {

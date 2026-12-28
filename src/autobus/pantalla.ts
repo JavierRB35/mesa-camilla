@@ -1,11 +1,11 @@
 /**
  * «España sin frenos», el autobús de línea, en la tele: turnos de dos minutos, cada uno con su móvil de volante. Gana quien
- * más pasajeros lleva. Al parar se ve también lo que ha medido: fluidez y retraso del móvil.
+ * más pasajeros lleva. En la pausa se ve también lo que ha medido: fluidez y retraso del móvil.
  */
 import './autobus.css';
 import type { App, Screen } from '../app';
-import { play, setVolumes, unlockAudio } from '../core/audio';
-import { setVoice, speak, stop } from '../core/voice';
+import { play, unlockAudio } from '../core/audio';
+import { speak, stop } from '../core/voice';
 import { qrSvg } from '../remote/qr';
 import { button, fromHtml, h, setText } from '../ui/dom';
 import { focusFirst } from '../ui/nav';
@@ -17,7 +17,7 @@ import { cruce, DE_VUELTA, EN_AUTOVIA, EN_CIUDAD, HAY_BACHES, DISGUSTO, distanci
 import { Linea, PLAZAS } from './linea';
 import { guinoEn } from './malla';
 import { ANCHOS, Medidas, Tamano } from './medidas';
-import { moviles } from './moviles';
+import { esperando, moviles } from './moviles';
 import { RECORRIDOS } from './recorridos';
 import { ABRE, PASO, type Rotonda, Ruta, type Tramo } from './ruta';
 import { type Lance, Trafico } from './trafico';
@@ -77,8 +77,6 @@ export function autobusScreen(app: App): Screen {
   const vista = new Vista(canvas, ANCHOS[0]);
   const tamano = new Tamano(Number(localStorage.getItem(ANCHO)), (a) => vista.tamano(a), (a) => localStorage.setItem(ANCHO, String(a)));
   vista.tamano(tamano.ancho);
-  setVoice('relata', false);
-  setVolumes({ sfx: true, ambient: false, music: false, clear: false });
   unlockAudio();
 
   /** La misma para toda la ronda; otra en la siguiente. */
@@ -217,7 +215,7 @@ export function autobusScreen(app: App): Screen {
     const l = [...jugadores.values()].filter((j) => j.id !== FLECHAS);
     const texto = l.map((j) => `${j.nombre}${j.envio?.e === 'listo' ? ' ✓' : ''}`).join(' · ');
     setText(lista, texto);
-    setText(estado, l.length ? `${l.length === 1 ? 'Un móvil dentro' : `${l.length} móviles dentro`}. ${l.length < MAX_JUGADORES ? 'Pueden entrar más.' : 'Ya no caben más.'}` : 'Esperando a los móviles…');
+    setText(estado, l.length ? `${l.length === 1 ? 'Un móvil dentro' : `${l.length} móviles dentro`}. ${l.length < MAX_JUGADORES ? 'Pueden entrar más.' : 'Ya no caben más.'}` : esperando());
     if (empezar.disabled !== !l.length) {
       empezar.disabled = !l.length;
       if (l.length) empezar.focus();
@@ -270,7 +268,7 @@ export function autobusScreen(app: App): Screen {
     return h('p', { class: 'medido' }, `${r.fps} fps · ${String(r.lentos).replace('.', ',')} % lentos · peor ${r.peor} ms · ${tamano.pasos.join(' › ')} × ${canvas.height}${r.envios ? ` · móvil ${r.retraso} ms (${r.retrasoMalo})` : ''}`);
   };
 
-  const resultado = (j: Jugador) => [h('h1', {}, `${j.nombre}: ${enPuntos(j)}`), cifras(j), factura(j), medido()];
+  const resultado = (j: Jugador) => [h('h1', {}, `${j.nombre}: ${enPuntos(j)}`), cifras(j), factura(j)];
   const enPuntos = (j: Jugador) => (j.hecho!.puntos === 1 ? '1 punto' : `${j.hecho!.puntos} puntos`);
 
   function noCuentes(): void {
@@ -353,7 +351,6 @@ export function autobusScreen(app: App): Screen {
       h('h1', {}, titulo),
       ...(l.length === 1 ? [cifras(l[0]), factura(l[0])] : [h('dl', {}, ...l.flatMap((j) => [h('dt', {}, j.nombre), h('dd', { class: 'taller' }, j.hecho!.taller ? `Taller: ${enEuros(j.hecho!.taller)}` : 'Ni un rasguño'), h('dd', {}, enPuntos(j))]))]),
       ...(l.length > 1 && roto(l) ? [h('p', { class: 'reglas' }, roto(l))] : []),
-      medido(),
       h('div', { class: 'abajo' }, button('Otra vez', sin(() => ronda(orden.filter((id) => jugadores.has(id))))), button('Cambiar jugadores', sin(() => espera()), { cls: 'sec' })),
     );
     ensena();

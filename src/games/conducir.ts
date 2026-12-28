@@ -1,0 +1,40 @@
+/**
+ * Los juegos de conducir: el móvil es el volante. No son una mesa con asientos ni se guardan a medias, así
+ * que no pasan por «¿Quién juega?» ni por `REGISTRY`: cada uno trae su propia sala y se abre desde el inicio.
+ */
+import type { App, Screen } from '../app';
+import fotoAutobus from '../autobus/foto-autobus.webp';
+import fotoCarrera from '../autobus/foto-carrera.webp';
+
+export interface Conducir {
+  id: 'autobus' | 'carrera';
+  name: string;
+  min: number;
+  max: number;
+  blurb: string;
+  foto: string;
+  /** El código del juego se carga al elegirlo: el inicio no tiene que esperarlo. */
+  carga(): Promise<(app: App) => Screen>;
+}
+
+export const CONDUCIR_GRUPO = 'Al volante';
+export const CONDUCIR: readonly Conducir[] = [
+  {
+    id: 'autobus',
+    name: 'España sin frenos',
+    min: 1,
+    max: 8,
+    blurb: 'En autobús y por turnos, con el móvil de volante.',
+    foto: fotoAutobus,
+    carga: async () => (await import('../autobus/pantalla')).autobusScreen,
+  },
+  {
+    id: 'carrera',
+    name: 'La carrera de cacharros',
+    min: 1,
+    max: 8,
+    blurb: 'Todos a la vez, a empujones y con trampas.',
+    foto: fotoCarrera,
+    carga: async () => (await import('../carrera/pantalla')).carreraScreen,
+  },
+];

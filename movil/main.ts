@@ -604,6 +604,11 @@ function render(): void {
     return;
   }
   if (view.waiting) {
+    // La tele tiene abierto un juego de conducir: este móvil pasa a ser el volante, con su mismo nombre.
+    if (view.volante && new URL(view.volante, location.href).hostname === location.hostname) {
+      location.replace(`${view.volante}#${new URLSearchParams({ i: device, q: view.seat.name || view.seat.label })}`);
+      return;
+    }
     // La mesa fija (Javi, 23-12): el móvil no pregunta ni se da de baja; entra solo y la tele manda.
     const who = view.seat.name || view.seat.label;
     const [title, text] = view.sitting

@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.security.GeneralSecurityException;
 
-/** Prueba del autobús: el móvil hace de volante. Pasa a la parte web cada posición que llega. */
+/** Los juegos de conducir: el móvil hace de volante. Pasa a la parte web cada posición que llega. */
 @CapacitorPlugin(name = "Volante")
 public class VolantePlugin extends Plugin implements ServidorVolante.Tele {
     private ServidorVolante servidor;

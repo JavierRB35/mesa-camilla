@@ -1,6 +1,6 @@
-# Prueba: España sin frenos, el autobús de línea
+# España sin frenos, el autobús de línea
 
-Prueba pedida por Javi el 27-12-2026. Empezó siendo solo conducir un autobús inclinando el móvil; ahora es un juego: **gana quien más pasajeros lleva**. El nombre, «España sin frenos», lo eligió Javi el mismo día. Sigue en una aplicación aparte, sin mezclarse con La Mesa Camilla. En la misma aplicación va también [la carrera de cacharros](PRUEBA-CARRERA.md): al abrirla se elige en «¿A qué jugamos?», y los móviles siguen conectados al cambiar de juego.
+Pedido por Javi el 27-12-2026. Empezó siendo una prueba, solo conducir un autobús inclinando el móvil; ahora es un juego: **gana quien más pasajeros lleva**. El nombre, «España sin frenos», lo eligió Javi el mismo día. El 28-12-2026 lo jugó en su tele, le gustó y eligió que fuera **dentro de La Mesa Camilla**, junto a [la carrera de cacharros](CARRERA.md): están en el inicio, al final, en el grupo «Al volante».
 
 ## Cómo se juega
 
@@ -126,7 +126,7 @@ Los navegadores solo la dan en páginas `https`. La tele sirve la suya por `http
 
 | Salida | Qué le cuesta al jugador | Qué nos cuesta |
 | --- | --- | --- |
-| **Certificado propio de la tele** (elegida para la prueba) | Aceptar un aviso feo en cada móvil. Android: dos toques. iPhone: tres y un permiso. El navegador lo olvida pasado un tiempo y vuelve a salir | Nada fuera de la tele. Funciona sin Internet |
+| **Certificado propio de la tele** (la que usa) | Aceptar un aviso feo en cada móvil. Android: dos toques. iPhone: tres y un permiso. El navegador lo olvida pasado un tiempo y vuelve a salir | Nada fuera de la tele. Funciona sin Internet |
 | Certificado válido con un dominio nuestro (`192-168-0-12.dominio`) | Nada | Un dominio y un servidor que renueve el certificado cada pocas semanas. Hace falta Internet, y hay routers que bloquean estos nombres. La clave va dentro de la app, así que la autoridad puede anularla |
 | Página pública que hable con la tele por WebRTC | Nada, o un permiso | Una página en Internet y dos pestañas abiertas en el móvil. Frágil, sobre todo en iPhone |
 | Opción oculta de Chrome (`chrome://flags`) | Tocar ajustes raros en cada móvil. En iPhone no existe | Nada |
@@ -149,37 +149,36 @@ El certificado se crea en la tele la primera vez (`Certificado.java`), vale para
 - **Turnos**: la tele contesta a cada envío del móvil con quién conduce y los puntos. Así cada móvil sabe si le toca, si hay pausa o si se ha dado un golpe: vibra más rato cuanto más fuerte (en iPhone, que no deja vibrar a las páginas, la pantalla da un destello rojo).
 - **Equilibrio**: `tests/autobus.test.ts` conduce turnos enteros por decenas de rutas. Parando en todas y a fondo se suele llegar con algunos segundos; de paseo no da tiempo.
 
-La aplicación normal no cambia: todo esto solo entra al compilar con `MESA_PRUEBA=autobus`.
+## Los móviles, de la mesa al volante y vuelta
 
-## Compilar
+`src/autobus/moviles.ts`, para los dos juegos. La página del volante es otra (`movil/volante.html`, con su servidor): necesita `https` para inclinar y mandar la posición muchas veces por segundo.
 
-Sale una aplicación aparte, `app.mesacamilla.tv.autobus`, con el nombre «Prueba: autobus». Convive con La Mesa Camilla y no toca sus partidas.
+- Al abrir un juego de conducir, la tele se lo dice a los móviles de la mesa (`alVolante` en `src/remote/hub.ts`, `PhoneView.volante`) y cada uno pasa solo a la página del volante, con su nombre. La primera vez elige cómo conducir; las siguientes ya va listo.
+- Al salir al inicio siguen siendo volante, por si se elige el otro («Elegid juego en la tele»), y se pueden dormir.
+- Cuando la tele prepara otro juego, el volante les da la dirección de la mesa (estado `mesa`) y vuelven solos a «¿Quién juega?». A los diez segundos se cierra el servidor del volante.
+- Si la tele se cierra y se abre otro día con otro juego, el móvil que se quedó en el volante ve que la mesa sí contesta y vuelve solo. En la página segura el navegador no deja mirarlo: sale «Volver a la mesa».
 
-```bash
-export MESA_PRUEBA=autobus
-npm ci && npm run build && npx cap sync android && (cd android && ./gradlew assembleRelease)
-```
+Son juegos aparte de los demás: no se guardan a medias, no están en `REGISTRY` ni en La tarde de juegos, y cada uno trae su sala. Se registran en `src/games/conducir.ts`, y su código se carga al elegirlos.
 
-En GitHub, la rama `claude/prueba-autobus` la compila al lanzar el CI a mano y la deja sin firmar en `build-v<versión>-prueba-autobus`.
-
-Para probar en el ordenador: `npm run dev` y abrir `http://localhost:5173/?autobus`.
+Para probar en el ordenador, con los móviles en la dirección de red: `VITE_VOLANTE=http://<ip>:5173/movil/volante.html VITE_LAN_HOST=<ip>:5173 npx vite --host`.
 
 ## Probar en la tele
 
-1. Abrir «Prueba: autobus» en la tele, elegir «España sin frenos» y escanear el QR con cada móvil, en el mismo wifi.
+1. En el inicio, bajar hasta «Al volante» y elegir «España sin frenos». Los móviles de la mesa entran solos; los demás, con el QR, en el mismo wifi.
 2. Escribir el nombre y elegir cómo conducir. Inclinando hay que aceptar el aviso y hacer los dos gestos que pide.
 3. Pulsar «Empezar» en la tele. A quien le toque, toca su móvil para arrancar.
 4. Atrás en el mando, o «Parar» en el móvil, pone la pausa. Ahí se ven las medidas y se cambia la ayuda.
 5. Al acabar la ronda, «Otra vez» inventa otra ruta.
-6. Atrás en la pantalla del código vuelve a «¿A qué jugamos?». Desde ahí, Atrás pregunta antes de cerrar.
+6. Atrás en la pantalla del código vuelve al inicio.
 
 Qué se espera: 50 fotogramas por segundo o más y retraso del móvil por debajo de 60 ms.
 
-Al terminar: `adb uninstall app.mesacamilla.tv.autobus`.
+Si en la tele sigue la aplicación aparte de las pruebas: `adb uninstall app.mesacamilla.tv.autobus`.
 
 ## Sin comprobar
 
-- La fluidez en la Xiaomi con la autovía, los baches, los monumentos y las rotondas. Lo último medido allí es `fc9b7f5`: 3,07 % de fotogramas lentos a 1600 × 900.
+- La fluidez en la Xiaomi dentro de La Mesa Camilla. En la aplicación aparte (`2217daf`), a 1600 × 900: Barcelona 3,64 % de fotogramas lentos y Córdoba 2,11 %.
+- El paso de la mesa al volante, y la vuelta, con móviles de verdad y con la mesa guardada como icono en un iPhone. Con tres simulados va bien.
 - Cómo se notan los baches en un móvil de verdad.
 - Turnos con varios móviles de verdad: solo con tres simulados.
 - Un iPhone: que Safari acepte el certificado y dé el permiso.

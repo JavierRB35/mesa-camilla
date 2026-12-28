@@ -4,8 +4,8 @@
  */
 import { defineConfig } from 'vite';
 
-// La página del volante solo va en la aplicación de prueba del autobús (docs/PRUEBA-AUTOBUS.md).
-const input = process.env.MESA_PRUEBA === 'autobus' ? { index: 'movil/index.html', volante: 'movil/volante.html' } : 'movil/index.html';
+// La mesa y, para los juegos de conducir, el volante.
+const input = { index: 'movil/index.html', volante: 'movil/volante.html' };
 
 export default defineConfig({
   root: 'movil',

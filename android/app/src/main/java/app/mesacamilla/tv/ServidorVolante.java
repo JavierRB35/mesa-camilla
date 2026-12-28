@@ -22,7 +22,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Servidor de la prueba del autobús. Sirve la página del volante por http (se abre sin avisos: explica
+ * Servidor de los juegos de conducir. Sirve la página del volante por http (se abre sin avisos: explica
  * el aviso y deja conducir con el dedo) y por https (la única en la que el móvil da su inclinación).
  *
  * A diferencia de `MesaLocalPlugin`, las conexiones no se cierran tras cada petición: el móvil manda

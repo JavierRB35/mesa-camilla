@@ -53,17 +53,9 @@ await (async () => {
 const app = new App(stage);
 await app.restoreNative();
 app.applySettings();
-// Aplicación aparte solo para probar a conducir con el móvil (docs/PRUEBA-AUTOBUS.md). La normal no la lleva.
-const prueba = __PRUEBA__ === 'autobus' || (import.meta.env.DEV && location.search === '?autobus');
-if (prueba) {
-  const { menuScreen } = await import('./autobus/menu');
-  app.setHome(() => menuScreen(app));
-  app.goHome();
-} else {
-  app.setHome(() => homeScreen(app));
-  // Portada con la firma al abrir; después, el inicio.
-  app.show(introScreen(app));
-}
+app.setHome(() => homeScreen(app));
+// Portada con la firma al abrir; después, el inicio.
+app.show(introScreen(app));
 
 // Sonido: se desbloquea con la primera tecla o clic.
 const unlock = () => unlockAudio();
@@ -128,15 +120,15 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Comprobación discreta de actualizaciones (como mucho una vez al día, sin interrumpir).
-if (!prueba) setTimeout(() => {
+setTimeout(() => {
   warmFx();
   prewarm([1, 2, 3, 4, 5, 6].map((v) => dieSvg(v, 120)));
 }, 1200);
-if (!prueba) setTimeout(() => void checkForUpdate(app.save).then(() => app.current?.refresh?.()), 5000);
+setTimeout(() => void checkForUpdate(app.save).then(() => app.current?.refresh?.()), 5000);
 
 // Acceso para pruebas automáticas en el navegador.
 (window as unknown as { __mesa: App }).__mesa = app;
 
 // Si la app se cerró con móviles en la mesa, se abre ya el servidor: los móviles dejan de ver
 // «Reconectando…» y vuelven a «Sigues en la mesa» sin esperar a que se prepare otra partida.
-if (!prueba && getHub().hasCarry()) void startServer(getHub()).catch(() => undefined);
+if (getHub().hasCarry()) void startServer(getHub()).catch(() => undefined);

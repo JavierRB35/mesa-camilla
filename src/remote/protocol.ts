@@ -63,6 +63,8 @@ export interface PhoneView<G = unknown> {
   missed?: string;
   /** Sobremesa: ya ha dicho «Sí, me siento»; espera a que empiece. */
   sitting?: boolean;
+  /** Sobremesa: la tele tiene abierto un juego de conducir; el móvil pasa a esta página, la del volante. */
+  volante?: string;
 }
 
 /** Orden que manda el móvil. `t` dice qué es; el resto depende del juego. */

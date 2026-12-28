@@ -5,11 +5,11 @@
 import '../autobus/autobus.css';
 import './carrera.css';
 import type { App, Screen } from '../app';
-import { play, setVolumes, type Sfx, unlockAudio } from '../core/audio';
-import { setVoice, speak, stop } from '../core/voice';
+import { play, type Sfx, unlockAudio } from '../core/audio';
+import { speak, stop } from '../core/voice';
 import { qrSvg } from '../remote/qr';
 import { ANCHOS, Medidas, Tamano } from '../autobus/medidas';
-import { moviles } from '../autobus/moviles';
+import { esperando, moviles } from '../autobus/moviles';
 import type { Envio, Estado, Piloto } from '../autobus/volante';
 import { button, fromHtml, h, setText } from '../ui/dom';
 import { focusFirst } from '../ui/nav';
@@ -82,8 +82,6 @@ export function carreraScreen(app: App): Screen {
   const vista = new VistaCarrera(canvas, ANCHOS[0]);
   const tamano = new Tamano(Number(localStorage.getItem(ANCHO)), (a) => vista.tamano(a), (a) => localStorage.setItem(ANCHO, String(a)));
   vista.tamano(tamano.ancho);
-  setVoice('relata', false);
-  setVolumes({ sfx: true, ambient: false, music: false, clear: false });
   unlockAudio();
 
   const jugadores = new Map<string, Jugador>();
@@ -195,7 +193,7 @@ export function carreraScreen(app: App): Screen {
       lista.replaceChildren(...l.map((j) => h('span', { style: `background:${TRASTOS[j.cual].color};color:${TRASTOS[j.cual].tinta}` }, `${j.nombre}${j.envio?.e === 'listo' ? ' ✓' : ''}`)));
       avisa();
     }
-    setText(estado, l.length ? `${l.length === 1 ? 'Un móvil dentro' : `${l.length} móviles dentro`}. ${l.length < MAX_JUGADORES ? 'Pueden entrar más.' : 'Ya no caben más.'}` : 'Esperando a los móviles…');
+    setText(estado, l.length ? `${l.length === 1 ? 'Un móvil dentro' : `${l.length} móviles dentro`}. ${l.length < MAX_JUGADORES ? 'Pueden entrar más.' : 'Ya no caben más.'}` : esperando());
     if (empezar.disabled !== !l.length) {
       empezar.disabled = !l.length;
       if (l.length) empezar.focus();
@@ -343,7 +341,6 @@ export function carreraScreen(app: App): Screen {
     panel.replaceChildren(
       h('h1', {}, titulo),
       h('ol', { class: 'puestos' }, ...clasificados.map((k) => h('li', { ...(!k.maquina && { class: 'persona' }) }, h('i', { style: `background:${TRASTOS[k.cual].color}` }), h('span', {}, mayus(k.nombre)), h('small', {}, resumen(k)), h('b', {}, String(k.puntos))))),
-      medido(),
       h('div', { class: 'abajo' }, button('Otra carrera', sin(otra)), button('Cambiar jugadores', sin(espera), { cls: 'sec' })),
     );
     ensena();

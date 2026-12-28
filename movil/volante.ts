@@ -41,6 +41,7 @@ const NOMBRE = 'mc.volante.nombre';
 const LARGO = 12;
 /** Cómo condujo la última vez y los gestos que enseñó: la próxima entra directo. */
 const FORMA = 'mc.volante.forma';
+const MESA = 'mc.volante.mesa';
 const POSTURA = 'mc.volante.postura';
 const guardada = (): Postura | null => {
   try {
@@ -61,6 +62,20 @@ let rtt = 0;
 let volando = 0;
 let ultimo = 0;
 let bien = performance.now();
+/** La página de la mesa, si la tele la ha dicho. Se guarda: sirve también si la tele se cierra y se abre otro día. */
+let mesa = localStorage.getItem(MESA) ?? '';
+let yendo = false;
+function aLaMesa(): void {
+  if (yendo || !mesa || new URL(mesa).hostname !== location.hostname) return;
+  yendo = true;
+  location.replace(mesa);
+}
+// Si el volante ya no contesta pero la mesa sí, la tele está con otro juego. En la página segura (la de
+// inclinar) el navegador no deja mirarlo: allí sale el botón de `sala`.
+setInterval(() => {
+  if (!perdido() || !mesa || location.protocol !== 'http:') return;
+  fetch(mesa, { mode: 'no-cors', cache: 'no-store' }).then(() => perdido() && aLaMesa(), () => undefined);
+}, 4000);
 
 async function manda(): Promise<void> {
   const t = performance.now();
@@ -76,6 +91,7 @@ async function manda(): Promise<void> {
       bien = performance.now();
       rtt = bien - t;
       if (r.status === 200) tele = JSON.parse(await r.text()) as Estado;
+      if (tele?.u && tele.u !== mesa) localStorage.setItem(MESA, (mesa = tele.u));
     }
   } catch {
     // Sin red: se verá en `bien`. Se reintenta con calma.
@@ -86,9 +102,11 @@ async function manda(): Promise<void> {
   }
 }
 setInterval(() => {
+  // La tele prepara otro juego: de vuelta a la página de la mesa, donde este móvil se sienta solo.
+  if (tele?.f === 'mesa') aLaMesa();
   const hace = performance.now() - ultimo;
   if (mando.e !== 'marcha') {
-    if (hace > (mando.e === 'listo' ? 350 : 1000) && !volando) void manda();
+    if (hace > (mando.e === 'listo' && tele?.f !== 'menu' ? 350 : 1000) && !volando) void manda();
     return;
   }
   const cada = !tele?.k ? CADA_MS : dicho.l !== mando.l || Math.abs(dicho.g - mando.g) > 0.012 ? CADA_CARRERA_MS : QUIETO_MS;
@@ -97,6 +115,7 @@ setInterval(() => {
 /** Lo que se ha pedido poner, hasta que la tele conteste. */
 let pide: { o: Faena; k: number } | null = null;
 const sinTele = () => performance.now() - bien > 1500;
+const perdido = () => performance.now() - bien > 6000;
 
 // ---------- Conducir ----------
 /** Una manera de conducir ya preparada: `sube` pone los mandos y devuelve cómo quitarlos. */
@@ -125,6 +144,10 @@ async function pantallaEntera(): Promise<void> {
   } catch {
     /* no todos los móviles dejan */
   }
+}
+function suelta(): void {
+  void despierto?.release().catch(() => undefined);
+  despierto = null;
 }
 async function noDuermas(): Promise<void> {
   if (despierto) return;
@@ -208,10 +231,18 @@ function sala(): void {
   mando.g = mando.a = 0;
   pide = null;
   let antes = '';
+  let enInicio = false;
+  const vuelve = boton('Volver a la mesa', 'sec', aLaMesa);
   let puesta: { toca: boolean; h: HTMLElement; p: HTMLElement; vista: HTMLElement } | null = null;
   let mandos: ReturnType<typeof faenas> | null = null;
   const pinta = () => {
     const f = tele?.f;
+    if (enInicio !== (f === 'menu')) {
+      // Mientras la tele está en el inicio, el móvil se puede dormir.
+      enInicio = f === 'menu';
+      if (enInicio) suelta();
+      else void noDuermas();
+    }
     if (corriendo() && !sinTele() && !document.hidden) return corre();
     // Mientras conduce otro, se le pueden poner cosas delante.
     if (f === 'marcha' && !tele!.k && tele!.id !== id) {
@@ -246,6 +277,7 @@ function sala(): void {
         : f === 'final'
           ? 'Para repetir, «Otra vez» en la tele.'
           : f && f !== 'espera' ? (puntos === undefined ? 'Mira la tele, que luego vas tú.' : `Tú ya tienes ${puntos}. A ver si te gana.`) : 'Cuando estéis todos, «Empezar» en la tele.';
+    vuelve.style.display = perdido() && mesa ? '' : 'none';
     if (antes === titulo + texto) return;
     antes = titulo + texto;
     // En la carrera, un marco del color de su cacharro.
@@ -260,7 +292,7 @@ function sala(): void {
     }
     if (toca && f === 'turno') navigator.vibrate?.([60, 60, 60]);
     const [r, h, p] = [rueda(), el('h1', '', titulo), el('p', '', texto)];
-    const vista = el('div', `conduce sala${toca ? ' toca' : ''}`, r, el('div', '', h, p), boton('Cambiar', 'sec', () => inicio()));
+    const vista = el('div', `conduce sala${toca ? ' toca' : ''}`, r, el('div', '', h, p), vuelve, boton('Cambiar', 'sec', () => inicio()));
     vista.style.boxShadow = marco;
     puesta = { toca, h, p, vista };
     if (toca)
@@ -551,8 +583,7 @@ function inicio(aviso = ''): void {
   forma = null;
   mando.e = 'hola';
   mando.g = mando.a = 0;
-  void despierto?.release().catch(() => undefined);
-  despierto = null;
+  suelta();
   if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
   const campo = el('input');
   Object.assign(campo, { maxLength: LARGO, value: nombre, placeholder: 'Tu nombre', autocomplete: 'off', enterKeyHint: 'done' });

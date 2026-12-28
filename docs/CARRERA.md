@@ -1,6 +1,6 @@
-# Prueba: la carrera de cacharros
+# La carrera de cacharros
 
-Idea de Javi (27-12-2026): una carrera con objetos y **una sola cámara** para todos. Va en la misma aplicación aparte que [«España sin frenos»](PRUEBA-AUTOBUS.md). Los cacharros, los circuitos, los objetos y las reglas son nuestros.
+Idea de Javi (27-12-2026): una carrera con objetos y **una sola cámara** para todos. Está en el inicio, en «Al volante», junto a [«España sin frenos»](ESPANA-SIN-FRENOS.md). Los cacharros, los circuitos, los objetos y las reglas son nuestros.
 
 ## Cómo se juega
 
@@ -71,12 +71,12 @@ Con el mando: «Solo con las flechas». Izquierda y derecha giran, OK lanza o em
 - `src/carrera/motor.ts`: la carrera sin dibujar nada. `pista.ts`: circuitos. `objetos.ts`: qué sale de las cestas. `rivales.ts`: cómo conduce la máquina, con reglas sencillas y tres niveles.
 - `src/carrera/vista.ts`, `decorado.ts` y `cacharros.ts`: el dibujo, con la misma base que el autobús (`src/autobus/lienzo.ts`). El borde de abajo de la cámara (`CAMARA`) cae justo donde se queda uno fuera (`FUERA`): si se cambia una cosa, hay que mirar la otra.
 - `src/carrera/pantalla.ts`: la tele. `movil/carrera.ts`: el móvil.
-- `src/autobus/menu.ts` es «¿A qué jugamos?», y `moviles.ts` mantiene abierta la página de los móviles entre juegos.
+- `src/autobus/moviles.ts` lleva los móviles de la mesa al volante y de vuelta ([cómo](ESPANA-SIN-FRENOS.md#los-móviles-de-la-mesa-al-volante-y-vuelta)).
 - El móvil manda la posición unas 30 veces por segundo, y casi nada si no se mueve: pueden ser ocho a la vez.
 - `tests/carrera.test.ts` corre carreras enteras. En las simuladas de seis duran de 86 a 105 segundos, y en cada una salen por la valla dos o tres.
 
 ## Sin comprobar
 
-- La fluidez en la Xiaomi con los empujones y las trampas. Sin ellos (7929471): 0,55 % de fotogramas lentos en la feria y 0,42 % en el puerto nevado, a 1920×1080.
+- La fluidez en la Xiaomi dentro de La Mesa Camilla. En la aplicación aparte (`2217daf`): 0,69 % de fotogramas lentos.
 - Varias personas con móviles de verdad: si el giro resulta cómodo y si se distingue cada uno desde el sofá.
 - Un iPhone.

@@ -1,4 +1,4 @@
-/** Une la pantalla del autobús con el móvil: en la tele, el plugin nativo `Volante`; en el ordenador, Vite. */
+/** Une los juegos de conducir con el móvil: en la tele, el plugin nativo `Volante`; en el ordenador, Vite. */
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { Objeto } from '../carrera/objetos';
 
@@ -32,8 +32,10 @@ export const FAENAS: readonly Faena[] = ['vacas', 'obras', 'atasco', 'gps'];
 
 /** Lo que la tele cuenta a todos los móviles; vuelve en la respuesta de cada envío. */
 export interface Estado {
-  /** Eligiendo juego, esperando a empezar, turno anunciado, conduciendo, en pausa o final. */
-  f: 'menu' | 'espera' | 'turno' | 'marcha' | 'pausa' | 'final';
+  /** Eligiendo juego, esperando a empezar, turno anunciado, conduciendo, en pausa, final o de vuelta a la mesa. */
+  f: 'menu' | 'mesa' | 'espera' | 'turno' | 'marcha' | 'pausa' | 'final';
+  /** La página de la mesa, para los móviles que han venido de ella. */
+  u?: string;
   /** Número de turno, y a quién le toca. */
   v: number;
   id: string;

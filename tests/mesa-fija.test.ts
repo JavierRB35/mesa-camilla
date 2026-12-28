@@ -224,4 +224,24 @@ describe('la mesa fija', () => {
     hub.callTable('Oca');
     expect(await view(hub, s)).toMatchObject({ sitting: true, next: 'Oca' });
   });
+
+  it('al abrir un juego de conducir, los móviles de la mesa pasan al volante, y vuelven al preparar otro', async () => {
+    fakeStorage();
+    const hub = new RemoteHub();
+    hub.seatInfo = info(['Javi']);
+    hub.open('f1');
+    const a = await linked(hub, 0, A);
+    hub.close();
+    const w = await view(hub, a);
+    const pending = hub.handle(req('GET', '/v1/view', undefined, a, `after=${w.rev}`));
+    hub.alVolante('http://192.168.0.12:8790/');
+    expect((await pending).status).toBe(204);
+    const v = (await view(hub, a, w.rev)) as V & { volante?: string };
+    expect(v).toMatchObject({ waiting: true, volante: 'http://192.168.0.12:8790/' });
+    // Se sale del juego de conducir: la mesa ya no manda al volante a nadie.
+    hub.alVolante('');
+    expect(await view(hub, a, v.rev)).not.toHaveProperty('volante');
+    hub.callTable('Damas');
+    expect(await view(hub, a)).toMatchObject({ sitting: true, next: 'Damas' });
+  });
 });
