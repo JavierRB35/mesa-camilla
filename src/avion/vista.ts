@@ -72,7 +72,8 @@ const GRIS: Color = hex('#c3ccd3');
 const POLVO: Color = hex('#e3bd84');
 const NEGRURA: Color = hex('#77809a');
 
-const VS_CASA = `attribute vec3 p;attribute vec3 c;attribute vec2 t;uniform mat4 m;uniform vec3 bruma;uniform vec2 rango;uniform vec3 tinte;varying vec3 v;varying vec2 w;varying float f;
+// Ojo: un `uniform` no puede estar en los dos lados con distinta precisión, aunque no se use. La tele no abre el juego.
+const VS_CASA = `attribute vec3 p;attribute vec3 c;attribute vec2 t;uniform mat4 m;uniform vec2 rango;uniform vec3 tinte;varying vec3 v;varying vec2 w;varying float f;
 void main(){gl_Position=m*vec4(p,1.);f=clamp((gl_Position.w-rango.x)*rango.y,0.,1.);v=c*tinte;w=t;}`;
 const FS_CASA = `precision mediump float;varying vec3 v;varying vec2 w;varying float f;uniform sampler2D s;uniform vec3 bruma;uniform float noche;
 void main(){vec4 q=texture2D(s,w);vec3 k=mix(q.rgb*v,vec3(1.,.83,.47),(1.-q.a)*noche);gl_FragColor=vec4(mix(k,bruma,f*(1.-(1.-q.a)*noche*.35)),1.);}`;

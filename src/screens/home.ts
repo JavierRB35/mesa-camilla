@@ -172,14 +172,27 @@ function makeRail(...kids: (HTMLElement | null)[]): { view: HTMLElement } {
   return { view };
 }
 
+/** Más de esto cargando un juego de conducir es que algo va mal. */
+const CARGA_MS = 20000;
 /** Los de conducir traen su propia sala. Si mientras se cargan ya se ha ido a otra pantalla, no se abren. */
 async function abreConducir(app: App, g: Conducir): Promise<void> {
   const desde = app.current;
-  const pantalla = await g.carga().catch(() => null);
-  if (app.current !== desde) return;
-  if (!pantalla) return void app.notice(g.name, 'No se ha podido abrir. Prueba otra vez.');
-  app.show(pantalla(app));
-  vuelveDe = g.id;
+  let tarda = 0;
+  try {
+    const limite = new Promise<never>((_, no) => (tarda = window.setTimeout(() => no(new Error('Tarda demasiado en cargarse')), CARGA_MS)));
+    const pantalla = await Promise.race([g.carga(), limite]);
+    if (app.current !== desde) return;
+    // También puede fallar al montarse: si la gráfica de la tele no puede con algo, se nota aquí.
+    app.show(pantalla(app));
+    vuelveDe = g.id;
+  } catch (e) {
+    console.error('Al volante', g.id, e);
+    if (app.current !== desde) return;
+    const por = (e instanceof Error ? e.message : String(e)).replace(/\s+/g, ' ').trim().slice(0, 160);
+    void app.notice(g.name, `No se ha podido abrir. Prueba otra vez.\nSi vuelve a pasar, haz una foto a esto: ${por || 'sin detalle'}`);
+  } finally {
+    clearTimeout(tarda);
+  }
 }
 
 async function askExit(app: App): Promise<void> {
