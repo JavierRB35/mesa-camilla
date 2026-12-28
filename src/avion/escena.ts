@@ -9,7 +9,11 @@ import type { Suelto } from './vista';
 
 /** Lo que está más allá no se dibuja. */
 const VE = 2300;
-const TONOS = { aro: [1, 0.82, 0.2], final: [0.3, 1, 0.5], rodeo: [0.78, 0.45, 1], falso: [1, 0.45, 0.72], hecho: [1, 1, 0.8] } as const;
+const TONOS = { aro: [1, 0.82, 0.2], final: [0.3, 1, 0.5], rodeo: [0.78, 0.45, 1], falso: [1, 0.45, 0.72] } as const;
+/** De qué color se queda el aro ya pasado. */
+const HECHO = [1, 1, 0.8] as const;
+/** Metros que faltan, desde que el avión cruza un aro, para que lo cruce la cámara. */
+const HASTA_CAMARA = 44;
 
 export class Escena {
   /** Lo que se ve en los ratos de calma. */
@@ -44,10 +48,15 @@ export class Escena {
     const l: Suelto[] = [];
     for (const o of this.viaje.aros) {
       if (!this.ve(o.s)) continue;
-      const rumbo = w.ruta(o.s).rumbo;
-      if (o.hecho === undefined) l.push({ que: 'aro', x: o.x, y: o.y, s: o.s, g: o.r, rumbo, tinte: TONOS[o.tipo ?? (o.final ? 'final' : 'aro')] });
-      // Al pasarlo, se abre y se deshace.
-      else if (o.hecho >= 0 && o.hecho < 0.5) l.push({ que: 'aro', x: o.x, y: o.y, s: o.s + a.v * o.hecho * 0.96 + 12, g: o.r * (0.8 + o.hecho * 1.5), rumbo, tinte: TONOS.hecho, alfa: 1 - o.hecho * 2 });
+      const tono = TONOS[o.tipo ?? (o.final ? 'final' : 'aro')];
+      // Al pasarlo no se mueve de su sitio: se aclara, se abre y se apaga. El que se falla se cierra.
+      const k = o.hecho === undefined ? 0 : Math.max(0, Math.min(1, (a.s - o.s) / HASTA_CAMARA));
+      const abre = o.hecho === -1 ? 1 - k * 2.5 : 1 + k * k * 1.5;
+      // Se apaga antes de llegar a la cámara: pasado por el borde, taparía el avión.
+      const alfa = Math.min(1, (0.7 - k) * 2.5);
+      if (abre <= 0 || alfa <= 0) continue;
+      const claro = o.hecho === -1 || o.tipo === 'falso' ? 0 : Math.min(1, k * 2);
+      l.push({ que: 'aro', x: o.x, y: o.y, s: o.s, g: o.r * abre, rumbo: w.ruta(o.s).rumbo, tinte: [0, 1, 2].map((c) => tono[c] + (HECHO[c] - tono[c]) * claro) as [number, number, number], alfa });
     }
     return l;
   }

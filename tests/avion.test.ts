@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Ayuda } from '../src/autobus/fisica';
 import { BROMAS, type Envio, esEnvio } from '../src/autobus/volante';
 import { CIUDADES, claveDe, kilometros, VIAJES } from '../src/avion/ciudades';
+import { Escena } from '../src/avion/escena';
 import { Frases, recarga } from '../src/avion/frases';
 import { Mundo } from '../src/avion/mundo';
 import { type Nueva, piloto, PLAZAS, Viaje } from '../src/avion/viaje';
@@ -175,5 +176,27 @@ describe('el juego del avión', () => {
     for (const o of BROMAS) expect(esEnvio({ ...e, o, k: 1 })).toBe(true);
     expect(esEnvio({ ...e, o: 'vacas', k: 1 })).toBe(true);
     expect(esEnvio({ ...e, o: 'elefante', k: 1 })).toBe(false);
+  });
+
+  it('al pasar un aro no se mueve de su sitio ni cambia de golpe', () => {
+    const v = new Viaje(new Mundo(3, ['valencia', 'roma', 'cairo']), 'poca', 5);
+    const e = new Escena(v);
+    const antes = new Map<string, { g: number; alfa: number }>();
+    while (v.arosHechos < 4) {
+      const m = piloto(v);
+      if (m.toca) v.toca();
+      v.avanza(m, DT, false);
+      const sitios = new Set(v.aros.map((o) => `${o.x} ${o.y} ${o.s}`));
+      const ahora = new Map(e.sueltos(DT).filter((x) => x.que === 'aro').map((x) => [`${x.x} ${x.y} ${x.s}`, { g: x.g!, alfa: x.alfa ?? 1 }]));
+      for (const [k, x] of ahora) {
+        expect(sitios.has(k)).toBe(true);
+        const y = antes.get(k);
+        if (y) expect(Math.abs(x.g - y.g)).toBeLessThan(2);
+      }
+      // Uno que se iba viendo no desaparece de repente: antes se ha apagado.
+      for (const [k, y] of antes) if (!ahora.has(k) && sitios.has(k)) expect(y.alfa).toBeLessThan(0.2);
+      antes.clear();
+      for (const [k, x] of ahora) antes.set(k, x);
+    }
   });
 });

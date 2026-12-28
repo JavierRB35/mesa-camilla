@@ -66,8 +66,8 @@ export interface Bicho {
   de?: string;
 }
 export interface AroVivo extends Aro {
-  /** Segundos desde que se pasó, por dentro (positivo) o por fuera (−1). */
-  hecho?: number;
+  /** Ya se ha llegado a él: 0 si se ha pasado por dentro y −1 si no. */
+  hecho?: 0 | -1;
   /** Los del rodeo a Benidorm, y los falsos del loro. */
   tipo?: 'rodeo' | 'falso';
 }
@@ -381,7 +381,6 @@ export class Viaje {
     this.inmune = Math.max(0, this.inmune - dt);
     this.respiro = Math.max(0, this.respiro - dt);
     this.clima(dt);
-    for (const o of this.aros) if (o.hecho !== undefined && o.hecho >= 0) o.hecho += dt;
     const toque = this.toque;
     this.toque = false;
     if (this.fase === 'pista') this.enPista(m, dt, solo);
