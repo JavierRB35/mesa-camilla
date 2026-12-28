@@ -99,10 +99,10 @@ const GUIDES: Record<GameId, GameGuide> = {
   ] },
   hotel: { title: 'Pensión completa', steps: [
     'Si quieres, haz dos obras en pueblos distintos o un trato. Luego tira dos dados o uno: con uno vas más despacio, pero eliges mejor dónde caes.',
-    'Un pueblo libre se compra o sale a subasta. En el de otro pagas la noche, más cara con estrellas y en temporada. En el tuyo puedes hacer otra obra.',
-    'Los escudos marcan cinco rutas: con dos pueblos de la misma, sus noches cuestan un 25 % más; con la ruta entera, un 50 % más.',
-    'Si no te llega, el banco te recompra estrellas y parcelas a mitad de precio. Nadie queda eliminado.',
-    'Cuando alguien completa las vueltas y acaba la ronda, gana quien sume más entre dinero, parcelas y estrellas. Eso marca el puesto.',
+    'Un pueblo libre se compra o sale a subasta. En el de otro tiras un dado: son las noches que pagas, más caras en temporada. En el tuyo, otra obra.',
+    'Al pasar por la Salida puedes poner una entrada de tu hotel en una casilla de sucesos: quien caiga allí, después del suceso, duerme en tu hotel.',
+    'Con más pueblos de la misma ruta, las noches suben. Cada temporada, uno se pone de moda y cobra el doble, y otro de lujo cobra la mitad.',
+    'Si no te llega, el banco te recompra a mitad de precio. Si no te queda nada, te haces inspector. Al acabar las vueltas gana quien sume más.',
   ] },
   siete: { title: 'Siete y media', steps: [
     'Del as al siete, cada carta vale lo que marca; la sota, el caballo y el rey, medio punto.',
@@ -121,6 +121,13 @@ const GUIDES: Record<GameId, GameGuide> = {
     'Tenéis 20 segundos y una sola respuesta. Los peques pueden jugar con dos opciones en vez de cuatro.',
     'Con dos aciertos de un tema ganas su porción de la tarta. Fallar no quita nada.',
     'En la partida corta gana quien tenga más porciones. En la completa, quien junte las seis y acierte después una pregunta final.',
+  ] },
+  ciegas: { title: 'A ciegas', steps: [
+    'Cada uno recibe en su móvil un objeto distinto y secreto, y todos lo dibujan a la vez. La pantalla se queda en blanco: nadie ve lo que hace.',
+    'La tele enseña los dibujos de uno en uno, trazo a trazo. Los demás dicen en voz alta qué es y el autor pulsa en su móvil el nombre de quien acierta.',
+    'Quien acierta suma 3 puntos al principio del dibujo, 2 hacia la mitad y 1 al final. El autor suma lo mismo. Si nadie acierta, nadie puntúa.',
+    'En la ronda especial, «El lápiz loco», cada uno dibuja mirando la tele, pero el lápiz va en espejo, girado o con retraso.',
+    'Al final votáis el dibujo más desastroso, que suma 1 punto. Gana quien más puntos tenga.',
   ] },
   ahorcado: { title: 'Ahorcado', steps: [
     'La tele elige una palabra del tema. Cada uno, en su turno, dice una letra con el mando o con su móvil.',
@@ -162,11 +169,27 @@ const BRISCA: GameGuide = { title: 'Brisca', steps: [
 ] };
 
 const HOTEL_LONG: GameGuide = { title: 'Pensión completa, hasta que quede uno', steps: [
-  'Si quieres, haz dos obras o un trato. Luego tira dos dados o uno. Compras, pujas, pagas la noche del otro o, en tu casa, haces otra obra.',
-  'Los escudos marcan cinco rutas: con dos pueblos de la misma, sus noches cuestan un 25 % más; con la ruta entera, un 50 % más.',
+  'Si quieres, haz dos obras o un trato. Luego tira dos dados o uno. En el pueblo de otro, un dado dice cuántas noches pagas. En el tuyo, otra obra.',
+  'Al pasar por la Salida puedes poner una entrada en una casilla de sucesos: quien caiga allí duerme en tu hotel. Cada temporada, un pueblo cobra el doble.',
   'Al principio nadie cae. En la ronda 13 (la 7 si es rápida) la Salida deja de pagar y las noches suben cada ronda y con cada uno que cae.',
   'Quien no pueda pagar se hace inspector: tira, le pasa algo en el hotel donde cae y sube el precio, lo baja o, si es grave, lo cierra.',
   'Gana quien se queda solo. En el menú podéis terminar antes y contar: gana quien más tenga.',
+] };
+
+/** Las mismas partidas con «Capitalismo descarnado», que es lo normal. */
+const HOTEL_RAW: GameGuide = { title: 'Pensión completa', steps: [
+  'Si quieres, haz dos obras, un trato o subasta un pueblo tuyo: al ver las pujas, decides si vendes. Luego tira dos dados o uno, lo que te convenga.',
+  'En el pueblo de otro, un dado dice cuántas noches pagas. En verano la playa cobra el triple que en invierno; el interior, al revés. Cambia cada cinco minutos.',
+  'Al pasar por la Salida puedes poner una entrada de tu hotel en una casilla de sucesos: quien caiga allí, después del suceso, duerme en tu hotel.',
+  'Con becarios la obra cuesta la mitad, pero puede caerse. Hacienda se lleva el 10 % de lo que declares: si mientes y te toca, pagas el doble.',
+  'Si no te llega, el banco te recompra a mitad de precio. Si no te queda nada, te haces inspector. Al acabar las vueltas gana quien sume más.',
+] };
+const HOTEL_LONG_RAW: GameGuide = { title: HOTEL_LONG.title, steps: [
+  'Si quieres, haz dos obras, un trato o subasta un pueblo tuyo. Luego tira. En el pueblo de otro, un dado dice cuántas noches pagas. En el tuyo, otra obra.',
+  'Al pasar por la Salida puedes poner una entrada en una casilla de sucesos: quien caiga allí duerme en tu hotel. Si mientes a Hacienda, puedes pagar el doble.',
+  HOTEL_LONG.steps[2],
+  'Quien no pueda pagar se hace inspector: sube el precio del hotel donde cae, lo baja o, si es grave, lo cierra. Antes, el dueño le puede ofrecer dinero.',
+  HOTEL_LONG.steps[4],
 ] };
 
 const THREE: GameGuide = { title: 'Tres en raya', steps: [
@@ -175,9 +198,22 @@ const THREE: GameGuide = { title: 'Tres en raya', steps: [
   'Si no quedan casillas y nadie ha ganado, hay empate.',
 ] };
 
+const CIEGAS_LOCO: GameGuide = { title: 'A ciegas: el lápiz loco', steps: [
+  'Por turnos, cada uno recibe en su móvil un objeto secreto y lo dibuja mirando la tele. Todos dibujáis las mismas veces.',
+  'El lápiz no obedece: va en espejo, boca abajo, de lado o con retraso.',
+  'Los demás dicen en voz alta qué es y quien dibuja pulsa en su móvil el nombre de quien acierta. Los dos suman 3 puntos al principio, 2 después y 1 al final.',
+  'Al final votáis el dibujo más desastroso, que suma 1 punto. Gana quien más puntos tenga.',
+] };
+
 export function gameGuide(id: GameId, variants: Readonly<Record<string, string>> = {}): GameGuide {
   if (id === 'tute' && variants.modo === 'brisca') return BRISCA;
-  if (id === 'hotel' && variants.partida === 'uno') return HOTEL_LONG;
+  if (id === 'ciegas' && variants.modo === 'ciegas') return { title: 'A ciegas', steps: GUIDES.ciegas.steps.filter((s) => !s.includes('lápiz loco')) };
+  if (id === 'ciegas' && variants.modo === 'loco') return CIEGAS_LOCO;
+  if (id === 'hotel') {
+    const raw = variants.crudo !== 'no';
+    if (variants.partida === 'uno') return raw ? HOTEL_LONG_RAW : HOTEL_LONG;
+    return raw ? HOTEL_RAW : GUIDES.hotel;
+  }
   if (id === 'raya' && variants.modo === 'tres') return THREE;
   if (id === 'raya' && variants.modo === 'cinco') return { title: 'Cinco en raya', steps: GUIDES.raya.steps.map((s) => s.replace('cuatro fichas', 'cinco fichas')) };
   return GUIDES[id];

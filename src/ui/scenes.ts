@@ -37,6 +37,7 @@ export const PARTY_COLOR: Record<GameId, string> = {
   impostor: '#5E3D8F',
   ahorcado: '#3D6B8C',
   tarta: '#a8325a',
+  ciegas: '#2E7D86',
   flota: '#1F4E79',
   tute: '#3E7D32',
   chinas: '#C0392B',
@@ -330,6 +331,7 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
     }
     case 'mercado': case 'partidas': case 'diferencias': case 'cuenta': case 'oveja': case 'entendedor': case 'veo': case 'tinta': case 'intruso': case 'cambio': case 'sopa':
     case 'impostor':
+    case 'ciegas':
     case 'ahorcado': {
       // Mesa camilla con su faldón y un periódico doblado por los pasatiempos.
       const bg = wood('#6b4a35', '#4a3122') + mat(boardW, tone(PARTY_COLOR[game], 26), PARTY_COLOR[game], tone(PARTY_COLOR[game], -44), '#fff0cf');
@@ -367,7 +369,7 @@ export class SceneLayer {
     const key = sceneKey(this.game, st);
     if (key === this.key) return;
     this.key = key;
-    const img = bakeCanvas(sceneSvg(this.game, st, this.boardW), W, H, 'scene-img', '', true);
+    const img = bakeCanvas(sceneSvg(this.game, st, this.boardW), W, H, 'scene-img', '', true, this.game === 'ciegas');
     if (!this.current) {
       this.el.append(img);
       this.current = img;

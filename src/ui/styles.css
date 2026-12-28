@@ -89,6 +89,9 @@ button, .btn {
 .dialog { padding: 44px 56px; min-width: 900px; max-width: 1600px; max-height: 960px; display: flex; flex-direction: column; gap: 26px; }
 .dialog .actions { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; }
 .dialog .opts { display: flex; flex-direction: column; gap: 18px; overflow: hidden; padding: 12px 14px; }
+/* Una pausa con ocho o nueve opciones: algo más bajas, para que quepa la última. */
+.dialog .opts.muchas { gap: 8px; }
+.dialog .opts.muchas .opt { min-height: 0; padding-block: 12px; }
 .opt:focus { transform: none; background: #fff7df; }
 .opt { display: flex; align-items: center; gap: 24px; min-height: 88px; padding: 10px 28px; border-radius: 16px; background: var(--crema2); border: 3px solid #b9a37a; text-align: left; font-size: 40px; }
 .opt.sel { background: #fff7df; border-color: var(--tinta); }
@@ -995,6 +998,9 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .tarde-games { gap: 8px 10px; margin-top: 10px; padding: 8px; max-height: 600px; scroll-padding: 8px; }
 .tarde-game { gap: 8px; padding: 4px 6px; min-height: 84px; }
 .tarde-game .art img { width: 70px; height: 56px; }
+.tarde-games.lleno { gap: 5px 10px; padding-block: 4px; }
+.tarde-games.lleno .tarde-game { min-height: 80px; padding-block: 1px; }
+.tarde-games.lleno .nm { line-height: .95; }
 .tarde-games + .tarde-note { margin-top: 6px; }
 .tarde-note.una { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* «¿Quién juega?»: un móvil en la esquina de la tarjeta de quien está conectado con el suyo. */
@@ -1021,18 +1027,41 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-gull { position: absolute; left: -75px; top: -44px; width: 150px; height: 88px; }
 .ho-win img { position: absolute; left: 0; top: 0; width: 936px; height: 336px; max-width: none; }
 .ho-tag { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 7px; padding: 0 11px 1px; background: var(--marfil); border: 3px solid var(--tinta); border-radius: 9px; box-shadow: 0 3px 0 #b48b57; white-space: nowrap; }
-.ho-tag.libre s { display: none; }
-/* Con dueño: debajo, una cartela de su color con las estrellas. */
-.ho-tag s { position: absolute; left: 50%; top: 100%; min-width: 74px; height: 27px; padding: 0 9px; transform: translate(-50%, -1px); border: 3px solid var(--tinta); border-top: 0; border-radius: 0 0 11px 11px; background: linear-gradient(90deg, var(--c) 50%, var(--c2) 50%); color: #fff; font: 700 23px/22px var(--sans); letter-spacing: 1px; text-align: center; text-decoration: none; text-shadow: 2px 0 var(--tinta), -2px 0 var(--tinta), 0 2px var(--tinta), 0 -2px var(--tinta), 1.5px 1.5px var(--tinta), -1.5px -1.5px var(--tinta), 1.5px -1.5px var(--tinta), -1.5px 1.5px var(--tinta); }
-.ho-tag s:empty { height: 13px; }
+/* Debajo del rótulo: «Se vende», o la cartela del dueño con sus estrellas y, bajo el importe, «/noche». */
+.ho-tag s { position: absolute; right: -3px; top: 100%; display: flex; height: 38px; margin-top: -1px; border: 3px solid var(--tinta); border-top: 0; border-radius: 0 0 13px 13px; background: var(--marfil); text-decoration: none; }
+.ho-tag.libre s { right: 50%; transform: translateX(50%); align-items: center; padding: 0 11px 2px; background: #2f6b4f; color: #fff; font: 700 23px/28px var(--sans); }
+.ho-tag s .de { display: flex; align-items: center; gap: 4px; padding: 0 9px 1px 6px; border-radius: 0 0 0 10px; background: linear-gradient(90deg, var(--c) 50%, var(--c2) 50%); color: #fff; font: 700 23px/22px var(--sans); letter-spacing: 1px; text-shadow: 2px 0 var(--tinta), -2px 0 var(--tinta), 0 2px var(--tinta), 0 -2px var(--tinta), 1.5px 1.5px var(--tinta), -1.5px -1.5px var(--tinta), 1.5px -1.5px var(--tinta), -1.5px 1.5px var(--tinta); }
+.ho-tag s .de:last-child { border-radius: 0 0 10px 10px; }
+.ho-tag s small { padding: 0 9px 0 7px; border-left: 3px solid var(--tinta); font: 700 22px/32px var(--sans); color: #8a4f00; }
+.ho-tag s u { flex: none; width: 34px; height: 34px; text-decoration: none; }
+.ho-tag s u svg { display: block; width: 100%; height: 100%; }
+.ho-tag s .dos { gap: 2px; padding-inline: 4px 6px; letter-spacing: 0; }
+.ho-tag s .dos u { width: 29px; height: 29px; }
 /* En temporada alta, el precio va en amarillo. */
 .ho-tag.alta i { margin-right: -5px; padding: 0 6px; border-radius: 7px; background: #ffd24a; color: var(--tinta); }
+.ho-tag.alta s small { border-radius: 0 0 10px 0; background: #ffd24a; color: var(--tinta); }
 .ho-tag.alta.on i { background: #fff; }
 .ho-tag b { font: 700 27px/32px var(--serif); }
 .ho-tag i { font: 700 23px/28px var(--sans); color: #8a4f00; }
 .ho-tag i:empty, .ho-tag em:empty { display: none; }
 .ho-tag em { padding: 0 6px; border-radius: 7px; background: #1f6b34; color: #fff; font: 700 23px/28px var(--sans); }
 .ho-tag em.mal { background: var(--cereza); }
+/* La moda de la temporada, encima del rótulo. */
+.ho-tag q { position: absolute; left: 50%; bottom: 100%; display: flex; align-items: center; gap: 5px; height: 40px; padding: 0 11px 0 6px; transform: translate(-50%, 1px); border: 3px solid var(--tinta); border-bottom: 0; border-radius: 13px 13px 0 0; background: #d6246e; color: #fff; font: 700 26px/34px var(--sans); quotes: none; }
+.ho-tag q[hidden] { display: none; }
+.ho-tag q.baja { background: #4d5a6b; }
+.ho-tag q.aval { padding-inline: 11px; background: #3b4a6b; white-space: nowrap; }
+.ho-tag q.cunado { padding-inline: 11px; background: #8a3d00; white-space: nowrap; }
+.ho-face i .ho-vig { width: 100%; height: 100%; margin: 0; object-fit: cover; border-radius: 50%; }
+.ho-tag q u { flex: none; width: 32px; height: 32px; text-decoration: none; }
+.ho-tag q u svg { display: block; width: 100%; height: 100%; }
+/* Entradas: una alfombra con el color y la figura del dueño, que sale de la casilla. */
+.ho-rug { position: absolute; width: 0; height: 0; transform: rotate(var(--turn)); }
+.ho-rug div { position: absolute; left: -31px; top: 0; width: 62px; height: 76px; transform-origin: 50% 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px; border: 3px solid var(--tinta); border-top: 0; border-radius: 0 0 7px 7px; background: linear-gradient(90deg, var(--c) 50%, var(--c2) 50%); box-shadow: inset 0 0 0 4px #fff6dc; }
+.ho-rug u { flex: none; width: 46px; height: 46px; transform: rotate(calc(var(--turn) * -1)); text-decoration: none; }
+.ho-rug u svg { display: block; width: 100%; height: 100%; }
+.ho-rug.dos div { left: -41px; width: 82px; }
+.ho-rug.dos u { width: 36px; height: 36px; }
 /* Rutas: el escudo del pueblo, apagado hasta que la ruta sube las noches. */
 .ho-shield { flex: none; width: 30px; height: 30px; margin-left: -4px; opacity: .55; text-decoration: none; }
 .ho-shield svg { display: block; width: 100%; height: 100%; }
@@ -1061,6 +1090,8 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-die img { position: absolute; inset: 0; width: 150px; height: 150px; }
 .ho-coin { position: absolute; left: -24px; top: -24px; width: 48px; height: 52px; }
 .ho-amount { position: absolute; z-index: 2; left: 0; top: 0; padding: 4px 26px 6px; background: var(--limon); color: var(--tinta); border: 5px solid var(--tinta); border-radius: 22px; font: 700 54px/1.1 var(--serif); white-space: nowrap; }
+/* Bajo la ficha de cada jugador: caben seis en fila. */
+.ho-amount.ficha { padding: 2px 14px 4px; border-width: 4px; border-radius: 16px; font-size: 38px; }
 .ho-amount.bad { background: #fff; color: var(--cereza); }
 .ho-row { position: absolute; left: 96px; right: 96px; top: 54px; display: flex; gap: 10px; z-index: 7; }
 .ho-chip { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; height: 74px; padding: 0 12px; background: var(--marfil); border: 3px solid var(--tinta); border-radius: 16px; box-shadow: 0 5px 0 #b48b57; }
@@ -1070,6 +1101,8 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-chip p span { display: block; font-size: 30px; line-height: 31px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ho-chip p b { display: block; font-size: 37px; line-height: 37px; }
 /* Puesto por patrimonio, al lado del dinero. */
+.ho-chip p b.ptas::after { content: ' ptas.'; font-size: 23px; font-weight: 400; }
+.ho-row.many .ho-chip p b.ptas::after { font-size: 20px; }
 .ho-chip p .ho-money { display: flex; align-items: center; justify-content: space-between; gap: 6px; line-height: 37px; }
 .ho-chip .ho-rank { padding: 0 7px; border-radius: 9px; background: #e9dcbd; font: 700 25px/32px var(--sans); white-space: nowrap; }
 .ho-chip .ho-rank:empty { display: none; }
@@ -1087,6 +1120,11 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-row.many { gap: 8px; }
 .ho-row.many .ho-chip { gap: 6px; padding: 0 5px; }
 .ho-row.many .ho-chip i, .ho-row.many .ho-chip svg { width: 44px; height: 44px; }
+/* Con cinco o seis, el puesto va debajo de la ficha: al lado de «11.240 ptas.» no cabe. */
+.ho-row.many .ho-chip:not(.ho-season) { position: relative; }
+.ho-row.many .ho-chip:not(.ho-season) i, .ho-row.many .ho-chip:not(.ho-season) i svg { width: 38px; height: 38px; }
+.ho-row.many .ho-chip:not(.ho-season) i { align-self: flex-start; margin: 1px 3px 0; }
+.ho-row.many .ho-rank { position: absolute; left: 4px; bottom: 1px; width: 46px; padding: 0; border-radius: 8px; font-size: 24px; line-height: 27px; text-align: center; }
 .ho-row.many .ho-chip p span { font-size: 25px; line-height: 29px; }
 .ho-row.many .ho-season { flex-basis: 138px; }
 .panel.ho-sign { left: auto; right: 96px; top: auto; bottom: 54px; width: auto; max-width: 720px; height: auto; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px 30px; padding: 16px 26px; background: var(--fieltro); color: #fff3d3; border: 4px solid var(--oro); border-radius: 18px; box-shadow: none; z-index: 8; }
@@ -1120,9 +1158,35 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-vig { display: block; width: 390px; height: 225px; margin: 0 auto 12px; }
 .ho-box.side .ho-quest { font-size: 30px; }
 .ho-box.side .ho-vig { width: 260px; height: 150px; margin-bottom: 6px; }
-/* El libro de reclamaciones: una hoja algo torcida. */
-.ho-box.libro { background: #fffdf5; border-radius: 8px; padding: 18px 20px 20px; rotate: -3deg; }
-.ho-box.side.libro .ho-quest { margin: 6px 0 10px; font-size: 38px; color: var(--tinta); }
+/* Cae en el hotel de otro: de quién es, cuánto y las monedas de uno a otro. El marco, del color del dueño. */
+.ho-box.pago { left: 640px; top: 700px; width: 1040px; max-width: none; padding: 18px 28px 22px; border-width: 0; box-shadow: 0 0 0 5px var(--tinta), 0 0 0 19px var(--c), 0 0 0 24px var(--tinta); }
+.ho-box.pago.alto { left: 905px; top: 435px; }
+.ho-box.pago h3 { margin: 0 0 14px; font-size: 64px; color: var(--tinta); text-wrap: balance; }
+/* Cobra por una entrada: la alfombra con el color del dueño, debajo del nombre. */
+.ho-box.pago .ho-por { margin: -4px 0 12px; }
+.ho-por span { display: inline-block; padding: 4px 26px 6px; border: 4px solid var(--tinta); border-radius: 12px; background: var(--paper, #fffdf5); box-shadow: inset 0 0 0 5px var(--c); font: 700 38px/1.2 var(--serif); color: var(--tinta); }
+.ho-from-to { display: grid; grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr); align-items: center; gap: 14px; }
+/* Las noches, tan grandes como para leerlas desde el sofá. */
+.ho-from-to:has(.noches) { grid-template-columns: minmax(0, 1fr) 370px minmax(0, 1fr); }
+/* Dos socios: más sitio a su lado, para que no se partan los nombres ni lo que cobra cada uno. */
+.ho-from-to.dos { grid-template-columns: minmax(0, 1fr) 310px minmax(0, 1.9fr); }
+.ho-from-to.dos .ho-face b { font-size: 34px; }
+.ho-from-to.dos .ho-lane em { font-size: 39px; }
+.ho-owners { display: flex; justify-content: center; gap: 10px; }
+.ho-face { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.ho-face i { width: 130px; height: 130px; }
+.ho-face b { font: 700 38px/1.1 var(--serif); overflow-wrap: anywhere; }
+.ho-face span { font-size: 36px; line-height: 1.2; }
+.ho-lane { position: relative; display: flex; flex-direction: column; align-items: center; color: var(--cereza); }
+.ho-lane strong { font: 700 100px/1 var(--serif); }
+.ho-lane span { font: 700 40px/1.1 var(--serif); }
+.ho-lane em { font: 700 48px/1.15 var(--serif); color: var(--tinta); white-space: nowrap; }
+.ho-lane strong.largo { font-size: 84px; line-height: 100px; }
+.ho-arrow { width: 100%; height: 34px; margin-top: 22px; background: var(--cereza); clip-path: polygon(0 32%, 84% 32%, 84% 0, 100% 50%, 84% 100%, 84% 68%, 0 68%); }
+.ho-lane .ho-coin { left: 0; top: 152px; }
+.ho-lane.noches .ho-coin { top: 207px; }
+.dos .ho-lane.noches .ho-coin { top: 197px; }
+.ho-box.pago .ho-foot { margin-top: 12px; font: italic 700 36px/1.15 var(--serif); }
 .ho-box .ho-opts { margin-top: 6px; font: 700 34px/1.2 var(--serif); }
 /* La postal: foto a la izquierda; a la derecha, sello, matasellos y letra a mano. */
 .ho-box.postal { width: 900px; max-width: none; display: grid; grid-template-columns: 420px 1fr; gap: 0 26px; align-items: center; padding: 20px; background: #fffdf5; border-width: 4px; border-radius: 10px; rotate: -2deg; }
@@ -1137,7 +1201,16 @@ button.ah-key:focus { outline: 7px solid #F7D046; outline-offset: 2px; transform
 .ho-box.diario .ho-mast { font: 700 62px/1.05 var(--serif); letter-spacing: -1px; }
 .ho-box.diario .ho-date { margin: 6px 0 14px; padding: 3px 0 4px; border-block: 3px solid var(--tinta); font-size: 26px; }
 .ho-box.diario h3 { font-size: 54px; line-height: 1.04; color: var(--tinta); text-wrap: balance; }
+.ho-box.diario .ho-trend { display: flex; align-items: center; gap: 22px; text-align: left; }
+.ho-box.diario .ho-trend + .ho-trend { margin-top: 18px; padding-top: 18px; border-top: 3px solid var(--tinta); }
+.ho-trend > i { flex: none; width: 104px; height: 104px; }
+.ho-trend > i svg { display: block; width: 100%; height: 100%; }
+.ho-box.diario .ho-trend h3 { margin: 0; font-size: 46px; text-wrap: pretty; }
+.ho-box.diario .ho-trend p { margin: 6px 0 0; font-weight: 700; font-size: 38px; color: #a3154f; }
+.ho-box.diario .ho-trend.baja p { color: #3f4b5a; }
 .ho-box.diario .ho-sum { margin-top: 12px; font-weight: 700; color: var(--cereza); }
+/* Amnistía: quién escondía dinero y cuánto. */
+.ho-box.diario .ho-hid { margin-top: 12px; font-size: 38px; line-height: 1.25; }
 /* Recuento final con barras. */
 .ho-box.cuenta { width: 1060px; max-width: none; }
 .ho-box.cuenta .ho-total span { flex: 0 0 290px; }
@@ -1152,6 +1225,35 @@ u.casas { background: #d0663a; }
 .ho-key { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 28px; }
 .ho-key u { width: 30px; height: 24px; border: 3px solid var(--tinta); border-radius: 6px; }
 .ho-key u + u, .ho-key u.casas { margin-left: 26px; }
+.ho-chip.ho-season { position: relative; }
+.ho-chip.ho-season:has(.ho-left) { padding-bottom: 9px; }
+.ho-left { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; border-radius: 0 0 12px 12px; background: #dcc99c; overflow: hidden; }
+.ho-left u { display: block; height: 100%; background: #2f73b8; transform-origin: left; }
+.ho-left.poco u { background: var(--cereza); }
+.ho-box .ho-clima { margin-bottom: 8px; font-weight: 700; }
+/* Alto y con mucho texto: más arriba y con el dibujo pequeño, para que el letrero no tape la última línea. */
+.ho-box.ascenso { top: 505px; max-width: 860px; }
+.ho-box.ascenso .ho-vig { width: 260px; height: 150px; margin-bottom: 6px; }
+.ho-box.ascenso p + p { margin-top: 8px; }
+.ho-box.ascenso .ho-tit { font-size: 33px; }
+.ho-veil { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+.ho-veil[hidden] { display: none; }
+.ho-veil svg { display: block; }
+.ho-veil .aro { fill: none; stroke: #fff; stroke-width: 7; stroke-linejoin: round; }
+.ho-box.leccion { width: 760px; max-width: none; padding: 24px 30px 26px; }
+.ho-box.leccion .ho-para { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 2px; font: 700 36px/1.2 var(--sans); }
+.ho-para i, .ho-para svg { display: block; width: 44px; height: 44px; }
+.ho-box.leccion h3 { font-size: 48px; }
+.ho-box.leccion > p { font-size: 37px; line-height: 1.2; text-wrap: balance; }
+.ho-box.leccion > .ho-tile { width: auto; height: 118px; margin: 0 auto 6px; }
+.ho-box.leccion .actions { display: flex; justify-content: center; gap: 18px; margin-top: 18px; }
+.ho-box.leccion .actions .btn { min-height: 76px; padding: 8px 26px; font-size: 34px; }
+.ho-box.leccion.ancha { width: 900px; }
+.ho-leyenda { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; margin-top: 14px; text-align: left; }
+.ho-leyenda > div { display: flex; align-items: center; gap: 14px; }
+.ho-leyenda .ho-tile { flex: 0 0 74px; width: 74px; height: 60px; object-fit: contain; }
+.ho-leyenda p { font-size: 30px; line-height: 1.1; }
+.ho-leyenda b { display: block; font-size: 34px; }
 .ho-sea svg { width: 110px; height: 110px; }
 .ho-envs { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 16px; }
 .ho-envs.cuatro { max-width: 410px; margin-inline: auto; }
@@ -1167,6 +1269,7 @@ u.casas { background: #d0663a; }
 .ho-total.win { background: var(--limon); font-weight: 700; }
 .ho-ask { display: flex; flex-direction: column; align-items: center; gap: 28px; text-align: center; }
 .ho-ask p { margin: 0; }
+.ho-ask .actions { gap: 24px; }
 .ho-steps { display: flex; align-items: center; gap: 22px; }
 .ho-count { min-width: 430px; font: 700 78px/1 var(--serif); white-space: nowrap; }
 
@@ -1226,3 +1329,53 @@ u.casas { background: #d0663a; }
 .ta-actions { position: absolute; left: 1604px; top: 720px; width: 240px; height: 290px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
 .ta-actions .btn { min-width: 0; width: 100%; min-height: 104px; padding: 8px 12px; line-height: 1.05; }
 .reduce .ta-ok { transition: none; }
+
+/* ---------- A ciegas (tele): el papel donde se repiten los dibujos y la galería. Nada por debajo de 36 px. ---------- */
+.cg-board { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: 14px 20px 18px; }
+.cg-head { flex: none; min-height: 126px; display: flex; align-items: center; gap: 22px; padding: 10px 28px; border-radius: 22px; }
+.cg-tit { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cg-tit strong, .cg-de strong { font: 700 56px/1.05 var(--serif); }
+.cg-tit span, .cg-de span { font-size: 36px; line-height: 1.1; color: #5b2a14; }
+.cg-de { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cg-de strong { font-size: 48px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cg-tok, .cg-tok svg { flex: none; display: block; }
+.cg-vale { flex: none; font: 700 40px/1 var(--serif); padding: 14px 20px; border-radius: 16px; background: var(--limon); white-space: nowrap; }
+.cg-num { flex: none; min-width: 104px; height: 104px; display: grid; place-items: center; border-radius: 52px; background: var(--fieltro); color: #ffdfa3; font: 700 60px/1 var(--serif); }
+.cg-num.prisa { background: var(--cereza); color: #fff; }
+.cg-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.cg-pasos { padding: 18px 32px; border-radius: 22px; font-size: 36px; line-height: 1.15; display: flex; flex-direction: column; gap: 12px; }
+.cg-ring { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.cg-ring.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cg-p { min-width: 0; min-height: 218px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px; border-radius: 22px; border: 5px solid var(--c); background: rgba(0, 0, 0, .28); color: var(--marfil); text-align: center; }
+.cg-p svg { display: block; }
+.cg-nm { max-width: 100%; font: 700 40px/1.08 var(--serif); overflow-wrap: anywhere; }
+.cg-st { font-size: 36px; line-height: 1.1; color: #ffdfa3; }
+.cg-p.done { background: #14532a; }
+.cg-p.done .cg-st { color: #fff; font-weight: 700; }
+.cg-cartel { align-self: center; max-width: 960px; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 40px 56px; border-radius: 28px; text-align: center; font-size: 46px; line-height: 1.15; }
+.cg-cartel svg { display: block; }
+.cg-cartel strong { font: 700 76px/1.05 var(--serif); text-wrap: balance; }
+.cg-cartel .muted { font-size: 38px; }
+.cg-papel { flex: none; position: relative; width: 1060px; height: 700px; border-radius: 10px; background: #fffdf4; box-shadow: 0 8px 0 rgba(0, 0, 0, .35); overflow: hidden; }
+.cg-papel canvas, .cg-cuadro canvas { display: block; }
+.cg-pie { flex: none; height: 82px; display: flex; align-items: center; justify-content: center; gap: 28px; padding: 0 28px; border-radius: 18px; font-size: 40px; line-height: 1.05; white-space: nowrap; }
+.cg-pie.fin { justify-content: space-between; background: var(--limon); }
+.cg-pie strong { font: 700 48px/1 var(--serif); }
+.cg-pie.fin span { min-width: 0; white-space: normal; font-size: 36px; line-height: 1; text-align: right; }
+.cg-head.ancha .cg-tit { flex: none; }
+.cg-head.ancha .msg { flex: 1; min-width: 0; min-height: 0; font-size: 38px; line-height: 1.1; }
+.cg-head.ancha .msg .say { font-size: 36px; margin-top: 2px; }
+.cg-head.ancha .actions { flex: none; display: flex; gap: 20px; }
+.cg-head.ancha .actions .btn { min-width: 0; min-height: 96px; padding: 8px 26px; }
+.cg-gal { display: grid; gap: 12px; justify-content: center; }
+.cg-cuadro { position: relative; border: 4px solid #6b4630; border-radius: 8px; background: #fffdf4; overflow: hidden; }
+.cg-cuadro .cg-n { position: absolute; left: 0; top: 0; min-width: 52px; height: 52px; display: grid; place-items: center; border-bottom-right-radius: 14px; background: var(--fieltro); color: #ffdfa3; font: 700 38px/1 var(--serif); }
+.cg-quien { position: absolute; right: 6px; top: 6px; }
+.cg-quien svg { display: block; }
+.cg-cap { height: 60px; display: flex; align-items: center; justify-content: center; padding: 0 4px; background: #6b4630; color: var(--marfil); font-size: 36px; line-height: 1; white-space: nowrap; }
+.cg-cuadro.win { outline: 10px solid var(--limon); }
+.cg-cuadro.win .cg-cap { background: var(--limon); color: var(--tinta); }
+.cg-cuadro.off canvas { opacity: .3; }
+.cg-cuadro.off .cg-cap { background: #4a3a2c; color: #d5cfb4; }
+/* La galería ocupa la mesa entera: la pared tapa el tapete y lo que hay al lado. */
+.cg-board.muro { border-radius: 26px; background: #1f5a63; box-shadow: 0 8px 0 rgba(0, 0, 0, .35); padding-inline: 16px; }

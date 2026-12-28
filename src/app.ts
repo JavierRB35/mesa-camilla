@@ -168,7 +168,7 @@ export class App {
   /** Elegir de una lista. */
   choose<T>(title: string, options: Choice<T>[], opts: { text?: string; cancel?: string } = {}): Promise<T | null> {
     return this.dialog<T>((close) => {
-      const list = h('div', { class: 'opts' });
+      const list = h('div', { class: `opts${options.length > 7 ? ' muchas' : ''}` });
       options.forEach((o, i) => {
         const b = h(
           'button',

@@ -118,6 +118,23 @@ export function snowfall(): void {
     ).finished.then(() => el.remove(), () => el.remove());
   }
 }
+/** Dieciséis goterones, una sola vez: empieza un verano lluvioso. */
+export function rainfall(): void {
+  if (!allowed(false) || !layer) return;
+  for (let i = 0; i < 16; i++) {
+    const x = 120 + (i / 16) * 1740 + rand(-40, 40);
+    const k = rand(0.7, 1.3);
+    const el = img(DROP, x, -120);
+    el.animate(
+      [
+        { transform: `translate(${x}px, -120px) scale(${k})`, opacity: 1 },
+        { transform: `translate(${x - 300}px, 1000px) scale(${k})`, opacity: 0.7 },
+      ],
+      { duration: rand(620, 820), delay: rand(0, 620), easing: 'linear', fill: 'both' },
+    ).finished.then(() => el.remove(), () => el.remove());
+  }
+}
+const DROP = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="44" height="110" viewBox="0 0 44 110"><path d="M36 6L10 102" stroke="#2F73B8" stroke-width="14" stroke-linecap="round"/><path d="M36 6L10 102" stroke="#DDF1FF" stroke-width="8" stroke-linecap="round"/></svg>`);
 const FLAKE = svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="58" height="58" viewBox="0 0 58 58"><g stroke-linecap="round" fill="none">${['#2F73B8', '#FFFFFF'].map((c, i) => [0, 60, 120].map((a) => `<path d="M29 6V52M22 11L29 18L36 11M22 47L29 40L36 47" stroke="${c}" stroke-width="${i ? 4 : 9}" transform="rotate(${a} 29 29)"/>`).join('')).join('')}</g></svg>`);
 
 /** Un cohete que se abre: doce chispas que salen en rueda, se estiran y caen un poco. */

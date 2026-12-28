@@ -486,6 +486,44 @@ export interface TartaPhoneView {
   result: string;
 }
 
+// ---------- A ciegas ----------
+
+export interface CiegasPhoneView {
+  game: 'ciegas';
+  key: string;
+  fase: 'prep' | 'dibuja' | 'ensena' | 'solucion' | 'turno' | 'loco' | 'galeria' | 'premio' | 'fin';
+  /** «Ronda 1 de 3» o «Ronda especial». */
+  ronda: string;
+  especial: boolean;
+  /** Lo que le toca dibujar a este móvil. El de otro no viaja hasta que se ve en la tele. */
+  objeto: string | null;
+  /** En la solución: «Era una vaca.». */
+  era: string;
+  /** De quién es el dibujo de la tele. */
+  autor: string;
+  soyAutor: boolean;
+  /** Qué hace el lápiz loco. */
+  truco: string;
+  listo: boolean;
+  /** Aún puede pedir otro objeto (si no ha dibujado nada). */
+  cambiar: boolean;
+  /** Trazos suyos que ya tiene la tele: el siguiente lleva este número. */
+  trazos: number;
+  /** Se acabó el tiempo: se mandan los últimos trazos y no se dibuja más. */
+  cerrando: boolean;
+  /** Segundos que quedaban al mandar esta vista. */
+  restan: number;
+  /** En la solución: asientos que han acertado y lo que gana este. */
+  acertantes: number[];
+  gana: number;
+  rivales: { seat: number; name: string; color: string }[];
+  /** La galería: los cuadros que puede votar, con el número que llevan en la tele. */
+  cuadros: { i: number; num: number; que: string }[];
+  voto: number | null;
+  puntos: number;
+  final: string;
+}
+
 // ---------- La Pocha ----------
 
 export interface PochaPhoneView {
@@ -553,6 +591,10 @@ export interface HotelTownInfo {
   name: string;
   /** Playa o interior. */
   kind: 'p' | 'i';
+  /** «Sencillo», «Con encanto» o «De lujo»; vacío en partidas de antes. */
+  rank: string;
+  /** De moda («sube», cobra el doble), en desgracia («baja», la mitad) o nada. */
+  trend: string;
   stars: number;
   /** Lo que cuesta dormir hoy. */
   night: number;
@@ -566,12 +608,24 @@ export interface HotelTownInfo {
 export interface HotelMine extends HotelTownInfo {
   /** Lo que me cuesta la siguiente estrella; 0 si no se puede hacer ahora. */
   build: number;
+  /** Con becarios (la mitad, con riesgo); 0 si no se puede. */
+  cheap: number;
+  /** Precio más bajo para sacarlo ahora a subasta; 0 si no se puede. */
+  sale: number;
+  /** Lo que valen la parcela y sus estrellas. */
+  value: number;
   /** Lo que cobrará por noche con esa estrella. */
   next: number;
   /** A medias con otro jugador. */
   half: boolean;
+  /** Entradas que tiene puestas. */
+  doors: number;
+  /** Lo que cuesta el sobre al concejal por una estrella; 0 si no se puede. */
+  grease: number;
+  /** Está de aval en un préstamo. */
+  pawn: boolean;
 }
-export type HotelAsk = 'turn' | 'buy' | 'home' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank';
+export type HotelAsk = 'turn' | 'buy' | 'home' | 'auction' | 'bus' | 'trade' | 'partner' | 'owner' | 'maleta' | 'puente' | 'boda' | 'culpa' | 'reto' | 'inspect' | 'prank' | 'hacienda' | 'bribe' | 'nights' | 'sell' | 'door' | 'aeropuerto' | 'testaferro' | 'costas' | 'credit' | 'terms' | 'short';
 
 export interface HotelPhoneView {
   game: 'hotel';
@@ -603,9 +657,36 @@ export interface HotelPhoneView {
   /** Broma de la siesta: lo que se le puede poner en el coche (número de `PROP_ART`). */
   props: number[];
   /** Inspector: qué le ha pasado, dónde y lo que puede decidir. `art`: nombre de la viñeta. */
-  visit: { town: string; owner: string; text: string; art: string; night: number; up: number; down: number; close: boolean } | null;
-  season: 'verano' | 'invierno';
+  visit: { town: string; owner: string; text: string; art: string; night: number; up: number; down: number; close: boolean; by: string; bite: number } | null;
+  /** Mordida: lo que se le puede ofrecer al inspector (`visit.by`). */
+  bribes: number[];
+  /** Subasta del pueblo de otro: quién vende y desde cuánto; null si vende el banco. */
+  lot: { from: string; min: number } | null;
+  /** Para sacar un pueblo a subasta: lo más que puede pagar otro. */
+  purse: number;
+  /** «Verano», «Invierno caluroso»…; `beach`: la temporada alta es de la playa (si no, del interior); `soon`: queda poco para que cambie. */
+  season: string;
+  beach: boolean;
+  soon: boolean;
   mine: HotelMine[];
+  /** Se juega con corrupción inmobiliaria. */
+  dirty: boolean;
+  /** Soplo secreto de esta temporada: qué se dice que harán y dónde. `can`: puede comprarlo ahora; `gone`: ya tiene dueño. */
+  tip: { town: string; price: number; plan: string; can: boolean; gone: boolean } | null;
+  /** Lo que puede pedir prestado ahora: al banco, a quién más, cuánto y con qué aval; null si no puede. `due`: la cuenta que no le llega a pagar. */
+  loan: { bank: boolean; people: { seat: number; name: string; color: string; cash: number }[]; ks: number[]; /** El banco ya no le fía. */ bad: boolean; pawns: { t: number; name: string; stars: number; value: number }[]; due: number } | null;
+  /** El préstamo del que se habla: quién se lo pide (o se lo da, si ya hay interés). */
+  plea: { who: string; k: number; town: string; stars: number; value: number; pct: number } | null;
+  /** Lo que le falta por devolver, y a quién (vacío: al banco). */
+  debt: { to: string; each: number; left: number; town: string } | null;
+  /** Subasta de un aval perdido: de quién era. */
+  seized: string;
+  /** Le queda la tarjeta opaca y puede pagar con ella esta estancia. */
+  card: boolean;
+  /** Aeropuerto: lo que se ha quedado este jugador; 0 si no ha sido él. */
+  pot: number;
+  /** El cuñado o la Ley de Costas: de qué pueblo y cuánto se ahorra o cuesta el sobre. */
+  plot: { town: string; k: number; stars: number } | null;
   canOffer: boolean;
   /** En tu turno: se puede tirar con un dado o con dos, y los pueblos que hay delante (a `n` casillas). */
   choice: boolean;
@@ -616,11 +697,19 @@ export interface HotelPhoneView {
   /** Pueblos propios que entran en un trato (los que no están a medias). */
   deal: { t: number; name: string; stars: number; value: number }[];
   /** Pueblo del que se habla (comprar, subasta, sociedad) y su precio. */
-  town: (HotelTownInfo & { price: number }) | null;
+  town: (HotelTownInfo & { price: number; cheap: number }) | null;
   options: HotelTownInfo[];
+  /** Lo que está explicando el narrador, si va por quien lleva este móvil; `ok`: ya ha contestado. */
+  lesson: { title: string; text: string; ok: boolean } | null;
+  /** Al pasar por la Salida: entradas que puede poner. `where`: entre qué pueblos está la casilla; `k`: lo que cuesta; `night`: lo que cobrará por noche. */
+  doors: { at: number; town: number; name: string; place: string; where: string; k: number; night: number }[];
   offer: { from: string; give: string; get: string; cash: number } | null;
   /** Precio más bajo y más alto en la boda. */
   range: [number, number];
+  /** Lo que se juega en el suceso: pesetas de la maleta o por señalar, y noches del puente. */
+  stake: number;
+  /** La mejor puja por tu pueblo, a falta de que digas si lo vendes. */
+  best: { from: string; k: number } | null;
   last: string;
   result: string;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HotelView } from '../src/games/hotel';
-import { act, create, type HState } from '../src/games/hotel/rules';
+import { act, create, type Act, type HState } from '../src/games/hotel/rules';
 
 describe('Pensión completa: la maleta perdida en los móviles', () => {
   const start: HState = { ...create(3, { laps: 3, partners: true, race: true }, 7), phase: 'event', event: { kind: 'maleta', from: 'square', options: [] }, secret: [-1, -1, -1] };
@@ -46,5 +46,29 @@ describe('Pensión completa: el móvil no destripa el final', () => {
     const v = see({ told: true, gone: [1, 0] });
     expect([v.over, v.result, v.title]).toEqual([true, 'Gana Javi', 'Fin de la partida']);
     expect(v.news).toBe('Has quedado en el puesto 2.');
+  });
+});
+
+describe('Pensión completa: noches y ventas desde el móvil', () => {
+  const base: HState = { ...create(3, { laps: 3, partners: true, race: true, plus: true, raw: true, perNight: true }, 7), turn: 1 };
+  base.owner[7] = 0;
+  /** Lo que hace la tele con lo que llega del móvil. */
+  const send = (s: HState, seat: number, cmd: { t: string; yes?: boolean }) => {
+    const did: Act[] = [];
+    const v = Object.create(HotelView.prototype, Object.getOwnPropertyDescriptors({
+      alive: true, busy: false, flowing: false, state: s, seat: () => ({ kind: 'persona' }),
+      phones: { hub: { paused: false } }, app: { hasDialog: () => false }, perform: (_: number, a: Act) => did.push(a),
+    })) as HotelView;
+    return [v.onCommand(seat, { ...cmd, key: String(s.rev) }).ok, did];
+  };
+  it('quien duerme tira el dado desde su móvil, y nadie más', () => {
+    const s: HState = { ...base, phase: 'nights', town: 7 };
+    expect(send(s, 1, { t: 'nights' })).toEqual([true, [{ t: 'nights' }]]);
+    expect(send(s, 0, { t: 'nights' })).toEqual([false, []]);
+  });
+  it('quien subasta su pueblo dice desde su móvil si vende', () => {
+    const s: HState = { ...base, turn: 0, phase: 'sell', town: 7, lot: { seat: 0, min: 500 }, best: { seat: 2, k: 900, bids: [-2, 0, 900] } };
+    for (const yes of [true, false]) expect(send(s, 0, { t: 'sell', yes })).toEqual([true, [{ t: 'sell', yes }]]);
+    expect(send(s, 2, { t: 'sell', yes: true })).toEqual([false, []]);
   });
 });
