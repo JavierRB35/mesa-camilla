@@ -1,11 +1,8 @@
 /** El papel de la tele: un lienzo en el que los trazos se van sumando, sin volver a pintar lo de antes. */
 import { h } from '../../ui/dom';
-import { descodifica, encaja, suaviza, type Encaje, type Punto } from './trazos';
+import { descodifica, encaja, gasta, suaviza, type Encaje, type Punto, type Tramo } from './trazos';
 
-interface Paso {
-  /** Desde dónde; `null`, se apoya el lápiz. */
-  a: Punto | null;
-  b: Punto;
+interface Paso extends Tramo {
   /** Lo recorrido hasta aquí (con lo que cuesta levantar el lápiz). */
   hasta: number;
   trazo: number;
@@ -39,6 +36,8 @@ export class Lienzo {
   private e: Encaje = { k: 1, dx: 0, dy: 0 };
   private guion: Guion = { pasos: [], total: 0 };
   private i = 0;
+  /** Por dónde va la punta, si el último tramo está a medias. */
+  private punta: Punto | null = null;
 
   /**
    * `res`: puntos del lienzo por cada píxel de pantalla. Mientras el dibujo avanza, cada fotograma
@@ -54,6 +53,7 @@ export class Lienzo {
   limpia(color: string, e: Encaje, marco = false): void {
     this.e = e;
     this.i = 0;
+    this.punta = null;
     this.guion = { pasos: [], total: 0 };
     const c = this.c;
     if (!c) return;
@@ -82,7 +82,21 @@ export class Lienzo {
     let fin = this.i;
     while (fin < pasos.length && pasos[fin].hasta <= parte * total + 0.01) fin++;
     if (enteros) while (fin > this.i && fin < pasos.length && pasos[fin].trazo === pasos[fin - 1].trazo) fin--;
-    this.une(pasos.slice(this.i, fin));
+    const nuevos: Tramo[] = pasos.slice(this.i, fin);
+    if (this.punta && nuevos.length) {
+      nuevos[0] = { a: this.punta, b: nuevos[0].b };
+      this.punta = null;
+    }
+    // Y del tramo siguiente, el trozo que toca.
+    const s = enteros ? undefined : pasos[fin];
+    if (s?.a) {
+      const a = this.punta ?? s.a;
+      const falta = s.hasta - parte * total;
+      const trozo = gasta([{ a, b: s.b }], Math.hypot(s.b[0] - a[0], s.b[1] - a[1]) - falta);
+      if (trozo.length) this.punta = trozo[0].b;
+      nuevos.push(...trozo);
+    }
+    this.une(nuevos);
     this.i = fin;
     return fin ? pasos[fin - 1].trazo : -1;
   }
@@ -96,7 +110,7 @@ export class Lienzo {
     this.avanza(1);
   }
 
-  une(pasos: { a: Punto | null; b: Punto }[]): void {
+  une(pasos: Tramo[]): void {
     const c = this.c;
     if (!c || !pasos.length) return;
     const { k, dx, dy } = this.e;

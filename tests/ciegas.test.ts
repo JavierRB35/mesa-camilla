@@ -5,7 +5,7 @@ import { gameGuide } from '../src/games/guide';
 import { era, PALABRAS, saca, sinArticulo } from '../src/games/ciegas/palabras';
 import { abrirLoco, acabar, actual, borra, candidatos, cerrarVotos, corregir, create, empezarLoco, especial, gana, ganadores, listo, marcar, miDibujo, otroObjeto, puntos, recoger, repartir, repetirLoco, seguir, traza, ultimo, valor, votar, type CState } from '../src/games/ciegas/rules';
 import { dibujoPath } from '../src/games/ciegas/lienzo';
-import { codifica, descodifica, encaja, MAX_ENVIO, MAX_PUNTOS, suaviza, valido, type Punto } from '../src/games/ciegas/trazos';
+import { codifica, descodifica, encaja, gasta, MAX_ENVIO, MAX_PUNTOS, mide, suaviza, valido, type Punto, type Tramo } from '../src/games/ciegas/trazos';
 
 function rnd(seed: number): () => number {
   let x = seed;
@@ -56,6 +56,24 @@ describe('A ciegas: trazos', () => {
     expect(descodifica(codifica(pts))).toEqual(pts);
     expect(valido(codifica(pts))).toBe(true);
     for (const x of ['', 'abc', 'zzzz', 'AAAA', '00 0', 7, null, '0000'.repeat(MAX_ENVIO + 1)]) expect(valido(x)).toBe(false);
+  });
+
+  it('la punta avanza lo justo en cada fotograma y no se pierde línea por el camino', () => {
+    const linea = (): Tramo[] => [{ a: null, b: [0, 0] }, { a: [0, 0], b: [30, 0] }, { a: [30, 0], b: [30, 40] }, { a: null, b: [500, 500] }];
+    const cola = linea();
+    const pintado: Tramo[] = [];
+    const pasos: number[] = [];
+    while (cola.length) {
+      const x = gasta(cola, 7);
+      pasos.push(mide(x));
+      pintado.push(...x);
+    }
+    expect(pasos.every((n, i) => i === pasos.length - 1 || Math.abs(n - 7) < 1e-6)).toBe(true);
+    expect(mide(pintado)).toBeCloseTo(mide(linea()));
+    // Cada trozo empieza donde acabó el anterior, y los puntos sueltos también salen.
+    pintado.forEach((x, i) => i && x.a && expect(x.a).toEqual(pintado[i - 1].b));
+    expect(pintado.filter((x) => !x.a).map((x) => x.b)).toEqual([[0, 0], [500, 500]]);
+    expect(gasta(linea(), 0)).toEqual([{ a: null, b: [0, 0] }]);
   });
 
   it('un toque sin arrastrar deja su punto en la miniatura', () => {

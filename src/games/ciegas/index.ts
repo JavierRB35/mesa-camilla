@@ -22,7 +22,7 @@ import {
   abrirLoco, acabar, actual, borra, candidatos, cerrarVotos, corregir, create, empezarLoco, especial, EXTRA_MS, gana, ganadores, listo, LOCO_SEG, marcar, miDibujo,
   otroObjeto, puntos, recoger, REFLEJOS_MS, repartir, repetirLoco, RETRASO_MS, seguir, traza, ultimo, valor, votar, type CState, type Truco,
 } from './rules';
-import { descodifica, type Punto } from './trazos';
+import { descodifica, gasta, mide, type Punto, type Tramo } from './trazos';
 
 const BW = 1100;
 /** Papel de la tele, y dónde cae en él el cuadrado del lápiz loco. */
@@ -33,6 +33,8 @@ const CUADRO = { k: 0.68, dx: (PW - 680) / 2, dy: 10 };
 const RESPUESTA_MS = 7000;
 /** Lo que tarda en hacer caso a OK un botón al que el foco ha llegado solo. */
 const CALMA_MS = 2500;
+/** Lo que tarda en salir, más o menos, la tinta que va llegando del lápiz loco. */
+const GOTEO_MS = 140;
 
 const TRUCO: Record<Truco, string> = {
   espejo: 'dibuja en espejo',
@@ -64,11 +66,11 @@ class CiegasView extends GameView<CState> implements RemoteGame {
   flowing = false;
   /** Momento que ya está en marcha: volver de una pausa no lo empieza otra vez. */
   armed = '';
-  reloj: { t: number; total: number; timer: ReturnType<typeof setInterval> } | null = null;
+  reloj: { t: number; total: number; para: () => void } | null = null;
   /** «¡Lápices arriba!»: se espera un instante a los últimos trazos. */
   cerrando = false;
   /** Lápiz loco: puntos que han llegado y aún no se han pintado. */
-  tinta: { a: Punto | null; b: Punto; at: number }[] = [];
+  tinta: (Tramo & { at: number })[] = [];
   punta: Punto | null = null;
   enfocado = '';
   calma = 0;
@@ -282,27 +284,51 @@ class CiegasView extends GameView<CState> implements RemoteGame {
 
   // ---------- El reloj ----------
 
-  /** Cuenta el tiempo de este momento; con la pausa o un aviso abierto, se para. */
-  corre(total: number, cada: number, fn: (t: number) => void): void {
+  /**
+   * Cuenta el tiempo de este momento; con la pausa o un aviso abierto, se para. `fn` devuelve `true`
+   * mientras haya algo que pintar seguido: entonces se la llama en cada refresco de la pantalla y, si
+   * no, cada `cada` ms. En la tele, un dibujo que avanza con un reloj propio (cada 40 ms) llega tarde
+   * en 6 de cada 10 fotogramas; al compás de la pantalla, en menos de 1 de cada 100.
+   */
+  corre(total: number, cada: number, fn: (t: number, dt: number) => unknown): void {
     this.para();
     let last = performance.now();
+    let vivo = true;
+    let raf = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const sigue = (seguido: boolean): void => {
+      if (!vivo) return;
+      if (seguido) raf = requestAnimationFrame(paso);
+      else timer = setTimeout(paso, cada);
+    };
     const r = {
       t: 0,
       total,
-      timer: setInterval(() => {
-        const now = performance.now();
-        const dt = Math.min(now - last, 400);
-        last = now;
-        if (!this.alive || this.flowing || this.phones.hub.paused || this.app.hasDialog()) return;
-        r.t += dt;
-        fn(r.t);
-      }, cada),
+      para: () => {
+        vivo = false;
+        cancelAnimationFrame(raf);
+        clearTimeout(timer);
+      },
+    };
+    const paso = (): void => {
+      const now = performance.now();
+      const dt = Math.min(now - last, 400);
+      last = now;
+      if (!this.alive || this.flowing || this.phones.hub.paused || this.app.hasDialog()) return sigue(false);
+      r.t += dt;
+      let seguido = false;
+      try {
+        seguido = fn(r.t, dt) === true;
+      } finally {
+        sigue(seguido);
+      }
     };
     this.reloj = r;
+    sigue(false);
   }
 
   para(): void {
-    if (this.reloj) clearInterval(this.reloj.timer);
+    this.reloj?.para();
     this.reloj = null;
   }
 
@@ -431,6 +457,7 @@ class CiegasView extends GameView<CState> implements RemoteGame {
           }
           this.pintaReloj(this.valeAhora());
           if (!this.restan()) this.respuesta(null);
+          return t < ms;
         });
         this.pintaReloj(3);
         break;
@@ -444,10 +471,11 @@ class CiegasView extends GameView<CState> implements RemoteGame {
         this.punta = null;
         this.papel.limpia(this.color(d!.autor), CUADRO, true);
         this.say(`¡Dibuja ${this.name(d!.autor)}! ¿Qué es?`);
-        this.corre(LOCO_SEG * 1000, 40, () => {
-          this.gotea();
+        this.corre(LOCO_SEG * 1000, 40, (_, dt) => {
+          const queda = this.gotea(dt);
           this.pintaReloj(this.valeAhora());
           if (!this.restan()) this.respuesta(null);
+          return queda;
         });
         this.pintaReloj(3);
         break;
@@ -473,11 +501,18 @@ class CiegasView extends GameView<CState> implements RemoteGame {
     }
   }
 
-  /** Lo que ha llegado del lápiz loco, repartido para que la línea no vaya a saltos. */
-  gotea(todo = false): void {
+  /**
+   * Pinta lo que ha llegado del lápiz loco, repartido para que la línea no vaya a saltos: cuanta más
+   * tinta espera, más corre. Devuelve si queda algo por pintar ya.
+   */
+  gotea(dt: number): boolean {
     const now = performance.now();
-    const due = this.tinta.filter((x) => todo || x.at <= now).length;
-    if (due) this.papel.une(this.tinta.splice(0, todo ? due : Math.ceil(due / 4)));
+    const listos = this.tinta.findIndex((x) => x.at > now);
+    const due = this.tinta.splice(0, listos < 0 ? this.tinta.length : listos);
+    if (!due.length) return false;
+    this.papel.une(gasta(due, Math.max(dt * 0.12, mide(due) * (1 - Math.exp(-dt / GOTEO_MS)))));
+    this.tinta.unshift(...(due as typeof this.tinta));
+    return due.length > 0;
   }
 
   arranca(): void {

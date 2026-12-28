@@ -65,6 +65,40 @@ export function suaviza(pts: Punto[], paso = 12): Punto[] {
   return out;
 }
 
+/** Un tramo del dibujo: desde dónde (`null`, se apoya el lápiz) y hasta dónde. */
+export interface Tramo {
+  a: Punto | null;
+  b: Punto;
+}
+
+/**
+ * Saca de la cola lo que da tiempo a pintar con `largo` unidades de línea. Si un tramo no cabe entero,
+ * se parte y el resto espera: así la punta avanza lo mismo en cada fotograma, sin saltos ni parones.
+ */
+export function gasta(cola: Tramo[], largo: number): Tramo[] {
+  const out: Tramo[] = [];
+  let i = 0;
+  for (; i < cola.length; i++) {
+    const { a, b } = cola[i];
+    const d = a ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0;
+    if (a && d > largo + 1e-6) {
+      if (largo > 0) {
+        const q: Punto = [a[0] + ((b[0] - a[0]) * largo) / d, a[1] + ((b[1] - a[1]) * largo) / d];
+        out.push({ a, b: q });
+        cola[i] = { ...cola[i], a: q };
+      }
+      break;
+    }
+    out.push(cola[i]);
+    largo -= d;
+  }
+  cola.splice(0, i);
+  return out;
+}
+
+/** Lo que mide la línea de estos tramos. */
+export const mide = (cola: Tramo[]): number => cola.reduce((n, { a, b }) => n + (a ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0), 0);
+
 export interface Encaje {
   k: number;
   dx: number;
