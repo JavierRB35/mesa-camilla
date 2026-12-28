@@ -71,6 +71,8 @@ const X_DOBLE = 7.4;
 /** Lo que tarda el tractor en meterse en su campo desde que llegas. */
 const PACIENCIA = 5;
 const VACA = 2.2;
+/** Metros por segundo a los que rodea lo que hay aparcado, si se queda parado detrás. */
+const SALE = 2.2;
 /** Por debajo de esta diferencia de velocidad es un toque, no un golpe. */
 const TOQUE = 3;
 /** Segundos que la vaca va pegada y los que vuela por encima del autobús hasta la cuneta. */
@@ -167,7 +169,7 @@ export class Trafico {
       else this.cola(c, b, dt, cortes);
     }
     this.cosas = this.cosas.filter((c) => c.s > b.s - 40 && c.s < b.s + VISTA + 250 && !(c.s > b.s + SE_PIERDE && c.v > 0 && (c.via ? this.pasada(c.s) : c.urbano && this.dejada(c.s))));
-    this.toca(b);
+    this.toca(b, dt);
     this.mira(b);
     const f = pisa(this.ruta.baches, this.estaba ?? b.s, b);
     this.estaba = b.s;
@@ -386,7 +388,7 @@ export class Trafico {
     }
   }
 
-  private toca(b: Autobus): void {
+  private toca(b: Autobus, dt: number): void {
     for (const c of this.cosas) {
       // Los que ya se han apartado no estorban más.
       if (c.plana || c.vy !== undefined || c.aparta !== undefined) continue;
@@ -452,7 +454,22 @@ export class Trafico {
           c.golpe = 0;
           b.v = antes + rapido * 0.15;
         }
+        // Contra algo aparcado no hay a quién esperar, y parado el volante no gira: mientras no se pise el
+        // freno, sale solo hacia la carretera, y en cuanto asoma la esquina pasa rozando.
+        const aparcado = antes === 0 && (c.tipo === 'furgo' || (c.tipo === 'tractor' && c.x > 7));
+        if (aparcado && (rapido <= TOQUE || (c.golpe ?? 9) < 0.2) && dx < 0.4 - ancho) {
+          c.golpe = 0;
+          b.x = c.x - ancho;
+          b.h = Math.min(0, b.h);
+          continue;
+        }
+        const empuja = b.v > 0;
         this.frena(b, c, largo, antes + rapido * 0.15);
+        if (empuja && aparcado) {
+          b.x -= SALE * dt;
+          b.h += (-0.25 - b.h) * Math.min(1, dt * 4);
+          continue;
+        }
         // Parado contra una esquina: se escurre hacia fuera, que si no se queda enganchado.
         if (rapido <= TOQUE && ancho - Math.abs(dx) < 0.4) b.x += lado * 0.02;
       } else {

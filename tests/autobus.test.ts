@@ -531,6 +531,47 @@ describe('choques', () => {
     expect(roza(justo - 1.5)).toEqual([]);
     expect(roza(justo + 0.3)).not.toContain('pelos');
   });
+
+  it('parado contra el tractor o una furgoneta que ya han aparcado, siempre se sale', () => {
+    const r = new Ruta(3, 'cordoba');
+    const t = r.tramos.find((x) => x.zona === 'campo')!;
+    const s = Math.floor((t.desde + t.hasta) / 2) * PASO;
+    for (const [tipo, x, largo, ancho] of [['tractor', 8, 7, 2.1], ['furgo', 7.4, 5, 1.9]] as const)
+      for (let bx = 5; bx <= 9; bx += 0.5)
+        for (const giro of [-1, 0, 1]) {
+          const tr = new Trafico(r);
+          tr.cosas = [{ tipo, s, x, v: 0, largo, ancho, color: 0, de: 900 }];
+          (tr as unknown as { espera: Map<number, number> }).espera.set(900, 99);
+          const b = { ...nuevoAutobus(), s: s - largo / 2 - MORRO - 0.2, x: bx };
+          const pasa = (pedal: number, seg: number) => {
+            for (let i = 0; i < seg * 60 && b.s < s + 2; i++) {
+              tr.avanza(b, 1 / 60);
+              paso(b, { giro, pedal }, 0, 1 / 60, false, { ...r.libre(b.s), v: Infinity });
+            }
+          };
+          // Con el freno pisado no se mueve; al soltarlo, sale.
+          pasa(-1, 2);
+          expect(b.x).toBe(bx);
+          pasa(0, 7);
+          expect(b.s, `${tipo} ${bx} ${giro}`).toBeGreaterThanOrEqual(s + 2);
+        }
+  });
+  it('por mal que se conduzca, el autobús no se queda clavado', () => {
+    for (const cual of ['mediterraneo', 'cadiz', 'cordoba'])
+      for (const giro of [1, -1]) {
+        const r = new Ruta(1, cual);
+        const c = new Carretera(r);
+        const t = new Trafico(r);
+        const b = nuevoAutobus();
+        for (let i = 0, quieto = 0, s = b.s; i < 60 * 120 && b.s < r.paradas[r.destino].i * PASO; i++) {
+          if (i % 240 === 0) t.mete('atasco', b, 'Ana');
+          t.avanza(b, 1 / 60);
+          paso(b, { giro, pedal: 0.3 }, c.en(b.s).k, 1 / 60, false, { ...r.libre(b.s), v: Infinity });
+          if (b.s > s + 1) [s, quieto] = [b.s, 0];
+          expect(++quieto, `${cual} ${giro} en ${s}`).toBeLessThan(60 * 8);
+        }
+      }
+  });
 });
 
 /** Conduce un turno entero, con el volante 150 ms tarde. `prudente` esquiva y frena; si no, embiste. */
