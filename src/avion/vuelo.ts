@@ -90,7 +90,9 @@ export function vuela(a: Avion, m: Mando, dt: number, ayuda: Ayuda, aire: Aire, 
   a.wa += ((quiereA - a.alabeo) * 26 - a.wa * 8.4) * dt;
   a.wa += (Math.sin(t * 7.3) + Math.sin(t * 11.9 + 1)) * aire.sacude * 5.2 * dt + aire.tiron * 5 * dt;
   a.alabeo += a.wa * dt;
-  const quiereC = tira * SUBE - Math.abs(aire.tiron) * 0.07;
+  // Sobre la pista el morro se mueve menos: si no, se corrige de más y el avión sube y baja sin llegar a posarse.
+  const fino = Math.min(1, (ayuda === 'nada' ? 0.7 : 0.45) + Math.max(0, aire.flota) / 90);
+  const quiereC = tira * SUBE * fino - Math.abs(aire.tiron) * 0.07;
   a.wc += ((quiereC - a.cabeceo) * 24 - a.wc * 8.6) * dt;
   a.wc += (Math.sin(t * 8.7 + 2) + Math.sin(t * 13.1)) * aire.sacude * 3.2 * dt;
   a.cabeceo += a.wc * dt;
