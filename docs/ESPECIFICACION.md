@@ -288,7 +288,7 @@ Reglas aceptadas por Javi el 28-12-2026, con el nombre elegido por él y una pet
 
 Pedida por Javi el 28-12-2026, que no quiere que se le cuente el final: **aquí no se destripa nada**. La historia la escribió el creativo (`docs/aventura/guion.md`, en su rama) y también las pinturas. De una a seis personas, sin máquinas. Id `aventura`, código en `src/games/aventura/` y `movil/aventura.ts`. Cómo se toca, en [su guía](AVENTURA.md).
 
-- **Ocho capítulos.** Se guarda sola en cada paso, y al salir queda en «Seguir jugando». En el inicio va la primera, en grande.
+- **Ocho capítulos.** Se guarda sola en cada paso, y al salir queda en «Seguir jugando». Si la misma gente (por su móvil o por su nombre) empieza otra, se le ofrece seguir la que tenía; la de antes no se borra. En el inicio va la primera, en grande.
 - **Tres clases de paso:** escenas que se leen (y se oyen) con OK, pruebas y tres tramos al volante: avión, autobús y carrera de cacharros. En los tramos vale llegar de cualquier manera, y «Que conduzca Anselmo» los salta.
 - **Pruebas:** dieciocho mecánicas, casi todas con el aire de un juego de la casa (sopa de letras con signos, dominó, escoba, damas, oca, diferencias, mostrador del aeropuerto…). Las cajas de escape son cuatro cerraduras seguidas.
 - **Nadie se queda atascado:** cada prueba tiene tres pistas (cuestan decir en voz alta que don Anselmo tiene razón) y «Enséñanoslo», que la resuelve a la vista. No hay reloj ni se pierde nada.

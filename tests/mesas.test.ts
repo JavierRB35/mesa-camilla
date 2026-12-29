@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app';
 import { MAX_TABLES, SaveStore, type SavedTable } from '../src/core/save';
-import { saveNewTable } from '../src/screens/setup';
+import { aMedias, saveNewTable } from '../src/screens/setup';
 
 function table(id: string, updated = 10): SavedTable {
   return {
@@ -48,5 +48,17 @@ describe('Conservar las mesas guardadas', () => {
     app.saveTable(table('eliminada'));
     expect(save.data.tables).toHaveLength(MAX_TABLES);
     expect(write).not.toHaveBeenCalled();
+  });
+
+  it('la aventura empezada se encuentra con la misma gente, y solo con ella', () => {
+    const gente = (...xs: string[]) => xs.map((x, i) => ({ kind: 'persona' as const, name: x.split(':')[0], identity: i, ...(x.includes(':') && { device: x.split(':')[1] }) }));
+    const av = (id: string, updated: number, ...xs: string[]): SavedTable => ({ ...table(id, updated), game: 'aventura', cfg: { game: 'aventura', seats: gente(...xs), variants: {}, teams: null, quick: false } });
+    const ts = [table('oca'), av('vieja', 1, 'Javi:a', 'Mar:b'), av('ultima', 9, 'Javi:a', 'Mar:b'), av('otra', 20, 'Javi:a', 'Lola:c')];
+    expect(aMedias(ts, 'aventura', gente('Mar:b', 'Javi:a'))?.id).toBe('ultima');
+    // Sin móvil, por el nombre; y con el mismo móvil aunque haya cambiado de nombre.
+    expect(aMedias(ts, 'aventura', gente('javi', 'Mar'))?.id).toBe('ultima');
+    expect(aMedias(ts, 'aventura', gente('Javier:a', 'Mar:b'))?.id).toBe('ultima');
+    expect(aMedias(ts, 'aventura', gente('Javi:a'))).toBeUndefined();
+    expect(aMedias(ts, 'aventura', gente('Javi:a', 'Teo:d'))).toBeUndefined();
   });
 });

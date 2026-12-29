@@ -20,7 +20,7 @@ import { tokenSvg } from '../ui/shapes';
 import { openTable } from './home';
 import { arrangeDomino, dominoTables, type DominoTable } from './dominoTables';
 import { benchedPhones, callTable, keepSeats, offlinePhones, onSitting, phonesLine, readyToStart, seatPhones } from '../remote/sitting';
-import { getHub } from '../remote/hub';
+import { getHub, sameName } from '../remote/hub';
 import { linkPhones } from '../remote/lobby';
 import { startServer } from '../remote/transport';
 
@@ -380,6 +380,43 @@ export async function playAgain(app: App, cfg0: TableConfig): Promise<void> {
   else app.goHome();
 }
 
+/** La partida guardada de `game` con esta misma gente (por su móvil o por su nombre), la última que se tocó. */
+export function aMedias(tables: readonly SavedTable[], game: GameId, seats: readonly Seat[]): SavedTable | undefined {
+  const es = (a: Seat, b: Seat) => (a.device && b.device ? a.device === b.device : sameName(a.name, b.name));
+  return [...tables]
+    .sort((a, b) => b.updated - a.updated)
+    .find((t) => t.game === game && t.cfg.seats.length === seats.length && seats.every((s) => t.cfg.seats.some((x) => es(s, x))));
+}
+
+/**
+ * La aventura dura varias tardes: si esta gente ya tiene una empezada, se ofrece seguirla en vez de
+ * abrir otra desde el principio sin avisar. Devuelve true si aquí ya se ha decidido (se sigue o se vuelve).
+ */
+async function sigueLaDeAntes(app: App, cfg: TableConfig): Promise<boolean> {
+  const t = aMedias(app.save.data.tables, cfg.game, cfg.seats);
+  if (!t) return false;
+  const v = await app.choose<'sigue' | 'otra'>(
+    'Ya tenéis una aventura empezada',
+    [
+      { value: 'sigue', label: 'Seguir donde la dejasteis', sub: REGISTRY[t.game].summary(t.cfg, t.state).line },
+      { value: 'otra', label: 'Empezar otra desde el principio' },
+    ],
+    { text: 'Si empezáis otra, la de antes no se borra.', cancel: 'Volver' },
+  );
+  if (v === 'otra') return false;
+  if (v === 'sigue') {
+    // Mismos asientos, con los móviles y el modo que se acaban de elegir.
+    t.cfg.seats = t.cfg.seats.map((x) => {
+      const s = cfg.seats.find((y) => (x.device && y.device ? x.device === y.device : sameName(x.name, y.name)));
+      return s ? { ...x, name: s.name, device: s.device, fromPhone: s.fromPhone } : x;
+    });
+    t.cfg.variants = { ...t.cfg.variants, ...cfg.variants };
+    app.saveTable(t);
+    openTable(app, t);
+  }
+  return true;
+}
+
 export async function saveNewTable(app: Pick<App, 'save' | 'confirm'>, table: SavedTable): Promise<boolean> {
   const { tables } = app.save.data;
   if (tables.length >= MAX_TABLES) {
@@ -472,6 +509,7 @@ function rulesScreen(app: App, d: Draft): Screen {
     const keep = m.variants.filter((v) => v.keep && d.variants[v.key] !== undefined);
     if (keep.length) app.save.update((s) => (s.houseRules[d.game] = { ...s.houseRules[d.game], ...Object.fromEntries(keep.map((v) => [v.key, d.variants[v.key]])) }));
     const cfg: TableConfig = { game: d.game, seats: seats.map((s) => ({ ...s })), teams: m.teams?.(seats.length, d.variants) ?? null, variants: { ...d.variants }, quick: d.quick };
+    if (d.game === 'aventura' && (await sigueLaDeAntes(app, cfg))) return;
     const def = REGISTRY[d.game];
     const t: SavedTable = { id: `t${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`, game: d.game, cfg, state: def.create(cfg, newSeed()), created: Date.now(), updated: Date.now() };
     if (await saveNewTable(app, t)) openTable(app, t);
