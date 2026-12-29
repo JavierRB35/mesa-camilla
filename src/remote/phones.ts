@@ -174,6 +174,20 @@ export class PhoneTable {
     if (seat.kind === 'maquina') this.hub.revoke(i);
   }
 
+  /** Los móviles de esta mesa vienen de camino: no hace falta la sala aunque tarden un momento en llegar. */
+  vienen(): void {
+    this.resumed = true;
+  }
+
+  /**
+   * La mesa sigue, pero los móviles se van un rato a otra cosa (al volante): quedan en la sobremesa, que es
+   * donde los recoge un juego de conducir. Al volver, cada uno se sienta solo en su asiento.
+   */
+  presta(): void {
+    this.destroy();
+    if (this.hub.tableId === this.g.table.id) this.hub.close();
+  }
+
   destroy(): void {
     clearInterval(this.sweepTimer);
     this.hub.listeners.delete(this.listener);

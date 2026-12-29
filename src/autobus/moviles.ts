@@ -65,7 +65,9 @@ export async function moviles(recibe: Recibe): Promise<{ url: string; cuenta: (e
         if (oye !== recibe) return;
         oye = null;
         hub.alVolante('');
-        cuenta(quieto('menu'));
+        // Si ya hay una partida abierta (se vuelve a la aventura), los móviles van a ella.
+        if (hub.tableId) void aLaMesa();
+        else cuenta(quieto('menu'));
       },
     };
   } catch (e) {

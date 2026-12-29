@@ -8,10 +8,9 @@ import type { App } from '../../app';
 import type { Seat } from '../../core/players';
 import type { SavedTable } from '../../core/save';
 import { speak, stop } from '../../core/voice';
-import type { RemoteGame } from '../../remote/hub';
+import { getHub, type RemoteGame } from '../../remote/hub';
 import { PhoneTable } from '../../remote/phones';
 import type { AventuraPhoneView, Command, CommandReply } from '../../remote/protocol';
-import { callTable, seatResumed } from '../../remote/sitting';
 import { fromHtml, h, morph } from '../../ui/dom';
 import { confetti, stars } from '../../ui/fx';
 import { focusFirst, show } from '../../ui/nav';
@@ -265,6 +264,8 @@ class AventuraView extends GameView<AState> implements RemoteGame {
       if (!this.alive) return;
       const { app, table } = this;
       void stop();
+      this.phones?.presta();
+      this.phones = null;
       app.show(
         pantalla(app, {
           titulo: p.titulo,
@@ -275,7 +276,10 @@ class AventuraView extends GameView<AState> implements RemoteGame {
     } catch (e) {
       console.error('Aventura', p.id, e);
       this.mostrando = false;
-      if (this.alive) void this.app.notice(p.titulo, 'No se ha podido abrir. Probad otra vez o dejad que conduzca Anselmo.');
+      if (!this.alive) return;
+      // Los móviles ya se habían ido al volante: se abre la mesa otra vez para que vuelvan.
+      if (this.cfg.variants.movil === 'si' && !this.phones) vuelve(this.app, this.table);
+      void this.app.notice(p.titulo, 'No se ha podido abrir. Probad otra vez o dejad que conduzca Anselmo.');
     }
   }
 
@@ -607,11 +611,12 @@ const letra = (l: string): string => {
 function vuelve(app: App, table: SavedTable, puntos?: string): void {
   if (puntos !== undefined) table.state = llega(table.state as AState, puntos);
   app.saveTable(table);
-  if (table.cfg.variants.movil === 'si') {
-    callTable('la aventura');
-    seatResumed(table.cfg.seats);
-  }
-  void import('../../screens/home').then((m) => m.openTable(app, table));
+  const { seats } = table.cfg;
+  getHub().begin('la aventura', seats.flatMap((s) => (s.device ? [s.device] : [])));
+  const mesa = new AventuraView(app, table);
+  mesa.phones?.vienen();
+  app.show(mesa);
+  mesa.resume();
 }
 
 export const AVENTURA: GameDef<AState> = {
