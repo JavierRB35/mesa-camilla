@@ -26,7 +26,7 @@ export const trazo: Mecanica<DTrazo, STrazo> = {
   pinta(d, s) {
     const r = d.rondas[Math.min(s.n, d.rondas.length - 1)];
     return `<div class="av-pide"><span class="av-n">Dibujo ${Math.min(s.n + 1, d.rondas.length)} de ${d.rondas.length}</span></div>
-      <div class="av-trazo" data-vez="${s.n}.${s.vez}"><svg viewBox="0 0 600 400" fill="none" stroke="#2b211b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${r.trozos.map((t, i) => `<path d="${t}" style="animation-delay:${i * 380}ms"/>`).join('')}</svg></div>
+      <div class="av-trazo" data-vez="${s.n}.${s.vez}">${r.trozos.map((t, i) => `<svg viewBox="0 0 600 400" fill="none" stroke="#2b211b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" style="animation-delay:${i * 380}ms"><path d="${t}"/></svg>`).join('')}</div>
       <div class="av-ops c3">${r.ops.map((o, i) => bot(`o:${i}`, `<span>${o}</span>`, `av-op${s.no.includes(i) ? ' no' : ''}`)).join('')}</div>
       <div class="av-pie">${bot('otra', 'Que lo dibuje otra vez', 'av-t')}</div>`;
   },

@@ -7,8 +7,9 @@
 .av-figs, .av-velo, .av-fondo { pointer-events: none; }
 
 /* En las escenas, cada pieza en su capa desde el principio: al moverse un personaje, el navegador ya no junta el globo y
-   los botones en otra capa a pantalla completa, que se pintaba entera al empezar y al acabar cada línea. */
-.av-fig, .av-globo, .av-barra, .av-cosa { will-change: transform, opacity; }
+   los botones en otra capa a pantalla completa, que se pintaba entera al empezar y al acabar cada línea. En las pruebas,
+   la hoja y el lateral van aparte para no volver a pintar el fondo con cada paso. */
+.av-fig, .av-globo, .av-barra, .av-cosa, .av-prueba, .av-lado { will-change: transform, opacity; }
 
 /* ---------- Escenas ---------- */
 .av-fig { position: absolute; bottom: 150px; height: 800px; transform-origin: 50% 100%; transition: transform .25s, opacity .25s; opacity: 1; transform: translateY(26px) scale(.93); animation: av-entra .35s; }
@@ -131,9 +132,9 @@
 .av-odib.grande img { width: auto; height: 210px; }
 
 /* A ciegas */
-.av-trazo { flex: 1; min-height: 0; aspect-ratio: 3 / 2; border: 4px solid #8b7550; border-radius: 18px; background: #fffdf6; }
-.av-trazo svg { width: 100%; height: 100%; display: block; }
-.av-trazo path { opacity: 0; animation: av-traza .3s forwards; }
+.av-trazo { position: relative; flex: 1; min-height: 0; aspect-ratio: 3 / 2; border: 4px solid #8b7550; border-radius: 18px; background: #fffdf6; }
+/* Cada trazo en su propio lienzo: así aparece sin volver a pintar los demás. */
+.av-trazo svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation: av-traza .3s forwards; }
 @keyframes av-traza { to { opacity: 1; } }
 
 /* Mostrador */
