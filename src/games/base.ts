@@ -527,7 +527,7 @@ export abstract class GameView<S> implements Screen {
     }
     const cfg = this.cfg;
     void import('./registry').then((m) => warmTable(m.REGISTRY[cfg.game], cfg));
-    showDiploma(this.app, cfg, this.table.game, d, { voice, again: { label: 'Otra partida', go: () => void import('../screens/setup').then((m) => m.playAgain(this.app, cfg)) } });
+    showDiploma(this.app, cfg, this.table.game, d, { voice, calma: cfg.game === 'aventura', again: { label: 'Otra partida', go: () => void import('../screens/setup').then((m) => m.playAgain(this.app, cfg)) } });
   }
 
   destroy(): void {
