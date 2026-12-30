@@ -26,6 +26,9 @@ src/
     <juego>/rules.ts reglas como funciones puras (estado → jugadas → estado)
     <juego>/ai.ts    rival de la máquina (algoritmos clásicos)
     <juego>/index.ts vista del juego
+    conducir.ts      los juegos de conducir, que traen su propia sala
+  autobus/, carrera/ España sin frenos y La carrera de cacharros (WebGL)
+  avion/           El mundo sin paracaídas (WebGL)
   screens/           inicio, preparar la mesa, ajustes, pausa, diploma
   ui/                foco y mando (nav), clics, formas de jugador, horneado SVG→imagen, festejos, escenas
 ```
@@ -253,3 +256,43 @@ Aprobado por Javi el 27-12-2026. De 3 a 6 personas, cada una con su móvil; sin 
 - **Secreto:** el objeto de cada uno solo viaja a su móvil (`viewFor`); a los demás, cuando ya se ve la respuesta.
 - **La tele nunca se queda parada:** a un móvil sin conexión no se le espera, y con el mando se puede terminar el dibujo, decir quién acierta, saltar un turno o cerrar la votación.
 - **Pruebas:** `tests/ciegas.test.ts`.
+
+## 12. Al volante (España sin frenos, La carrera de cacharros y El mundo sin paracaídas)
+
+Aprobados por Javi el 28-12-2026, tras jugarlos en su tele en una aplicación aparte. De 1 a 8 personas con el móvil de volante, inclinándolo o con el dedo; también con las flechas del mando, para uno. Todo está en [España sin frenos](ESPANA-SIN-FRENOS.md) y [La carrera de cacharros](CARRERA.md): reglas, cómo pasan los móviles de la mesa al volante y qué falta por medir. No se guardan a medias ni entran en La tarde de juegos.
+
+«El mundo sin paracaídas» lo pidió Javi el mismo día: la mecánica del autobús, pero en avión y por el mundo. Reglas, mandos y cómo está hecho, en [su guía](AVION.md).
+
+## 13. Última llamada (el aeropuerto, entre todos)
+
+Reglas aceptadas por Javi el 28-12-2026, con el nombre elegido por él y una petición: mucho humor y situaciones cómicas por la tensión. De 2 a 6 personas, cada una con su móvil; sin máquinas. Id `aeropuerto`, código en `src/games/aeropuerto/` y `movil/aeropuerto.ts`.
+
+- **A una:** gana o pierde la mesa entera. Hay seis puestos (facturación, seguridad, maletas, embarque, pista y torre) que se reparten entre todos; cada turno cambian los puestos y los botones.
+- **Hay que hablar:** a cada uno le sale en el móvil un aviso, y nueve de cada diez veces el botón lo tiene otro. Se dice en voz alta. Unas veces dice lo que hay que pulsar y otras es una pista («El gaitero ha empezado otra»).
+- **Paciencia de los pasajeros:** es la vida del equipo y se ve en la tele. Un aviso perdido la gasta (30 puntos entre el número de jugadores, en Normal); arreglarlo suma 2 entre todos. Pulsar por pulsar atasca el botón 2,5 s y gasta 3 entre todos. Un toque doble sobre algo recién arreglado no castiga. A cero, se cierra el aeropuerto.
+- **Jornada:** cinco turnos de dos minutos (o tres; en partida rápida, tres de 90 s). El primero es tranquilo y el último, el puente de agosto; en medio, sin repetir: niebla (el aviso sale empañado y se frota), huelga en la torre (sus botones van de mano en mano), megafonía rota (los avisos, solo con la i), cambio de turno (a la mitad, cada uno hereda los botones de otro) y animales sueltos.
+- **Vuelos:** los que salen pasan por varios puestos y acaban en la torre; los que llegan empiezan por ella. Sin pista, dan dos vueltas y aterrizan donde pueden.
+- **Apuros:** con los nervios, a alguien le cae el café en los botones, le llama su madre, le preguntan por el baño, le manda un audio el jefe o le confunden con un famoso. Tapan sus botones hasta que contesta. Cada uno sale de cinco a diez veces por jornada: tiene varios textos (`mas` en `frases.ts`), que van rotando.
+- **Todos a la vez:** una vez por turno, desde el segundo, hay que apretar juntos dos segundos y medio (la foto, la inspectora, la ola…). No se repite el mismo en una jornada. El reloj del turno espera.
+- **Mejoras:** entre turnos se vota una de tres. Gana la más votada; con empate, la primera.
+- **Final:** de una a cinco estrellas (65 % avisos arreglados, 35 % paciencia) y una medalla en broma para cada uno, todas distintas.
+- **Dificultad:** Tranquilo, Normal y Caos cambian el tiempo, el castigo y cuántas pistas salen. Además el tiempo se ajusta solo (`ritmo`): se acorta si la mesa va sobrada y se alarga con cada fallo. Probado con personas simuladas de distinta soltura; la prueba automática vigila que Caos sea más difícil que Normal.
+- **Avisos fáciles:** cada uno los pone en su móvil antes de empezar el turno (para los peques). Dicen el puesto y el botón tal cual, con más tiempo.
+- **Botones** (`mandos.ts`): unos sesenta. Se tocan, se elige una opción, se dan golpes o se mantienen apretados. Como mucho seis por persona y cuatro filas de opciones, y ninguna palabra de más de ocho letras en las opciones, para que quepan en 360 × 640.
+- **Tele:** el reloj avanza cada 200 ms pero solo toca lo que cambia (en un turno sin sucesos, una vez por segundo). Sin animaciones infinitas. Con la pausa se para todo.
+- **Móvil sin conexión:** cuando la mesa lo nota (unos 30 s sin contestar), no le llegan avisos, no se piden los suyos y no se le espera.
+- **Guardado:** al cambiar de fase y al pausar, no en cada aviso.
+- **Pruebas:** `tests/aeropuerto.test.ts`. Medido en la Xiaomi (1.50.1), una partida entera: 3,37 % de fotogramas lentos y 202 MB. Falta probar con móviles de verdad.
+
+## 14. La aventura (El robo de los 52 domingos)
+
+Pedida por Javi el 28-12-2026, que no quiere que se le cuente el final: **aquí no se destripa nada**. La historia la escribió el creativo (`docs/aventura/guion.md`, en su rama) y también las pinturas. De una a seis personas, sin máquinas. Id `aventura`, código en `src/games/aventura/` y `movil/aventura.ts`. Cómo se toca, en [su guía](AVENTURA.md).
+
+- **Ocho capítulos.** Se guarda sola en cada paso, y al salir queda en «Seguir jugando». Si la misma gente (por su móvil o por su nombre) empieza otra, se le ofrece seguir la que tenía; la de antes no se borra. En el inicio va la primera, en grande.
+- **Tres clases de paso:** escenas que se leen (y se oyen) con OK, pruebas y tres tramos al volante: avión, autobús y carrera de cacharros. En los tramos vale llegar de cualquier manera, y «Que conduzca Anselmo» los salta.
+- **Pruebas:** dieciocho mecánicas, casi todas con el aire de un juego de la casa (sopa de letras con signos, dominó, escoba, damas, oca, diferencias, mostrador del aeropuerto…). Las cajas de escape son cuatro cerraduras seguidas.
+- **Nadie se queda atascado:** cada prueba tiene tres pistas (cuestan decir en voz alta que don Anselmo tiene razón) y «Enséñanoslo», que la resuelve a la vista. No hay reloj ni se pierde nada.
+- **Una persona sola** lo ve todo en la tele. **Con móviles**, quien lleva el mando tiene flechas y OK; los datos y el alfabeto se reparten entre los demás, que los cuentan en voz alta. El mando pasa de uno a otro en cada prueba y cualquiera puede cogerlo. «Datos en la tele» los enseña a todos.
+- **Cuaderno**, en la tele y en el móvil, con todo lo encontrado, el alfabeto y el álbum de los desastres.
+- **Cerezas escondidas** en algunas pruebas: con las suficientes hay una última partida.
+- **Pruebas automáticas** (`tests/aventura.test.ts`): se juega entera de una a seis personas, y cada prueba está bien planteada y se puede terminar.

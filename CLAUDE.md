@@ -40,6 +40,10 @@ En el navegador, `window.__mesa` es la app (útil para probar pantallas sin reco
 2. Regístralo en `src/games/registry.ts`, `meta.ts` (`GAMES`), `GameId` en `types.ts` y la lista `GAMES` de `src/core/save.ts`.
 3. Escena en `src/ui/scenes.ts` y portada en `src/ui/cards.ts`.
 
+### Los juegos de conducir
+
+Van aparte (`src/games/conducir.ts`): traen su sala, no se guardan y no están en `REGISTRY` ni en `GAMES`. Mira `docs/ESPANA-SIN-FRENOS.md`, `docs/CARRERA.md` y `docs/AVION.md`. La conducción, con la ayuda en «Poca», se queda como está: a Javi le gusta así.
+
 ### Publica una versión
 
 Detalle en `docs/PUBLICAR.md`. En resumen:

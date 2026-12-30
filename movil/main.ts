@@ -7,7 +7,7 @@ import '@fontsource/atkinson-hyperlegible/400.css';
 import '@fontsource/atkinson-hyperlegible/700.css';
 import '@fontsource/lora/700.css';
 import './style.css';
-import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, EscobaPhoneView, CinquilloPhoneView, HotelPhoneView, SietePhoneView, BurroPhoneView, PochaPhoneView, AhorcadoPhoneView, TartaPhoneView, CiegasPhoneView, TodosPhoneView, ChinchonPhoneView, ImpostorPhoneView, FlotaPhoneView, TutePhoneView, ChinasPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
+import type { BingoPhoneView, BingoStage, CommandReply, DamasPhoneView, DominoPhoneView, MentirosoPhoneView, SopaPhoneView, PokerPhoneView, EscobaPhoneView, CinquilloPhoneView, HotelPhoneView, SietePhoneView, BurroPhoneView, PochaPhoneView, AhorcadoPhoneView, TartaPhoneView, CiegasPhoneView, AeropuertoPhoneView, AventuraPhoneView, TodosPhoneView, ChinchonPhoneView, ImpostorPhoneView, FlotaPhoneView, TutePhoneView, ChinasPhoneView, JoinReply, OcaPhoneView, ParchisPhoneView, RayaPhoneView, PhoneView, SeatInfo } from '../src/remote/protocol';
 import { renderDomino } from './domino';
 import { renderOca } from './oca';
 import { renderRaya } from './raya';
@@ -25,6 +25,8 @@ import { renderPocha } from './pocha';
 import { renderAhorcado } from './ahorcado';
 import { renderTarta } from './tarta';
 import { renderCiegas } from './ciegas';
+import { renderAeropuerto } from './aeropuerto';
+import { renderAventura } from './aventura';
 import { renderTodos } from './todos';
 import { renderChinchon } from './chinchon';
 import { renderImpostor } from './impostor';
@@ -604,6 +606,11 @@ function render(): void {
     return;
   }
   if (view.waiting) {
+    // La tele tiene abierto un juego de conducir: este móvil pasa a ser el volante, con su mismo nombre.
+    if (view.volante && new URL(view.volante, location.href).hostname === location.hostname) {
+      location.replace(`${view.volante}#${new URLSearchParams({ i: device, q: view.seat.name || view.seat.label })}`);
+      return;
+    }
     // La mesa fija (Javi, 23-12): el móvil no pregunta ni se da de baja; entra solo y la tele manda.
     const who = view.seat.name || view.seat.label;
     const [title, text] = view.sitting
@@ -653,6 +660,8 @@ function render(): void {
   else if (g.game === 'ahorcado') renderAhorcado(view.game as AhorcadoPhoneView, ctx);
   else if (g.game === 'tarta') renderTarta(view.game as TartaPhoneView, ctx);
   else if (g.game === 'ciegas') renderCiegas(view.game as CiegasPhoneView, ctx);
+  else if (g.game === 'aeropuerto') renderAeropuerto(view.game as AeropuertoPhoneView, ctx);
+  else if (g.game === 'aventura') renderAventura(view.game as AventuraPhoneView, ctx);
   else if (g.game === 'todos') renderTodos(view.game as TodosPhoneView, ctx);
   else if (g.game === 'chinchon') renderChinchon(view.game as ChinchonPhoneView, ctx);
   else if (g.game === 'impostor') renderImpostor(view.game as ImpostorPhoneView, ctx);

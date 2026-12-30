@@ -16,6 +16,8 @@ export interface GameMeta {
   check?: (n: number, v: Record<string, string>, seats?: { kind: string }[]) => string | null;
   /** Solo personas (se juega con el móvil de cada uno). */
   humansOnly?: boolean;
+  /** La máquina no juega, haya móviles o no. */
+  noMachine?: boolean;
   /** Las personas juegan siempre con su móvil (la máquina puede rellenar asientos). */
   phones?: boolean;
   /** Grupo en el que sale en el inicio. */
@@ -30,8 +32,9 @@ export interface GameMeta {
  * Grupos del inicio, en orden. Para un juego nuevo basta con ponerle su `family`; si no encaja en
  * ninguno, se añade aquí otro grupo. Todos caben a la vista: la rejilla se adapta al número de juegos.
  */
-export type FamilyId = 'todos' | 'tablero' | 'fichas' | 'cartas' | 'salon';
+export type FamilyId = 'aventura' | 'todos' | 'tablero' | 'fichas' | 'cartas' | 'salon';
 export const FAMILIES: { id: FamilyId; name: string }[] = [
+  { id: 'aventura', name: 'La aventura' },
   { id: 'tablero', name: 'De tablero' },
   { id: 'fichas', name: 'Fichas y dados' },
   { id: 'cartas', name: 'Cartas' },
@@ -50,6 +53,21 @@ const escenario = {
 };
 
 export const GAMES: GameMeta[] = [
+  {
+    id: 'aventura',
+    quick: false,
+    family: 'aventura',
+    name: 'El robo de los 52 domingos',
+    min: 1,
+    max: 6,
+    start: 2,
+    blurb: 'Una aventura de misterio en ocho capítulos. Para uno o para toda la familia.',
+    variants: [
+      { key: 'movil', label: 'Cada uno con su móvil', help: 'El móvil es el mando, y cada uno tiene una parte de los datos: hay que contárselos en voz alta.', options: SI_NO, def: 'no' },
+    ],
+    noMachine: true,
+    check: (_n, _v, seats) => (seats?.some((s) => s.kind === 'maquina') ? 'En la aventura solo juegan personas.' : null),
+  },
   {
     id: 'parchis',
     family: 'tablero',
@@ -402,6 +420,21 @@ export const GAMES: GameMeta[] = [
     humansOnly: true,
   },
   {
+    id: 'aeropuerto',
+    family: 'salon',
+    name: 'Última llamada',
+    min: 2,
+    max: 6,
+    start: 4,
+    blurb: 'Llevad un aeropuerto entre todos y a gritos.',
+    quickHelp: () => 'Tres turnos de minuto y medio. Unos 7 minutos.',
+    variants: [
+      { key: 'dificultad', label: 'Dificultad', help: 'Tranquilo: más tiempo y avisos claros. Caos: menos tiempo y casi todo son pistas.', options: [{ value: 'normal', label: 'Normal' }, { value: 'tranquilo', label: 'Tranquilo' }, { value: 'caos', label: 'Caos' }], def: 'normal' },
+      { key: 'jornada', label: 'Jornada', help: 'Cinco turnos de dos minutos son un cuarto de hora. Tres, unos nueve minutos.', options: [{ value: 'entera', label: 'Cinco turnos' }, { value: 'media', label: 'Tres turnos' }], def: 'entera' },
+    ],
+    humansOnly: true,
+  },
+  {
     id: 'ahorcado',
     family: 'salon',
     name: 'Ahorcado',
@@ -543,6 +576,8 @@ export const GAMES: GameMeta[] = [
   },
 ];
 
+/** Juegos en los que un asiento no puede ser de la máquina. */
+export const sinMaquina = (id: GameId): boolean => !!(meta(id).humansOnly || meta(id).noMachine);
 export function meta(id: GameId): GameMeta {
   return GAMES.find((g) => g.id === id)!;
 }

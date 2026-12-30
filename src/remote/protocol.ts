@@ -63,6 +63,8 @@ export interface PhoneView<G = unknown> {
   missed?: string;
   /** Sobremesa: ya ha dicho «Sí, me siento»; espera a que empiece. */
   sitting?: boolean;
+  /** Sobremesa: la tele tiene abierto un juego de conducir; el móvil pasa a esta página, la del volante. */
+  volante?: string;
 }
 
 /** Orden que manda el móvil. `t` dice qué es; el resto depende del juego. */
@@ -486,6 +488,36 @@ export interface TartaPhoneView {
   result: string;
 }
 
+// ---------- La aventura ----------
+
+export interface AventuraPhoneView {
+  game: 'aventura';
+  key: string;
+  /** «Capítulo 3». */
+  capitulo: string;
+  titulo: string;
+  /** La aventura ha terminado: en la tele está el diploma. */
+  fin: boolean;
+  /** Este móvil lleva el mando, y si no, quién. */
+  lleva: boolean;
+  quien: string;
+  jugando: boolean;
+  /** Puede mover la tele ahora mismo: en las escenas, cualquiera. */
+  mando: boolean;
+  globo: { q: string; x: string } | null;
+  pide: string;
+  /** La parte de los datos que le ha tocado a este asiento. */
+  datos: string[];
+  aviso: string | null;
+  /** Signos del alfabeto que tiene este móvil. */
+  letras: string;
+  /** En esta prueba hay datos repartidos entre los móviles. */
+  reparto: boolean;
+  /** Páginas del cuaderno: claves de `cuaderno.ts`. */
+  cuaderno: string[];
+  pistas: string[];
+}
+
 // ---------- A ciegas ----------
 
 export interface CiegasPhoneView {
@@ -522,6 +554,41 @@ export interface CiegasPhoneView {
   voto: number | null;
   puntos: number;
   final: string;
+}
+
+// ---------- Última llamada ----------
+
+export interface AeropuertoPhoneView {
+  game: 'aeropuerto';
+  key: string;
+  fase: 'prep' | 'turno' | 'mejora' | 'balance' | 'fin';
+  turno: number;
+  turnos: number;
+  /** Milisegundos que quedaban de turno al mandar esta vista. */
+  restan: number;
+  /** Cara de los pasajeros, de 0 (contentos) a 3 (furiosos). */
+  humor: number;
+  lio: string;
+  lioNombre: string;
+  lioQue: string;
+  /** Los puestos que lleva. */
+  puestos: string[];
+  listo: boolean;
+  /** Tiene puestos los avisos fáciles. */
+  peque: boolean;
+  /** Lo que tiene que decir en voz alta. */
+  aviso: { id: number; txt: string; queda: number; total: number } | null;
+  /** Sus botones. `atasco`: milisegundos que le faltan para volver a funcionar. */
+  panel: { id: string; nombre: string; puesto: string; dib: string; tipo: 'toca' | 'elige' | 'machaca' | 'manten'; ops: string[]; golpes: number; atasco: number }[];
+  /** Algo que le tapa los botones hasta que conteste. */
+  apuro: { id: string; titulo: string; que: string; ops: string[]; dib: string; n: number; oyendo: boolean } | null;
+  /** Todos tienen que apretar a la vez. */
+  grupo: { titulo: string; que: string; boton: string; dib: string; mio: boolean; faltan: string[] } | null;
+  mejoras: { nombre: string; que: string; dib: string }[];
+  voto: number | null;
+  estrellas: number;
+  medalla: string;
+  lema: string;
 }
 
 // ---------- La Pocha ----------

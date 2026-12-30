@@ -85,6 +85,7 @@ export function tardeVariants(game: GameId, n: number, movil: boolean, house: Re
 
 /** Por qué un juego no entra en la tarde con estos jugadores, o null si entra. */
 export function whyNot(game: GameId, seats: Seat[], movil: boolean): string | null {
+  if (game === 'aventura') return 'Es una historia por capítulos: se juega aparte.';
   const m = meta(game);
   const n = seats.length;
   if (n < m.min) return `Hacen falta al menos ${m.min}.`;

@@ -11,7 +11,7 @@ export type Sfx =
   | 'xylo' | 'horn' | 'applause' | 'nope' | 'rebuzno';
 
 export type Tune = 'pasodoble' | 'fanfare' | 'short';
-export type Ambient = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'partidas' | 'mercado' | 'diferencias' | 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso' | 'cambio' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'siete' | 'burro' | 'pocha' | 'chinchon' | 'impostor' | 'ahorcado' | 'tarta' | 'ciegas' | 'flota' | 'tute' | 'chinas' | 'hotel' | null;
+export type Ambient = 'parchis' | 'oca' | 'damas' | 'domino' | 'raya' | 'bingo' | 'mentiroso' | 'partidas' | 'mercado' | 'diferencias' | 'cuenta' | 'oveja' | 'entendedor' | 'veo' | 'tinta' | 'intruso' | 'cambio' | 'sopa' | 'poker' | 'escoba' | 'cinquillo' | 'siete' | 'burro' | 'pocha' | 'chinchon' | 'impostor' | 'ahorcado' | 'tarta' | 'ciegas' | 'aeropuerto' | 'aventura' | 'flota' | 'tute' | 'chinas' | 'hotel' | null;
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -284,6 +284,76 @@ export function play(name: Sfx): void {
   }
 }
 
+/** Una campanita, más aguda cuanto mayor sea `n`: para rachas. */
+export function campanita(n: number): void {
+  if (vol.sfx <= 0) return;
+  const c = ensure();
+  if (!c || c.state !== 'running') return;
+  const escala = [0, 2, 4, 7, 9];
+  const k = Math.min(n, 11);
+  bell(784 * 2 ** ((escala[k % 5] + 12 * Math.floor(k / 5)) / 12), c.currentTime + 0.01, 0.7, 0.11);
+}
+
+// ---------- Motores de hélice ----------
+let zumbido: { osc: OscillatorNode[]; lfo: OscillatorNode; aire: AudioBufferSourceNode; filtro: BiquadFilterNode; g: GainNode; ga: GainNode } | null = null;
+/** Ronroneo continuo: `gas` de 0 a 1 y `prisa`, lo que silba el aire. Con `null`, se calla. */
+export function motores(gas: number | null, prisa = 0): void {
+  const c = gas === null ? ctx : ensure();
+  if (!c || !sfxGain) return;
+  const t = c.currentTime;
+  if (gas === null) {
+    const z = zumbido;
+    zumbido = null;
+    if (!z) return;
+    z.g.gain.setTargetAtTime(0, t, 0.12);
+    z.ga.gain.setTargetAtTime(0, t, 0.12);
+    for (const n of [...z.osc, z.lfo, z.aire]) n.stop(t + 0.8);
+    return;
+  }
+  if (!zumbido) {
+    const g = c.createGain();
+    g.gain.value = 0;
+    const filtro = c.createBiquadFilter();
+    filtro.type = 'lowpass';
+    // El batir de las palas: sube y baja el volumen.
+    const late = c.createGain();
+    late.gain.value = 0.75;
+    const lfo = c.createOscillator();
+    const hondo = c.createGain();
+    hondo.gain.value = 0.25;
+    lfo.connect(hondo).connect(late.gain);
+    const osc = [1, 1.013, 2.02].map((k, j) => {
+      const o = c.createOscillator();
+      o.type = j === 2 ? 'triangle' : 'sawtooth';
+      o.detune.value = Math.round(1200 * Math.log2(k));
+      o.connect(filtro);
+      o.start();
+      return o;
+    });
+    filtro.connect(late).connect(g).connect(sfxGain);
+    lfo.start();
+    const aire = c.createBufferSource();
+    aire.buffer = noiseBuf;
+    aire.loop = true;
+    const paso = c.createBiquadFilter();
+    paso.type = 'bandpass';
+    paso.frequency.value = 900;
+    paso.Q.value = 0.5;
+    const ga = c.createGain();
+    ga.gain.value = 0;
+    aire.connect(paso).connect(ga).connect(sfxGain);
+    aire.start();
+    zumbido = { osc, lfo, aire, filtro, g, ga };
+  }
+  const z = zumbido;
+  for (const o of z.osc) o.frequency.setTargetAtTime(38 + 34 * gas, t, 0.15);
+  z.lfo.frequency.setTargetAtTime(9 + 13 * gas, t, 0.15);
+  z.filtro.frequency.setTargetAtTime(170 + 330 * gas, t, 0.15);
+  const calla = ducked ? 0.55 : 1;
+  z.g.gain.setTargetAtTime((0.03 + 0.075 * gas) * calla, t, 0.15);
+  z.ga.gain.setTargetAtTime(0.05 * prisa * calla, t, 0.2);
+}
+
 /** Melodías cortas (4–5 s): pasodoble para el diploma y fanfarria de feria. */
 export function tune(name: Tune): void {
   const c = ensure();
@@ -353,6 +423,22 @@ function ambEvent(kind: Exclude<Ambient, null>, at: number): void {
       if (Math.random() < 0.3) noise(at, 0.9, { freq: 700, q: 0.6, gain: 0.02, dest: d });
       if (Math.random() < 0.05) bell(2300, at + 0.3, 0.3, 0.015, d);
       break;
+    case 'aventura':
+      // Una casa tranquila: el tictac del reloj y, de tarde en tarde, el cuco.
+      if (Math.random() < 0.5) noise(at, 0.03, { freq: 2600, q: 6, gain: 0.03, dest: d });
+      if (Math.random() < 0.02) {
+        bell(784, at, 0.25, 0.02, d);
+        bell(622, at + 0.3, 0.35, 0.02, d);
+      }
+      break;
+    case 'aeropuerto':
+      // Vestíbulo: el tilín de la megafonía y, a lo lejos, un avión.
+      if (Math.random() < 0.06) {
+        bell(1560, at, 0.4, 0.02, d);
+        bell(1240, at + 0.35, 0.5, 0.02, d);
+      }
+      if (Math.random() < 0.08) noise(at, 1.4, { freq: 260, q: 0.7, gain: 0.05, dest: d });
+      break;
     case 'raya':
       // Olla al fuego: burbujas.
       for (let i = 0; i < 3; i++) if (Math.random() < 0.6) tone(200 + Math.random() * 300, at + Math.random() * 0.8, 0.05, { gain: 0.04, glide: 500, dest: d });
@@ -400,7 +486,7 @@ export function startAmbient(kind: Ambient): void {
   const f = c.createBiquadFilter();
   f.type = 'bandpass';
   const conf: Record<string, [number, number, number]> = {
-    hotel: [520, 0.5, 0.06], parchis: [500, 0.6, 0.05], oca: [3000, 0.5, 0.02], damas: [450, 0.9, 0.12], domino: [600, 0.8, 0.14], raya: [300, 0.7, 0.05], bingo: [700, 0.7, 0.14], mentiroso: [800, 0.8, 0.1], partidas: [900, 0.8, 0.1], mercado: [900, 0.8, 0.1], diferencias: [900, 0.8, 0.1], cuenta: [900, 0.8, 0.1], oveja: [900, 0.8, 0.1], entendedor: [900, 0.8, 0.1], veo: [900, 0.8, 0.1], tinta: [900, 0.8, 0.1], intruso: [900, 0.8, 0.1], cambio: [900, 0.8, 0.1], sopa: [900, 0.8, 0.1], poker: [800, 0.8, 0.1], escoba: [600, 0.8, 0.14], cinquillo: [600, 0.8, 0.14], siete: [600, 0.8, 0.14], burro: [600, 0.8, 0.14], pocha: [600, 0.8, 0.14], chinchon: [600, 0.8, 0.14], impostor: [800, 0.8, 0.1], ahorcado: [800, 0.8, 0.1], tarta: [800, 0.8, 0.1], ciegas: [800, 0.8, 0.1], flota: [300, 0.7, 0.05], tute: [600, 0.8, 0.14], chinas: [450, 0.9, 0.12],
+    hotel: [520, 0.5, 0.06], parchis: [500, 0.6, 0.05], oca: [3000, 0.5, 0.02], damas: [450, 0.9, 0.12], domino: [600, 0.8, 0.14], raya: [300, 0.7, 0.05], bingo: [700, 0.7, 0.14], mentiroso: [800, 0.8, 0.1], partidas: [900, 0.8, 0.1], mercado: [900, 0.8, 0.1], diferencias: [900, 0.8, 0.1], cuenta: [900, 0.8, 0.1], oveja: [900, 0.8, 0.1], entendedor: [900, 0.8, 0.1], veo: [900, 0.8, 0.1], tinta: [900, 0.8, 0.1], intruso: [900, 0.8, 0.1], cambio: [900, 0.8, 0.1], sopa: [900, 0.8, 0.1], poker: [800, 0.8, 0.1], escoba: [600, 0.8, 0.14], cinquillo: [600, 0.8, 0.14], siete: [600, 0.8, 0.14], burro: [600, 0.8, 0.14], pocha: [600, 0.8, 0.14], chinchon: [600, 0.8, 0.14], impostor: [800, 0.8, 0.1], ahorcado: [800, 0.8, 0.1], tarta: [800, 0.8, 0.1], ciegas: [800, 0.8, 0.1], aeropuerto: [620, 0.6, 0.12], aventura: [420, 0.6, 0.05], flota: [300, 0.7, 0.05], tute: [600, 0.8, 0.14], chinas: [450, 0.9, 0.12],
   };
   const [freq, q, g0] = conf[kind];
   f.frequency.value = freq;

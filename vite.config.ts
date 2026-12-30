@@ -31,6 +31,23 @@ function mesaLocalDev(): Plugin {
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(d.body);
       });
+      // Los juegos de conducir: igual que `ServidorVolante`, contesta al momento y pasa la posición a la tele.
+      let estado = '';
+      server.ws.on('mc:volante-estado', (d: string) => (estado = d));
+      server.middlewares.use('/v1/volante', (req, res) => {
+        if (req.method !== 'POST') {
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify({ segura: process.env.MESA_SEGURA ?? '' }));
+          return;
+        }
+        let cuerpo = '';
+        req.on('data', (c: Buffer) => (cuerpo += c.toString('utf8')));
+        req.on('end', () => {
+          if (cuerpo.length <= 1024) server.ws.send('mc:volante', { cuerpo, t: Date.now() });
+          res.statusCode = estado ? 200 : 204;
+          res.end(estado);
+        });
+      });
       server.middlewares.use('/v1', (req, res) => {
         let body = '';
         req.on('data', (c: Buffer) => {
@@ -62,5 +79,6 @@ export default defineConfig({
   },
   plugins: [mesaLocalDev()],
   build: { target: 'es2022', assetsInlineLimit: 0 },
-  test: { environment: 'node', include: ['tests/**/*.test.ts'] },
+  // Hay pruebas que conducen turnos enteros por muchas rutas: en una máquina cargada pasan de cinco segundos.
+  test: { environment: 'node', include: ['tests/**/*.test.ts'], testTimeout: 20000 },
 });

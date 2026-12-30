@@ -210,6 +210,8 @@ export class RemoteHub {
   listeners = new Set<HubListener>();
   /** Juego que la tele está preparando: los móviles de la sobremesa preguntan «¿Te sientas?». */
   calling: string | null = null;
+  /** Página del volante mientras la tele tiene abierto un juego de conducir ('' si no). */
+  private volante = '';
 
   private invites = new Map<string, { seat: number; t: number; code: string }>();
   /** Número de cuatro cifras de cada invitación, para entrar sin cámara (por ejemplo desde el icono). */
@@ -337,7 +339,7 @@ export class RemoteHub {
     }
     c.waitingRev ??= ++this.rev;
     if (after !== c.waitingRev) {
-      const v: PhoneView = { rev: c.waitingRev, seat: c.info, phase: 'lobby', askName: false, paused: false, game: null, waiting: true, ...(this.calling ? (c.sits ? { sitting: true, next: this.calling } : { next: this.calling, benched: true }) : c.missed ? { missed: c.missed } : c.sits ? { sitting: true } : {}) };
+      const v: PhoneView = { rev: c.waitingRev, seat: c.info, phase: 'lobby', askName: false, paused: false, game: null, waiting: true, ...(this.volante ? { volante: this.volante } : this.calling ? (c.sits ? { sitting: true, next: this.calling } : { next: this.calling, benched: true }) : c.missed ? { missed: c.missed } : c.sits ? { sitting: true } : {}) };
       return { status: 200, body: v };
     }
     for (const p of this.carryPolls.filter((x) => x.tok === tok)) this.endCarryPoll(p, { status: 204 });
@@ -367,6 +369,14 @@ export class RemoteHub {
     }
     for (const p of [...this.carryPolls]) this.endCarryPoll(p, { status: 204 });
     for (const l of this.listeners) l.table?.();
+  }
+
+  /** La tele abre (o cierra, con '') un juego de conducir: los móviles de la mesa pasan solos a ser volante. */
+  alVolante(url: string): void {
+    if (this.volante === url) return;
+    this.volante = url;
+    for (const c of this.carry.values()) c.waitingRev = undefined;
+    for (const p of [...this.carryPolls]) this.endCarryPoll(p, { status: 204 });
   }
 
   /**
@@ -676,9 +686,10 @@ export class RemoteHub {
   }
 
   /** Hay cambios: todos los móviles que esperan reciben su vista nueva. */
-  publish(): void {
+  /** Manda la vista nueva a los móviles que esperan. `solo`: a quién le interesa ya; los demás la verán en su siguiente consulta. */
+  publish(solo?: readonly number[]): void {
     this.rev++;
-    for (const p of [...this.polls]) this.endPoll(p, { status: 200, body: this.view(p.seat) });
+    for (const p of [...this.polls]) if (!solo || solo.includes(p.seat)) this.endPoll(p, { status: 200, body: this.view(p.seat) });
   }
 
   view(seat: number): PhoneView {

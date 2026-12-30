@@ -4,7 +4,9 @@ import { play, stopAmbient } from '../core/audio';
 import { seatName } from '../core/players';
 import { relativeDate, type SavedTable } from '../core/save';
 import { availableUpdate, checkForUpdate, INSTALLED_VERSION } from '../core/updates';
-import { FAMILIES, GAMES, meta, type GameMeta } from '../games/meta';
+import { CONDUCIR, CONDUCIR_GRUPO, type Conducir } from '../games/conducir';
+import portada from '../games/aventura/img/portada.webp';
+import { FAMILIES, GAMES, meta, sinMaquina } from '../games/meta';
 import { REGISTRY } from '../games/registry';
 import { bakeImg } from '../ui/bake';
 import { cardArt } from '../ui/cards';
@@ -17,7 +19,12 @@ import { startSetup } from './setup';
 import { getHub } from '../remote/hub';
 import { callTable, endCall, onSitting, resumeLine, seatResumed, withoutPhone } from '../remote/sitting';
 
+/** El juego de conducir del que se vuelve: el inicio se abre en su ficha, que está al final, junto al otro. */
+let vuelveDe = '';
+
 export function homeScreen(app: App): Screen {
+  const volvio = vuelveDe;
+  vuelveDe = '';
   stopAmbient();
   const tables = [...app.save.data.tables].sort((a, b) => b.updated - a.updated);
   const settingsBtn = h(
@@ -29,8 +36,9 @@ export function homeScreen(app: App): Screen {
   // Consejo del juego con el foco, en la franja fija de abajo.
   const tip = h('div', { class: 'lobby-tip', 'aria-hidden': 'true' });
   settingsBtn.addEventListener('focus', () => setText(tip, 'Sonido, animaciones, velocidad y actualizaciones.'));
-  const players = (g: GameMeta) => g.min === g.max ? `${g.min} jugadores` : `${g.min}–${g.max} jugadores`;
-  const card = (g: GameMeta) =>
+  type Ficha = { id: string; name: string; min: number; max: number; blurb: string };
+  const players = (g: Ficha) => g.min === g.max ? `${g.min} jugadores` : `${g.min}–${g.max} jugadores`;
+  const card = (g: Ficha, art: HTMLElement, open: () => void) =>
     h(
       'button',
       {
@@ -39,30 +47,33 @@ export function homeScreen(app: App): Screen {
         onfocus: () => setText(tip, g.blurb),
         'data-focus-key': `game-${g.id}`,
         'aria-label': `${g.name}. ${players(g)}. ${g.blurb}`,
-        'data-autofocus': !tables.length && g.id === 'parchis' ? true : undefined,
+        'data-autofocus': (volvio ? g.id === volvio : !tables.length && g.id === GAMES[0].id) || undefined,
         onclick: () => {
           play('click');
-          startSetup(app, g.id);
+          open();
         },
       },
-      h('span', { class: 'art' }, bakeImg(cardArt(g.id))),
-      h('span', { class: 'caption' }, h('span', { class: 'name' }, g.name), h('span', { class: 'players' }, players(g))),
+      h('span', { class: 'art' }, art),
+      h('span', { class: 'caption' }, h('span', { class: 'name' }, g.name), h('span', { class: 'players' }, players(g)), g.id === 'aventura' ? h('span', { class: 'blurb' }, 'Ocho capítulos de misterio, enigmas y viajes. Se guarda sola.') : null),
     );
   // Una familia por pantalla, con portadas apaisadas en los grupos grandes. La lista baja con las flechas (scroll).
-  const groups = FAMILIES.map((f) => ({ f, list: GAMES.filter((g) => g.family === f.id) })).filter((x) => x.list.length);
-  const sections = groups.map(({ f, list }, i) =>
+  const groups = [
+    ...FAMILIES.map((f) => ({ name: f.name, list: GAMES.filter((g) => g.family === f.id).map((g) => card(g, g.id === 'aventura' ? h('img', { src: portada, alt: '' }) : bakeImg(cardArt(g.id)), () => startSetup(app, g.id))) })),
+    { name: CONDUCIR_GRUPO, list: CONDUCIR.map((g) => card(g, h('img', { src: g.foto, alt: '' }), () => void abreConducir(app, g))) },
+  ].filter((x) => x.list.length);
+  const sections = groups.map(({ name, list }, i) =>
     h(
       'section',
-      { class: 'gsec', 'aria-label': f.name },
+      { class: 'gsec', 'aria-label': name },
       h(
         'h2',
         { class: 'gsec-h' },
-        h('span', {}, f.name),
+        h('span', {}, name),
         h('span', { class: 'n' }, list.length === 1 ? '1 juego' : `${list.length} juegos`),
-        groups[i + 1] ? h('span', { class: 'next' }, `↓  ${groups[i + 1].f.name}`) : null,
+        groups[i + 1] ? h('span', { class: 'next' }, `↓  ${groups[i + 1].name}`) : null,
       ),
       i === groups.length - 1 ? h('div', { class: 'lobby-end' }, `La Mesa Camilla · versión ${INSTALLED_VERSION} · ${AUTHOR}`) : null,
-      h('div', { class: `gsec-cards${list.length > 4 ? ' horizontal' : list.length <= 2 ? ' small-family' : ''}`, style: `--cols:${list.length > 4 ? 3 : list.length}` }, ...list.map(card)),
+      h('div', { class: `gsec-cards${name === FAMILIES[0].name ? ' aventura-sola' : list.length > 4 ? ' horizontal' : list.length <= 2 ? ' small-family' : ''}`, style: `--cols:${list.length > 4 ? 3 : list.length}` }, ...list),
     ),
   );
   const savedLabel = h('span', {}, 'Seguir jugando');
@@ -72,7 +83,7 @@ export function homeScreen(app: App): Screen {
         { class: 'gsec cont', 'aria-label': 'Seguir jugando' },
         h('h2', { class: 'gsec-h' }, savedLabel),
         h('div', { class: 'cont-row' }, ...tables.map((t, i) => {
-          const c = contCard(app, t, i === 0);
+          const c = contCard(app, t, i === 0 && !volvio);
           c.addEventListener('focus', () => setText(tip, 'Pulsa OK para retomar la partida o cambiar quién juega.'));
           if (tables.length > 3) {
             c.addEventListener('focus', () => setText(savedLabel, `Seguir jugando · ${i + 1} de ${tables.length}`));
@@ -162,6 +173,29 @@ function makeRail(...kids: (HTMLElement | null)[]): { view: HTMLElement } {
   return { view };
 }
 
+/** Más de esto cargando un juego de conducir es que algo va mal. */
+const CARGA_MS = 20000;
+/** Los de conducir traen su propia sala. Si mientras se cargan ya se ha ido a otra pantalla, no se abren. */
+async function abreConducir(app: App, g: Conducir): Promise<void> {
+  const desde = app.current;
+  let tarda = 0;
+  try {
+    const limite = new Promise<never>((_, no) => (tarda = window.setTimeout(() => no(new Error('Tarda demasiado en cargarse')), CARGA_MS)));
+    const pantalla = await Promise.race([g.carga(), limite]);
+    if (app.current !== desde) return;
+    // También puede fallar al montarse: si la gráfica de la tele no puede con algo, se nota aquí.
+    app.show(pantalla(app));
+    vuelveDe = g.id;
+  } catch (e) {
+    console.error('Al volante', g.id, e);
+    if (app.current !== desde) return;
+    const por = (e instanceof Error ? e.message : String(e)).replace(/\s+/g, ' ').trim().slice(0, 160);
+    void app.notice(g.name, `No se ha podido abrir. Prueba otra vez.\nSi vuelve a pasar, haz una foto a esto: ${por || 'sin detalle'}`);
+  } finally {
+    clearTimeout(tarda);
+  }
+}
+
 async function askExit(app: App): Promise<void> {
   if (await app.confirm('¿Salir de La Mesa Camilla?', 'Las partidas quedan guardadas.', 'Salir', 'Seguir aquí')) app.exit();
 }
@@ -239,7 +273,7 @@ async function resumeDialog(app: App, t: SavedTable, name: string, facts: string
           'div',
           { class: 'actions' },
           h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: () => close('go') }, 'Seguir jugando'),
-          meta(t.game).humansOnly ? null : h('button', { class: 'btn sec', type: 'button', onclick: () => close('seats') }, 'Cambiar quién juega'),
+          sinMaquina(t.game) ? null : h('button', { class: 'btn sec', type: 'button', onclick: () => close('seats') }, 'Cambiar quién juega'),
           h('button', { class: 'btn sec', type: 'button', onclick: () => close(null) }, 'Volver'),
         ),
       ),

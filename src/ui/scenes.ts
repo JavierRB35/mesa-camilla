@@ -38,6 +38,8 @@ export const PARTY_COLOR: Record<GameId, string> = {
   ahorcado: '#3D6B8C',
   tarta: '#a8325a',
   ciegas: '#2E7D86',
+  aeropuerto: '#2C6E9B',
+  aventura: '#7a2e2e',
   flota: '#1F4E79',
   tute: '#3E7D32',
   chinas: '#C0392B',
@@ -332,6 +334,8 @@ export function sceneSvg(game: GameId, st: SceneState, boardW = 972): string {
     case 'mercado': case 'partidas': case 'diferencias': case 'cuenta': case 'oveja': case 'entendedor': case 'veo': case 'tinta': case 'intruso': case 'cambio': case 'sopa':
     case 'impostor':
     case 'ciegas':
+    case 'aeropuerto':
+    case 'aventura':
     case 'ahorcado': {
       // Mesa camilla con su faldón y un periódico doblado por los pasatiempos.
       const bg = wood('#6b4a35', '#4a3122') + mat(boardW, tone(PARTY_COLOR[game], 26), PARTY_COLOR[game], tone(PARTY_COLOR[game], -44), '#fff0cf');

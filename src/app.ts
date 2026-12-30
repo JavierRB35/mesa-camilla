@@ -200,19 +200,19 @@ export class App {
     });
   }
 
-  /** Confirmación con dos botones grandes; el de «no» lleva el foco por defecto. */
-  confirm(title: string, text: string, yes: string, no: string): Promise<boolean> {
+  /** Confirmación con dos botones grandes; el de «no» lleva el foco por defecto. Con `si`, lo lleva el sí: solo si no hay nada que perder. */
+  confirm(title: string, text: string, yes: string, no: string, si = false): Promise<boolean> {
     return this.dialog<boolean>((close) =>
       h(
         'div',
         { style: 'display:flex;flex-direction:column;gap:30px;align-items:center;text-align:center' },
         h('h2', {}, title),
-        text ? h('p', {}, text) : null,
+        ...text.split('\n').filter(Boolean).map((l) => h('p', { style: 'max-width:1300px' }, l)),
         h(
           'div',
           { class: 'actions' },
-          h('button', { class: 'btn big sec', type: 'button', 'data-autofocus': true, onclick: () => close(false) }, no),
-          h('button', { class: 'btn big', type: 'button', onclick: () => close(true) }, yes),
+          h('button', { class: 'btn big sec', type: 'button', 'data-autofocus': !si || undefined, onclick: () => close(false) }, no),
+          h('button', { class: 'btn big', type: 'button', 'data-autofocus': si || undefined, onclick: () => close(true) }, yes),
         ),
       ),
     ).then((v) => v === true);

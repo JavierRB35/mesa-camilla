@@ -3,7 +3,8 @@
  * se dan solo desde la tele; la tele recuerda la mesa aunque pasen días o se reinicie.
  */
 import { describe, expect, it } from 'vitest';
-import { POLL_MS, RemoteHub, type JoinRequest } from '../src/remote/hub';
+import { getHub, POLL_MS, RemoteHub, type JoinRequest } from '../src/remote/hub';
+import { PhoneTable, type PhoneHost } from '../src/remote/phones';
 import type { RemoteReq } from '../src/remote/protocol';
 
 let n = 0;
@@ -223,5 +224,48 @@ describe('la mesa fija', () => {
     expect((await view(hub, s)).waiting).toBe(true);
     hub.callTable('Oca');
     expect(await view(hub, s)).toMatchObject({ sitting: true, next: 'Oca' });
+  });
+
+  it('al abrir un juego de conducir, los móviles de la mesa pasan al volante, y vuelven al preparar otro', async () => {
+    fakeStorage();
+    const hub = new RemoteHub();
+    hub.seatInfo = info(['Javi']);
+    hub.open('f1');
+    const a = await linked(hub, 0, A);
+    hub.close();
+    const w = await view(hub, a);
+    const pending = hub.handle(req('GET', '/v1/view', undefined, a, `after=${w.rev}`));
+    hub.alVolante('http://192.168.0.12:8790/');
+    expect((await pending).status).toBe(204);
+    const v = (await view(hub, a, w.rev)) as V & { volante?: string };
+    expect(v).toMatchObject({ waiting: true, volante: 'http://192.168.0.12:8790/' });
+    // Se sale del juego de conducir: la mesa ya no manda al volante a nadie.
+    hub.alVolante('');
+    expect(await view(hub, a, v.rev)).not.toHaveProperty('volante');
+    hub.callTable('Damas');
+    expect(await view(hub, a)).toMatchObject({ sitting: true, next: 'Damas' });
+  });
+
+  it('en los tramos de la aventura, los móviles van al volante con la mesa guardada y vuelven a su asiento', async () => {
+    fakeStorage();
+    const hub = getHub();
+    const seats = [A, B].map((device, i) => ({ kind: 'persona', name: ['Javi', 'Mar'][i], identity: i, fromPhone: true, device }));
+    const mesa = () => new PhoneTable({ table: { id: 'av' }, cfg: { seats }, seat: (i: number) => seats[i], app: { save: { data: { tables: [{ id: 'av' }] } }, saveTable: () => undefined }, phonesChanged: () => undefined, viewFor: () => null } as unknown as PhoneHost);
+    const antes = mesa();
+    const s = [await linked(hub, 0, A), await linked(hub, 1, B)];
+    expect(hub.hasCarry()).toBe(false);
+    antes.presta();
+    expect(hub.hasCarry()).toBe(true);
+    hub.alVolante('http://192.168.0.12:8790/');
+    for (const x of s) expect(await view(hub, x)).toMatchObject({ waiting: true, volante: 'http://192.168.0.12:8790/' });
+    // Se acaba el tramo: la misma mesa se abre otra vez y cada móvil recupera su sitio.
+    hub.begin('la aventura', [A, B]);
+    const despues = mesa();
+    hub.alVolante('');
+    expect(hub.adopt(seats.map(({ name, device }, seat) => ({ seat, name, device })))).toEqual([0, 1]);
+    expect([hub.deviceAt(0), hub.deviceAt(1)]).toEqual([A, B]);
+    expect(await view(hub, s[1])).not.toHaveProperty('waiting');
+    despues.presta();
+    hub.close();
   });
 });
