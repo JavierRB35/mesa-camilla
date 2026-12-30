@@ -47,8 +47,8 @@ Añade también `CLAUDE.md` con los comandos y recetas («añade una variante»,
 1. **Se lee desde el sofá** (3 m, tele de 43–65″ a 1080p). El texto más pequeño mide 36 px en el lienzo de 1920 × 1080.
 2. **Nunca se escribe.** Nombres, ajustes y partidas se eligen de listas.
 3. **Tres botones bastan:** flechas, OK y Atrás. El ratón hace lo mismo.
-4. **Calma, no feria.** Solo se anima lo que se mueve en un juego real: fichas, dados, bolas y cartas.
-   - Nada parpadea, brilla en bucle ni se mueve de fondo.
+4. **Colorido, con ambiente y efectos divertidos.** Cada juego es una pequeña fiesta familiar: colores vivos, una escena con ambiente alrededor del tablero y efectos que hacen reír en los grandes momentos (comer, caer en la oca, cantar bingo, ganar). Detalle en la sección 4.1.
+   - La fiesta va en los momentos de juego, no de fondo: nada parpadea, brilla en bucle ni se mueve sin motivo, porque cansa la vista y la caja no lo aguanta (sección 2).
 5. **Todo a la vista.** Ningún juego depende de esconder información a otro jugador de la misma pantalla (el dominó tiene un modo propio, ver 6.4).
 6. **La partida no se pierde nunca.** Se guarda sola tras cada turno.
 7. **Humor de familia.** Frases que pican sin burla ni crueldad.
@@ -89,7 +89,9 @@ Esto no anula los límites duros de la tele de la sección 2.
 5. **`box-shadow` fijos, nunca animados.**
 6. **Margen de seguridad del 5 %** (96 px a los lados y 54 px arriba y abajo, en 1920 × 1080). Nada interactivo ni texto fuera de él.
 7. **Zonas enfocables de al menos 56 px CSS.** Con el foco, marco dorado de 6 px y crecimiento del 8 % (solo `transform`).
-8. **Una animación de juego dura de 250 a 900 ms como máximo** y termina con una sola caída suave. Nada de partículas ni confeti.
+8. **Una animación de juego dura de 250 a 900 ms como máximo** y termina con una sola caída suave.
+   - Excepción: los **festejos** de la sección 4.1 (papel picado, serpentinas, estrellitas) pueden durar hasta 1,5 s y mover como mucho 16 piezas pequeñas horneadas, solo con `transform` y `opacity`. Al terminar, la pantalla queda quieta.
+   - Cada festejo nuevo se mide en la caja con el mismo criterio que el resto (≥ 55 fps, ningún hueco > 100 ms). Si no llega, se recorta: menos piezas o menos tiempo.
 
 ### Cómo medir (incluye las cifras en cada PR que toque la interfaz)
 
@@ -129,6 +131,7 @@ adb -s 192.168.0.12:5555 shell dumpsys gfxinfo <paquete> framestats
   - Opcionalmente, una copia nativa con `@capacitor/preferences` por si se vacía el almacenamiento web.
   - Sanea siempre lo que se lee: nunca debe romper el arranque.
 - **Sonido:** Web Audio sintetizado o muestras OGG cortas: madera, dados en cubilete, papel, campanilla, bombo.
+  - El sonido de ambiente de cada juego (sección 4.1) es un bucle OGG de 30 a 60 s, flojito. El sonido no gasta gráfica, así que puede sonar continuo.
   - Música opcional y apagada por defecto durante la partida.
 - **Voz narradora (opcional):** un plugin nativo pequeño con `android.speech.tts.TextToSpeech` en español.
   - La `speechSynthesis` de la WebView no es fiable en Android TV.
@@ -185,7 +188,7 @@ adb -s 192.168.0.12:5555 shell dumpsys gfxinfo <paquete> framestats
 
 ## 4. Estilo visual
 
-Una mesa de salón de los años 60–70 vista desde arriba, con luz de tarde: madera noble, tapete de fieltro, cartulina y latón, en colores mates y cálidos. Sin neones, degradados brillantes ni plástico.
+Una mesa de salón de los años 60–70 vista desde arriba, con luz de tarde y ambiente de fiesta familiar: madera noble, tapete de fieltro, cartulina, latón, formica de colores, banderines y farolillos. **Colores vivos, alegres y cálidos**, como una cocina de formica, un mantel de verano o una verbena de pueblo. Sin neones fluorescentes ni brillos de casino o de máquina tragaperras.
 
 Cada juego usa uno de tres materiales:
 
@@ -199,8 +202,21 @@ Cada juego usa uno de tres materiales:
 | Superficie de juego (crema de papel) | `#F3E9D2` |
 | Texto principal (tinta sepia) | `#2B211B` |
 | Foco del mando (dorado viejo) | `#D9A441` |
-| Acento y botones (burdeos) | `#7A2E2E` |
-| Tapete (verde botella apagado) | `#2F4A3A` |
+| Acento y botones (rojo cereza; con texto crema da 7,4:1) | `#8E1C24` |
+| Tapete (verde billar) | `#2E6B47` |
+
+**Colores de fiesta** para escenas, banderines, tarjetas de juego y festejos (no para texto pequeño):
+
+| Color | Valor |
+|---|---|
+| Turquesa formica | `#26A69A` |
+| Coral | `#F26B5B` |
+| Amarillo limón | `#F7D046` |
+| Azul cielo | `#4FA3E0` |
+| Rosa clavel | `#E2557C` |
+| Verde menta | `#7CCB8F` |
+
+Cada juego tiene su color de fiesta dominante en su tarjeta de inicio y en su escena.
 
 - **Contraste del texto ≥ 7:1.** El color **nunca** es la única pista: todo lo que se distingue por color se distingue también por forma, icono o texto.
 
@@ -208,14 +224,14 @@ Cada juego usa uno de tres materiales:
 
 | Jugador | Color | Forma | Grabado |
 |---|---|---|---|
-| 1 | Amarillo mostaza `#E0B43A` | Círculo | Sol |
-| 2 | Azul añil `#2F4E8C` | Cuadrado | Ancla |
-| 3 | Rojo granate `#A3342C` | Triángulo | Corazón |
-| 4 | Verde oliva `#5E7A34` | Rombo | Hoja |
-| 5 | Naranja teja `#D2703A` | Hexágono | Flor |
-| 6 | Ciruela `#6B3F73` | Estrella de 5 puntas | Luna |
+| 1 | Amarillo girasol `#F2BE22` | Círculo | Sol |
+| 2 | Azul cobalto `#2058C9` | Cuadrado | Ancla |
+| 3 | Rojo amapola `#D7322B` | Triángulo | Corazón |
+| 4 | Verde hierba `#2F9A45` | Rombo | Hoja |
+| 5 | Naranja mandarina `#F27A1F` | Hexágono | Flor |
+| 6 | Morado violeta `#8A3FC2` | Estrella de 5 puntas | Luna |
 
-La forma basta por sí sola, también con daltonismo.
+La forma basta por sí sola, también con daltonismo. Las fichas llevan un borde de tinta oscura de 3 px para destacar sobre cualquier superficie, también sobre el crema.
 
 ### Tipografía y composición (en px del lienzo de 1920 × 1080)
 
@@ -229,6 +245,51 @@ La forma basta por sí sola, también con daltonismo.
   - el dado;
   - una frase corta de lo que toca («Elige ficha para mover 5»);
   - los botones (Deshacer jugada, Menú).
+
+### 4.1 Color, ambiente y efectos divertidos
+
+Los juegos tienen que ser **coloridos, con ambiente y con efectos divertidos**. Es lo que hace que apetezca volver a jugar mañana. Todo esto se consigue dentro de los límites de la sección 2: el ambiente se hornea en imágenes y en sonido, y el movimiento se reserva para los momentos de juego.
+
+**Escena de cada juego.** Alrededor del tablero, en la imagen de fondo horneada, hay una escena con detalles que dan ambiente:
+
+| Juego | Escena | Detalles | Sonido de ambiente |
+|---|---|---|---|
+| Parchís | Mesa camilla en el salón, de tarde | Brasero, tapete de ganchillo, taza de café, bandeja de pastas | Reloj de pared y radio lejana |
+| Oca | Terraza de verano | Botijo, abanico, sombra de parra | Chicharras y golondrinas |
+| Damas | Casino del pueblo | Mesa de mármol, periódico doblado, café con leche | Murmullo de tertulia |
+| Dominó | Bar de barrio | Mesa de mármol, caña y plato de aceitunas | Barra, cucharillas y risas |
+| Cuatro en raya | Cocina de formica | Hule de cuadros, frutero, radio de transistores | Olla al fuego y cucharas |
+| Bingo | Salón de fiestas o verbena | Banderines, farolillos, guirnaldas de papel | Charla de feria y orquesta lejana |
+
+- **La escena cambia por momentos, no en bucle:** pasa de una imagen a otra cuando ocurre algo en la partida o en el reloj, con un fundido de `opacity` de 300 ms y luego queda quieta. Ejemplos:
+  - la taza de café se va vaciando con los turnos;
+  - de noche (según la hora real) se encienden las lámparas o los farolillos;
+  - cuando alguien está a punto de ganar, se cuelgan más banderines;
+  - el reloj de pared marca la hora real y se actualiza una vez por minuto.
+- **El sonido de ambiente** suena flojito, por debajo de los efectos y de la voz. Está encendido por defecto, se apaga en Ajustes y baja todavía más con Voces claras. Se pausa mientras habla la voz narradora.
+
+**Efectos divertidos (festejos).** Los grandes momentos se celebran con un efecto corto, de dibujo animado, y su sonido. Como mínimo:
+
+| Momento | Efecto | Sonido |
+|---|---|---|
+| Comer en el parchís | Estrellitas alrededor de la ficha comida y bocadillo de cómic «¡ZAS!» | «¡Zas!» y silbido de caída |
+| Caer en la oca | Dos o tres plumas que caen en vaivén | Graznido |
+| Caer en el pozo o la cárcel | Bocadillo «¡Ay!» y nubecilla dibujada | Chapoteo o cerrojo |
+| Coronar en las damas | Una corona de latón que cae sobre la ficha y rebota una vez | Campanilla |
+| Cerrar o dominar en el dominó | Las fichas dan un golpe en la mesa a la vez | Golpe de fichas y «¡Dominó!» |
+| Cuatro en raya | Las cuatro fichas ganadoras dan un saltito en ola | Escala alegre de xilófono |
+| Línea y bingo | Serpentinas y papel picado de colores | Matasuegras y fanfarria de feria |
+| Ganar la partida | Lluvia de papel picado con los colores del ganador antes de que aparezca el diploma | Pasodoble o fanfarria |
+
+- **Reglas de los festejos:**
+  - solo en momentos de juego; nunca de fondo ni en los menús;
+  - como mucho 1,5 s y 16 piezas pequeñas horneadas (imágenes, no partículas calculadas), solo con `transform` y `opacity`;
+  - nunca tapan el tablero ni el texto del panel más de 1 s;
+  - nada de destellos ni cambios bruscos de luz (como mucho 3 cambios de brillo por segundo), por las personas sensibles a la luz;
+  - al terminar, todo queda quieto y vuelve el reposo de la sección 2.
+- **Ajuste «Efectos de fiesta»:** muchos (por defecto), pocos (solo ganar y bingo) o ninguno. Con «Animaciones mínimas» se pasa a «pocos».
+
+**Lo que no cambia:** el texto se lee sobre fondos lisos con contraste ≥ 7:1, el color nunca es la única pista y la escena no distrae del tablero: sus detalles van en los bordes y con menos contraste que las piezas.
 
 ---
 
@@ -314,8 +375,11 @@ La forma basta por sí sola, también con daltonismo.
 - **Turno:**
   - Tirada automática;
   - Deshacer jugada: sí o no.
+- **Fiesta:**
+  - Efectos de fiesta: muchos, pocos o ninguno (sección 4.1).
 - **Sonido:**
   - efectos;
+  - sonido de ambiente (encendido por defecto, flojito);
   - música;
   - voz;
   - Voces claras: voz más alta y efectos más bajos, para quien usa audífono.
@@ -331,7 +395,7 @@ Un **diploma de papel antiguo**, quieto hasta que se pulsa OK. Lleva:
 - la fecha;
 - tres datos de la partida.
 
-Música corta de 4 a 5 segundos. **Nada de confeti.**
+Antes de que aparezca el diploma, una lluvia corta de papel picado con los colores del ganador (sección 4.1, como mucho 1,5 s). Después, el diploma queda quieto. Música corta de 4 a 5 segundos.
 
 ---
 
@@ -841,7 +905,7 @@ android/                  Capacitor + plugins nativos (actualizador, TTS)
    - inicio, preparar la mesa, perfiles, guardado de 6 mesas, pausa y diploma;
    - firma, CI y canal de actualizaciones;
    - medición en la caja.
-2. **Parchís de 4 y Oca completos:** reglas por defecto y variantes (las de dos dados y parejas pueden ir en el hito 4), máquina en 3 niveles, sonido y humor.
+2. **Parchís de 4 y Oca completos:** reglas por defecto y variantes (las de dos dados y parejas pueden ir en el hito 4), máquina en 3 niveles, sonido y humor, y su escena con ambiente y festejos (sección 4.1).
 3. **Cuatro en raya** (con tres en raya y cinco en raya) **y Bingo.**
 4. **Damas y Dominó** (a la vista y cortinilla), **Parchís de 6**, parejas y dos dados en el parchís.
 5. **Pulido:**
@@ -867,7 +931,8 @@ android/                  Capacitor + plugins nativos (actualizador, TTS)
   - nada fuera del margen del 5 %;
   - contraste ≥ 7:1;
   - formas distintas para cada jugador.
-- **Sin animaciones infinitas de adorno,** sin filtros en vivo y sin confeti.
+- **Colorido y con ambiente:** cada juego tiene su escena, su sonido de ambiente y sus festejos de la sección 4.1.
+- **Sin animaciones infinitas de adorno** y sin filtros en vivo. Los festejos duran como mucho 1,5 s y cumplen las cifras de rendimiento.
 - **Guardado robusto:** al cortar la luz a mitad de partida (matar la app) se reanuda en el mismo turno.
 - **La máquina responde en 1–2 s,** sin bloquear la interfaz.
 - **Duración:** las partidas rápidas rondan los 15 min (mídelo con partidas simuladas y ajusta).
