@@ -57,6 +57,11 @@ export interface DiplomaOpts {
   next?: { label: string; go: () => void };
   /** Segundo botón, el primero en el foco: «Otra partida» con los mismos jugadores. */
   again?: { label: string; go: () => void };
+  /**
+   * El foco, en volver y no en «Otra partida» (la aventura: repetirla es empezar ocho capítulos y otro
+   * guardado). El primer segundo no hace caso al OK, para que uno de más no se lleve el final sin leerlo.
+   */
+  calma?: boolean;
   /** Lo que dice la voz en lugar de leer el diploma (el narrador, cuando se relata la partida). */
   voice?: string;
   /** Reconocimientos (La sobremesa): un título por juego y quién se lo lleva. */
@@ -85,8 +90,11 @@ export function showDiploma(app: App, cfg: TableConfig, game: GameId, d0: Diplom
   const d = { ...d0, winner: names(d0.winner) };
   const date = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const go = opts.next?.go ?? (() => app.goHome());
-  const back = h('button', { class: opts.again ? 'btn sec' : 'btn big', type: 'button', 'data-autofocus': !opts.again, onclick: go }, opts.next?.label ?? 'Volver a la mesa');
-  const again = opts.again ? h('button', { class: 'btn big', type: 'button', 'data-autofocus': true, onclick: opts.again.go }, opts.again.label) : null;
+  const desde = performance.now();
+  const pulsa = (f: () => void) => () => void (opts.calma && performance.now() - desde < 1000 ? 0 : f());
+  const enVolver = !opts.again || !!opts.calma;
+  const back = h('button', { class: enVolver ? 'btn big' : 'btn sec', type: 'button', 'data-autofocus': enVolver, onclick: pulsa(go) }, opts.next?.label ?? 'Volver a la mesa');
+  const again = opts.again ? h('button', { class: enVolver ? 'btn sec' : 'btn big', type: 'button', 'data-autofocus': !enVolver, onclick: pulsa(opts.again.go) }, opts.again.label) : null;
   const ok = again ? h('div', { class: 'diploma-btns' }, back, again) : back;
   const forfeits = d.forfeits?.length
     ? h(
